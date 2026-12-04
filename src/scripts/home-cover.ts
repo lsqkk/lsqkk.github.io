@@ -5,8 +5,6 @@ export function animateCover(cover: HTMLElement, canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const ink = ctx;
-  const softCanvas = cover.querySelector<HTMLCanvasElement>(".cover-scene-soft canvas");
-  const softInk = softCanvas?.getContext("2d");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const root = document.documentElement;
   const pointer = { x: 0, y: 0, strength: 0, targetX: 0, targetY: 0, targetStrength: 0 };
@@ -16,7 +14,6 @@ export function animateCover(cover: HTMLElement, canvas: HTMLCanvasElement) {
   let frame = 0;
   let last = 0;
   let visible = false;
-  let atTop = window.scrollY <= 0;
   let colors: CanvasGradient[] = [];
 
   const reduced = () => motion.matches || root.dataset.motion === "reduce";
@@ -72,20 +69,6 @@ export function animateCover(cover: HTMLElement, canvas: HTMLCanvasElement) {
     }
   }
 
-  // Capture the frozen wave frame at half size. The browser only blends opacity while scrolling.
-  function captureSoftWaves() {
-    if (!softInk || !softCanvas || !width || !height) return;
-    const softWidth = Math.ceil(width / 2);
-    const softHeight = Math.ceil(height / 2);
-    if (softCanvas.width !== softWidth || softCanvas.height !== softHeight) {
-      softCanvas.width = softWidth;
-      softCanvas.height = softHeight;
-    }
-    softInk.globalCompositeOperation = "copy";
-    softInk.filter = "blur(2.75px)";
-    softInk.drawImage(canvas, 0, 0, softWidth, softHeight);
-  }
-
   function tick(now: number) {
     const elapsed = last ? Math.min(now - last, 40) : 0;
     last = now;
@@ -99,7 +82,7 @@ export function animateCover(cover: HTMLElement, canvas: HTMLCanvasElement) {
   }
 
   function syncPlayback() {
-    const active = visible && atTop && !document.hidden && !reduced();
+    const active = visible && !document.hidden && !reduced();
     if (active && !frame) frame = requestAnimationFrame(tick);
     if (!active && frame) {
       cancelAnimationFrame(frame);
@@ -113,7 +96,7 @@ export function animateCover(cover: HTMLElement, canvas: HTMLCanvasElement) {
     }
   }
 
-  new ResizeObserver(([entry]) => {
+  const resize = new ResizeObserver(([entry]) => {
     ({ width, height } = entry.contentRect);
     const scale = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * scale);
@@ -121,17 +104,18 @@ export function animateCover(cover: HTMLElement, canvas: HTMLCanvasElement) {
     ink.setTransform(scale, 0, 0, scale, 0, 0);
     setPalette();
     draw();
-    if (!reduced()) captureSoftWaves();
-  }).observe(cover);
+  });
+  resize.observe(cover);
 
-  new IntersectionObserver(([entry]) => {
+  const intersection = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (!visible) pointer.targetStrength = 0;
     syncPlayback();
-  }).observe(cover);
+  });
+  intersection.observe(cover);
 
   cover.addEventListener("pointermove", (event) => {
-    if (event.pointerType === "touch" || !atTop || reduced()) return;
+    if (event.pointerType === "touch" || reduced()) return;
     const bounds = cover.getBoundingClientRect();
     pointer.targetX = event.clientX - bounds.left;
     pointer.targetY = event.clientY - bounds.top;
@@ -143,24 +127,22 @@ export function animateCover(cover: HTMLElement, canvas: HTMLCanvasElement) {
   }, { passive: true });
   cover.addEventListener("pointerleave", () => { pointer.targetStrength = 0; });
 
-  // Freeze the last canvas frame during the exit, leaving scrolling to CSS.
-  window.addEventListener("scroll", () => {
-    const nextAtTop = window.scrollY <= 0;
-    if (nextAtTop === atTop) return;
-    atTop = nextAtTop;
-    if (!atTop) {
-      pointer.targetStrength = 0;
-      if (!reduced()) captureSoftWaves();
-    }
-    syncPlayback();
-  }, { passive: true });
-
-  motion.addEventListener("change", syncPlayback);
-  document.addEventListener("visibilitychange", syncPlayback);
-  new MutationObserver(syncPlayback).observe(root, { attributeFilter: ["data-motion"] });
-  new MutationObserver(() => {
+  const subscriptions = new AbortController();
+  const options = { signal: subscriptions.signal };
+  motion.addEventListener("change", syncPlayback, options);
+  document.addEventListener("visibilitychange", syncPlayback, options);
+  const theme = new MutationObserver(() => {
     setPalette();
     draw();
-    if (!reduced()) captureSoftWaves();
-  }).observe(document.body, { attributeFilter: ["class"] });
+    syncPlayback();
+  });
+  theme.observe(root, { attributeFilter: ["data-motion"] });
+  theme.observe(document.body, { attributeFilter: ["class"] });
+  cover.addEventListener("close", () => {
+    subscriptions.abort();
+    resize.disconnect();
+    intersection.disconnect();
+    theme.disconnect();
+    cancelAnimationFrame(frame);
+  }, { once: true });
 }

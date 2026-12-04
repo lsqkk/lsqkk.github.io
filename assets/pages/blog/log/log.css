@@ -831,3 +831,16 @@ body { background: var(--page-bg); }
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
 }
+
+.log-page > .header-placeholder { display:none; }
+.log-page .log-layout { margin-top:88px; gap:23px; }
+.log-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+.log-page .log-toolbar .page-title { margin:0; font:710 clamp(1.6rem,4vw,2.1rem)/1.25 var(--interface-font); }
+.log-source { display:inline-flex; align-items:center; min-height:38px; padding:0 10px; border:1px solid var(--line); border-radius:8px; color:var(--accent); background:var(--surface-strong); white-space:nowrap; text-decoration:none; font:650 .83rem/1.3 var(--interface-font); }
+.log-source:hover { border-color:var(--accent); }
+.log-page .update-card { margin-bottom:8px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface-strong); }
+.log-page .update-card h2 { font:650 .9rem/1.35 var(--interface-font); }
+.log-page .entry-desc, .log-page .stat-label, .log-page .stat-value { font-family:var(--interface-font); }
+.log-page .log-sidebar-widget { margin-bottom:8px; padding:13px; border:1px solid var(--line); border-radius:12px; background:var(--surface-strong); }
+.log-page .log-sidebar-widget:first-child { padding-top:13px; border-top:1px solid var(--line); }
+.log-page .log-sidebar-widget h3 { font:650 .86rem/1.35 var(--interface-font); text-transform:none; letter-spacing:0; }

@@ -1604,3 +1604,31 @@ body.post-layout-page .post-hero.is-image-missing .post-hero-title { color:var(-
 .post-layout-page .post-tags { margin-block:8px 16px; }
 .post-layout-page .post-content > :first-child { margin-top:0; }
 .post-layout-page .post-sidebar-scroll > .post-reading-tools + .post-toc-box { padding-top:0; }
+.post-layout-page :is(.post-title-main,.post-hero-title) { font-family:var(--interface-font); font-weight:740; letter-spacing:-.043em; }
+body.post-layout-page :is(.post-title-main,.post-hero-title) { font-size:clamp(1.7rem,3.8vw,2.85rem); }
+.post-layout-page .post-content blockquote { margin-inline:0; padding:12px 16px; border-inline-start:3px solid var(--accent); border-radius:0 9px 9px 0; background:var(--surface-soft); }
+.post-layout-page .post-content blockquote > :first-child { margin-top:0; }
+.post-layout-page .post-content blockquote > :last-child { margin-bottom:0; }
+.post-layout-page .post-meta-item { font: .81rem/1.4 var(--interface-font); }
+.post-layout-page .toc-header { margin-bottom:7px; }
+.post-layout-page .toc-title { display:flex; align-items:center; gap:7px; font:660 1rem/1.4 var(--interface-font); }
+.post-layout-page .toc-title svg { color:var(--accent); }
+.post-layout-page .toc-count { min-width:0; height:23px; padding-inline:7px; border-radius:6px; font:650 .72rem/1 var(--interface-font); }
+.post-layout-page .toc-item { margin-block:2px; }
+.post-layout-page .toc-item a { padding:7px 8px; border-radius:7px; font:.82rem/1.45 var(--interface-font); }
+.post-layout-page .toc-item a:hover { transform:none; }
+.post-layout-page .toc-item a .toc-item-text { font:inherit; }
+.post-layout-page .toc-item.active a { color:var(--accent); background:var(--surface-soft); }
+.post-layout-page .desk-post-bar :is(button,a):has(.interface-icon) { display:inline-flex; align-items:center; gap:5px; }
+.post-layout-page .desk-post-bar .interface-icon { color:var(--accent); }
+@media (max-width:400px) {
+  .post-layout-page .post-reading-tools .desk-post-bar { flex-wrap:wrap; }
+}
+@media (min-width:1101px) {
+  body.post-layout-page .post-layout-wrap { grid-template-columns:minmax(0,1fr) 252px; gap:32px; }
+  body.post-layout-page .post-sidebar-group { width:252px; }
+  body.post-layout-page .post-sidebar-scroll { padding:10px; border:1px solid var(--line); border-radius:15px; background:var(--surface-strong); }
+  body.post-layout-page .post-sidebar-scroll > .post-reading-tools { margin:0 0 9px; padding:0 4px 7px; }
+  .post-layout-page .post-sidebar-scroll :is(.desk-post-bar button,.desk-post-bar a,.reading-measure) { font:600 .77rem/1.35 var(--interface-font); }
+  .post-layout-page .post-toc-box { padding:0 4px; }
+}

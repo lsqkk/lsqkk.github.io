@@ -7,8 +7,28 @@ const fulltext = document.getElementById('siteSearchFulltext');
 const results = document.getElementById('siteSearchResults');
 const status = document.getElementById('siteSearchStatus');
 const bing = document.getElementById('bingSearchLink');
+const more = document.getElementById('siteSearchMore');
 const localize = (href) => typeof window.buildLocalizedUrl === 'function' ? window.buildLocalizedUrl(href) : href;
+const pageSize = 24;
+const resultIcons = { 文章: 'book', 工具: 'tool', 游戏: 'game', 实验室: 'lab', 动态: 'image' };
 let searchId = 0;
+let matches = [];
+let shown = 0;
+
+function showNext(focus = false) {
+    const rows = matches.slice(shown, shown + pageSize).map(item => {
+        const row = searchResult(item, { localize });
+        const icon = resultIcons[item.type] || 'grid';
+        row.insertAdjacentHTML('afterbegin', `<span class="search-row-icon"><svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#${icon}"></use></svg></span>`);
+        return row;
+    });
+    results.append(...rows);
+    shown += rows.length;
+    more.hidden = shown >= matches.length;
+    if (focus) rows[0]?.querySelector('a')?.focus();
+}
+
+more.addEventListener('click', () => showNext(true));
 
 function suggestions(terms) {
     for (const term of terms) {
@@ -31,6 +51,9 @@ async function search() {
     history.replaceState(history.state, '', url);
     bing.href = 'https://cn.bing.com/search?q=' + encodeURIComponent(query + ' site:' + bing.dataset.site);
     results.replaceChildren();
+    matches = [];
+    shown = 0;
+    more.hidden = true;
     if (!query) {
         status.textContent = '输入文章标题、工具名称，或试试下面的任务。';
         suggestions(starterQueries);
@@ -38,15 +61,16 @@ async function search() {
     }
     status.textContent = '正在加载站点索引…';
     try {
-        const matches = await findSite(query, { includeFulltext: fulltext.checked });
+        const found = await findSite(query, { includeFulltext: fulltext.checked });
         if (id !== searchId) return;
+        matches = found;
         if (!matches.length) {
             status.textContent = fulltext.checked ? '未找到相关结果，可以换一个说法。' : '未找到相关结果，可以换一个说法或打开全文搜索。';
             suggestions(starterQueries);
             return;
         }
         status.textContent = '找到 ' + matches.length + ' 条结果';
-        results.replaceChildren(...matches.map((item) => searchResult(item, { localize })));
+        showNext();
     } catch (error) {
         if (id !== searchId) return;
         status.textContent = error.message + '。';

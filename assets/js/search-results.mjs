@@ -12,10 +12,11 @@ export function searchResult(item, { compact = false, localize = (href) => href 
     kind.textContent = item.type;
     row.append(kind);
 
-    if (item.description || item.meta?.date) {
+    const description = item.description === item.title ? '' : item.description;
+    if (description || item.meta?.date) {
         const summary = document.createElement('p');
         summary.className = 'search-result-meta';
-        summary.textContent = item.description || item.meta.date;
+        summary.textContent = description || item.meta.date;
         row.append(summary);
     }
     if (compact) return row;

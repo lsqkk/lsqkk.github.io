@@ -330,9 +330,8 @@ function generateTOC() {
     var html = [
         '<div class="toc-shell">',
         '  <div class="toc-header">',
-        '    <p class="toc-eyebrow">On This Page</p>',
         '    <div class="toc-title-row">',
-        '      <h4 class="toc-title">文章目录</h4>',
+        '      <h4 class="toc-title"><svg class="interface-icon" width="16" height="16" aria-hidden="true"><use href="/assets/img/interface-icons.svg#list"></use></svg>目录</h4>',
         '      <span class="toc-count">' + headings.length + '</span>',
         '    </div>',
         '  </div>',
@@ -346,7 +345,6 @@ function generateTOC() {
         html += [
             '<div class="toc-item ' + level + '" data-heading="' + id + '">',
             '  <a href="#' + encodeURIComponent(id) + '">',
-            '    <span class="toc-item-marker">&gt;</span>',
             '    <span class="toc-item-text">' + heading.textContent.replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char])) + '</span>',
             '  </a>',
             '</div>'

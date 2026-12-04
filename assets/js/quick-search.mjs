@@ -3,6 +3,9 @@ import { searchResult, starterQueries } from './search-results.mjs';
 import { readPocket } from './pocket-store.mjs';
 import { recentReading } from './reading-position.mjs';
 
+const icon = (name) => `<svg class="interface-icon" width="20" height="20" aria-hidden="true"><use href="/assets/img/interface-icons.svg#${name}"></use></svg>`;
+const resultIcons = { posts: 'book', desk: 'book', tool: 'tool', games: 'game', a: 'lab', blog: 'grid' };
+
 export function mountQuickSearch(localize) {
     let dialog, input, results, status, all, source, sequence = 0;
     let active = -1;
@@ -42,7 +45,13 @@ export function mountQuickSearch(localize) {
             }
             if (id !== sequence || !dialog.open) return;
             status.textContent = query ? (entries.length ? '匹配结果' : '未找到相关结果，试试下面的关键词。') : '常用入口';
-            results.replaceChildren(...entries.map((entry) => searchResult(entry, { compact: true, localize })));
+            results.replaceChildren(...entries.map((entry) => {
+                const row = searchResult(entry, { compact: true, localize });
+                const group = siteRouteKey(entry.href).split('/')[1];
+                const glyph = entry.type === '收藏' ? 'bookmark' : resultIcons[group] || 'search';
+                row.insertAdjacentHTML('afterbegin', `<span class="quick-result-icon">${icon(glyph)}</span>`);
+                return row;
+            }));
             if (!entries.length) {
                 for (const term of starterQueries) {
                     const button = document.createElement('button');
@@ -74,12 +83,17 @@ export function mountQuickSearch(localize) {
             dialog = document.createElement('dialog');
             dialog.className = 'quick-search';
             dialog.setAttribute('aria-labelledby', 'quick-search-title');
-            dialog.innerHTML = `<header><h2 id="quick-search-title">搜索奇夸克</h2>
-                <button type="button" data-close aria-label="关闭搜索">×</button></header>
-                <input type="search" placeholder="试试「图片转文字」" aria-label="搜索站内" autocomplete="off" maxlength="120" autofocus>
-                <p class="quick-search-status" role="status"></p>
-                <div class="quick-search-results"></div>
-                <footer><a data-all>查看完整搜索与正文结果 ↗</a></footer>`;
+            dialog.innerHTML = `<header>
+                <h2 class="quick-search-sr" id="quick-search-title">搜索奇夸克</h2>
+                ${icon('search')}
+                <input type="search" placeholder="搜索文章、工具和页面" aria-label="搜索站内" autocomplete="off" maxlength="120" autofocus>
+                <button type="button" data-close aria-label="关闭搜索" title="关闭搜索 (Esc)">${icon('close')}</button>
+                </header>
+                <div class="quick-search-body">
+                    <p class="quick-search-status" role="status"></p>
+                    <div class="quick-search-results"></div>
+                </div>
+                <footer><span aria-hidden="true"><kbd>↑</kbd> <kbd>↓</kbd> 选择 <kbd>↵</kbd> 打开</span><a data-all>完整搜索</a></footer>`;
             document.body.append(dialog);
             input = dialog.querySelector('input');
             results = dialog.querySelector('.quick-search-results');
@@ -88,6 +102,11 @@ export function mountQuickSearch(localize) {
             dialog.querySelector('[data-close]').onclick = () => dialog.close();
             dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
             dialog.addEventListener('close', () => source?.focus({ preventScroll: true }));
+            dialog.addEventListener('keydown', (event) => {
+                if (event.key !== 'Escape' || event.isComposing) return;
+                event.preventDefault();
+                dialog.close();
+            });
             input.addEventListener('input', update);
             input.addEventListener('keydown', (event) => {
                 if (event.isComposing) return;
@@ -108,15 +127,5 @@ export function mountQuickSearch(localize) {
         void update();
     }
 
-    document.querySelector('[data-site-search-open]')?.addEventListener('click', (event) => {
-        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        open(event.currentTarget);
-    });
-    document.addEventListener('keydown', (event) => {
-        if (event.defaultPrevented || event.isComposing || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
-        if (document.querySelector('dialog[open]')) return;
-        event.preventDefault();
-        open(document.activeElement);
-    });
+    return open;
 }

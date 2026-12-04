@@ -5,7 +5,7 @@ import path from "node:path";
 const ROOT = process.cwd();
 const POSTS_JSON = path.join(ROOT, "posts", "posts.json");
 const POSTS_DIR = path.join(ROOT, "posts");
-const OUTPUT = path.join(POSTS_DIR, "rss.xml");
+const OUTPUT = process.argv[2] ? path.resolve(process.argv[2]) : path.join(POSTS_DIR, "rss.xml");
 const MAX_ITEMS = 50;
 
 // Read site config
@@ -82,7 +82,9 @@ async function buildRss() {
     }
 
     const link = postUrl(post.file);
-    const tags = Array.isArray(post.tags) ? post.tags.filter(Boolean).join(", ") : "";
+    const summary = post.description && post.description !== post.title ? post.description : excerpt;
+    const categories = (Array.isArray(post.tags) ? post.tags : [])
+      .filter(Boolean).map(tag => `\n      <category>${escapeXml(tag)}</category>`).join("");
 
     items.push(`
     <item>
@@ -90,18 +92,18 @@ async function buildRss() {
       <link>${escapeXml(link)}</link>
       <guid isPermaLink="true">${escapeXml(link)}</guid>
       <pubDate>${escapeXml(toRfc822(post.date))}</pubDate>
-      <description>${escapeXml(tags || excerpt)}</description>
-      <content:encoded><![CDATA[${escapeXml(excerpt)}]]></content:encoded>
+      <description><![CDATA[${escapeXml(summary)}]]></description>${categories}
     </item>`);
   }
 
   const latestDate = posts[0]?.date ? toRfc822(posts[0].date) : new Date().toUTCString();
   const xml = `<?xml version="1.0" encoding="utf-8"?>
-<rss xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0">
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
   <channel>
     <title>${escapeXml(SITE_TITLE)}</title>
     <description>${escapeXml(SITE_DESC)}</description>
     <link>${SITE_URL}/</link>
+    <atom:link href="${escapeXml(SITE_URL)}/posts/rss.xml" rel="self" type="application/rss+xml" />
     <language>zh-cn</language>
     <lastBuildDate>${latestDate}</lastBuildDate>${items.join("")}
   </channel>
@@ -109,7 +111,7 @@ async function buildRss() {
 `;
 
   await fs.writeFile(OUTPUT, xml, "utf8");
-  console.log(`已生成 RSS: posts/rss.xml（${items.length} 项）`);
+  console.log(`已生成 RSS: ${path.relative(ROOT, OUTPUT)}（${items.length} 项）`);
 }
 
 buildRss().catch((err) => {

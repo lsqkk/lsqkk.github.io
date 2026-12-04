@@ -25,11 +25,14 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
     <script is:inline src="/assets/js/nav.js"></script>
     <script is:inline src="/assets/js/cursor-trail.js"></script>
   </head>
-  <body class="luxury-body">
+  <body class="luxury-body log-page">
     <LuxuryBackground />
     <div class="log-layout">
       <div class="log-main">
-        <h1 class="page-title">更新日志 / LOG</h1>
+        <header class="log-toolbar">
+          <h1 class="page-title">更新日志</h1>
+          <a class="log-source" href="https://github.com/lsqkk/lsqkk.github.io/commits" target="_blank" rel="noopener noreferrer">仓库提交</a>
+        </header>
         <div id="changelog-container"></div>
         <div id="pagination-container" class="pagination-container"></div>
       </div>
@@ -37,7 +40,7 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
         <div id="log-sidebar-content"></div>
       </aside>
     </div>
-    <script is:inline src="https://cdn.bootcdn.net/ajax/libs/marked/4.0.0/marked.min.js"></script>
+    <script is:inline src="/assets/js/marked.min.js"></script>
     <script is:inline src="/assets/pages/blog/log/log.js"></script>
   </body>
 </html>

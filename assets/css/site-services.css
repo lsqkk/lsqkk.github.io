@@ -64,6 +64,25 @@ quark-bot-trigger[hidden], .quark-site-dialog [hidden] { display: none !importan
 .quark-notice-entry summary { cursor: pointer; }
 .quark-notice-entry.is-current summary { font-weight: 700; }
 .quark-notice-entry p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.quark-inbox { width:min(560px,calc(100% - 24px)); border-radius:17px; }
+.quark-inbox :is(h2,h3,small,summary,p,a,button) { font-family:var(--interface-font); }
+.quark-inbox header, .quark-inbox footer { background:var(--surface-strong); }
+.quark-inbox header h2 { display:flex; align-items:center; gap:9px; font-size:1.04rem; }
+.quark-inbox header h2 > span { display:grid; place-items:center; width:34px; height:34px; border-radius:9px; background:var(--accent-soft); color:var(--accent); }
+.quark-inbox header button { display:grid; place-items:center; width:38px; height:38px; padding:0; border-radius:9px; background:var(--surface-soft); }
+.quark-inbox .quark-notice-body { min-height:0; padding:14px 16px 16px; }
+.quark-inbox .quark-notice-body > h3 { margin:13px 0 7px; color:var(--text-subtle); font-size:.8rem; }
+.quark-inbox .quark-notice-body > h3:first-child { margin-top:1px; }
+.quark-inbox .quark-notice-entry { margin:0 0 5px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; }
+.quark-inbox .quark-notice-entry.is-current { border-inline-start:3px solid var(--accent); background:var(--surface-soft); }
+.quark-inbox summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:30px; list-style:none; font-size:.91rem; }
+.quark-inbox summary::-webkit-details-marker { display:none; }
+.quark-inbox summary::after { content:""; flex:none; width:7px; height:7px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin:0 4px 4px 0; color:var(--text-subtle); }
+.quark-inbox details[open] summary::after { transform:rotate(225deg); margin-bottom:0; }
+.quark-inbox .quark-notice-entry p { font-size:.9rem; line-height:1.65; }
+.quark-inbox a { display:inline-flex; align-items:center; gap:6px; min-height:36px; border-radius:8px; padding-inline:9px; background:var(--accent-soft); text-decoration:none; font-size:.82rem; font-weight:650; }
+.quark-inbox a:hover { text-decoration:underline; }
+.quark-inbox footer { justify-content:flex-end; padding-block:8px; }
 .quark-site-dialog.is-celebration header { background: linear-gradient(105deg, var(--accent-soft), var(--violet-soft)); }
 html:not([data-motion="reduce"]) .quark-site-dialog.is-celebration[open] { animation: quark-celebrate .34s ease-out; }
 @keyframes quark-celebrate { from { opacity: .35; transform: translateY(12px) scale(.97); } }

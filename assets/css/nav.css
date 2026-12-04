@@ -791,3 +791,26 @@ html[data-motion="reduce"] :is(.mobile-nav-menu, .hamburger-menu, .hamburger-men
   .header .nav-settings-btn:not(.nav-quick-search) { width: 38px; min-width: 38px; }
   .header .header-login a { padding-inline: 6px; }
 }
+
+.header :is(.header-title-link h1, .header-nav > li > a, .nav-settings-btn, .mobile-nav-links a, .language-trigger, .user-pill) { font-family: var(--interface-font); }
+.header-nav > li > a, .mobile-nav-links a { gap: 6px; }
+.header-nav > li > a[aria-current] { color: var(--accent); background: var(--accent-soft); }
+.header-nav > li > a > .interface-icon { width: 15px; height: 15px; }
+.header .nav-settings-btn { border-radius: 9px; }
+.header .nav-quick-search { gap: 7px; }
+.header .nav-quick-search kbd { display: none; }
+@media (min-width: 1150px) {
+    .header .nav-quick-search kbd { display: inline-block; padding: 2px 4px; border: 1px solid var(--line); border-radius: 4px; font: 10px/1.25 var(--interface-font); }
+}
+.header .nav-user-trigger { width:36px; height:36px; justify-content:center; padding:3px; border-radius:50%; }
+.header .nav-user-trigger .user-name { display:none; }
+.nav-hover-menu.nav-hover-body, .nav-hover-item .nav-hover-menu { border-radius:13px; box-shadow:0 12px 30px #0e1b3029; }
+.nav-hover-section-title { display:flex; align-items:center; gap:7px; padding-inline:9px; font:640 .74rem/1.5 var(--interface-font); letter-spacing:0; }
+.nav-hover-section-title .interface-icon { width:15px; height:15px; color:var(--accent); }
+.nav-hover-list a { display:flex; align-items:center; gap:7px; margin-block:2px; padding:7px 9px; border-radius:7px; font:540 .86rem/1.45 var(--interface-font); overflow-wrap:anywhere; }
+.nav-hover-list a::before { content:""; width:4px; height:4px; border-radius:50%; background:var(--line-strong); flex:none; }
+.nav-hover-list a:is(:hover,:focus-visible) { color:var(--accent); background:var(--accent-soft); }
+.header-nav .language-picker { margin-left:8px; }
+.header-nav .language-trigger { gap:6px; border-color:transparent; border-radius:9px; background:transparent; }
+.header-nav .language-trigger:hover, .header-nav .language-trigger[aria-expanded="true"] { border-color:var(--line); background:var(--surface-soft); }
+.header-nav .language-trigger .interface-icon { width:15px; height:15px; }

@@ -5,17 +5,20 @@ button {
     box-sizing: border-box;
     display: grid;
     place-items: center;
-    inline-size: 36px;
-    block-size: 36px;
-    border: 1px solid var(--line, #d9dce2);
-    border-radius: 6px;
-    background: var(--surface, white);
+    inline-size: 32px;
+    block-size: 32px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: var(--accent-soft, #edf2ff);
     color: var(--accent, #2563eb);
     cursor: pointer;
 }
-button:hover { background: var(--accent-soft, #edf2ff); }
+button:hover { border-color: var(--accent, #2563eb); }
 button:focus-visible { outline: 2px solid var(--focus-ring, #2563eb); outline-offset: 2px; }
-svg { display: block; width: 24px; height: 24px; }
+svg { display: block; width: 19px; height: 19px; }
+@media (max-width: 768px) {
+    button { inline-size: 42px; block-size: 44px; background: transparent; }
+}
 .quark-bot-eyes { transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: no-preference) {
     :host(:not([reduce-motion])) .quark-bot-eyes { animation: gaze 7s ease-in-out infinite; }

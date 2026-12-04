@@ -1,6 +1,7 @@
 ---
-import { SITE_TITLE, SITE_LOGO_URL, SITE_URL, SITE_DOMAIN } from "@siteConfig";
+import { SITE_TITLE, SITE_LOGO_URL, SITE_DOMAIN } from "@siteConfig";
 import LuxuryBackground from "../../components/LuxuryBackground.astro";
+import InterfaceIcon from "../../components/InterfaceIcon.astro";
 
 const pageTitle = `站内搜索 - ${SITE_TITLE}`;
 ---
@@ -19,25 +20,26 @@ const pageTitle = `站内搜索 - ${SITE_TITLE}`;
   </head>
   <body class="search-body luxury-body">
     <LuxuryBackground />
-    <h1 class="search-page-title">站内搜索</h1>
-    <div class="search-shell">
-      <form class="search-box" id="siteSearchForm">
-        <input type="text" id="siteSearchInput" name="q" maxlength="120" aria-label="搜索本站文章、动态与页面" placeholder="输入关键词，按回车搜索..." />
+    <main class="search-shell">
+      <h1 class="search-page-title">站内搜索</h1>
+      <form class="search-box" role="search" id="siteSearchForm">
+        <div class="site-search-field"><InterfaceIcon name="search" /><input type="search" id="siteSearchInput" name="q" maxlength="120" aria-label="搜索本站文章、动态与页面" placeholder="搜索文章、工具和页面" /></div>
         <button id="siteSearchBtn">搜索</button>
       </form>
       <div class="search-options"><div class="search-mode">
         <label class="search-toggle">
           <input type="checkbox" id="siteSearchFulltext" name="full" value="1" />
-          <span>全文搜索（文章/动态正文）</span>
+          <span>同时搜索正文</span>
         </label>
       </div>
       <div class="search-actions">
-        <a id="bingSearchLink" data-site={SITE_DOMAIN} class="bing-link" href={`https://cn.bing.com/search?q=site%3A${SITE_DOMAIN}`} target="_blank" rel="noreferrer">使用必应全站搜索</a>
+        <a id="bingSearchLink" data-site={SITE_DOMAIN} class="bing-link" href={`https://cn.bing.com/search?q=site%3A${SITE_DOMAIN}`} target="_blank" rel="noreferrer">在必应搜索本站</a>
       </div>
       </div>
       <div id="siteSearchStatus" class="search-status" role="status" aria-live="polite">请输入关键词开始搜索</div>
       <div id="siteSearchResults" class="search-results"></div>
-    </div>
+      <button type="button" class="search-more" id="siteSearchMore" hidden>显示更多结果</button>
+    </main>
 
     <script is:inline type="module" src="/assets/js/site-search.js"></script>
   </body>

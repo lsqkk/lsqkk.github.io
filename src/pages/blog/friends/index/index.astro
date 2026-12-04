@@ -36,23 +36,15 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
   <body class="luxury-body friends-page">
     <LuxuryBackground />
     <div class="page-content">
-      <h1 class="page-title">友链 / FRIENDS</h1>
-      <section class="friends-section">
-        <h2 class="section-title">
-          <i class="fas fa-user-friends"></i>
-          朋友们 / FRIENDS
-        </h2>
+      <h1 class="page-title">友链</h1>
+      <section class="friends-section" aria-label="友链列表">
         <div class="friends-container" id="friendsContainer">
           <div class="loading">正在加载友链列表...</div>
         </div>
       </section>
 
       <section class="info-section">
-        <h2 class="section-title">
-          <i class="fas fa-user-circle"></i>
-          我的信息 / MY INFO
-          <span class="copy-hint">（点击对应项即可复制）</span>
-        </h2>
+        <h2 class="section-title">交换友链</h2>
         <div class="glass-card">
           <div class="my-info-grid">
             <div class="my-info-item" data-copy={`${SITE_TITLE} / Strange Quark`}>

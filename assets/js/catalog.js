@@ -28,7 +28,6 @@
       const matchedByQuery = [...section.querySelectorAll('[data-catalog-card]')].filter(card => terms.every(term => card.dataset.search.includes(term))).length;
       const categoryLink = categories.find(link => link.dataset.category === section.id);
       categoryLink.querySelector('span').textContent = String(matchedByQuery);
-      section.querySelector('h2 span').textContent = String(matches).padStart(2, '0');
       count += matches;
     }
     for (const link of categories) {

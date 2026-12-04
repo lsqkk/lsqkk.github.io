@@ -502,7 +502,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     return { date: s.date, entries: s.entries };
                 }
                 return { title: s.title, content: s.content };
-            }) : [];
+            }).filter(section => section.title !== '更新日志说明') : [];
 
             if (allSections.length === 0) {
                 container.innerHTML = '<div class="loading">暂无更新内容</div>';

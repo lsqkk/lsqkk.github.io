@@ -1,17 +1,17 @@
 ---
 import { pocketCatalog } from '../utils/pocket-catalog';
-interface Props { compact?: boolean; }
-const { compact = false } = Astro.props;
+import InterfaceIcon from './InterfaceIcon.astro';
+interface Props { compact?: boolean; embedded?: boolean; }
+const { compact = false, embedded = false } = Astro.props;
 ---
 <section class:list={['pocket-shelf', { 'pocket-compact': compact }]} data-pocket-shelf data-compact={compact ? 'true' : undefined} hidden aria-label="随行架">
-  <div class="pocket-heading">
-    <div><h2>随行架 <small>KEEP CLOSE</small></h2><p>把常用的放在手边。</p></div>
-    <span class="pocket-local">仅此浏览器</span>
-  </div>
+  {!embedded && <div class="pocket-heading">
+    <h2><InterfaceIcon name="bookmark" />随行架</h2>
+  </div>}
   <div class="pocket-controls">
     <div class="pocket-switch" role="group" aria-label="随行架内容">
-      <button type="button" data-pocket-tab="pins" aria-pressed="true">已收藏 <span data-pocket-count>0</span></button>
-      <button type="button" data-pocket-tab="recent" aria-pressed="false">最近打开</button>
+      <button type="button" data-pocket-tab="pins" aria-pressed="true"><InterfaceIcon name="star" />收藏 <span data-pocket-count>0</span></button>
+      <button type="button" data-pocket-tab="recent" aria-pressed="false"><InterfaceIcon name="clock" />最近打开</button>
     </div>
     <button class="pocket-clear" type="button" data-pocket-clear hidden>清除记录</button>
   </div>

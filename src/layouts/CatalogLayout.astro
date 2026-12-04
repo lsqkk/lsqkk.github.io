@@ -2,16 +2,30 @@
 import LuxuryBackground from '../components/LuxuryBackground.astro';
 import GameCover from '../components/GameCover.astro';
 import PocketShelf from '../components/PocketShelf.astro';
+import InterfaceIcon from '../components/InterfaceIcon.astro';
 import navConfig from '../config/json/nav.json';
 import { SITE_TITLE, SITE_LOGO_URL, SITE_URL } from '@siteConfig';
-interface Item { name: string; href: string; description?: string; icon?: string; tags?: string[]; isApp?: boolean; }
+interface Item { name: string; href: string; description?: string; tags?: string[]; isApp?: boolean; }
 interface Group { name: string; description?: string; items: Item[]; }
-interface Props { title: string; eyebrow: string; description: string; groups: Group[]; kind?: string; }
-const { title, eyebrow, description, groups, kind = 'tool' } = Astro.props;
+interface Props { title: string; description: string; groups: Group[]; kind?: 'tool' | 'games' | 'lab' | 'blog'; }
+const { title, description, groups, kind = 'tool' } = Astro.props;
 const total = groups.reduce((sum, group) => sum + group.items.length, 0);
 const sections = groups.map((group, index) => ({ ...group, id: 'category-' + index }));
-const destinations = [{href:'/tool/',label:'工具箱'}, {href:'/games/',label:'游戏'}, {href:'/a/',label:'实验室'}, {href:'/blog/',label:'功能导航'}];
-const canonicalPath = Astro.url.pathname.replace(/\/index\/?$/, '/').replace(/\/?$/, '/');
+const directory = {
+  tool: { href: '/tool/', icon: 'tool' },
+  games: { href: '/games/', icon: 'game' },
+  lab: { href: '/a/', icon: 'lab' },
+  blog: { href: '/blog/', icon: 'grid' },
+}[kind];
+const itemIcons = {
+  decision:'branch', pomodoro:'clock', 'random-wheel':'target', ti:'list', qai:'bot',
+  calculator:'calc', ref:'book', oj:'code', 'chat-analyzer':'chat', audio2txt:'audio',
+  ocr:'scan', markdown:'text', share:'share', pptremote:'screen', tphx:'image',
+  'image-emoji':'image', spotdiff:'target', test:'list', typeflow:'text', 'bili-card':'screen',
+  'kn-bo':'bookmark', quarkbot:'bot', physics:'lab', map:'globe', drive:'share',
+  terminal:'code', live:'screen', 'chat-room':'chat', 'music-visualizer':'audio',
+  '360':'image', log:'clock', lyb:'chat', project:'code', dt:'image', hot:'audio', friends:'globe',
+};
 ---
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -20,7 +34,7 @@ const canonicalPath = Astro.url.pathname.replace(/\/index\/?$/, '/').replace(/\/
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title} - {SITE_TITLE}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={new URL(canonicalPath, SITE_URL)} />
+    <link rel="canonical" href={new URL(directory.href, SITE_URL)} />
     <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
     <link rel="stylesheet" href="/assets/css/basic.css" />
     <link rel="stylesheet" href="/assets/css/nav.css" />
@@ -34,28 +48,26 @@ const canonicalPath = Astro.url.pathname.replace(/\/index\/?$/, '/').replace(/\/
     <LuxuryBackground />
     <main class="catalog-wrap" id="catalog-main">
       <header class="catalog-hero">
-        <div class="catalog-eyebrow"><span></span>{eyebrow}</div>
-        <h1>{title}<span class="catalog-total">{String(total).padStart(2,'0')}</span></h1>
-        <p>{description}</p>
-        <nav class="catalog-destinations" aria-label="探索网站">
-          {destinations.map(item => <a href={item.href} aria-current={Astro.url.pathname.replace(/\/$/,'') === item.href.replace(/\/$/,'') ? 'page' : undefined}>{item.label}<span aria-hidden="true">↗</span></a>)}
-        </nav>
-      </header>
-      <aside class="catalog-rail" aria-label={Astro.slots.has("rail-extra") ? "目录搜索、随行架与实验预览" : "目录搜索与随行架"}>
+        <div class="catalog-heading">
+          <span class="catalog-heading-icon"><InterfaceIcon name={directory.icon} /></span>
+          <h1>{title}</h1>
+        </div>
       <div class="catalog-toolbar" hidden data-catalog-toolbar>
         <label class="catalog-search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+          <InterfaceIcon name="search" />
           <span class="catalog-sr">搜索{title}</span>
           <input type="search" placeholder="搜索名称或用途…" data-catalog-search autocomplete="off" />
-          <button type="button" class="catalog-search-clear" data-catalog-clear hidden aria-label="清空搜索">×</button>
+          <button type="button" class="catalog-search-clear" data-catalog-clear hidden aria-label="清空搜索"><InterfaceIcon name="close" /></button>
           <kbd aria-hidden="true">/</kbd>
         </label>
         <p class="catalog-result" role="status" aria-live="polite" data-catalog-result>共 {total} 项</p>
         <div class="catalog-view-switch" role="group" aria-label="浏览布局">
-          <button type="button" data-catalog-view="grid" aria-pressed="true" aria-label="卡片布局" title="卡片布局">▦</button>
-          <button type="button" data-catalog-view="list" aria-pressed="false" aria-label="紧凑列表" title="紧凑列表">☰</button>
+          <button type="button" data-catalog-view="grid" aria-pressed="true" aria-label="卡片布局" title="卡片布局"><InterfaceIcon name="grid" /></button>
+          <button type="button" data-catalog-view="list" aria-pressed="false" aria-label="紧凑列表" title="紧凑列表"><InterfaceIcon name="list" /></button>
         </div>
       </div>
+      </header>
+      <aside class="catalog-rail" aria-label={Astro.slots.has("rail-extra") ? "随行架与实验预览" : "随行架"}>
       <details class="catalog-pocket-disclosure" data-pocket-disclosure hidden open>
         <summary>随行架 <span data-pocket-summary>0</span><span class="catalog-pocket-chevron" aria-hidden="true">⌄</span></summary>
         <PocketShelf />
@@ -64,19 +76,21 @@ const canonicalPath = Astro.url.pathname.replace(/\/index\/?$/, '/').replace(/\/
       </aside>
       <div class="catalog-layout">
         <nav class="catalog-categories" aria-label="按分类浏览">
-          <span class="catalog-nav-label">分类浏览</span>
           <a href="#catalog-main" data-category="all" aria-current="true">全部<span>{total}</span></a>
           {sections.map(group => <a href={'#'+group.id} data-category={group.id}>{group.name}<span>{group.items.length}</span></a>)}
         </nav>
         <div class="catalog-content">
           {sections.map((group, groupIndex) => <section class="catalog-section" id={group.id} data-catalog-section>
-            <div class="catalog-section-head"><div><h2>{group.name}<span>{String(group.items.length).padStart(2,'0')}</span></h2>{group.description && <p>{group.description}</p>}</div><span class="catalog-section-number" aria-hidden="true">{String(groupIndex+1).padStart(2,'0')}</span></div>
+            <div class="catalog-section-head"><div><h2>{group.name}</h2>{group.description && <p>{group.description}</p>}</div></div>
             <div class="catalog-grid">
-              {group.items.map((item, index) => {
+              {group.items.map((item) => {
                 const external = /^https?:\/\//.test(item.href) && !item.href.startsWith(SITE_URL + '/');
+                const url = new URL(item.href, SITE_URL);
+                const key = external ? url.hostname.split('.')[0] : url.pathname.split('/').filter(Boolean).at(-1);
+                const itemIcon = itemIcons[key as keyof typeof itemIcons] || directory.icon;
                 return <div class="catalog-item" data-catalog-item><a class="catalog-card" href={item.href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} data-catalog-card data-search={[item.name, item.description, group.name, ...(item.tags || [])].filter(Boolean).join(' ').toLocaleLowerCase()}>
-                  {kind === 'games' ? <GameCover href={item.href} name={item.name} /> : <div class="catalog-card-top"><span class="catalog-card-icon" aria-hidden="true">{item.icon || (kind === 'lab' ? '⌘' : kind === 'blog' ? '·' : ['◷','∑','¶','⇄','◇'][groupIndex % 5])}</span><span class="catalog-card-index" aria-hidden="true">{String(index+1).padStart(2,'0')}</span></div>}
-                  <div class="catalog-card-body"><h3>{item.name}<span class="catalog-card-arrow" aria-hidden="true">↗</span></h3>
+                  {kind === 'games' ? <GameCover href={item.href} name={item.name} /> : <span class="catalog-card-icon" data-tone={groupIndex % 4}><InterfaceIcon name={itemIcon} /></span>}
+                  <div class="catalog-card-body"><h3>{item.name}</h3>
                   {item.description && <p>{item.description}</p>}
                   {item.tags?.length && <div class="catalog-card-tags">{item.tags.map(tag=><span>{tag}</span>)}</div>}
                   {external && <span class="catalog-external">{item.isApp ? '应用官网' : '外部网站'} · 新标签页打开</span>}</div>
@@ -87,7 +101,7 @@ const canonicalPath = Astro.url.pathname.replace(/\/index\/?$/, '/').replace(/\/
           <div class="catalog-empty" hidden data-catalog-empty><span aria-hidden="true">⌕</span><h2>没有找到匹配的内容</h2><p>试试更短的关键词，或查看全部分类。</p><button type="button" data-catalog-reset>清除筛选</button></div>
         </div>
       </div>
-      <footer class="catalog-footer"><a href="/">{SITE_TITLE}</a><span>发现一点新东西。</span><a href="/posts/copyright">关于本站 ↗</a></footer>
+      <footer class="catalog-footer"><a href="/">{SITE_TITLE}</a><a href="/posts/copyright">关于本站</a></footer>
     </main>
   </body>
 </html>

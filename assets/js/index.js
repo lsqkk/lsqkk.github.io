@@ -95,29 +95,11 @@ function initSkeletonImages(root) {
 
 /**
  * Show structured skeleton HTML for a dynamically loaded section.
- * @param {string} type - 'github' | 'online' | 'messages' | 'announcement'
+ * @param {string} type - 'online' | 'messages' | 'announcement'
  * @returns {string}
  */
 function createSkeletonHTML(type) {
     var skeletons = {
-        github: [
-            '<div class="github-skeleton">',
-            '  <div class="skeleton-head">',
-            '    <div class="skeleton-repo-name skeleton-block"></div>',
-            '    <div class="skeleton-branch skeleton-block"></div>',
-            '  </div>',
-            '  <div class="skeleton-desc skeleton-block"></div>',
-            '  <div class="skeleton-stats">',
-            '    <div class="skeleton-stat-row"><div class="skeleton-stat-label skeleton-block"></div><div class="skeleton-stat-value skeleton-block"></div></div>',
-            '    <div class="skeleton-stat-row"><div class="skeleton-stat-label skeleton-block"></div><div class="skeleton-stat-value skeleton-block"></div></div>',
-            '    <div class="skeleton-stat-row"><div class="skeleton-stat-label skeleton-block"></div><div class="skeleton-stat-value skeleton-block"></div></div>',
-            '  </div>',
-            '  <div class="skeleton-foot">',
-            '    <div class="skeleton-updated skeleton-block"></div>',
-            '    <div class="skeleton-link skeleton-block"></div>',
-            '  </div>',
-            '</div>'
-        ].join('\n'),
         online: [
             '<div class="online-skeleton">',
             '  <div class="online-skeleton-row"><div class="skeleton-avatar skeleton-block"></div><div><div class="skeleton-name skeleton-block"></div><div class="skeleton-location skeleton-block"></div></div></div>',
@@ -1125,64 +1107,21 @@ async function loadOnlinePreview() {
 async function loadGithubRepoCard() {
     const container = document.getElementById('github-promo-card');
     if (!container) return;
-    container.innerHTML = createSkeletonHTML('github');
-
-    const repoUrl = 'https://github.com/lsqkk/lsqkk.github.io';
-    const repoDescription = '奇夸克 | 基于 Astro 的个人网站，分享笔记、工具、游戏和前端实验。';
-    const fallbackHtml = `
-        <div class="github-promo-main">
-            <div class="github-promo-head">
-                <a class="github-promo-title" href="${repoUrl}" target="_blank">
-                    ${faIcon('github')}<span>lsqkk.github.io</span>
-                </a>
-            </div>
-            <p class="github-promo-desc">${repoDescription}</p>
-            <div class="github-promo-foot">
-                <span class="github-updated">由 Astro 构建</span>
-                <a class="github-open-link" href="${repoUrl}" target="_blank">打开仓库</a>
-            </div>
-        </div>
-    `;
-
     try {
         const response = await fetch('https://api.github.com/repos/lsqkk/lsqkk.github.io', {
             headers: { Accept: 'application/vnd.github+json' }
         });
-        if (!response.ok) throw new Error(`GitHub API: ${response.status}`);
+        if (!response.ok) return;
         const repo = await response.json();
-
-        container.innerHTML = `
-            <div class="github-promo-main">
-                <div class="github-promo-head">
-                    <a class="github-promo-title" href="${repo.html_url || repoUrl}" target="_blank">
-                        ${faIcon('github')}<span>${repo.full_name || 'lsqkk/lsqkk.github.io'}</span>
-                    </a>
-                    <span class="github-promo-branch">${repo.default_branch || 'main'}</span>
-                </div>
-                <p class="github-promo-desc">${repoDescription}</p>
-                <div class="github-promo-stats">
-                    <div class="github-stat">
-                        <div class="github-stat-label">Stars</div>
-                        <div class="github-stat-value">${formatCompactNumber(repo.watchers)}</div>
-                    </div>
-                    <div class="github-stat">
-                        <div class="github-stat-label">Forks</div>
-                        <div class="github-stat-value">${formatCompactNumber(repo.forks)}</div>
-                    </div>
-                    <div class="github-stat">
-                        <div class="github-stat-label">Issues</div>
-                        <div class="github-stat-value">${formatCompactNumber(repo.open_issues_count)}</div>
-                    </div>
-                </div>
-                <div class="github-promo-foot">
-                    <span class="github-updated">Updated ${formatDateText(repo.updated_at)}</span>
-                    <a class="github-open-link" href="${repo.html_url || repoUrl}" target="_blank">打开仓库</a>
-                </div>
-            </div>
-        `;
-    } catch (error) {
-        console.error('加载 GitHub 仓库信息失败:', error);
-        container.innerHTML = fallbackHtml;
+        container.querySelectorAll('[data-repo-stat]').forEach((stat) => {
+            const value = repo[stat.dataset.repoStat];
+            if (Number.isFinite(value)) stat.textContent = formatCompactNumber(value);
+        });
+        if (repo.pushed_at) {
+            container.querySelector('[data-repo-updated]').textContent = '更新于 ' + formatDateText(repo.pushed_at);
+        }
+    } catch {
+        // The pre-rendered repository link remains available offline.
     }
 }
 

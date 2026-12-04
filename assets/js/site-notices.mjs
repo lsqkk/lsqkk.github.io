@@ -61,12 +61,12 @@ export function organizeNotices(entries, today = localDate()) {
 
 export function mountNotices() {
     const dialog = document.createElement('dialog');
-    dialog.className = 'quark-site-dialog';
+    dialog.className = 'quark-site-dialog quark-inbox';
     dialog.setAttribute('aria-labelledby', 'quark-notice-title');
-    dialog.innerHTML = `<header><div><small>QUARK · INBOX</small><h2 id="quark-notice-title">通知中心</h2></div>
-        <form method="dialog"><button aria-label="关闭通知">×</button></form></header>
+    dialog.innerHTML = `<header><h2 id="quark-notice-title"><span><svg class="interface-icon" width="20" height="20" aria-hidden="true"><use href="/assets/img/interface-icons.svg#bell"></use></svg></span>通知中心</h2>
+        <form method="dialog"><button aria-label="关闭通知"><svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#close"></use></svg></button></form></header>
         <div class="quark-notice-body"></div><footer>
-        <a href="/settings/#notifications">通知设置与日程</a></footer>`;
+        <a href="/settings/#notifications"><svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#settings"></use></svg>通知设置与日程</a></footer>`;
     document.body.append(dialog);
     const body = dialog.querySelector('.quark-notice-body');
     const footer = dialog.querySelector('footer');
@@ -88,12 +88,13 @@ export function mountNotices() {
         try { localStorage.setItem(readKey, JSON.stringify(reads)); } catch {}
         updateIndicators();
     };
-    function card(item, popup = false) {
+    function card(item, popup = false, expanded) {
         const entry = document.createElement(popup ? 'article' : 'details');
         entry.className = 'quark-notice-entry';
-        if (!popup && item.state === 'active') {
-            entry.open = true;
-            entry.classList.add('is-current');
+        if (!popup) {
+            entry.dataset.noticeKey = item.key;
+            entry.open = expanded ?? item.state === 'active';
+            entry.classList.toggle('is-current', item.state === 'active');
         }
         const title = document.createElement(popup ? 'h3' : 'summary');
         title.textContent = item.title;
@@ -110,7 +111,10 @@ export function mountNotices() {
         }
         return entry;
     }
-    function render() {
+    function render(preserveExpanded = false) {
+        const expanded = preserveExpanded
+            ? new Map([...body.querySelectorAll('details')].map(entry => [entry.dataset.noticeKey, entry.open]))
+            : new Map();
         body.replaceChildren();
         if (loadFailed) {
             const hint = document.createElement('p');
@@ -121,12 +125,16 @@ export function mountNotices() {
             const heading = document.createElement('h3');
             heading.textContent = title;
             body.append(heading);
+            if (!groups[key].length && key === 'archive') {
+                heading.remove();
+                continue;
+            }
             if (!groups[key].length) {
                 const empty = document.createElement('p');
-                empty.textContent = '暂无';
+                empty.textContent = '暂无新通知';
                 body.append(empty);
             }
-            groups[key].forEach((item) => body.append(card(item)));
+            groups[key].forEach((item) => body.append(card(item, false, expanded.get(item.key))));
         }
         markRead(groups.active);
     }
@@ -141,7 +149,7 @@ export function mountNotices() {
             const latest = groups.active.find((item) => item.kind !== 'personal');
             home.querySelector('[data-quark-notice-label]').textContent = latest?.title || '暂无当前站点通知';
         }
-        if (dialog.open && !footer.hidden) render();
+        if (dialog.open && !footer.hidden) render(true);
         const prefs = window.QuarkUserPreferences?.get();
         if (!autoOpen || !document.querySelector(':is(.header, header) [data-quark-notice-open]') || dialog.open || document.querySelector('dialog[open]') || prefs?.noticePopups === false) return;
         const item = groups.active.find((notice) => notice.popup && !reads[notice.key]
@@ -181,5 +189,8 @@ export function mountNotices() {
         day = today;
         void refresh(true);
     }, 60_000);
-    void refresh(true);
+    const intro = document.querySelector('dialog[data-quark-cover][open]');
+    if (intro) intro.addEventListener('close', () => void refresh(true), { once: true });
+    document.dispatchEvent(new Event('quark-notices-mounted'));
+    void refresh(!intro);
 }

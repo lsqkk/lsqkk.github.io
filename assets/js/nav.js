@@ -1,4 +1,15 @@
 // nav.js
+// Keep a click on the visible notification control while site services load.
+let pendingNoticeOpener;
+document.addEventListener('click', (event) => {
+    const opener = event.target.closest?.('[data-quark-notice-open]');
+    if (opener && !document.querySelector('.quark-inbox')) pendingNoticeOpener = opener;
+});
+document.addEventListener('quark-notices-mounted', () => {
+    if (pendingNoticeOpener?.isConnected) pendingNoticeOpener.click();
+    pendingNoticeOpener = null;
+}, { once: true });
+
 if (!document.querySelector('link[href="/assets/css/nav.css"]')) {
     const navStyle = document.createElement('link');
     navStyle.rel = 'stylesheet'; navStyle.href = '/assets/css/nav.css';
@@ -144,31 +155,6 @@ function buildLocalizedUrl(href, language = currentLanguage) {
     }
 }
 
-function homeContentUrl(href) {
-    if (!href || href.includes('#')) return href;
-    try {
-        const url = new URL(href, document.baseURI);
-        if (url.origin === location.origin && (url.pathname === '/' || url.pathname === '/index.html')) {
-            return url.pathname + url.search + '#home-content';
-        }
-    } catch {
-        // Ignore invalid URLs.
-    }
-    return href;
-}
-
-function routeHomeLink(anchor) {
-    const href = anchor.getAttribute('href');
-    const next = anchor.hasAttribute('download') ? href : homeContentUrl(href);
-    if (next !== href) anchor.setAttribute('href', next);
-    return next;
-}
-
-function routeActivatedHomeLink(event) {
-    const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
-    if (anchor instanceof HTMLAnchorElement) routeHomeLink(anchor);
-}
-
 function updateCurrentPageLanguageUrl(language) {
     const localizedUrl = buildLocalizedUrl(window.location.pathname + window.location.search + window.location.hash, language);
     if (localizedUrl) {
@@ -208,7 +194,7 @@ function updateLocalizedLinks(root = document) {
     scope.querySelectorAll('a[href]').forEach(anchor => {
         if (!(anchor instanceof HTMLAnchorElement)) return;
         if (anchor.dataset.languageIgnore === 'true') return;
-        const href = routeHomeLink(anchor);
+        const href = anchor.getAttribute('href');
         const localizedHref = buildLocalizedUrl(href, currentLanguage);
         if (localizedHref && localizedHref !== href) {
             anchor.setAttribute('href', localizedHref);
@@ -337,6 +323,19 @@ function getNavConfig() {
 // 生成导航HTML
 function generateNavHTML(config) {
     const normalizeTarget = () => '_self';
+    const navigationIcons = { posts: 'book', tool: 'tool', games: 'game', a: 'lab', blog: 'grid' };
+    const interfaceIcon = (name) => `<svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#${name}"></use></svg>`;
+    const navItem = (item) => {
+        const href = buildLocalizedUrl(item.link);
+        const url = new URL(href, location.origin);
+        const path = url.pathname.replace(/\/$/, '');
+        const page = location.pathname.replace(/\/index\/?$/, '').replace(/\/$/, '');
+        const current = url.origin === location.origin
+            ? (page === path ? 'page' : path && page.startsWith(path + '/') ? 'location' : '')
+            : '';
+        const symbol = navigationIcons[path.split('/')[1]];
+        return `<a href="${href}" target="${normalizeTarget(item.target)}"${current ? ` aria-current="${current}"` : ''}>${symbol ? interfaceIcon(symbol) : ''}<span>${item.name}</span></a>`;
+    };
     return `
     <div class="header-placeholder"></div>
     <div class="header">
@@ -344,7 +343,7 @@ function generateNavHTML(config) {
             <div class="header-left">
                 <img src="${config.logo.url}" alt="${config.logo.alt}"
                 style="${config.logo.style}">
-                <a href="${buildLocalizedUrl(homeContentUrl(config.title.link))}" class="header-title-link">
+                <a href="${buildLocalizedUrl(config.title.link)}" class="header-title-link">
                     <h1>${config.title.text}</h1>
                 </a>
 
@@ -353,20 +352,19 @@ function generateNavHTML(config) {
                 <ul class="header-nav">
                     ${config.navItems.map(item => {
         const hoverKey = hoverRootMap[item.link];
-        const target = normalizeTarget(item.target);
         if (hoverKey) {
             return `<li class="nav-hover-item" data-hover-key="${hoverKey}">
-                        <a href="${buildLocalizedUrl(item.link)}" target="${target}">${item.name}</a>
+                        ${navItem(item)}
                         <div class="nav-hover-menu" id="nav-hover-${hoverKey}"></div>
                     </li>`;
         }
-        return `<li><a href="${buildLocalizedUrl(item.link)}" target="${target}">${item.name}</a></li>`;
+        return `<li>${navItem(item)}</li>`;
                     }).join('')}
                     <!-- 语言切换器 - 不会被翻译 -->
                     <li class="ignore">
                         <div class="language-picker" data-language-picker>
                             <button class="language-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
-                                <span class="language-label">${getLanguageOption(currentLanguage).label}</span>
+                                ${interfaceIcon("globe")}<span class="language-label">${getLanguageOption(currentLanguage).label}</span>
                                 ${svgIcon('chevron-down')}
                             </button>
                             <ul class="language-menu" role="listbox">
@@ -381,7 +379,7 @@ function generateNavHTML(config) {
             </div>
             <div class="header-right">
                 <a class="nav-settings-btn nav-quick-search" href="${buildLocalizedUrl('/search/')}" data-site-search-open aria-label="搜索站内" title="搜索站内 (Ctrl/⌘+K)">
-                    ${svgIcon('search')}<span>搜索</span>
+                    ${interfaceIcon('search')}<span>搜索</span><kbd>${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd>
                 </a>
                 <button class="nav-settings-btn" type="button" data-quark-notice-open aria-label="通知中心" title="通知中心">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
@@ -389,7 +387,7 @@ function generateNavHTML(config) {
                 </button>
                 <span data-quark-bot-slot></span>
                 <a class="nav-settings-btn" href="${buildLocalizedUrl('/settings')}" aria-label="网站设置" title="网站设置">
-                    ${svgIcon('gear')}
+                    ${interfaceIcon('settings')}
                 </a>
                 <div class="header-login nav-login" id="header-login">
                     <a href="${buildLocalizedUrl(config.login.url)}">登录</a>
@@ -406,18 +404,7 @@ function generateNavHTML(config) {
         </div>
         <nav class="mobile-nav-menu" id="mobilenavsidebar" aria-label="站点导航" inert>
             <ul class="mobile-nav-links">
-                ${config.navItems.map(item => {
-        const href = buildLocalizedUrl(item.link);
-        const url = new URL(href, location.origin);
-        const path = url.pathname.replace(/\/$/, '');
-        const page = location.pathname.replace(/\/$/, '');
-        let current = '';
-        if (url.origin === location.origin) {
-            if (page === path) current = 'page';
-            else if (path && page.startsWith(path + '/')) current = 'location';
-        }
-        return `<li><a href="${href}" target="${normalizeTarget(item.target)}"${current ? ` aria-current="${current}"` : ''}>${item.name}</a></li>`;
-    }).join('')}
+                ${config.navItems.map(item => `<li>${navItem(item)}</li>`).join('')}
             </ul>
             <div class="mobile-nav-tools">
                 <label class="mobile-nav-language ignore" data-language-picker>
@@ -441,10 +428,33 @@ function mountNavigation() {
     const mountAfter = document.querySelector('[data-nav-after]');
     if (mountAfter) mountAfter.insertAdjacentHTML('afterend', generateNavHTML(navConfig));
     else document.body.insertAdjacentHTML('afterbegin', generateNavHTML(navConfig));
+    bindQuickSearch();
     document.dispatchEvent(new Event('quark-navigation-mounted'));
 }
 if (document.body) mountNavigation();
 else document.addEventListener('DOMContentLoaded', mountNavigation, { once: true });
+
+function bindQuickSearch() {
+    const trigger = document.querySelector('[data-site-search-open]');
+    if (!trigger) return;
+    let quickSearch;
+    const open = (source) => {
+        quickSearch ||= import('/assets/js/quick-search.mjs')
+            .then(({ mountQuickSearch }) => mountQuickSearch(buildLocalizedUrl));
+        void quickSearch.then(show => show(source)).catch(() => location.assign(trigger.href));
+    };
+    trigger.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        open(trigger);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.defaultPrevented || event.isComposing || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+        if (document.querySelector('dialog[open]')) return;
+        event.preventDefault();
+        open(document.activeElement);
+    });
+}
 
 function initializeMobileNavigation() {
     const toggle = document.getElementById('hamburgerMenu');
@@ -597,7 +607,7 @@ function renderHoverMenu(menuEl, key, sections) {
         <div class="nav-hover-scroll">
             ${sections.map(section => `
                 <div class="nav-hover-section">
-                    <div class="nav-hover-section-title">${section.title}</div>
+                    <div class="nav-hover-section-title"><svg class="interface-icon" width="15" height="15" aria-hidden="true"><use href="/assets/img/interface-icons.svg#${({ posts: "book", tool: "tool", games: "game", a: "lab" })[key] || "grid"}"></use></svg>${section.title}</div>
                     <ul class="nav-hover-list">
                         ${section.items.map(item => `<li><a href="${buildLocalizedUrl(item.link)}" target="${item.target}">${item.name}</a></li>`).join('')}
                     </ul>
@@ -950,6 +960,10 @@ function renderUserProfile() {
     if (!headerUser) return;
 
     const isLoggedIn = localStorage.getItem('github_code') || localStorage.getItem('github_user') || localStorage.getItem('qb_user');
+    if (!isLoggedIn) {
+        headerUser.replaceChildren();
+        return;
+    }
     if (!profile || (!profile.nickname && !profile.avatarUrl)) {
         const fallback = readGithubUserFallback() || readLocalUserFallback();
         if (fallback && (fallback.nickname || fallback.avatarUrl)) {
@@ -958,10 +972,6 @@ function renderUserProfile() {
     }
 
     if (!profile || (!profile.nickname && !profile.avatarUrl)) {
-        if (!isLoggedIn) {
-            if (headerUser) headerUser.innerHTML = '';
-            return;
-        }
         profile = profile || { nickname: '', avatarUrl: '', profileUrl: '' };
         profile.nickname = '已登录';
     }
@@ -985,7 +995,7 @@ function renderUserProfile() {
         : (login ? (loginType === 'local' ? `qb_${login}` : `gh_${login}`) : '');
     const spaceUrl = identifier ? `/space?user=${encodeURIComponent(identifier)}` : '/space';
     const inner = `
-        <button class="user-pill nav-user-trigger" type="button" aria-label="打开用户菜单" aria-expanded="false">
+        <button class="user-pill nav-user-trigger" type="button" aria-label="打开用户菜单" title="打开用户菜单" aria-expanded="false">
             <img class="user-avatar" src="${avatarUrl}" alt="avatar">
             <span class="user-name">${nickname}</span>
         </button>
@@ -1149,13 +1159,8 @@ function initializeAll() {
     initializeNavHoverMenus();
     initializeNavThemeMode();
     initializeNavScrollBehavior();
-    void import('/assets/js/quick-search.mjs').then(({ mountQuickSearch }) => mountQuickSearch(buildLocalizedUrl)).catch(() => {});
     initNavScrollWheel();
     updateLocalizedLinks();
-    // Normalize links added after initialization before the browser uses their href.
-    for (const type of ['click', 'auxclick', 'contextmenu']) {
-        document.addEventListener(type, routeActivatedHomeLink, true);
-    }
 
     // 延迟执行登录状态检查，确保DOM完全加载
     setTimeout(() => {

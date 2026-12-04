@@ -147,37 +147,53 @@ function loadFriendsList() {
  * @returns {HTMLElement} 友链卡片元素
  */
 function createFriendCard(friend) {
-    const card = document.createElement('div');
+    let url;
+    try {
+        const candidate = new URL(friend.url);
+        if (['https:', 'http:'].includes(candidate.protocol)) url = candidate;
+    } catch {}
+    const card = document.createElement(url ? 'a' : 'article');
     card.className = 'friend-card';
-
-    // 提取域名用于alt属性
-    const domain = friend.url ? new URL(friend.url).hostname : '';
-
-    card.innerHTML = `
-        <div class="friend-card-header">
-            <img src="${friend.icon || ''}"
-                 alt="${friend.nickname} 头像"
-                 class="friend-icon" loading="lazy">
-            <div class="friend-name-container">
-                <div class="friend-nickname">${friend.nickname || '未命名'}</div>
-                <div class="friend-url">${friend.url || '无链接'}</div>
-            </div>
-        </div>
-        <div class="friend-card-body">
-            <div class="friend-describe">${friend.describe || '暂无描述'}</div>
-            <a href="${friend.url || '#'}" 
-               class="friend-link" 
-               target="_blank" 
-               rel="noopener noreferrer"
-               ${!friend.url ? 'style="pointer-events: none; opacity: 0.5;"' : ''}>
-                <i class="fas fa-external-link-alt"></i>
-                访问网站
-            </a>
-        </div>
-    `;
-
-    const avatar=card.querySelector('.friend-icon');
-    const fallback=()=>{const initial=document.createElement('span');initial.className='friend-icon friend-initial';initial.textContent=String(friend.nickname||'友').slice(0,1);initial.setAttribute('aria-hidden','true');avatar.replaceWith(initial);};
-    if(friend.icon)avatar.addEventListener('error',fallback,{once:true});else fallback();
+    if (url) {
+        card.href = url.href;
+        card.target = '_blank';
+        card.rel = 'noopener noreferrer';
+    }
+    const avatar = document.createElement('img');
+    avatar.className = 'friend-icon';
+    avatar.alt = '';
+    avatar.loading = 'lazy';
+    const details = document.createElement('div');
+    details.className = 'friend-name-container';
+    const title = document.createElement('h2');
+    title.className = 'friend-nickname';
+    title.textContent = friend.nickname || '未命名';
+    details.append(title);
+    if (url) {
+        const domain = document.createElement('span');
+        domain.className = 'friend-url';
+        domain.textContent = url.hostname;
+        details.append(domain);
+    }
+    if (friend.describe) {
+        const description = document.createElement('p');
+        description.className = 'friend-describe';
+        description.textContent = friend.describe;
+        details.append(description);
+    }
+    card.append(avatar, details);
+    const fallback = () => {
+        const initial = document.createElement('span');
+        initial.className = 'friend-icon friend-initial';
+        initial.textContent = [...(friend.nickname || '友')][0];
+        initial.setAttribute('aria-hidden', 'true');
+        avatar.replaceWith(initial);
+    };
+    if (friend.icon) {
+        avatar.addEventListener('error', fallback, { once: true });
+        avatar.src = friend.icon;
+    } else {
+        fallback();
+    }
     return card;
 }

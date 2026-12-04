@@ -38,3 +38,24 @@
 @media(max-width:900px) { .pocket-items { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:460px) { .pocket-heading h2 small { display:none; } .pocket-items, .pocket-compact .pocket-items { grid-template-columns:minmax(0,1fr); } .pocket-item a { grid-template-columns:38px minmax(0,1fr) auto; align-items:center; gap:8px; } .pocket-item a > span:first-child { grid-column:auto; } .pocket-local { font-size:10px; } .pocket-switch button, .pocket-clear { min-height:44px; } }
 @media(max-width:360px) { .catalog-page .pocket-shelf[data-empty="true"] { gap:8px; } .pocket-switch { gap:10px; } .pocket-heading h2 { font-size:17px; } }
+
+.pocket-heading h2 { display:flex; align-items:center; gap:8px; font:660 1rem/1.35 var(--interface-font); }
+.pocket-heading .interface-icon { color:var(--accent); }
+.pocket-compact { margin:0; padding:16px 18px; border:1px solid var(--line); border-radius:16px; background:var(--surface-strong); }
+.pocket-controls { margin:11px 0 9px; gap:8px; flex-wrap:wrap; }
+.pocket-switch { display:flex; gap:2px; padding:2px; border-radius:9px; background:var(--surface-soft); }
+.pocket-switch button, .pocket-shelf .pocket-clear { display:inline-flex; align-items:center; gap:4px; padding:4px 8px; min-height:36px; border:1px solid transparent; border-radius:7px; font:600 .79rem/1.3 var(--interface-font); }
+.pocket-switch button[aria-pressed="true"] { border-color:var(--line); background:var(--surface-strong); }
+.pocket-switch svg { width:13px; height:13px; }
+.pocket-switch span { margin-left:3px; }
+.pocket-items, .pocket-compact .pocket-items { gap:6px; }
+.pocket-item { border-radius:9px; background:var(--surface-soft); }
+.pocket-item:hover { border-color:var(--accent); }
+.pocket-item a, .catalog-rail .pocket-item a { grid-template-columns:30px minmax(0,1fr); grid-template-areas:"icon title" "icon area"; align-items:center; align-content:center; gap:1px 9px; padding:7px 8px; }
+.pocket-item a > .pocket-item-icon { grid-area:icon; grid-column:1; display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:var(--accent-soft); color:var(--accent); }
+.pocket-item a > .pocket-item-icon[data-kind="game"] { color:var(--violet); background:var(--violet-soft); }
+.pocket-item a > .pocket-item-icon[data-kind="lab"] { color:var(--warn); background:var(--warn-soft); }
+.pocket-item a > .pocket-item-icon[data-kind="tool"] { color:var(--ok); background:var(--ok-soft); }
+.pocket-item strong { grid-area:title; font:630 .83rem/1.35 var(--interface-font); white-space:normal; overflow-wrap:anywhere; }
+.pocket-shelf .pocket-item a > .pocket-item-area { grid-area:area; font:.71rem/1.3 var(--interface-font); color:var(--text-subtle); }
+.pocket-empty, .pocket-status { font-family:var(--interface-font); }

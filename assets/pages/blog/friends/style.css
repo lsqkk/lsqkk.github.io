@@ -473,3 +473,19 @@
 .friend-initial { display:grid; place-items:center; background:var(--accent-soft); color:var(--accent); font-size:20px; }
 @media(max-width:950px) { .friends-page .page-content { grid-template-columns:minmax(0,1fr); grid-template-areas:'title' 'friends' 'info' 'footer'; padding-top:88px; } .friends-page .my-info-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 24px; } }
 @media(max-width:540px) { .friends-page .friends-container, .friends-page .my-info-grid { grid-template-columns:minmax(0,1fr); } .friends-page .section-title { margin-top:22px; } }
+
+.friends-page .page-content { padding-top:88px; column-gap:22px; row-gap:12px; }
+.friends-page .page-title { padding:0; border:0; font:710 clamp(1.7rem,5vw,2.2rem)/1.3 var(--interface-font); }
+.friends-page .friends-container { gap:8px; }
+.friends-page .friend-card { box-sizing:border-box; display:flex; flex-direction:row; align-items:flex-start; gap:11px; min-width:0; padding:12px; border-radius:12px; color:var(--text-main); text-decoration:none; }
+.friends-page a.friend-card:hover { border-color:var(--accent); }
+.friends-page .friend-card .friend-icon { width:42px; height:42px; flex:none; object-fit:cover; border:1px solid var(--line); border-radius:9px; }
+.friends-page .friend-name-container { min-width:0; }
+.friends-page .friend-card .friend-nickname { margin:0; font:660 .93rem/1.45 var(--interface-font); overflow-wrap:anywhere; }
+.friends-page .friend-card .friend-url { display:block; margin-top:1px; color:var(--text-subtle); font:.74rem/1.4 var(--interface-font); overflow-wrap:anywhere; }
+.friends-page .friend-card .friend-describe { margin:5px 0 0; color:var(--text-subtle); font:.8rem/1.45 var(--interface-font); }
+.friends-page .info-section { padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--surface-strong); align-self:start; }
+.friends-page .info-section .section-title { margin:0; padding:0; border:0; color:var(--text-main); font:660 .9rem/1.4 var(--interface-font); letter-spacing:0; }
+.friends-page .my-info-item { padding-block:8px; }
+.friends-page .my-info-note { margin:0; border:0; border-radius:8px; background:var(--surface-soft); }
+.friends-page .info-value { overflow-wrap:anywhere; }

@@ -38,49 +38,18 @@ const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
   <body class="login-body luxury-body">
     <LuxuryBackground />
     <div class="login-shell">
-      <section class="login-hero">
-        <div>
-          <p class="login-kicker">Strange Quark</p>
-          <h1 class="login-title">登录到奇夸克</h1>
-          <p class="login-subtitle">支持 GitHub 与站内账号密码两种方式。</p>
-        </div>
-        <div class="login-logo">
-          <img src={SITE_LOGO_URL} alt="logo" />
-        </div>
-      </section>
-
       <main class="login-grid">
-        <section class="login-card login-card--github">
-          <div class="card-header">
-            <h2>GitHub 登录 无需注册</h2>
-            <p>推荐，安全快捷。</p>
-          </div>
-          <div class="risk-banner">
-            <strong>安全提示</strong>
-            <span>请确认域名为 lsqkk.github.io，谨防钓鱼页面泄露账号信息。</span>
-          </div>
-          <div class="github-panel">
-            <button class="btn primary github-btn" id="githubLoginBtn">
-              <i class="fab fa-github"></i>
-              使用 GitHub 登录
-            </button>
-            <p class="helper">点击后将跳转到 GitHub 授权页面。</p>
-          </div>
-          <div class="login-aside">
-            <div class="aside-title">登录后可获得</div>
-            <ul>
-              <li>评论自动填充昵称与头像，凸显独特身份</li>
-              <li>跨设备资料同步，参与互动更方便</li>
-              <li>解锁更多功能，畅享博客用户权益</li>
-            </ul>
-          </div>
+        <header class="login-hero">
+          <img src={SITE_LOGO_URL} alt="" width="42" height="42" />
+          <h1 class="login-title">登录到奇夸克</h1>
+        </header>
+        <section class="login-card login-card--github" aria-label="GitHub 登录">
+          <button type="button" class="btn github-btn" id="githubLoginBtn">
+            <i class="fab fa-github" aria-hidden="true"></i> 使用 GitHub 登录
+          </button>
         </section>
 
-        <section class="login-card">
-          <div class="card-header">
-            <h2>账号密码登录</h2>
-            <p>适用于不想绑定 GitHub 的用户。</p>
-          </div>
+        <section class="login-card" aria-label="站内账号">
           <div class="tab-row">
             <button class="tab-btn active" data-tab="login">登录</button>
             <button class="tab-btn" data-tab="register">注册</button>

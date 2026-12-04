@@ -1,5 +1,6 @@
 ---
 import ReadingDeskEntry from "../../../components/ReadingDeskEntry.astro";
+import InterfaceIcon from "../../../components/InterfaceIcon.astro";
 import LuxuryBackground from "../../../components/LuxuryBackground.astro";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -10,7 +11,7 @@ const postsPath = path.join(PROJECT_ROOT, "posts", "posts.json");
 
 const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
 const postsData = JSON.parse(await fs.readFile(postsPath, "utf8"));
-import { SITE_TITLE, SITE_LOGO_URL, SITE_URL } from "@siteConfig";
+import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 const currentYear = new Date().getFullYear();
 ---
 
@@ -19,7 +20,9 @@ const currentYear = new Date().getFullYear();
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>文章 / POSTS - {SITE_TITLE}</title>
+    <title>文章 - {SITE_TITLE}</title>
+    <link rel="alternate" type="application/rss+xml" title="奇夸克 RSS · 摘要" href="/posts/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title="奇夸克 RSS · 全文" href="/posts/rss-full.xml" />
     <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
     <link rel="stylesheet" href="/assets/css/basic.css" />
     <link rel="stylesheet" href="/assets/css/cursor.css" />
@@ -39,14 +42,17 @@ const currentYear = new Date().getFullYear();
     <script is:inline src="/assets/js/nav.js"></script>
 
     <div class="posts-container">
-      <header class="posts-index-header"><div><p>QUARK / NOTES & IDEAS</p><h1 class="page-title">文章</h1></div><a href={SITE_URL + "/posts/rss.xml"} class="posts-rss"><i class="fa-solid fa-rss" aria-hidden="true"></i> 订阅 RSS ↗</a></header>
+      <header class="posts-index-header">
+        <div class="posts-index-title"><span><InterfaceIcon name="book" /></span><h1 class="page-title">文章</h1></div>
+        <a href="/posts/rss/" class="posts-rss"><InterfaceIcon name="rss" />订阅 RSS</a>
+      </header>
       <div class="posts-index-layout">
       <main class="posts-index-main" aria-label="文章列表">
-      <div class="posts-list-status"><span id="postsListStatus" role="status">共 {postsData.length} 篇文章</span><button type="button" id="postsResetFilters" hidden>清除筛选 ×</button></div>
       <form class="posts-local-search" role="search" onsubmit="event.preventDefault(); searchBlog();">
-        <input type="search" id="searchInput" aria-label="筛选文章" placeholder="筛选文章标题或标签" />
-        <button type="submit">筛选</button>
+        <div class="posts-search-field"><InterfaceIcon name="search" /><input type="search" id="searchInput" aria-label="筛选文章" placeholder="搜索标题或标签" /></div>
+        <button type="submit">搜索</button>
       </form>
+      <div class="posts-list-status"><span id="postsListStatus" role="status">共 {postsData.length} 篇文章</span><button type="button" id="postsResetFilters" hidden>清除筛选</button></div>
       <div id="searchResults" class="search-results"></div>
       <div id="posts"></div>
       <div class="pagination" id="pagination">
@@ -56,9 +62,9 @@ const currentYear = new Date().getFullYear();
       </div>
       </main>
       <aside class="posts-index-rail" aria-label="阅读与文章筛选">
-      <ReadingDeskEntry compact />
-      <a class="posts-mobile-desk" href="/desk/">拾页阅读桌 ↗</a>
-      <details class="posts-index-filters" data-post-filters open><summary>标签与专栏 <span aria-hidden="true">⌄</span></summary>
+      <ReadingDeskEntry />
+      <a class="posts-mobile-desk" href="/desk/"><InterfaceIcon name="bookmark" />拾页阅读桌</a>
+      <details class="posts-index-filters" data-post-filters open><summary><InterfaceIcon name="tag" />标签与专栏 <span aria-hidden="true">⌄</span></summary>
       <div class="posts-fold-panel" id="tagFilterPanel">
         <button class="posts-fold-toggle" type="button" data-target="tagFilterWrap">
           <i class="fa-solid fa-tag"></i>标签 <span class="posts-fold-count" id="tagCount">0</span>

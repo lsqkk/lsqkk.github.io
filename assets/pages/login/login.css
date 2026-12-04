@@ -555,3 +555,19 @@ body.reduce-motion .login-logo:hover {
 .login-card:first-child,
 .login-card:last-child { animation-delay: 0s; }
 .risk-banner { border-radius: var(--radius-sm); }
+
+.login-body > .header-placeholder { display:none; }
+.login-body .login-shell { width:min(480px,calc(100% - 2 * var(--page-gutter))); margin:0 auto; padding:86px 0 38px; }
+.login-body .login-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0; padding:20px; border:1px solid var(--line); border-radius:16px; background:var(--surface-strong); }
+.login-body .login-hero { display:flex; flex-direction:row; justify-content:flex-start; align-items:center; gap:11px; margin:0 0 15px; }
+.login-hero img { flex:none; border-radius:10px; }
+.login-body .login-title { margin:0; font:700 clamp(1.3rem,5vw,1.66rem)/1.2 var(--interface-font); }
+.login-body .login-card { padding:0; border:0; border-radius:0; background:transparent; min-width:0; }
+.login-body .login-card--github { padding-bottom:14px; margin-bottom:13px; border-bottom:1px solid var(--line); }
+.login-body .github-btn { width:100%; justify-content:center; min-height:43px; border:1px solid var(--line); border-radius:9px; color:var(--text-main); background:var(--surface-soft); }
+.login-body .github-btn:hover { border-color:var(--accent); transform:none; }
+.login-grid :is(button,input,label,.helper,.field) { font-family:var(--interface-font); }
+.login-body .tab-row { margin-bottom:12px; }
+.login-body .tab-panel { margin-top:8px; gap:9px; }
+.login-body .mode-row { margin:0 0 5px; }
+.login-body .tab-row, .login-body .mode-row { border-radius:9px; }

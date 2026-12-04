@@ -3,6 +3,7 @@ import ReadingDeskEntry from "../components/ReadingDeskEntry.astro";
 import PocketShelf from "../components/PocketShelf.astro";
 import LuxuryBackground from "../components/LuxuryBackground.astro";
 import HomeCover from "../components/HomeCover.astro";
+import InterfaceIcon from "../components/InterfaceIcon.astro";
 import fs from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -49,7 +50,7 @@ const contact = homeConfig?.contact || homeConfig?.Contact || {};
 const contactItems = [
   {
     key: "email",
-    icon: "envelope",
+    icon: "mail",
     label: "邮箱",
     value: contact.email,
     href: contact.email ? `mailto:${contact.email}` : "",
@@ -65,7 +66,7 @@ const contactItems = [
   },
   {
     key: "cv",
-    icon: "file-lines",
+    icon: "file",
     label: "简历",
     value: "查看 CV",
     href: contact.cv || "",
@@ -73,7 +74,7 @@ const contactItems = [
   },
   {
     key: "academic",
-    icon: "graduation-cap",
+    icon: "school",
     label: "学术主页",
     value: "Academic",
     href: contact.academic || "",
@@ -119,6 +120,12 @@ const dynamicEntries = dtData.slice(0, showDynamicNum).map((entry: any) => ({
 }));
 const showPostNum = typeof homeConfig.showPostNum === "number" ? homeConfig.showPostNum : 3;
 const recentPosts = posts.slice(0, showPostNum);
+const launchers = [
+  { title: "文章", href: "/posts/", icon: "book", tone: "blue", count: `${postsTotal} 篇` },
+  { title: "工具箱", href: "/tool/", icon: "tool", tone: "green", count: `${toolsTotal} 项` },
+  { title: "游戏", href: "/games/", icon: "game", tone: "violet", count: `${gamesTotal} 款` },
+  { title: "实验室", href: "/a/", icon: "lab", tone: "amber", count: `${projectsTotal} 项` },
+];
 const homePreloaded = {
   homeConfig,
   posts,
@@ -142,23 +149,9 @@ const homePreloaded = {
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <script is:inline>
-      (() => {
-        const enterContent = location.hash === "#home-content";
-        document.documentElement.setAttribute(enterContent ? "data-home-cover-pending" : "data-home-cover-entry", "");
-        if (!enterContent) return;
-
-        // A saved offset can override the fragment on reload or a restored navigation.
-        const previousMode = history.scrollRestoration;
-        history.scrollRestoration = "manual";
-        window.addEventListener("pageshow", () => {
-          setTimeout(() => { history.scrollRestoration = previousMode; }, 0);
-        }, { once: true });
-      })();
-    </script>
     <style is:inline>
-      html[data-home-cover-pending] [data-quark-cover] { display: none; }
       #home-content:focus { outline: none; }
+      html:has(dialog[data-quark-cover][open]) { overflow: hidden; }
     </style>
     <link rel="stylesheet" href="/assets/css/basic.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -166,13 +159,15 @@ const homePreloaded = {
     <link rel="manifest" href="/json/manifest.json" />
     <meta name="description" content={`${SITE_TITLE} | 蓝色奇夸克的个人博客，分享技术、生活与思考。`} />
     <meta property="og:image" content={SITE_LOGO_URL} />
-    <link rel="alternate" type="application/rss+xml" title="奇夸克 RSS" href="/posts/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title="奇夸克 RSS · 摘要" href="/posts/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title="奇夸克 RSS · 全文" href="/posts/rss-full.xml" />
     <link rel="stylesheet" href="/assets/css/style.css" />
     <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
     <link rel="stylesheet" href="/assets/css/cursor.css" />
     <link rel="stylesheet" href="/assets/css/index.css" />
     <link rel="stylesheet" href="/assets/css/reading-desk.css" />
     <link rel="stylesheet" href="/assets/css/dynamic-gallery.css" />
+    <link rel="stylesheet" href="/assets/css/home-interface.css" />
     <script is:inline define:vars={{ navConfig, homePreloaded }}>
       window.__NAV_CONFIG__ = navConfig;
       window.__HOME_PRELOADED__ = homePreloaded;
@@ -207,7 +202,6 @@ const homePreloaded = {
               )}
               {hasMainSection("welcome_section") && (
                 <div class="intro-copy intro-section">
-                  <h2 class="welcome-title" id="welcome-title">{escapeHtml(homeConfig.welcomeTitle || "")}</h2>
                   <p class="welcome-text" id="welcome-text">{escapeHtml(homeConfig.welcomeText || "")}</p>
                 </div>
               )}
@@ -223,8 +217,8 @@ const homePreloaded = {
                   {hasMainSection("contact_links") && contactItems.length > 0 && (
                     <div class="contact-chips" id="contact-chips">
                       {contactItems.map((item) => (
-                        <a class="contact-chip" href={escapeHtml(item.href)} target={item.target || undefined}>
-                          <span class="contact-icon"><Fragment set:html={icon(item.icon)} /></span>
+                        <a class="contact-chip" href={escapeHtml(item.href)} target={item.target || undefined} aria-label={`${item.label} ${item.value}`} title={item.value}>
+                          <span class="contact-icon"><InterfaceIcon name={item.icon} /></span>
                           <span class="contact-text">
                             <span class="contact-label">{escapeHtml(item.label)}</span>
                             <span class="contact-value">{escapeHtml(item.value)}</span>
@@ -246,15 +240,26 @@ const homePreloaded = {
               )}
             </section>
         )}
-        <ReadingDeskEntry />
-        <PocketShelf compact />
+        <nav class="home-launchers" aria-label="常用入口">
+          {launchers.map(item => (
+            <a class="home-launcher" href={item.href} data-tone={item.tone}>
+              <span class="home-launcher-icon"><InterfaceIcon name={item.icon} /></span>
+              <span class="home-launcher-name">{item.title}</span>
+              <span class="home-launcher-count">{item.count}</span>
+            </a>
+          ))}
+        </nav>
+        <section class="home-workbench" aria-label="我的入口">
+          <ReadingDeskEntry embedded />
+          <PocketShelf compact embedded />
+        </section>
         {hasMainSection("recent_articles") && (
             <section class="home-block home-panel content-section">
               <div class="section-head recent-header">
                 <h2 class="section-title-link">
-                  <a href="/posts">文章 Articles</a>
+                  <a href="/posts"><InterfaceIcon name="book" />最新文章</a>
                 </h2>
-                <a href="/posts/rss.xml" class="rss-link" aria-label="RSS订阅">
+                <a href="/posts/rss/" class="rss-link" aria-label="RSS订阅">
                   <Fragment set:html={icon("rss")} />
                 </a>
               </div>
@@ -263,11 +268,8 @@ const homePreloaded = {
                   <article class="post-item post-item-link content-row" data-href={`/posts/${post.file.replace(".md", "")}`}>
                     <div class="post-item-body">
                       <div class="post-title"><a href={`/posts/${post.file.replace(".md", "")}`}>{escapeHtml(post.title)}</a></div>
-                      <div class="post-date">{escapeHtml(post.date)}</div>
+                      <div class="post-date"><time datetime={post.date}>{escapeHtml(post.date)}</time><span> · {Math.max(1, Math.ceil((post.wordCount || 0) / 400))} 分钟</span></div>
                       <div class="post-tags">
-                        <span class="post-tag read-time">
-                          {String(post.wordCount || 0)}字·{Math.ceil((post.wordCount || 0) / 400)}min
-                        </span>
                         {(post.columns || []).map((column: string) => (
                           <a class="post-tag post-tag-col tag-link" href={`/posts/${encodeURIComponent(column)}`}>
                             <Fragment set:html={icon("folder")} />{column}
@@ -280,11 +282,10 @@ const homePreloaded = {
                         ))}
                       </div>
                     </div>
-                    {post.cover && (
-                      <div class="post-cover-wrap">
-                        <img class="post-cover" src={post.cover} alt={post.title} loading="lazy" decoding="async" referrerpolicy="no-referrer" data-skeleton-img />
-                      </div>
-                    )}
+                    <div class="post-cover-wrap" aria-hidden="true">
+                      <InterfaceIcon name="file" />
+                      {post.cover && <img class="post-cover" src={post.cover} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden = true" />}
+                    </div>
                   </article>
                 ))}
               </div>
@@ -294,7 +295,7 @@ const homePreloaded = {
         {hasMainSection("dynamic_feed") && (
             <section class="home-block home-panel content-section dynamic-feed">
               <div class="section-head recent-header">
-                <h2 class="section-title-link"><a href="/blog/dt/">动态 Life Updates</a></h2>
+                <h2 class="section-title-link"><a href="/blog/dt/"><InterfaceIcon name="image" />站主动态</a></h2>
               </div>
               <div id="dynamic-entries" class="content-list dynamic-list" data-preloaded="true">
                 {dynamicEntries.map((entry, index) => {
@@ -375,15 +376,31 @@ const homePreloaded = {
             </section>
         )}
         {hasSidebarSection("github_promo") && (
-            <section class="index-sidebar-section sidebar-panel">
+            <section class="index-sidebar-section sidebar-panel home-repository">
               <div class="github-promo" id="github-promo-card">
-                <div class="github-promo-loading"></div>
+                <div class="home-repo-head">
+                  <span class="home-repo-icon"><InterfaceIcon name="github" /></span>
+                  <div><h2>网站源码</h2><p>lsqkk/lsqkk.github.io</p></div>
+                </div>
+                <dl class="home-repo-stats">
+                  {[
+                    { label: "Stars", icon: "star", key: "stargazers_count" },
+                    { label: "Forks", icon: "branch", key: "forks_count" },
+                    { label: "Issues", icon: "issue", key: "open_issues_count" },
+                  ].map(metric => (
+                    <div><dt><InterfaceIcon name={metric.icon} />{metric.label}</dt><dd data-repo-stat={metric.key}>—</dd></div>
+                  ))}
+                </dl>
+                <div class="home-repo-foot">
+                  <span data-repo-updated>GitHub</span>
+                  <a href="https://github.com/lsqkk/lsqkk.github.io" target="_blank" rel="noopener noreferrer">打开仓库</a>
+                </div>
               </div>
             </section>
         )}
         {hasSidebarSection("latest_updates") && (
             <section class="index-sidebar-section sidebar-panel">
-              <h3 class="sidebar-title">最近更新 Recent Logs</h3>
+              <h3 class="sidebar-title"><InterfaceIcon name="clock" />最近更新</h3>
               {recentLogs.length === 0 ? (
                 <div class="index-announcement"><p class="index-announcement-text">暂无更新内容</p></div>
               ) : (
@@ -411,15 +428,6 @@ const homePreloaded = {
                   <button type="button" data-quark-notice-open>查看通知</button>
                 </div>
               </div>
-            </section>
-        )}
-        {hasSidebarSection("latest_video") && (
-            <section class="index-sidebar-section sidebar-panel">
-              <h3 class="sidebar-title">视频频道</h3>
-              <ul class="video-channel-links">
-                <li><a href="https://space.bilibili.com/2105459088" target="_blank" rel="noopener noreferrer">蓝色奇夸克</a></li>
-                <li><a href="https://space.bilibili.com/3546767368915813" target="_blank" rel="noopener noreferrer">层林漫</a></li>
-              </ul>
             </section>
         )}
         {hasSidebarSection("comments") && (
@@ -549,22 +557,7 @@ const homePreloaded = {
         });
       }
     </script>
-    <script is:inline>
-      (() => {
-        const root = document.documentElement;
-        if (!root.hasAttribute("data-home-cover-pending")) return;
 
-        // Restore the cover for upward scrolling and align the fragment before painting it.
-        const content = document.getElementById("home-content");
-        root.removeAttribute("data-home-cover-pending");
-        content.scrollIntoView({ block: "start", behavior: "instant" });
-
-        // Enable smooth scrolling only once the user activates the cover arrow.
-        document.querySelector(".cover-next").addEventListener("click", () => {
-          root.setAttribute("data-home-cover-entry", "");
-        }, { once: true });
-      })();
-    </script>
 
   </body>
 </html>

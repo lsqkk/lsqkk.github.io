@@ -62,7 +62,9 @@ export async function loadSearchIndex() {
         add('/a/', '实验室', '导航');
         (Array.isArray(pages) ? pages : []).forEach((page) => {
             const href = typeof page.href === 'string' && /^\/(?![\/\\])/.test(page.href) ? page.href : undefined;
-            add('/' + page.path, page.title, '页面', '', href);
+            const updateDate = /^blog\/dt\/(\d{4}-\d{2}-\d{2})(?:-\d+)?$/.exec(page.path)?.[1];
+            const title = updateDate ? page.title.replace(/\s*-\s*动态\s*-\s*奇夸克$/, '') : page.title;
+            add('/' + page.path, title, updateDate ? '动态' : '页面', '', href, updateDate ? { date: updateDate } : undefined);
         });
         (Array.isArray(posts) ? posts : []).forEach((post) => add(
             post.file && `/posts/${post.file.replace(/\.md$/, '')}`, post.title, '文章',

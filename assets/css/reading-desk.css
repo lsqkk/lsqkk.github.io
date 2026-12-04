@@ -193,3 +193,9 @@ body.home-page .desk-home { border-top:0; padding-top:0; }
 #desk-link-feedback:empty { display: none; }
 .desk-link-cover { display: block; width: 100%; height: 98px; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 7px; }
 .desk-link-description { margin: 5px 0; color: var(--text-subtle); font-size: .8rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.desk-home-heading h2:has(.interface-icon) { display: flex; align-items: center; gap: 8px; font: 660 1rem/1.35 var(--interface-font); }
+.desk-home-heading h2 .interface-icon { color: var(--accent); }
+.desk-home .desk-home-links { gap: 7px; margin-top: 9px; }
+.desk-home .desk-home-links a:has(.interface-icon) { display: inline-flex; align-items: center; justify-content: flex-start; gap: 6px; min-height: 36px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-soft); color: var(--text-main); font: 550 .8rem/1.3 var(--interface-font); }
+.desk-home .desk-home-links a:has(.interface-icon):hover { color: var(--accent); border-color: var(--accent); }
+.desk-home-links .interface-icon { width: 15px; height: 15px; color: var(--accent); }

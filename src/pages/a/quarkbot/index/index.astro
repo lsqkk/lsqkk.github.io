@@ -1,6 +1,7 @@
 ---
 import { SITE_TITLE, SITE_LOGO_URL, SITE_URL } from '@siteConfig';
 import navConfig from '../../../../config/json/nav.json';
+import InterfaceIcon from '../../../../components/InterfaceIcon.astro';
 ---
 <!doctype html>
 <html lang="zh-CN">
@@ -25,12 +26,12 @@ import navConfig from '../../../../config/json/nav.json';
         <a href="/a/">实验室</a><span aria-hidden="true">/</span><span aria-current="page">QuarkBot</span>
       </nav>
       <header class="quark-bot-page-header">
-        <div>
+        <div class="quark-bot-page-title">
+          <span><InterfaceIcon name="bot" /></span>
           <h1>QuarkBot</h1>
-          <p>从站内任何页面开聊，回来接着问。</p>
         </div>
         <div class="quark-bot-page-actions">
-          <a href="/a/qai/" title="模型参数、预设和附件">QAI WebUI <span aria-hidden="true">↗</span></a>
+          <a href="/a/qai/" title="模型参数、预设和附件"><InterfaceIcon name="settings" />QAI WebUI</a>
           <button type="button" data-new-chat disabled><span aria-hidden="true">＋</span> 新建对话</button>
         </div>
       </header>

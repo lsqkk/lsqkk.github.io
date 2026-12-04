@@ -2,6 +2,21 @@
 @import url('/assets/css/cursor.css');
 @import url('/assets/css/font-config.css');
 
+:root {
+    --interface-font: Inter, system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+
+.interface-icon {
+    display: inline-block;
+    flex: none;
+    vertical-align: middle;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 html[data-reading-size="large"] .post-content { font-size: 1.12rem; }
 html[data-reading-size="extra"] .post-content { font-size: 1.28rem; }
 

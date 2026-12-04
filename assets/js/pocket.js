@@ -51,10 +51,14 @@ if (shelf) {
       const entry = entries.get(path);
       const item = document.createElement('div'); item.className = 'pocket-item';
       const link = document.createElement('a'); link.href = path; link.dataset.pocketVisit = path;
-      const label = document.createElement('span'); label.textContent = entry.area;
+      const icon = document.createElement('span');
+      icon.className = 'pocket-item-icon';
+      const glyph = { 工具: 'tool', 游戏: 'game', 实验室: 'lab', 功能: 'grid' }[entry.area] || 'grid';
+      icon.dataset.kind = glyph;
+      icon.innerHTML = `<svg class="interface-icon" width="17" height="17" aria-hidden="true"><use href="/assets/img/interface-icons.svg#${glyph}"></use></svg>`;
+      const label = document.createElement('span'); label.className = 'pocket-item-area'; label.textContent = entry.area;
       const name = document.createElement('strong'); name.textContent = entry.name;
-      const arrow = document.createElement('span'); arrow.textContent = '↗'; arrow.setAttribute('aria-hidden', 'true');
-      link.append(label, name, arrow); item.append(link);
+      link.append(icon, name, label); item.append(link);
       if (tab === 'pins') {
         const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '×';
         remove.dataset.pocketRemove = path; remove.setAttribute('aria-label', '从随行架移除' + entry.name); item.append(remove);
