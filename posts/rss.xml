@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<rss xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0">
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
   <channel>
     <title>奇夸克</title>
     <description>蓝色奇夸克 - 分享技术、生活与思考。</description>
     <link>https://lsqkk.github.io/</link>
+    <atom:link href="https://lsqkk.github.io/posts/rss.xml" rel="self" type="application/rss+xml" />
     <language>zh-cn</language>
     <lastBuildDate>Sat, 27 Jun 2026 16:00:00 GMT</lastBuildDate>
     <item>
@@ -11,400 +12,436 @@
       <link>https://lsqkk.github.io/posts/2026/2615</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2615</guid>
       <pubDate>Sat, 27 Jun 2026 16:00:00 GMT</pubDate>
-      <description>高考</description>
-      <content:encoded><![CDATA[高考志愿填报与录取全流程解析 声明：本文是未参加过高考的作者详细了解了高考志愿填报与录取相关知识后的总结产物，主要面向和我一样尚未或从未参加过高考、对志愿填报体系极不了解的人。 一场不完全信息的博弈 高考录取，对于绝大多数考生和家长来说是一个既熟悉又陌生的过程。熟悉的是“填志愿、等录取”这六个字，陌生的是这六个字背后那一整套精密、冷酷、且充满人性博弈的运行机制。 如果你面对“专业组”“投档线”“滑档”“退档”“大类分流”等词汇感到一头雾]]></content:encoded>
+      <description><![CDATA[高考志愿填报与录取的相关知识]]></description>
+      <category>高考</category>
     </item>
     <item>
       <title>近现代史纲要复习资料</title>
       <link>https://lsqkk.github.io/posts/2026/2614</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2614</guid>
       <pubDate>Thu, 25 Jun 2026 16:00:00 GMT</pubDate>
-      <description>史纲, 复习</description>
-      <content:encoded><![CDATA[近现代史纲要复习资料 考前突击手册 &lt;filepreview src=&quot;/assets/pdf/exam/史纲考前突击手册.pdf&quot; title=&quot;考前突击手册&quot; size=&quot;901KB&quot; &lt;/filepreview 模拟题 &lt;filepreview src=&quot;/assets/pdf/exam/中国近现代史纲要 四套模拟题.pdf&quot; title=&quot;四套模拟题&quot; size=&quot;377KB&quot; &lt;/filepreview 由 Agent 生成，]]></content:encoded>
+      <description><![CDATA[近现代史纲要考前突击手册和模拟题]]></description>
+      <category>史纲</category>
+      <category>复习</category>
     </item>
     <item>
       <title>2026 年高考专业选择指南</title>
       <link>https://lsqkk.github.io/posts/2026/2613</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2613</guid>
       <pubDate>Wed, 24 Jun 2026 16:00:00 GMT</pubDate>
-      <description>高考, 志愿</description>
-      <content:encoded><![CDATA[2026 年高考专业选择指南 高考出分在即，专业选择成了头等大事。@氢氦李 写了一篇《2026年高考专业选择指南》现已发布，挂了他的几个群友包括我的名字，分享如下。 &lt;filepreview src=&quot;/assets/pdf/zhiyuan.pdf&quot; title=&quot;2026年高考专业选择指南&quot; size=&quot;438KB&quot; &lt;/filepreview 这份指南从13个学科门类入手，帮你理清理学、工学、医学等专业的内在逻辑；更给出三条实用思路]]></content:encoded>
+      <description><![CDATA[一份来自“过来人”的硬核志愿指南]]></description>
+      <category>高考</category>
+      <category>志愿</category>
     </item>
     <item>
       <title>电子产品相关建议</title>
       <link>https://lsqkk.github.io/posts/2026/2612</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2612</guid>
       <pubDate>Tue, 23 Jun 2026 16:00:00 GMT</pubDate>
-      <description>数码</description>
-      <content:encoded><![CDATA[电子产品相关建议 给刚下高三的同学们的相关推荐 刚高考完的你们辛苦了，马上要开启大学生活，电子产品怎么选估计是好多人的纠结点。本人目前工科（自动化），大一下来把一些已有的经验整理笔记，希望有所帮助 一、电脑 绝对主生产力 大学里大部分学习和工作任务都在电脑上完成，其他设备很难替代。无论什么专业，总会遇到一些对性能有要求的场景，电脑如果太拉胯，干活会卡得想哭 1. 四种类型怎么选 | 类型 | 优点 | 缺点 | | | | | | 游戏]]></content:encoded>
+      <description><![CDATA[给刚下高三的同学们的相关推荐]]></description>
+      <category>数码</category>
     </item>
     <item>
       <title>高等数学（下）复习手册</title>
       <link>https://lsqkk.github.io/posts/2026/2611</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2611</guid>
       <pubDate>Mon, 22 Jun 2026 16:00:00 GMT</pubDate>
-      <description>高数, 复习</description>
-      <content:encoded><![CDATA[高等数学（下）复习手册 一份期末突击复习手册，基于历年真题的答题技巧、公式速查与渐进模拟演练。 针对性覆盖： • 傅里叶级数（系数计算、求级数和） • 曲线积分与曲面积分（格林/高斯/斯托克斯公式） • 幂级数展开与求和函数 • 多元函数可微性判断 • 微分方程大题 • 重积分与交换积分次序 &lt;filepreview src=&quot;/assets/pdf/exam/高数下复习手册.pdf&quot; title=&quot;高等数学（下）复习手册&quot; size=]]></content:encoded>
+      <description><![CDATA[今天刚整理的高数手册，突击救急用]]></description>
+      <category>高数</category>
+      <category>复习</category>
     </item>
     <item>
       <title>《我们都很棒》钢琴谱，与一个算不上催促的催促</title>
       <link>https://lsqkk.github.io/posts/2026/2610</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2610</guid>
       <pubDate>Thu, 18 Jun 2026 16:00:00 GMT</pubDate>
-      <description>B站, 音乐, 随笔</description>
-      <content:encoded><![CDATA[《我们都很棒》钢琴谱，与一个算不上催促的催促 一首去年夏天的歌 时间过得真快。去年这个时候，B站推出了2025年的毕业歌 《我们都很棒》 ，旋律轻快，歌词里都是校园里的细碎日常。听着听着就好像还能闻到那个夏天特有的、混着洗衣粉和青草味道的风。 我一直觉得，B站的毕业歌系列已经成了某种意义上的“年度仪式”。从2020年的《入海》开始，每年一首，记录着一届又一届年轻人的离开与出发。2025年的这首我也在第一时间听了，当时正好在处理一些毕业相]]></content:encoded>
+      <description><![CDATA[分享一首去年的毕业歌，顺便聊聊我对B站毕业季的期待]]></description>
+      <category>B站</category>
+      <category>音乐</category>
+      <category>随笔</category>
     </item>
     <item>
       <title>2026 年中总结</title>
       <link>https://lsqkk.github.io/posts/2026/2606</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2606</guid>
       <pubDate>Thu, 07 May 2026 16:00:00 GMT</pubDate>
-      <description>杂谈, 报告</description>
-      <content:encoded><![CDATA[2026 年中总结 2026年5月8日，距离我的十八岁生日也就剩下短短十天了。这一年上半年是我成年之前最后的一段时光，也是我在少年班预科转入自动化专业大一之后的第二个学期。好像一切都是平稳流淌的，没什么惊天动地的剧变，但回头仔细想想，许多细小的变化已经悄悄扎下根来。我想趁这个机会把上半年在学业、科研、项目、兴趣以及内心的一些思考做一次小结，也算是对即将成年的自己交出一份诚实的交代。 课业上的时间分配，这半年来我逐渐摸索出一个让自己舒服的]]></content:encoded>
+      <description><![CDATA[2026年中总结]]></description>
+      <category>杂谈</category>
+      <category>报告</category>
     </item>
     <item>
       <title>从&lt;think&gt;标签现象到大模型“自我意识”的一次边缘探讨</title>
       <link>https://lsqkk.github.io/posts/2026/2609</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2609</guid>
       <pubDate>Wed, 06 May 2026 16:00:00 GMT</pubDate>
-      <description>AI</description>
-      <content:encoded><![CDATA[从&lt;think 标签现象到大模型“自我意识”的一次边缘探讨 标签引发的异常行为 我向DeepSeek网页端快速模式（应该是v4 flash）发送了一个极其简单的输入： 。没有任何问题，没有任何指令，只有一个XML风格的标签。模型的回应出乎意料。它没有要求我澄清意图，没有礼貌地告诉我输入不完整，而是直接输出了一道完整的物理题解析——一个质量为1kg的物块以4m/s滑上静止的3kg小车，摩擦力2N，地面光滑，要求计算摩擦力对小车做的功。整个]]></content:encoded>
+      <description><![CDATA[一点边缘AI思考]]></description>
+      <category>AI</category>
     </item>
     <item>
       <title>镜头即构成</title>
       <link>https://lsqkk.github.io/posts/2026/2608</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2608</guid>
       <pubDate>Sun, 03 May 2026 16:00:00 GMT</pubDate>
-      <description>摄影, 论文, 构成主义</description>
-      <content:encoded><![CDATA[镜头即构成 ——从2026航天日组图看构成主义如何重塑摄影与美术的边界 今年4月24日，在“中国航天日”到来之际，央视军事发布了一组航天主题海报，由设计师游佳完成。这组由多张独立画面组成的海报作品一经发布就在B站等社交媒体上引发热烈反响，相关视频播放量迅速逼近二十万，评论区中“审美倒退五十年（褒义）”成为高频共识。 这组海报令人耳目一新，它主动偏离了满屏绚烂的星云与火焰这种主流的的宏大写实路径，而是用克制而果断的视觉语言，强几何结构铺陈]]></content:encoded>
+      <description><![CDATA[《摄影艺术与实践》论文]]></description>
+      <category>摄影</category>
+      <category>论文</category>
+      <category>构成主义</category>
     </item>
     <item>
       <title>神经自动化：面向具身智能的控制系统范式重构</title>
       <link>https://lsqkk.github.io/posts/2026/2607</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2607</guid>
       <pubDate>Sat, 02 May 2026 16:00:00 GMT</pubDate>
-      <description>自动化, 论文</description>
-      <content:encoded><![CDATA[神经自动化：面向具身智能的控制系统范式重构 摘 要 工业自动化正面临从确定性执行向自主适应的深层转型。本文提出了“神经自动化”这一概念，用以刻画一种以脉冲神经网络为计算基元、以神经形态硬件为执行载体、通过端到端学习贯通感知与控制的控制系统新范式。此范式的核心主张在于，当神经网络足以同时承担环境建模、策略生成与实时控制时，它便不应再被视为控制回路中的辅助模块，而应当成为控制系统本身的本体结构。文章通过回溯控制论传统、分析传统PID与PLC]]></content:encoded>
+      <description><![CDATA[《自动化专业概论》报告]]></description>
+      <category>自动化</category>
+      <category>论文</category>
     </item>
     <item>
       <title>一个字的重量——在2026年国际劳工节之际</title>
       <link>https://lsqkk.github.io/posts/2026/2605</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2605</guid>
       <pubDate>Thu, 30 Apr 2026 16:00:00 GMT</pubDate>
-      <description>劳工节, 史政</description>
-      <content:encoded><![CDATA[一个字的重量——在2026年国际劳工节之际 今年四月，一个安静的字突然站在了舆论的风暴中心。部分网友指出“嫉妒”二字含有女字旁，在历史使用中常被附着“女性善妒”的刻板标签，形成了对女性的隐性污名化。有人转而寻索一个更为“干净”的表达，他们从唐代柳宗元的《朗州员外司户薛君妻崔氏墓志》中翻出“忮忌”一词，建议以此替换“嫉妒”。很快，某款换装游戏将游戏文本中的“嫉妒”改为“忮忌”，几款学习类APP也在单词释义中添加了这一古词，甚至有小学生在作]]></content:encoded>
+      <description><![CDATA[2026年劳工节推文]]></description>
+      <category>劳工节</category>
+      <category>史政</category>
     </item>
     <item>
       <title>在不买Mac的情况下 如何把iPad变成临时生产力工具</title>
       <link>https://lsqkk.github.io/posts/2026/2604</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2604</guid>
       <pubDate>Tue, 21 Apr 2026 16:00:00 GMT</pubDate>
-      <description>开发, iPad</description>
-      <content:encoded><![CDATA[在不买Mac的情况下 如何把iPad变成临时生产力工具 我因为记笔记、打音游和一些杂七杂八的需求买了一台iPad，用了一个月发现它几乎可以取代我的轻薄本。自从有了iPad之后，出门听网课、追番、记笔记、开线上会议、处理官号的直播任务、改PPT和文档，甚至做一些基础的Git管理和服务器运维，全都是用iPad来完成的。基本上我的轻薄本就待在宿舍里再也没拿出去过。 如果你也和我一样，暂时买不起Mac又懒得每天背着笔记本出门，那么这篇文章或许能]]></content:encoded>
+      <description><![CDATA[一些关于iPad的使用心得]]></description>
+      <category>开发</category>
+      <category>iPad</category>
     </item>
     <item>
       <title>机器学习基础笔记（4）：高级优化方法与模型诊断</title>
       <link>https://lsqkk.github.io/posts/ml/4</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/ml/4</guid>
       <pubDate>Tue, 14 Apr 2026 16:00:00 GMT</pubDate>
-      <description>机器学习</description>
-      <content:encoded><![CDATA[机器学习基础笔记（4）：高级优化方法与模型诊断 &lt;div id=&quot;card&quot; title=&quot;吴恩达：机器学习&quot; intro=&quot;吴恩达的机器学习课程是入门ML的经典课程，直观易懂、数学要求适中。课程涵盖监督/无监督学习、线性/逻辑回归、神经网络、SVM、聚类、降维等核心算法，以及偏差方差、正则化等实用技巧。通过编程作业（如手写数字识别、异常检测）将理论应用于实践，帮助学员快速建立完整知识框架。&quot; tag=&quot;课程&quot; description=]]></content:encoded>
+      <description><![CDATA[吴恩达机器学习笔记整理版]]></description>
+      <category>机器学习</category>
     </item>
     <item>
       <title>机器学习基础笔记（3）：神经网络与深度学习 从感知机到现代架构</title>
       <link>https://lsqkk.github.io/posts/ml/3</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/ml/3</guid>
       <pubDate>Mon, 13 Apr 2026 16:00:00 GMT</pubDate>
-      <description>机器学习</description>
-      <content:encoded><![CDATA[机器学习基础笔记（3）：神经网络与深度学习 从感知机到现代架构 &lt;div id=&quot;card&quot; title=&quot;吴恩达：机器学习&quot; intro=&quot;吴恩达的机器学习课程是入门ML的经典课程，直观易懂、数学要求适中。课程涵盖监督/无监督学习、线性/逻辑回归、神经网络、SVM、聚类、降维等核心算法，以及偏差方差、正则化等实用技巧。通过编程作业（如手写数字识别、异常检测）将理论应用于实践，帮助学员快速建立完整知识框架。&quot; tag=&quot;课程&quot; desc]]></content:encoded>
+      <description><![CDATA[吴恩达机器学习笔记整理版]]></description>
+      <category>机器学习</category>
     </item>
     <item>
       <title>机器学习基础笔记（2）：多元线性回归 从单一特征到多维空间</title>
       <link>https://lsqkk.github.io/posts/ml/2</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/ml/2</guid>
       <pubDate>Sun, 12 Apr 2026 16:00:00 GMT</pubDate>
-      <description>机器学习</description>
-      <content:encoded><![CDATA[机器学习基础笔记（2）：多元线性回归 从单一特征到多维空间 &lt;div id=&quot;card&quot; title=&quot;吴恩达：机器学习&quot; intro=&quot;吴恩达的机器学习课程是入门ML的经典课程，直观易懂、数学要求适中。课程涵盖监督/无监督学习、线性/逻辑回归、神经网络、SVM、聚类、降维等核心算法，以及偏差方差、正则化等实用技巧。通过编程作业（如手写数字识别、异常检测）将理论应用于实践，帮助学员快速建立完整知识框架。&quot; tag=&quot;课程&quot; descri]]></content:encoded>
+      <description><![CDATA[吴恩达机器学习笔记整理版]]></description>
+      <category>机器学习</category>
     </item>
     <item>
       <title>机器学习基础笔记（1）：从房价预测到梯度下降</title>
       <link>https://lsqkk.github.io/posts/ml/1</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/ml/1</guid>
       <pubDate>Sat, 11 Apr 2026 16:00:00 GMT</pubDate>
-      <description>机器学习</description>
-      <content:encoded><![CDATA[机器学习基础笔记（1）：从房价预测到梯度下降 &lt;div id=&quot;card&quot; title=&quot;吴恩达：机器学习&quot; intro=&quot;吴恩达的机器学习课程是入门ML的经典课程，直观易懂、数学要求适中。课程涵盖监督/无监督学习、线性/逻辑回归、神经网络、SVM、聚类、降维等核心算法，以及偏差方差、正则化等实用技巧。通过编程作业（如手写数字识别、异常检测）将理论应用于实践，帮助学员快速建立完整知识框架。&quot; tag=&quot;课程&quot; description=&quot;]]></content:encoded>
+      <description><![CDATA[吴恩达机器学习笔记整理版]]></description>
+      <category>机器学习</category>
     </item>
     <item>
       <title>走进长乐塬：在那个警报长鸣的年代</title>
       <link>https://lsqkk.github.io/posts/2026/2602</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2602</guid>
       <pubDate>Mon, 16 Mar 2026 16:00:00 GMT</pubDate>
-      <description>杂谈</description>
-      <content:encoded><![CDATA[走进长乐塬：在那个警报长鸣的年代 《史纲》课“寻访革命旧址，弘扬革命文化”讲稿 半个月前，当我踏上宝鸡这片土地时，我并没有想到，一次偶然的游览，会让我至今心绪难平。 那天上午，我先去了大唐秦王陵。那里长眠着一位唐代的将领，墓室幽深，壁画斑驳，石棺沉默地诉说着千年前的尊荣。说实话墓道修得很长，走在幽暗的墓道里，你能感受到一种森严的等级和对死后世界极尽奢华的想象。然而，让我真正感到震撼，甚至可以说，让我对“历史”二字有了重新认识的，是当天下]]></content:encoded>
+      <description><![CDATA[《史纲》课“寻访革命旧址，弘扬革命文化”讲稿]]></description>
+      <category>杂谈</category>
     </item>
     <item>
       <title>指南车工作原理探究及其自动控制思想分析</title>
       <link>https://lsqkk.github.io/posts/2026/2603</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2603</guid>
       <pubDate>Mon, 16 Mar 2026 16:00:00 GMT</pubDate>
-      <description>自动化, 论文</description>
-      <content:encoded><![CDATA[指南车工作原理探究及其自动控制思想分析 《自动化专业概论》第一次课程作业 摘要 指南车是中国古代重要的机械装置之一，其功能是在车辆运动过程中保持指向装置始终指向既定方向。此装置并不像指南针一样依赖磁性原理，而是通过车轮运动差动与齿轮传动机构实现方向补偿，因此在机械工程史与自动化思想发展史中具有重要研究价值。本文从自动化专业视角出发，对指南车的结构组成与工作机理进行系统分析，重点探讨定轴轮系结构的运动学原理及齿轮传动关系，并结合车辆运动学]]></content:encoded>
+      <description><![CDATA[《自动化专业概论》第一次课程作业]]></description>
+      <category>自动化</category>
+      <category>论文</category>
     </item>
     <item>
       <title>从Namecheap到Cloudflare：一个域名“韭菜”的技术自救实录</title>
       <link>https://lsqkk.github.io/posts/2026/2601</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2601</guid>
       <pubDate>Sun, 08 Feb 2026 16:00:00 GMT</pubDate>
-      <description>网站, 域名</description>
-      <content:encoded><![CDATA[从Namecheap到Cloudflare：一个域名“韭菜”的技术自救实录 去年十一月末，我在Namecheap以首年人民币6.93元的价格，注册了一个 后缀的域名。对于一个学生开发者而言，这像是一份完美的礼物。当时购买页面上，紧邻这个令人心动的价格下方，清晰地标注着一行小字：“Retail ¥12.59/yr”。我理所当然地将其理解为：首年特价后，从第二年起将恢复每年12.59元的“零售价”。基于这份信任，我将这个域名作为了我数字世界]]></content:encoded>
+      <description><![CDATA[从Namecheap到Cloudflare：一个域名“韭菜”的技术自救实录 去年十一月末，我在Namecheap以首年人民币6.93元的价格，注册了一个 后缀的域名。对于一个学生开发者而言，这像是一份完美的礼物。当时购买页面上，紧邻这个令人心动的价格下方，清晰地标注着一行小字：“Retail ¥12.59/yr”。我理所当然地将其理解为：首年特价后，从第二年起将恢复每年12.59元的“零售价”。基于这份信任，我将这个域名作为了我数字世界]]></description>
+      <category>网站</category>
+      <category>域名</category>
     </item>
     <item>
       <title>2025 年终总结</title>
       <link>https://lsqkk.github.io/posts/2025/2520</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2520</guid>
       <pubDate>Tue, 30 Dec 2025 16:00:00 GMT</pubDate>
-      <description>杂谈, 报告</description>
-      <content:encoded><![CDATA[2025 年终总结 来西安一年多，第一次看见能积起来的雪。巧的是，它落在二五年的最后一天，并且看样子明天也化不干净——这样就好像虽然只下了一场雪，却既属于二五，也属于二六。西安，我懂你的。 也正是在这一天，看到大家都在讨论去哪儿跨年，才恍然：二五年真的要过完了。 &lt;iframe src=&quot;//player.bilibili.com/player.html?isOutside=true&amp;aid=115750241049368&amp;bvid=B]]></content:encoded>
+      <description><![CDATA[2025 年终总结 来西安一年多，第一次看见能积起来的雪。巧的是，它落在二五年的最后一天，并且看样子明天也化不干净——这样就好像虽然只下了一场雪，却既属于二五，也属于二六。西安，我懂你的。 也正是在这一天，看到大家都在讨论去哪儿跨年，才恍然：二五年真的要过完了。 &lt;iframe src=&quot;//player.bilibili.com/player.html?isOutside=true&amp;aid=115750241049368&amp;bvid=B]]></description>
+      <category>杂谈</category>
+      <category>报告</category>
     </item>
     <item>
       <title>新名词之争：教育理念不是话语权竞赛</title>
       <link>https://lsqkk.github.io/posts/2025/2519</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2519</guid>
       <pubDate>Sat, 27 Dec 2025 16:00:00 GMT</pubDate>
-      <description>杂谈, 教育</description>
-      <content:encoded><![CDATA[新名词之争：教育理念不是话语权竞赛 近期在教育领域出现了一种值得警惕的观点：将那些对层出不穷的教学新概念提出质疑的声音，简单粗暴地贴上“固步自封”、“输给时代”的标签。这种观点往往以一种不容置疑的姿态出现，好像宣称： 只要批评诸如“项目式学习”、“大单元教学”、“AI赋能课堂”等新名词，便意味着批判者已经陷入了某种认知上的失败！ 实际上，将复杂教育讨论简化为二元对立的叙事，不仅无助于教育实践的真正进步，反而可能掩盖了更为深刻的结构性问题]]></content:encoded>
+      <description><![CDATA[新名词之争：教育理念不是话语权竞赛 近期在教育领域出现了一种值得警惕的观点：将那些对层出不穷的教学新概念提出质疑的声音，简单粗暴地贴上“固步自封”、“输给时代”的标签。这种观点往往以一种不容置疑的姿态出现，好像宣称： 只要批评诸如“项目式学习”、“大单元教学”、“AI赋能课堂”等新名词，便意味着批判者已经陷入了某种认知上的失败！ 实际上，将复杂教育讨论简化为二元对立的叙事，不仅无助于教育实践的真正进步，反而可能掩盖了更为深刻的结构性问题]]></description>
+      <category>杂谈</category>
+      <category>教育</category>
     </item>
     <item>
       <title>香橙派AI Pro 综合开发笔记：从零搭建个人AI服务器</title>
       <link>https://lsqkk.github.io/posts/OrangePi/0</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/0</guid>
       <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
-      <description>香橙派, 开发, 后端</description>
-      <content:encoded><![CDATA[香橙派AI Pro 综合开发笔记：从零搭建个人AI服务器 项目简介 这是一套由一名普通学生开发者，在宿舍环境中利用香橙派AI Pro开发板，从零开始搭建个人AI服务器的完整实战记录。香橙派AI Pro是一款基于昇腾AI处理器的边缘计算开发板，具备较强的本地AI推理能力和丰富的接口，非常适合作为学习、开发和轻量级个人服务器平台。 本系列笔记完全源于个人真实探索过程，记录了从开箱接线到复杂服务部署的每一个步骤，重点包含了大量实际操作中遇到的]]></content:encoded>
+      <description><![CDATA[香橙派AI Pro 综合开发笔记：从零搭建个人AI服务器 项目简介 这是一套由一名普通学生开发者，在宿舍环境中利用香橙派AI Pro开发板，从零开始搭建个人AI服务器的完整实战记录。香橙派AI Pro是一款基于昇腾AI处理器的边缘计算开发板，具备较强的本地AI推理能力和丰富的接口，非常适合作为学习、开发和轻量级个人服务器平台。 本系列笔记完全源于个人真实探索过程，记录了从开箱接线到复杂服务部署的每一个步骤，重点包含了大量实际操作中遇到的]]></description>
+      <category>香橙派</category>
+      <category>开发</category>
+      <category>后端</category>
     </item>
     <item>
       <title>香橙派AI Pro综合开发笔记 - 1</title>
       <link>https://lsqkk.github.io/posts/OrangePi/1</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/1</guid>
       <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
-      <description>香橙派, 开发, 后端</description>
-      <content:encoded><![CDATA[香橙派AI Pro综合开发笔记 1 0. 系统初始化与基础连接 0.1 硬件连接与首次启动 1. 硬件准备 ：将存储有官方Ubuntu系统镜像的TF卡插入香橙派卡槽，通过HDMI线连接显示器，连接USB键盘鼠标，最后连接电源适配器。 2. 系统启动 ：上电后，系统将自动启动。首次启动可能需完成新用户创建、语言时区设置等初始化配置。默认用户通常为 ，部分镜像可能为 。 3. 网络连接（桌面环境） ： 点击桌面右上角网络图标，选择可用的Wi]]></content:encoded>
+      <description><![CDATA[香橙派AI Pro综合开发笔记 1 0. 系统初始化与基础连接 0.1 硬件连接与首次启动 1. 硬件准备 ：将存储有官方Ubuntu系统镜像的TF卡插入香橙派卡槽，通过HDMI线连接显示器，连接USB键盘鼠标，最后连接电源适配器。 2. 系统启动 ：上电后，系统将自动启动。首次启动可能需完成新用户创建、语言时区设置等初始化配置。默认用户通常为 ，部分镜像可能为 。 3. 网络连接（桌面环境） ： 点击桌面右上角网络图标，选择可用的Wi]]></description>
+      <category>香橙派</category>
+      <category>开发</category>
+      <category>后端</category>
     </item>
     <item>
       <title>香橙派AI Pro综合开发笔记 - 2</title>
       <link>https://lsqkk.github.io/posts/OrangePi/2</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/2</guid>
       <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
-      <description>香橙派, 开发, 后端</description>
-      <content:encoded><![CDATA[香橙派AI Pro综合开发笔记 2 4. Docker容器化环境配置与管理 4.1 Docker引擎安装与验证 1. 安装Docker CE ：通过官方仓库安装稳定版本。 2. 验证安装 ： 成功运行将看到“Hello from Docker!”的欢迎信息。 4.2 解决Docker权限与网络问题 权限拒绝错误（Permission Denied） ：默认情况下，需 执行Docker命令。 解决方案 ：将当前用户加入 组，使其无需 。 ]]></content:encoded>
+      <description><![CDATA[香橙派AI Pro综合开发笔记 2 4. Docker容器化环境配置与管理 4.1 Docker引擎安装与验证 1. 安装Docker CE ：通过官方仓库安装稳定版本。 2. 验证安装 ： 成功运行将看到“Hello from Docker!”的欢迎信息。 4.2 解决Docker权限与网络问题 权限拒绝错误（Permission Denied） ：默认情况下，需 执行Docker命令。 解决方案 ：将当前用户加入 组，使其无需 。 ]]></description>
+      <category>香橙派</category>
+      <category>开发</category>
+      <category>后端</category>
     </item>
     <item>
       <title>香橙派AI Pro综合开发笔记 - 3</title>
       <link>https://lsqkk.github.io/posts/OrangePi/3</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/3</guid>
       <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
-      <description>香橙派, 开发, 后端</description>
-      <content:encoded><![CDATA[香橙派AI Pro综合开发笔记 3 8. OLLAMA本地AI模型服务部署 概述 Ollama是一个用于在本地运行、管理和部署大型语言模型（LLM）的开源工具。它通过容器化部署，将模型的下载、加载和推理服务封装成简单的API，使得在边缘设备（如香橙派AI Pro）上运行LLM成为可能。本部分将详细阐述在CasaOS系统中部署Ollama的完整流程、配置细节、以及排查各类问题的系统化方法。 详细部署流程 1. 前期准备与环境确认 在开始部]]></content:encoded>
+      <description><![CDATA[香橙派AI Pro综合开发笔记 3 8. OLLAMA本地AI模型服务部署 概述 Ollama是一个用于在本地运行、管理和部署大型语言模型（LLM）的开源工具。它通过容器化部署，将模型的下载、加载和推理服务封装成简单的API，使得在边缘设备（如香橙派AI Pro）上运行LLM成为可能。本部分将详细阐述在CasaOS系统中部署Ollama的完整流程、配置细节、以及排查各类问题的系统化方法。 详细部署流程 1. 前期准备与环境确认 在开始部]]></description>
+      <category>香橙派</category>
+      <category>开发</category>
+      <category>后端</category>
     </item>
     <item>
       <title>香橙派AI Pro综合开发笔记 - 4</title>
       <link>https://lsqkk.github.io/posts/OrangePi/4</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/4</guid>
       <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
-      <description>香橙派, 开发, 后端</description>
-      <content:encoded><![CDATA[香橙派AI Pro综合开发笔记 4 10. 服务器Nginx配置与管理 10.1 概述 Nginx是一个高性能的HTTP和反向代理服务器，在本项目中承担了托管网站（WordPress）的核心任务。在基于ARM架构的香橙派上部署Nginx，需要特别注意其与现有服务（如CasaOS网关）的兼容性与资源协调。 10.2 安装与基础配置 通过包管理器安装Nginx是最佳实践： 安装后，关键目录结构如下： : 主配置目录。 : 主配置文件。 : ]]></content:encoded>
+      <description><![CDATA[香橙派AI Pro综合开发笔记 4 10. 服务器Nginx配置与管理 10.1 概述 Nginx是一个高性能的HTTP和反向代理服务器，在本项目中承担了托管网站（WordPress）的核心任务。在基于ARM架构的香橙派上部署Nginx，需要特别注意其与现有服务（如CasaOS网关）的兼容性与资源协调。 10.2 安装与基础配置 通过包管理器安装Nginx是最佳实践： 安装后，关键目录结构如下： : 主配置目录。 : 主配置文件。 : ]]></description>
+      <category>香橙派</category>
+      <category>开发</category>
+      <category>后端</category>
+    </item>
+    <item>
+      <title>XJTU计算机25级C程序设计期末考试</title>
+      <link>https://lsqkk.github.io/posts/c-programming-exams/XJTU计算机25级C程序设计期末考试</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/c-programming-exams/XJTU计算机25级C程序设计期末考试</guid>
+      <pubDate>Tue, 23 Dec 2025 16:00:00 GMT</pubDate>
+      <description><![CDATA[西安交通大学 C 程序设计期末试题]]></description>
+      <category>C 语言</category>
+      <category>期末考试</category>
+    </item>
+    <item>
+      <title>XJTU自动化25级C程序设计期末考试</title>
+      <link>https://lsqkk.github.io/posts/c-programming-exams/XJTU自动化25级C程序设计期末考试</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/c-programming-exams/XJTU自动化25级C程序设计期末考试</guid>
+      <pubDate>Mon, 22 Dec 2025 16:00:00 GMT</pubDate>
+      <description><![CDATA[西安交通大学 C 程序设计期末试题]]></description>
+      <category>C 语言</category>
+      <category>期末考试</category>
     </item>
     <item>
       <title>《信息哲学概论》课程论文</title>
       <link>https://lsqkk.github.io/posts/2025/2517</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2517</guid>
       <pubDate>Mon, 15 Dec 2025 16:00:00 GMT</pubDate>
-      <description>哲学, 论文</description>
-      <content:encoded><![CDATA[《信息哲学概论》课程论文 一种信息哲学的进路从符号主义与联结主义的融合审视人工智能的智能涌现 摘要 人工智能是否具备以及如何具备智能，是信息时代核心的哲学追问之一。当前主流观点往往将智能的标尺锚定于外在的、拟人化的“实践”能力，认为当人工智能系统能够生成图像、视频或驱动实体行动时，便标志着智能的涌现。本文试图从信息哲学的基本框架出发，对此主流视角进行批判性反思。信息哲学将信息视为区别于物质与能量的基本存在范畴，为我们理解智能的本质提供了]]></content:encoded>
+      <description><![CDATA[《信息哲学概论》课程论文 一种信息哲学的进路从符号主义与联结主义的融合审视人工智能的智能涌现 摘要 人工智能是否具备以及如何具备智能，是信息时代核心的哲学追问之一。当前主流观点往往将智能的标尺锚定于外在的、拟人化的“实践”能力，认为当人工智能系统能够生成图像、视频或驱动实体行动时，便标志着智能的涌现。本文试图从信息哲学的基本框架出发，对此主流视角进行批判性反思。信息哲学将信息视为区别于物质与能量的基本存在范畴，为我们理解智能的本质提供了]]></description>
+      <category>哲学</category>
+      <category>论文</category>
     </item>
     <item>
       <title>WebRTC 零服务器信令技术实现</title>
       <link>https://lsqkk.github.io/posts/2025/2518</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2518</guid>
       <pubDate>Mon, 15 Dec 2025 16:00:00 GMT</pubDate>
-      <description>WebRTC, 前端, 论文</description>
-      <content:encoded><![CDATA[WebRTC 零服务器信令技术实现 《再创式学习方法与技术创新训练》课程论文 一、 绪论与工程矛盾分析 1.1 项目背景与问题的提出 在数字化协作日益频繁的今天，文件传输已成为跨设备交互的基础需求。但是，审视现有的技术方案，用户往往在便捷性、隐私性与成本之间左右为难。中心化云端存储虽然功能强大，但其带宽限制与付费门槛阻碍了高频即时传输；依赖即时通讯软件的传输方式则强制要求用户进行社交绑定，在公共演示或临时协作场景中极易造成隐私泄露。We]]></content:encoded>
+      <description><![CDATA[WebRTC 零服务器信令技术实现 《再创式学习方法与技术创新训练》课程论文 一、 绪论与工程矛盾分析 1.1 项目背景与问题的提出 在数字化协作日益频繁的今天，文件传输已成为跨设备交互的基础需求。但是，审视现有的技术方案，用户往往在便捷性、隐私性与成本之间左右为难。中心化云端存储虽然功能强大，但其带宽限制与付费门槛阻碍了高频即时传输；依赖即时通讯软件的传输方式则强制要求用户进行社交绑定，在公共演示或临时协作场景中极易造成隐私泄露。We]]></description>
+      <category>WebRTC</category>
+      <category>前端</category>
+      <category>论文</category>
     </item>
     <item>
       <title>当代大学生后现代解构主义思潮分析</title>
       <link>https://lsqkk.github.io/posts/2025/2516</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2516</guid>
       <pubDate>Sun, 12 Oct 2025 16:00:00 GMT</pubDate>
-      <description>哲学, 论文</description>
-      <content:encoded><![CDATA[当代大学生后现代解构主义思潮分析 当代大学生是互联网信息浪潮中成长起来的第一代“数字原住民”，所处的环境价值观多元碰撞，这也导致他们对传统、权威式的说教天然地保持敏感。 在这样的背景下，后现代解构主义“反对常规、打破标签”的精神内核恰好与他们追求个性、拒绝被单一标准定义的深层需求相契合，由此催生了后现代解构主义思潮（下文简称“解构思潮”）的形成。源自德里达哲学的解构理论也随网络亚文化广泛渗透进Z世代大学生（下文年轻人、大学生、“他们”等]]></content:encoded>
+      <description><![CDATA[当代大学生后现代解构主义思潮分析 当代大学生是互联网信息浪潮中成长起来的第一代“数字原住民”，所处的环境价值观多元碰撞，这也导致他们对传统、权威式的说教天然地保持敏感。 在这样的背景下，后现代解构主义“反对常规、打破标签”的精神内核恰好与他们追求个性、拒绝被单一标准定义的深层需求相契合，由此催生了后现代解构主义思潮（下文简称“解构思潮”）的形成。源自德里达哲学的解构理论也随网络亚文化广泛渗透进Z世代大学生（下文年轻人、大学生、“他们”等]]></description>
+      <category>哲学</category>
+      <category>论文</category>
     </item>
     <item>
       <title>《异见时刻》| 金斯伯格与真正的自由</title>
       <link>https://lsqkk.github.io/posts/2025/2515</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2515</guid>
       <pubDate>Fri, 20 Jun 2025 16:00:00 GMT</pubDate>
-      <description>书评, 杂谈</description>
-      <content:encoded><![CDATA[《异见时刻》| 金斯伯格与真正的自由 很久没完整地读完一本实体书了，《异见时刻：“声名狼藉”的金斯伯格大法官》应该是预科二以来的第一本。 这本书讲的是美国最高法院大法官鲁思·巴德·金斯伯格（Ruth Bader Ginsburg）的故事，之所以会买这本书，是偶然刷到一个介绍她的视频，看到评论区很多人推荐了它。 那会我对法律、女权甚至美国最高法院都谈不上有多么了解，甚至对「金斯伯格」这个名字都只是浅浅听过。 美最高法院大法官金斯伯格去世，]]></content:encoded>
+      <description><![CDATA[《异见时刻》| 金斯伯格与真正的自由 很久没完整地读完一本实体书了，《异见时刻：“声名狼藉”的金斯伯格大法官》应该是预科二以来的第一本。 这本书讲的是美国最高法院大法官鲁思·巴德·金斯伯格（Ruth Bader Ginsburg）的故事，之所以会买这本书，是偶然刷到一个介绍她的视频，看到评论区很多人推荐了它。 那会我对法律、女权甚至美国最高法院都谈不上有多么了解，甚至对「金斯伯格」这个名字都只是浅浅听过。 美最高法院大法官金斯伯格去世，]]></description>
+      <category>书评</category>
+      <category>杂谈</category>
     </item>
     <item>
       <title>人非NPC，世界不是独角戏</title>
       <link>https://lsqkk.github.io/posts/2025/2514</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2514</guid>
       <pubDate>Thu, 12 Jun 2025 16:00:00 GMT</pubDate>
-      <description>杂谈</description>
-      <content:encoded><![CDATA[人非NPC，世界不是独角戏 走出幻象，看见人群 有人觉得，“这个世界除了我，其他人都是NPC”，希望通过创造“战场”来证明自我，强调“敌对”带来的动力，并最终导向一种“现实是用实力说话”的自我封闭逻辑。 这类观点的核心，说白了，就是主观唯心主义：世界以“我”为中心，别人只是道具、背景板、经验值，是一种人为把人群异化为“可用之物”的思维方式。 这种说法看起来激进、冷峻、清醒，甚至带着一点被现实打磨后的“世故”。 不可否认，这也确实是一种干]]></content:encoded>
+      <description><![CDATA[人非NPC，世界不是独角戏 走出幻象，看见人群 有人觉得，“这个世界除了我，其他人都是NPC”，希望通过创造“战场”来证明自我，强调“敌对”带来的动力，并最终导向一种“现实是用实力说话”的自我封闭逻辑。 这类观点的核心，说白了，就是主观唯心主义：世界以“我”为中心，别人只是道具、背景板、经验值，是一种人为把人群异化为“可用之物”的思维方式。 这种说法看起来激进、冷峻、清醒，甚至带着一点被现实打磨后的“世故”。 不可否认，这也确实是一种干]]></description>
+      <category>杂谈</category>
     </item>
     <item>
       <title>未完成式美学：契诃夫的留白与不确定性的现代性</title>
       <link>https://lsqkk.github.io/posts/2025/2513</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2513</guid>
       <pubDate>Sat, 31 May 2025 16:00:00 GMT</pubDate>
-      <description>书评</description>
-      <content:encoded><![CDATA[未完成式美学：契诃夫的留白与不确定性的现代性 契诃夫以短篇小说见长，他写的人物常常在情节边缘徘徊，困在道德和情感的矛盾里，最后停在一个没有“结局”的故事里。和传统小说追求的完整、清晰不同，契诃夫好像故意把故事“写一半”，用大量空白和没有答案的结尾，创造出一种“未完成式”的美感。这种写法在艺术形式上很有现代感，而且更深地展现了人类精神的困境和世界的不可知。 开放的结局：生活的本质是不确定 在契诃夫短篇小说选中，《带小狗的女人》是一个很好的]]></content:encoded>
+      <description><![CDATA[未完成式美学：契诃夫的留白与不确定性的现代性 契诃夫以短篇小说见长，他写的人物常常在情节边缘徘徊，困在道德和情感的矛盾里，最后停在一个没有“结局”的故事里。和传统小说追求的完整、清晰不同，契诃夫好像故意把故事“写一半”，用大量空白和没有答案的结尾，创造出一种“未完成式”的美感。这种写法在艺术形式上很有现代感，而且更深地展现了人类精神的困境和世界的不可知。 开放的结局：生活的本质是不确定 在契诃夫短篇小说选中，《带小狗的女人》是一个很好的]]></description>
+      <category>书评</category>
     </item>
     <item>
       <title>铁屋中的舞蹈</title>
       <link>https://lsqkk.github.io/posts/2025/2509</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2509</guid>
       <pubDate>Sat, 10 May 2025 16:00:00 GMT</pubDate>
-      <description>书评</description>
-      <content:encoded><![CDATA[铁屋中的舞蹈 ——《傲慢与偏见》中女性的“有限主体性”及其当代回响 凡是有钱的单身汉，总想娶位太太，这已经成了一条举世公认的真理。 简·奥斯汀在《傲慢与偏见》这句著名的开篇词，表面上说的是男性，但实际上揭示的是19世纪英国女性生存的残酷真相：婚姻，是她们唯一的体面出路。这种生存困境背后，是一种我称之为“有限主体性”的存在状态：女性在父权制度的铁屋子里，既无法完全摆脱枷锁，又不断寻找着有限的自由空间。 “铁屋”来自于鲁迅笔下那禁锢思想的牢]]></content:encoded>
+      <description><![CDATA[铁屋中的舞蹈 ——《傲慢与偏见》中女性的“有限主体性”及其当代回响 凡是有钱的单身汉，总想娶位太太，这已经成了一条举世公认的真理。 简·奥斯汀在《傲慢与偏见》这句著名的开篇词，表面上说的是男性，但实际上揭示的是19世纪英国女性生存的残酷真相：婚姻，是她们唯一的体面出路。这种生存困境背后，是一种我称之为“有限主体性”的存在状态：女性在父权制度的铁屋子里，既无法完全摆脱枷锁，又不断寻找着有限的自由空间。 “铁屋”来自于鲁迅笔下那禁锢思想的牢]]></description>
+      <category>书评</category>
     </item>
     <item>
       <title>Shor量子并行算法与Grover量子搜索算法的物理原理分析</title>
       <link>https://lsqkk.github.io/posts/2025/2510</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2510</guid>
       <pubDate>Thu, 08 May 2025 16:00:00 GMT</pubDate>
-      <description>物理, 论文</description>
-      <content:encoded><![CDATA[Shor量子并行算法与Grover量子搜索算法的物理原理分析 摘要 本文探讨了Shor量子并行算法和Grover量子搜索算法的物理原理及其在量子计算中的应用。Shor算法通过量子傅里叶变换和模幂运算实现了对大整数的高效因数分解，展示了量子计算在密码学领域的巨大潜力。Grover算法则利用量子振幅放大技术显著提高了无序数据库搜索的效率，为数据处理和优化问题提供了新的解决方案。文章从量子态的叠加性、纠缠性和相干性出发，详细分析了这两种算法的]]></content:encoded>
+      <description><![CDATA[Shor量子并行算法与Grover量子搜索算法的物理原理分析 摘要 本文探讨了Shor量子并行算法和Grover量子搜索算法的物理原理及其在量子计算中的应用。Shor算法通过量子傅里叶变换和模幂运算实现了对大整数的高效因数分解，展示了量子计算在密码学领域的巨大潜力。Grover算法则利用量子振幅放大技术显著提高了无序数据库搜索的效率，为数据处理和优化问题提供了新的解决方案。文章从量子态的叠加性、纠缠性和相干性出发，详细分析了这两种算法的]]></description>
+      <category>物理</category>
+      <category>论文</category>
     </item>
     <item>
       <title>从血与火中诞生的国际劳工节：被篡改的历史与未竟的斗争</title>
       <link>https://lsqkk.github.io/posts/2025/2508</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2508</guid>
       <pubDate>Wed, 30 Apr 2025 16:00:00 GMT</pubDate>
-      <description>劳工节, 史政</description>
-      <content:encoded><![CDATA[从血与火中诞生的国际劳工节：被篡改的历史与未竟的斗争 ——2025年国际劳工节随想 1886年5月，芝加哥的枪声刺破了资本世界的谎言。当警察的子弹射向罢工工人的胸膛，当绞索勒紧工人领袖的咽喉，资本家以为，这场抗争会像无数被镇压的起义一样，沉入历史的暗河。 但他们错了。 工人的鲜血没有白流，它化作一面红旗，插在了5月1日的日历上——国际劳工节从此诞生。这不是一个关于“劳动光荣”的温情童话，而是一份刻着血字的战书，是全世界无产者对剥削制度的]]></content:encoded>
+      <description><![CDATA[2025年劳工节推文]]></description>
+      <category>劳工节</category>
+      <category>史政</category>
     </item>
     <item>
       <title>麦克斯韦妖，妖在哪里</title>
       <link>https://lsqkk.github.io/posts/2025/2512</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2512</guid>
       <pubDate>Mon, 31 Mar 2025 16:00:00 GMT</pubDate>
-      <description>物理, 论文</description>
-      <content:encoded><![CDATA[麦克斯韦妖，妖在哪里 摘要 19世纪末，经典热力学与统计力学蓬勃发展，第二定律作为其核心基石，被广泛接受并应用于解释宏观世界的不可逆性。但正是在这个背景下，麦克斯韦提出了一个看似违背第二定律的思想实验，即后世所称的“麦克斯韦妖”。这个思想实验，引发了物理学界长达一个多世纪的争论与思考，不仅对热力学的哲学基础提出了挑战，也在信息论、量子力学等领域引发了深远的影响。本文将详细探讨麦克斯韦妖的含义、其所引发的核心问题以及现代物理学对这一问题的]]></content:encoded>
+      <description><![CDATA[麦克斯韦妖，妖在哪里 摘要 19世纪末，经典热力学与统计力学蓬勃发展，第二定律作为其核心基石，被广泛接受并应用于解释宏观世界的不可逆性。但正是在这个背景下，麦克斯韦提出了一个看似违背第二定律的思想实验，即后世所称的“麦克斯韦妖”。这个思想实验，引发了物理学界长达一个多世纪的争论与思考，不仅对热力学的哲学基础提出了挑战，也在信息论、量子力学等领域引发了深远的影响。本文将详细探讨麦克斯韦妖的含义、其所引发的核心问题以及现代物理学对这一问题的]]></description>
+      <category>物理</category>
+      <category>论文</category>
     </item>
     <item>
       <title>洞穴之外</title>
       <link>https://lsqkk.github.io/posts/2025/2511</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2511</guid>
       <pubDate>Sat, 08 Mar 2025 16:00:00 GMT</pubDate>
-      <description>书评</description>
-      <content:encoded><![CDATA[洞穴之外 ——当《理想国》的寓言照进后真相时代 预科一第一学期，我在苏州第一次翻开《理想国》这本书。教室窗外的秋叶簌簌落下，书页间苏格拉底的声音却穿越了二十多个个世纪。那个关于洞穴的寓言，像一束强光突然照进了被当下的我们短视频和热搜浸泡的生活——原来我们从未真正走出那个洞穴，只是把岩壁换成了手机屏幕，把镣铐变成了信息茧房。因此，今天的阅读感悟暂且不谈关于正义、教育理念、政体优劣的部分，仅从这个经典的洞穴寓言出发，试着解读《理想国》对于后]]></content:encoded>
+      <description><![CDATA[洞穴之外 ——当《理想国》的寓言照进后真相时代 预科一第一学期，我在苏州第一次翻开《理想国》这本书。教室窗外的秋叶簌簌落下，书页间苏格拉底的声音却穿越了二十多个个世纪。那个关于洞穴的寓言，像一束强光突然照进了被当下的我们短视频和热搜浸泡的生活——原来我们从未真正走出那个洞穴，只是把岩壁换成了手机屏幕，把镣铐变成了信息茧房。因此，今天的阅读感悟暂且不谈关于正义、教育理念、政体优劣的部分，仅从这个经典的洞穴寓言出发，试着解读《理想国》对于后]]></description>
+      <category>书评</category>
     </item>
     <item>
       <title>这真的是个“低门槛”时代吗</title>
       <link>https://lsqkk.github.io/posts/2025/2507</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2507</guid>
       <pubDate>Fri, 07 Mar 2025 16:00:00 GMT</pubDate>
-      <description>杂谈</description>
-      <content:encoded><![CDATA[这真的是个“低门槛”时代吗 （首发于我的公众号 奇夸客 ） 是的各位读者，你没有看错。 如果你关注了我的公众号，那么你大概率也关注了@梦之泽 ，他昨天刚刚发了相同标题的文章。 我为什么要以同样的标题再写一篇文章？说实话第一眼看到这个标题挺戳我的，因为这就是我寒假大量依赖AI搭建我的个人博客之后的感受： 通用AI时代的到来，大大地降低了普通人使用、获取先进技术的门槛。 当然看完他的文章，发现并不是在说技术方面的“门槛”，而是关于社会意识形]]></content:encoded>
+      <description><![CDATA[这真的是个“低门槛”时代吗 （首发于我的公众号 奇夸客 ） 是的各位读者，你没有看错。 如果你关注了我的公众号，那么你大概率也关注了@梦之泽 ，他昨天刚刚发了相同标题的文章。 我为什么要以同样的标题再写一篇文章？说实话第一眼看到这个标题挺戳我的，因为这就是我寒假大量依赖AI搭建我的个人博客之后的感受： 通用AI时代的到来，大大地降低了普通人使用、获取先进技术的门槛。 当然看完他的文章，发现并不是在说技术方面的“门槛”，而是关于社会意识形]]></description>
+      <category>杂谈</category>
     </item>
     <item>
       <title>奇夸克全面接入DeepSeek</title>
       <link>https://lsqkk.github.io/posts/2025/2506</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2506</guid>
       <pubDate>Thu, 27 Feb 2025 16:00:00 GMT</pubDate>
-      <description>报告, 前端</description>
-      <content:encoded><![CDATA[奇夸克全面接入DeepSeek 今天，我们非常高兴地宣布，奇夸克已经全面接入了DeepSeek——一款强大的人工智能助手。这标志着我们在内容创作和用户体验方面迈出了重要的一步。 DeepSeek是什么？ DeepSeek是一款基于深度学习技术的人工智能助手，它能够理解自然语言并生成高质量的文本内容。无论是回答问题、撰写文章，还是提供创意灵感，DeepSeek都能以惊人的速度和准确性完成任务。 为什么接入DeepSeek？ 在奇夸克，我们]]></content:encoded>
+      <description><![CDATA[奇夸克全面接入DeepSeek 今天，我们非常高兴地宣布，奇夸克已经全面接入了DeepSeek——一款强大的人工智能助手。这标志着我们在内容创作和用户体验方面迈出了重要的一步。 DeepSeek是什么？ DeepSeek是一款基于深度学习技术的人工智能助手，它能够理解自然语言并生成高质量的文本内容。无论是回答问题、撰写文章，还是提供创意灵感，DeepSeek都能以惊人的速度和准确性完成任务。 为什么接入DeepSeek？ 在奇夸克，我们]]></description>
+      <category>报告</category>
+      <category>前端</category>
     </item>
     <item>
       <title>博客移动端App正式上线</title>
       <link>https://lsqkk.github.io/posts/2025/2504</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2504</guid>
       <pubDate>Fri, 21 Feb 2025 16:00:00 GMT</pubDate>
-      <description>报告</description>
-      <content:encoded><![CDATA[博客移动端App正式上线 更新：Android App 已停止维护，安装包已下架。手机上可通过浏览器访问 。 今天，2025年2月22日，站主非常兴奋地宣布，奇夸克的 Android App正式上线了！这是一款专为安卓移动端设计的应用程序，旨在为用户提供更加便捷、舒适的阅读体验。 使用木函App打造 这款 App是基于一个木函App开发的。一个木函App以其强大的灵活性和高效性，为开发者提供了丰富的工具和资源。 主题色：蓝色 蓝色一直以]]></content:encoded>
+      <description><![CDATA[博客移动端App正式上线 更新：Android App 已停止维护，安装包已下架。手机上可通过浏览器访问 。 今天，2025年2月22日，站主非常兴奋地宣布，奇夸克的 Android App正式上线了！这是一款专为安卓移动端设计的应用程序，旨在为用户提供更加便捷、舒适的阅读体验。 使用木函App打造 这款 App是基于一个木函App开发的。一个木函App以其强大的灵活性和高效性，为开发者提供了丰富的工具和资源。 主题色：蓝色 蓝色一直以]]></description>
+      <category>报告</category>
     </item>
     <item>
       <title>2025 年西交校园大使宣讲总结</title>
       <link>https://lsqkk.github.io/posts/2025/2505</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2505</guid>
       <pubDate>Wed, 05 Feb 2025 16:00:00 GMT</pubDate>
-      <description>报告</description>
-      <content:encoded><![CDATA[2025 年西交校园大使宣讲总结 在 2025 年寒假期间，我作为西安交通大学校园大使，怀揣着对母校的感恩与对学弟学妹们的关怀，独立组成宣讲队，回到徐州市第七中学，开启了一场意义非凡的寒假返校宣讲之旅。此次宣讲活动旨在为母校的高二、高三学子们提供关于高考、未来发展以及西安交通大学相关信息的引导，助力他们在学业与人生规划的道路上更加清晰坚定地前行。 一、宣讲前期准备 宣讲活动的筹备工作从一个月前便已开始，我精心制定了详细的规划，并采取了多]]></content:encoded>
+      <description><![CDATA[2025 年西交校园大使宣讲总结 在 2025 年寒假期间，我作为西安交通大学校园大使，怀揣着对母校的感恩与对学弟学妹们的关怀，独立组成宣讲队，回到徐州市第七中学，开启了一场意义非凡的寒假返校宣讲之旅。此次宣讲活动旨在为母校的高二、高三学子们提供关于高考、未来发展以及西安交通大学相关信息的引导，助力他们在学业与人生规划的道路上更加清晰坚定地前行。 一、宣讲前期准备 宣讲活动的筹备工作从一个月前便已开始，我精心制定了详细的规划，并采取了多]]></description>
+      <category>报告</category>
     </item>
     <item>
       <title>关于我</title>
       <link>https://lsqkk.github.io/posts/about</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/about</guid>
       <pubDate>Fri, 31 Jan 2025 16:00:00 GMT</pubDate>
-      <description>个人</description>
-      <content:encoded><![CDATA[关于我 我是蓝色奇夸克 一名永远在路上的求知者，一个相信技术有温度的理想家。 “无穷的远方，无数的人们，都和我有关” 这句箴言，是我理解世界的方式，也是我搭建这个博客的初心。 从焦虑到创造 这个博客的诞生，始于一份数字时代的焦虑——那些在Markdown中流淌的思考碎片，需要一个安放灵魂的家园。 在GitHub的海洋里，我找到了这片自留地。 如今，AI的浪潮正以惊人的速度重塑着我们的世界。从两年前的“AI元年”到今日DeepSeek R]]></content:encoded>
+      <description><![CDATA[关于我 你好，我是蓝色奇夸克，目前在西安交通大学读本科，学习自动化。 平时喜欢折腾计算机，对人工智能、软件开发和设计都有一些兴趣，也在尝试做一些科研工作。不过，比起某个具体的技术领域，我似乎更加享受从实际需求或者灵感推动、产生并打磨一个好的idea，到一步步把它实现出来的过程。比如说，给电脑桌面装一扇能看到真实星空的窗户，给手机通知征收注意力税，给某种突发奇想设计一个小游戏。这些东西未必都有多大的用处，但做起来很有意思。包括这个博客网站]]></description>
+      <category>个人</category>
     </item>
     <item>
       <title>关于本站与版权声明</title>
       <link>https://lsqkk.github.io/posts/copyright</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/copyright</guid>
       <pubDate>Fri, 31 Jan 2025 16:00:00 GMT</pubDate>
-      <description>网站</description>
-      <content:encoded><![CDATA[关于本站与版权声明 奇夸克（Strange Quark）是 维护的个人网站，记录学习、生活与思考，也提供浏览器工具、多人游戏和前端实验。 · · · 网站如何运行 页面由 Astro 根据 Markdown、JSON 与组件生成，交互主要使用原生 JavaScript、CSS、Canvas 和 WebRTC。静态文件部署在 GitHub Pages；需要在线服务的功能通过 Vercel Serverless、Firebase Realt]]></content:encoded>
+      <description><![CDATA[奇夸克的内容、技术、数据使用和授权说明]]></description>
+      <category>网站</category>
     </item>
     <item>
       <title>摘不下的面具</title>
       <link>https://lsqkk.github.io/posts/2025/2503</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2503</guid>
       <pubDate>Mon, 25 Nov 2024 16:00:00 GMT</pubDate>
-      <description>杂谈</description>
-      <content:encoded><![CDATA[摘不下的面具 【时间地点】 现代，2021年某月，某市中心大剧场。 【内容提要】 话剧演员金予言在舞台上某个情节入戏太深，试图对观众吐露心声，摘下其沉重的面具，但被误以为是剧的一部分，面具已然无从摘下。 【人物】 金予言 ：知名话剧演员，在即将上演的职场剧中扮演一名职场人小金。 林 晓 ：金予言的搭档，在同一剧中饰演金予言的上司，林总。 王小朔 ：这个剧的导演。 赵 龙 ：也是金予言的搭档，在同一剧中饰演他上司，赵总。 观众甲、观众乙 ]]></content:encoded>
+      <description><![CDATA[摘不下的面具 【时间地点】 现代，2021年某月，某市中心大剧场。 【内容提要】 话剧演员金予言在舞台上某个情节入戏太深，试图对观众吐露心声，摘下其沉重的面具，但被误以为是剧的一部分，面具已然无从摘下。 【人物】 金予言 ：知名话剧演员，在即将上演的职场剧中扮演一名职场人小金。 林 晓 ：金予言的搭档，在同一剧中饰演金予言的上司，林总。 王小朔 ：这个剧的导演。 赵 龙 ：也是金予言的搭档，在同一剧中饰演他上司，赵总。 观众甲、观众乙 ]]></description>
+      <category>杂谈</category>
     </item>
     <item>
       <title>交大之夜</title>
       <link>https://lsqkk.github.io/posts/2025/2502</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2502</guid>
       <pubDate>Mon, 30 Sep 2024 16:00:00 GMT</pubDate>
-      <description>杂谈</description>
-      <content:encoded><![CDATA[交大之夜 你，见过什么样的交大？ 是晨曦初现，还是灯火阑珊？ 是春花烂漫，还是秋叶静美？ 当余晖洒满校园，当夜空繁星点点，交大的每一处角落里，都仿佛被镀上了一层闪亮的温柔。 &lt;img src=&quot;https://i.postimg.cc/kGfTvvkS/image.webp&quot; 这里是西安交大，一所承载着无数学人梦想与希望的学府。 （一）夜晚的交大，一砖一瓦皆岁月。 钱学森图书馆，钱院人都叫它——钱图。晚上，这里总是灯火通明，像一位老者，]]></content:encoded>
+      <description><![CDATA[交大之夜 你，见过什么样的交大？ 是晨曦初现，还是灯火阑珊？ 是春花烂漫，还是秋叶静美？ 当余晖洒满校园，当夜空繁星点点，交大的每一处角落里，都仿佛被镀上了一层闪亮的温柔。 &lt;img src=&quot;https://i.postimg.cc/kGfTvvkS/image.webp&quot; 这里是西安交大，一所承载着无数学人梦想与希望的学府。 （一）夜晚的交大，一砖一瓦皆岁月。 钱学森图书馆，钱院人都叫它——钱图。晚上，这里总是灯火通明，像一位老者，]]></description>
+      <category>杂谈</category>
     </item>
     <item>
       <title>当全国I卷作文遇到人工智能</title>
       <link>https://lsqkk.github.io/posts/2024/2403</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2024/2403</guid>
       <pubDate>Thu, 06 Jun 2024 16:00:00 GMT</pubDate>
-      <description>高考</description>
-      <content:encoded><![CDATA[当全国I卷作文遇到人工智能 作文题目 阅读下面的材料，根据要求写作。(60分) 随着互联网的普及、人工智能的应用，越来越多的问题能很快得到答案。那么，我们的问题是否会越来越少? 以上材料引发了你怎样的联想和思考?请写一篇文章。 既然是人工智能，那就让我们看看AI的发挥。 智谱清言1 标题：互联网时代，问题与答案的辩证法 在互联网和人工智能技术飞速发展的今天，我们似乎已经习惯于在遇到问题时，立刻通过网络寻找答案。这一现象引发了一个有趣的问]]></content:encoded>
+      <description><![CDATA[当全国I卷作文遇到人工智能 作文题目 阅读下面的材料，根据要求写作。(60分) 随着互联网的普及、人工智能的应用，越来越多的问题能很快得到答案。那么，我们的问题是否会越来越少? 以上材料引发了你怎样的联想和思考?请写一篇文章。 既然是人工智能，那就让我们看看AI的发挥。 智谱清言1 标题：互联网时代，问题与答案的辩证法 在互联网和人工智能技术飞速发展的今天，我们似乎已经习惯于在遇到问题时，立刻通过网络寻找答案。这一现象引发了一个有趣的问]]></description>
+      <category>高考</category>
     </item>
     <item>
       <title>关于新定义速度$\\\\mathbf{u}=\\\\frac{dt}{d\\\\mathbf{x}}$的讨论</title>
       <link>https://lsqkk.github.io/posts/2023/2305</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2023/2305</guid>
       <pubDate>Thu, 30 Nov 2023 16:00:00 GMT</pubDate>
-      <description>物理</description>
-      <content:encoded><![CDATA[关于新定义速度$\mathbf{u}=\frac{dt}{d\mathbf{x}}$的讨论 摘要 前人将速度定义为$\mathbf{v}=\frac{d\mathbf{x}}{dt}$，而本文试图用速度的倒数$\mathbf{u}=\frac{dt}{d\mathbf{x}}$作为新的速度“慢度”尝试解释物理现象，却在探索的过程中遇到种种困难。这是因为“慢度”与人们的直觉相悖、与宇宙万物运行的规律相悖，自然很难解释物理现象，找到其使用价]]></content:encoded>
+      <description><![CDATA[关于新定义速度$\mathbf{u}=\frac{dt}{d\mathbf{x}}$的讨论 摘要 前人将速度定义为$\mathbf{v}=\frac{d\mathbf{x}}{dt}$，而本文试图用速度的倒数$\mathbf{u}=\frac{dt}{d\mathbf{x}}$作为新的速度“慢度”尝试解释物理现象，却在探索的过程中遇到种种困难。这是因为“慢度”与人们的直觉相悖、与宇宙万物运行的规律相悖，自然很难解释物理现象，找到其使用价]]></description>
+      <category>物理</category>
     </item>
     <item>
       <title>三山岛居民生产、劳动方式演化的调研</title>
       <link>https://lsqkk.github.io/posts/2023/2304</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2023/2304</guid>
       <pubDate>Sun, 19 Nov 2023 16:00:00 GMT</pubDate>
-      <description>报告</description>
-      <content:encoded><![CDATA[三山岛居民生产、劳动方式演化的调研 ——改革开放后三山岛居民生产方式及劳动工具演化情况及原因调研报告 2023年11月20日 研究缘起 三山岛概况 太湖三山岛，古称“蓬莱”，明代始积“小蓬莱”，位于苏州城西南五十余公里处的太湖之中，距东山港码头约7公里。三山岛地理位于江浙两省交界处，历为苏湖航和锡湖杭及“申芜运河”之咽喉。三山岛有得天独厚的自然地理环境，气候温和、四季分明，冬不太凉，夏不太热，苍山碧水，风景优美。 踏上三山岛 2023年]]></content:encoded>
-    </item>
-    <item>
-      <title>浅谈弹性与碰撞：从小球的反弹看碰撞的奥秘</title>
-      <link>https://lsqkk.github.io/posts/2023/2303</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/2023/2303</guid>
-      <pubDate>Tue, 31 Oct 2023 16:00:00 GMT</pubDate>
-      <description>物理</description>
-      <content:encoded><![CDATA[浅谈弹性与碰撞：从小球的反弹看碰撞的奥秘 2023年11月1日 前一阵子我们学牛顿定律相关知识的时候，经常遇到小球从某一高度下落做自由落体运动，掉到地面上，然后反弹的情景题。有些题的设定是完全弹性碰撞，小球反弹后将回到原来的高度。而实际情况是小球弹起后高度发生了衰减。一般来说，不同的小球和不同的地面发生碰撞，弹起的高度和次数一般不同，高度衰减的程度也是不一样的，但我相信这种衰减必然存在着相似的规律，即可以通过合理的建模，来预测某种材质的]]></content:encoded>
-    </item>
-    <item>
-      <title>牛顿白光色散实验的科学原理</title>
-      <link>https://lsqkk.github.io/posts/2023/2302</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/2023/2302</guid>
-      <pubDate>Thu, 28 Sep 2023 16:00:00 GMT</pubDate>
-      <description>物理</description>
-      <content:encoded><![CDATA[牛顿白光色散实验的科学原理 ——关于“牛顿为何是发现白光色散现象第一人”以及相关问题的研究 摘要 光的色散（dispersion of light）指的是复色光（尤其是白光）分解为单色光的现象，色散现象说明光在介质中的速度随光的频率而变。在牛顿之前的不同的历史时期，人类对色彩的本质的想法是不同的。亚里士多德、笛卡尔等人都没有成功解释白光色散现象。牛顿所处的时代是欧洲社会大变革的时代，时代和个人的因素促使牛顿有解释白光色散的能力。牛顿比前]]></content:encoded>
+      <description><![CDATA[三山岛居民生产、劳动方式演化的调研 ——改革开放后三山岛居民生产方式及劳动工具演化情况及原因调研报告 2023年11月20日 研究缘起 三山岛概况 太湖三山岛，古称“蓬莱”，明代始积“小蓬莱”，位于苏州城西南五十余公里处的太湖之中，距东山港码头约7公里。三山岛地理位于江浙两省交界处，历为苏湖航和锡湖杭及“申芜运河”之咽喉。三山岛有得天独厚的自然地理环境，气候温和、四季分明，冬不太凉，夏不太热，苍山碧水，风景优美。 踏上三山岛 2023年]]></description>
+      <category>报告</category>
     </item>
   </channel>
 </rss>

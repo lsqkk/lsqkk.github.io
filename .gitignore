@@ -18,6 +18,7 @@ AGENTS.md
 
 # Test artifacts
 test-results
+/debug.log
 
 # Build artifacts
 *.pyc

@@ -6,7 +6,7 @@ body.home-page .main-layout {
 }
 
 body.home-page .main-content { gap: 22px; scroll-margin-top: 85px; }
-body.home-page .sidebar-index { position: static; gap: 16px; }
+body.home-page .sidebar-index { position: static; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 body.home-page .intro-combo-panel {
     position: relative;
     isolation: isolate;
@@ -139,9 +139,9 @@ body.home-page .index-log-detail { font-family: var(--interface-font); font-size
 .home-repo-stats dt { display: flex; align-items: center; gap: 4px; color: var(--text-subtle); font: .74rem/1.3 var(--interface-font); }
 .home-repo-stats svg { width: 13px; height: 13px; color: var(--accent); }
 .home-repo-stats dd { margin: 0; font: 650 1.05rem/1.35 var(--interface-font); font-variant-numeric: tabular-nums; }
-.home-repo-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--text-subtle); }
+.home-repo-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; color: var(--text-subtle); }
 .home-repo-foot span { font: .74rem/1.4 var(--interface-font); }
-.home-repo-foot a { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding-inline: 9px; border-radius: 8px; color: var(--accent); background: var(--accent-soft); font: 650 .8rem/1.2 var(--interface-font); text-decoration: none; }
+.home-repo-foot a { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding-inline: 9px; border-radius: 8px; color: var(--accent); background: var(--accent-soft); font: 650 .8rem/1.2 var(--interface-font); text-decoration: none; white-space: nowrap; }
 .home-repo-foot a:hover { text-decoration: underline; }
 body.home-page .main-content > .desk-home {
     margin: 0;

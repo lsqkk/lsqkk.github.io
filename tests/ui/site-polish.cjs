@@ -16,6 +16,35 @@ const routes=['/','/posts/','/posts/about','/posts/2026/2615','/search?q=高考'
 (async()=>{
   const browser=await playwright.chromium.launch();
   try {
+    const zoomContext=await browser.newContext({viewport:{width:1024,height:800},deviceScaleFactor:1.25,colorScheme:'dark',reducedMotion:'reduce'});
+    await zoomContext.route('**/*',route=>route.request().url().startsWith(base) ? route.continue() : route.abort());
+    const home=await zoomContext.newPage();
+    await home.goto(base+'/',{waitUntil:'domcontentloaded'});
+    for (const width of [620,621,940,941,1024,1120,1121]) {
+      await home.setViewportSize({width,height:800});
+      const layout=await home.evaluate(()=>{
+        const main=document.querySelector('.main-content').getBoundingClientRect();
+        const rail=document.querySelector('.sidebar-index').getBoundingClientRect();
+        const panels=[...document.querySelectorAll('.sidebar-index > .sidebar-panel')].map(panel=>panel.getBoundingClientRect());
+        const stats=[...document.querySelectorAll('.home-repo-stats > div')];
+        return {
+          beside:rail.left>=main.right,
+          firstRowIsFullWidth:panels.every(panel=>Math.abs(panel.width-rail.width)<1),
+          firstTwoShareRow:Math.abs(panels[0].top-panels[1].top)<1,
+          statsFit:stats.every(item=>{
+            const label=item.querySelector('dt').getBoundingClientRect();
+            const cell=item.getBoundingClientRect();
+            return label.left>=cell.left-1&&label.right<=cell.right+1;
+          })
+        };
+      });
+      check(`homepage rail placement at ${width}px`,layout.beside===(width>940));
+      check(`homepage rail columns at ${width}px`,width>620&&width<=940 ? layout.firstTwoShareRow : layout.firstRowIsFullWidth);
+      check(`homepage repository metrics fit at ${width}px`,layout.statsFit);
+      if(width===1024) await home.screenshot({path:path.join(out,'home-125-percent.png')});
+    }
+    await zoomContext.close();
+
     // Block external services only in the geometry matrix: no network-dependent content claims.
     if (!process.env.UI_SKIP_MATRIX) for(const theme of ['light','dark']) {
       await Promise.all([320,390,768,1100,1440].map(async width=>{

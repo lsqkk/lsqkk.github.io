@@ -363,6 +363,36 @@
         "cover": "https://cn.bing.com/th?id=OHR.WinterludeIce_ZH-CN7868524911_1366x768.jpg"
     },
     {
+        "title": "XJTU计算机25级C程序设计期末考试",
+        "description": "西安交通大学 C 程序设计期末试题",
+        "file": "c-programming-exams/XJTU计算机25级C程序设计期末考试.md",
+        "date": "2025-12-24",
+        "tags": [
+            "C 语言",
+            "期末考试"
+        ],
+        "columns": [
+            "C 程序设计期末考试"
+        ],
+        "wordCount": 5888,
+        "cover": ""
+    },
+    {
+        "title": "XJTU自动化25级C程序设计期末考试",
+        "description": "西安交通大学 C 程序设计期末试题",
+        "file": "c-programming-exams/XJTU自动化25级C程序设计期末考试.md",
+        "date": "2025-12-23",
+        "tags": [
+            "C 语言",
+            "期末考试"
+        ],
+        "columns": [
+            "C 程序设计期末考试"
+        ],
+        "wordCount": 2791,
+        "cover": ""
+    },
+    {
         "title": "《信息哲学概论》课程论文",
         "description": "《信息哲学概论》课程论文",
         "file": "2025/2517.md",
@@ -564,7 +594,7 @@
             "个人"
         ],
         "columns": [],
-        "wordCount": 1238,
+        "wordCount": 699,
         "cover": "https://cn.bing.com/th?id=OHR.SmilingPunpkins2022_ZH-CN6763384812_1366x768.jpg"
     },
     {
