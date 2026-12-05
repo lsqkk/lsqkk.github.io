@@ -2,7 +2,6 @@
 import ReadingDeskEntry from "../components/ReadingDeskEntry.astro";
 import PocketShelf from "../components/PocketShelf.astro";
 import LuxuryBackground from "../components/LuxuryBackground.astro";
-import HomeCover from "../components/HomeCover.astro";
 import InterfaceIcon from "../components/InterfaceIcon.astro";
 import fs from "node:fs/promises";
 import { readFileSync } from "node:fs";
@@ -41,7 +40,6 @@ const gameData = JSON.parse(await fs.readFile(gamePath, "utf8"));
 const projectData = JSON.parse(await fs.readFile(projectPath, "utf8"));
 const currentYear = new Date().getFullYear();
 const footerTitleCn = navConfig?.title?.text || "奇夸克";
-const footerTitleEn = navConfig?.title?.en || "Strange Quark";
 const footerLogo = navConfig?.logo?.url || SITE_LOGO_URL;
 
 
@@ -121,10 +119,10 @@ const dynamicEntries = dtData.slice(0, showDynamicNum).map((entry: any) => ({
 const showPostNum = typeof homeConfig.showPostNum === "number" ? homeConfig.showPostNum : 3;
 const recentPosts = posts.slice(0, showPostNum);
 const launchers = [
-  { title: "文章", href: "/posts/", icon: "book", tone: "blue", count: `${postsTotal} 篇` },
-  { title: "工具箱", href: "/tool/", icon: "tool", tone: "green", count: `${toolsTotal} 项` },
-  { title: "游戏", href: "/games/", icon: "game", tone: "violet", count: `${gamesTotal} 款` },
-  { title: "实验室", href: "/a/", icon: "lab", tone: "amber", count: `${projectsTotal} 项` },
+  { title: "文章", href: "/posts/", icon: "book", count: `${postsTotal} 篇` },
+  { title: "工具箱", href: "/tool/", icon: "tool", count: `${toolsTotal} 项` },
+  { title: "游戏", href: "/games/", icon: "game", count: `${gamesTotal} 款` },
+  { title: "实验室", href: "/a/", icon: "lab", count: `${projectsTotal} 项` },
 ];
 const homePreloaded = {
   homeConfig,
@@ -149,10 +147,6 @@ const homePreloaded = {
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <style is:inline>
-      #home-content:focus { outline: none; }
-      html:has(dialog[data-quark-cover][open]) { overflow: hidden; }
-    </style>
     <link rel="stylesheet" href="/assets/css/basic.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{SITE_TITLE} — 蓝色奇夸克</title>
@@ -180,7 +174,6 @@ const homePreloaded = {
   </head>
 
   <body class="home-page luxury-body">
-    <HomeCover />
     <script is:inline src="/assets/js/nav.js"></script>
     <LuxuryBackground />
 
@@ -230,8 +223,8 @@ const homePreloaded = {
                   {hasMainSection("social_links") && (
                     <div class="social-icons" id="social-icons-container">
                       {socialLinks.map((item: any) => (
-                        <a class="social-link" href={escapeHtml(item.url)} target="_blank" rel="noreferrer">
-                          <img class="social-link-icon" src={escapeHtml(item.icon)} alt={escapeHtml(item.alt)} />
+                        <a class="social-link" href={item.url} target="_blank" rel="noreferrer" aria-label={item.alt} title={item.alt}>
+                          <img class="social-link-icon" src={item.icon} alt="" width="24" height="24" />
                         </a>
                       ))}
                     </div>
@@ -242,7 +235,7 @@ const homePreloaded = {
         )}
         <nav class="home-launchers" aria-label="常用入口">
           {launchers.map(item => (
-            <a class="home-launcher" href={item.href} data-tone={item.tone}>
+            <a class="home-launcher" href={item.href}>
               <span class="home-launcher-icon"><InterfaceIcon name={item.icon} /></span>
               <span class="home-launcher-name">{item.title}</span>
               <span class="home-launcher-count">{item.count}</span>
@@ -250,7 +243,7 @@ const homePreloaded = {
           ))}
         </nav>
         <section class="home-workbench" aria-label="我的入口">
-          <ReadingDeskEntry embedded />
+          <ReadingDeskEntry />
           <PocketShelf compact embedded />
         </section>
         {hasMainSection("recent_articles") && (
@@ -259,13 +252,13 @@ const homePreloaded = {
                 <h2 class="section-title-link">
                   <a href="/posts"><InterfaceIcon name="book" />最新文章</a>
                 </h2>
-                <a href="/posts/rss/" class="rss-link" aria-label="RSS订阅">
-                  <Fragment set:html={icon("rss")} />
+                <a href="/posts/rss/" class="rss-link" aria-label="订阅 RSS">
+                  <InterfaceIcon name="rss" />
                 </a>
               </div>
               <div id="recent-posts" class="content-list recent-posts" data-preloaded="true">
                 {recentPosts.map((post: any) => (
-                  <article class="post-item post-item-link content-row" data-href={`/posts/${post.file.replace(".md", "")}`}>
+                  <article class="post-item post-item-link content-row">
                     <div class="post-item-body">
                       <div class="post-title"><a href={`/posts/${post.file.replace(".md", "")}`}>{escapeHtml(post.title)}</a></div>
                       <div class="post-date"><time datetime={post.date}>{escapeHtml(post.date)}</time><span> · {Math.max(1, Math.ceil((post.wordCount || 0) / 400))} 分钟</span></div>
@@ -276,16 +269,17 @@ const homePreloaded = {
                           </a>
                         ))}
                         {(post.tags || ["未分类"]).map((tag: string) => (
-                          <a class="post-tag tag-link" href={`/posts?tag=${encodeURIComponent(tag)}`}>
+                          <a class="post-tag tag-link" href={`/posts/?tag=${encodeURIComponent(tag)}`}>
                             <Fragment set:html={icon("tag")} />{tag}
                           </a>
                         ))}
                       </div>
                     </div>
-                    <div class="post-cover-wrap" aria-hidden="true">
-                      <InterfaceIcon name="file" />
-                      {post.cover && <img class="post-cover" src={post.cover} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden = true" />}
-                    </div>
+                    {post.cover && (
+                      <div class="post-cover-wrap" aria-hidden="true">
+                        <img class="post-cover" src={post.cover} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.hidden = true" />
+                      </div>
+                    )}
                   </article>
                 ))}
               </div>
@@ -431,12 +425,14 @@ const homePreloaded = {
             </section>
         )}
         {hasSidebarSection("comments") && (
-            <section class="index-sidebar-section sidebar-panel">
-              <h3 class="sidebar-title">留言 Comment</h3>
+            <section class="index-sidebar-section sidebar-panel home-guestbook">
+              <div class="home-guestbook-heading">
+                <h3 class="sidebar-title"><a href="/blog/lyb/">留言板</a></h3>
+                <a class="home-guestbook-action" href="/blog/lyb/">写留言</a>
+              </div>
               <div id="recent-messages">
                 <div class="index-announcement"><p class="index-announcement-text"></p></div>
               </div>
-              <div class="sidebar-more-wrap"><a href="/blog/lyb" class="sidebar-more-link">查看更多 / 写留言</a></div>
             </section>
         )}
         {hasSidebarSection("friend_links") && (
@@ -471,7 +467,6 @@ const homePreloaded = {
       <footer class="footer-card">
         <div class="footer-head">
           <div>
-            <div class="footer-kicker">{footerTitleEn}</div>
             <div class="footer-title">
               <span class="footer-logo-wrap"><img class="footer-logo" src={footerLogo} alt="logo" data-skeleton-img /></span>
               <span>{footerTitleCn}</span>

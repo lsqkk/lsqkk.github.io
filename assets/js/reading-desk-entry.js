@@ -8,10 +8,21 @@ function sync() {
     if(el.hidden)continue;
     const a=document.createElement('a');
     a.href=recent?.href||(waiting.length?resumeHref(waiting[0].url):'/desk/#notes');
-    a.textContent=recent||waiting.length?'接着读 · '+(recent?.title||waiting[0].title):'回到我的 '+data.clips.length+' 条摘录';
-    const small=document.createElement('span');
-    small.textContent=waiting.length+' 篇待读 / '+data.clips.length+' 条摘录';
-    el.append(a,small);
+    if (recent || waiting.length) {
+      const label=document.createElement('span');
+      label.className='desk-resume-label';
+      label.textContent='继续阅读';
+      a.append(label, recent?.title || waiting[0].title);
+    } else {
+      a.textContent='查看我的摘录';
+    }
+    el.append(a);
+    const counts=[waiting.length && `${waiting.length} 篇待读`, data.clips.length && `${data.clips.length} 条摘录`].filter(Boolean);
+    if (counts.length) {
+      const small=document.createElement('small');
+      small.textContent=counts.join(' · ');
+      el.append(small);
+    }
   }
 }
 sync();window.addEventListener('storage',sync);window.addEventListener('quark:desk-updated',sync);

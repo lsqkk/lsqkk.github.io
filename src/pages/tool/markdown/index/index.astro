@@ -6,7 +6,7 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Markdown 万能工具 - {SITE_TITLE}</title>
+    <title>Markdown 编辑器 - {SITE_TITLE}</title>
     <link rel="icon" href={SITE_LOGO_URL} type="image/png">
     <link rel="stylesheet" href="/assets/css/basic.css">
     <link rel="stylesheet" href="/assets/css/fa-local.css">
@@ -21,12 +21,14 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
 </head>
 <body class="markdown-workspace" data-firebase-config={API_BASE + "/api/firebase-config?v=1"}>
     <header class="workspace-header">
-        <h1>Markdown 万能工具</h1>
-        <div class="toolbar">
+        <div class="workspace-identity">
+            <a href="/tool/" aria-label="返回工具箱">工具箱</a>
+            <h1>Markdown</h1>
+        </div>
+        <div class="toolbar workspace-actions">
             <button id="sidebarToggle" type="button" aria-controls="sidebar" aria-expanded="false">本地笔记</button>
             <button id="collaboration-button" type="button">协同</button>
             <button id="markdownHandoff" type="button">导出</button>
-            <a href="/tool/">工具箱</a>
         </div>
     </header>
 
@@ -36,7 +38,7 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
                 <h2>本地笔记</h2>
                 <button id="refreshNotes" type="button">刷新</button>
             </div>
-            <div class="toolbar">
+            <div class="toolbar note-creation">
                 <input id="newNoteName" placeholder="新笔记名称" aria-label="新笔记名称">
                 <button id="addNoteBtn" type="button">新建</button>
             </div>
@@ -59,27 +61,34 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
                 <button id="copy-code-btn" type="button">复制邀请链接</button>
                 <button id="leave-doc-btn" type="button">返回本地笔记</button>
             </div>
-            <div class="workspace-bar toolbar" aria-label="编辑工具">
+            <div class="workspace-bar workspace-tools toolbar">
+              <div class="format-tools toolbar" role="group" aria-label="文字格式">
                 <button type="button" data-format="heading">标题</button>
                 <button type="button" data-format="bold" title="Ctrl / ⌘ + B">加粗</button>
                 <button type="button" data-format="italic" title="Ctrl / ⌘ + I">斜体</button>
                 <button type="button" data-format="link">链接</button>
                 <button type="button" data-format="task">任务</button>
                 <button type="button" data-format="code">代码块</button>
-                <button type="button" id="import-btn">导入文件</button>
-                <input id="import-file" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
-                <button type="button" id="copy-source-btn">复制源码</button>
-                <button type="button" id="sample-btn">示例</button>
-                <button type="button" id="clear-btn">清空</button>
+              </div>
+              <details class="workspace-file-menu" id="workspace-file-menu">
+                <summary>文档操作</summary>
+                <div class="workspace-file-actions">
+                    <button type="button" id="import-btn">导入文件</button>
+                    <button type="button" id="copy-source-btn">复制源码</button>
+                    <button type="button" id="sample-btn">载入示例</button>
+                    <button type="button" id="clear-btn">清空文档</button>
+                </div>
+              </details>
+              <input id="import-file" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
             </div>
             <div class="workspace-editor">
                 <section class="source-pane">
-                    <div class="pane-heading"><label for="markdown-input">Markdown 源码</label><span id="word-count"></span></div>
+                    <div class="pane-heading"><label for="markdown-input">源码</label><span id="word-count"></span></div>
                     <textarea id="markdown-input" placeholder="在这里输入 Markdown…" spellcheck="false"></textarea>
                 </section>
                 <section class="preview-pane">
                     <div class="pane-heading">
-                        <span>实时预览</span>
+                        <span>预览</span>
                         <select id="outline" aria-label="跳转到标题" hidden><option value="">跳转到标题</option></select>
                     </div>
                     <article id="preview" class="preview"></article>
@@ -88,6 +97,18 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
         </section>
     </main>
     <div id="toast" class="toast" role="status"><span id="toast-message"></span></div>
+
+    <dialog id="document-action-dialog" aria-labelledby="document-action-title" aria-describedby="document-action-message">
+        <form method="dialog" class="document-action-form">
+            <h2 id="document-action-title"></h2>
+            <p id="document-action-message"></p>
+            <label id="document-action-name-field" hidden>笔记名称<input id="document-action-name" maxlength="120" pattern={String.raw`.*\S.*`}></label>
+            <div class="toolbar dialog-actions">
+                <button value="cancel" formnovalidate autofocus>取消</button>
+                <button value="confirm" id="document-action-confirm"></button>
+            </div>
+        </form>
+    </dialog>
 
     <dialog id="collaboration-dialog" aria-labelledby="collaboration-title">
         <div class="dialog-heading"><h2 id="collaboration-title">多人协同</h2><form method="dialog"><button aria-label="关闭协同设置">关闭</button></form></div>

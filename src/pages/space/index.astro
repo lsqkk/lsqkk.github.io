@@ -71,7 +71,7 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
                 <span id="spaceLikeCount">0</span>
               </button>
               <div class="space-like-status" id="spaceLikeStatus">点赞</div>
-              <div class="space-self-actions" id="spaceSelfActions">
+              <div class="space-self-actions" id="spaceSelfActions" hidden>
                 <a class="space-action-btn" href="/a/account"><i class="fa-solid fa-user"></i> 账号中心</a>
                 <button class="space-action-btn" id="spaceLogoutBtn"><i class="fa-solid fa-sign-out-alt"></i> 退出</button>
               </div>
@@ -85,7 +85,7 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
             <button class="space-tab is-active" data-tab="overview">概况</button>
             <button class="space-tab" data-tab="speech">站内发言</button>
             <button class="space-tab" data-tab="stickies">随心贴</button>
-            <button class="space-tab" data-tab="recent">最近浏览</button>
+            <button class="space-tab" data-tab="recent" hidden>最近浏览</button>
           </nav>
           <div class="space-subbar-right">
             <div class="space-search" id="spaceSearchWrap">
@@ -111,44 +111,24 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
               <strong id="spaceLogin">
                 <span class="skeleton-text skeleton-line-sm">-</span>
               </strong>
-              <button class="privacy-badge" data-privacy-toggle="showIdentifier">
-                <i class="fa-solid fa-eye"></i>
-              </button>
             </div>
             <div class="overview-item" data-privacy-key="showLocation">
               <span class="overview-label">IP 属地</span>
               <strong id="spaceLocationSummary">
                 <span class="skeleton-text skeleton-line-sm">-</span>
               </strong>
-              <button class="privacy-badge" data-privacy-toggle="showLocation">
-                <i class="fa-solid fa-eye"></i>
-              </button>
             </div>
             <div class="overview-item" data-privacy-key="showLastSeen">
               <span class="overview-label">最近在线</span>
               <strong id="spaceLastSeenSummary">
                 <span class="skeleton-text skeleton-line-sm">-</span>
               </strong>
-              <button class="privacy-badge" data-privacy-toggle="showLastSeen">
-                <i class="fa-solid fa-eye"></i>
-              </button>
             </div>
             <div class="overview-item" data-privacy-key="showRecentPage">
               <span class="overview-label">最近浏览</span>
               <strong id="spaceRecentPageSummary">
                 <span class="skeleton-text skeleton-line-sm">-</span>
               </strong>
-              <button class="privacy-badge" data-privacy-toggle="showRecentPage">
-                <i class="fa-solid fa-eye"></i>
-              </button>
-            </div>
-          </div>
-
-          <div style="margin-top:16px;">
-            <div class="meta-detail-list">
-              <div class="meta-detail-item"><span>IP 属地</span><strong id="spaceLocation"><span class="skeleton-text skeleton-line-sm">-</span></strong></div>
-              <div class="meta-detail-item"><span>最近在线</span><strong id="spaceLastSeen"><span class="skeleton-text skeleton-line-sm">-</span></strong></div>
-              <div class="meta-detail-item"><span>最近浏览</span><strong id="spaceRecentPage"><span class="skeleton-text skeleton-line-sm">-</span></strong></div>
             </div>
           </div>
 
@@ -222,26 +202,24 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
       </div>
 
       <!-- Privacy settings (collapsible) -->
-      <details class="space-privacy-panel" id="spacePrivacyPanel">
+      <details class="space-privacy-panel" id="spacePrivacyPanel" hidden>
         <summary class="space-privacy-summary">
-          <i class="fa-solid fa-shield-halved"></i> 隐私设置
-          <span class="space-privacy-hint">仅你可见，控制各模块展示状态</span>
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> 隐私设置
+          <span class="space-privacy-hint">管理主页访客可见的内容</span>
         </summary>
         <div class="space-privacy-grid" id="spacePrivacyGrid">
-          <div class="space-privacy-item">
-            <i class="fa-solid fa-eye"></i>
-            <div>
-              <strong>资料与互动</strong>
-              <span>在各卡片右上角开关展示</span>
-            </div>
-          </div>
-          <div class="space-privacy-item">
-            <i class="fa-solid fa-shield"></i>
-            <div>
-              <strong>信息安全提示</strong>
-              <span>关闭展示后，访客将无法看到该模块。</span>
-            </div>
-          </div>
+          {Object.entries({
+            showIdentifier: "账号标识",
+            showLocation: "IP 属地",
+            showLastSeen: "最近在线",
+            showRecentPage: "最近浏览",
+          }).map(([key, label]) => (
+            <label class="space-privacy-item">
+              <span>展示{label}</span>
+              <input type="checkbox" data-privacy-toggle={key} />
+            </label>
+          ))}
+          <p id="spacePrivacyStatus" role="status"></p>
         </div>
       </details>
 

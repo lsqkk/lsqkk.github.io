@@ -160,7 +160,6 @@ async function loadRecentPosts() {
     try {
         const recentPostsElement = document.getElementById('recent-posts');
         if (recentPostsElement && recentPostsElement.dataset.preloaded === 'true' && recentPostsElement.children.length > 0) {
-            bindHomePostLinks(recentPostsElement);
             return;
         }
         const preload = getPreloadedHomeData();
@@ -173,16 +172,16 @@ async function loadRecentPosts() {
         const recentPosts = posts.slice(0, showPostNum);
 
         const list = recentPosts.map(post => `
-                    <article class="post-item post-item-link content-row" data-href="/posts/${post.file.replace('.md', '')}">
+                    <article class="post-item post-item-link content-row">
                         <div class="post-item-body">
                             <div class="post-title">
-                                ${post.title}
+                                <a href="/posts/${post.file.replace('.md', '')}">${post.title}</a>
                             </div>
                             <div class="post-date">${post.date}</div>
                             <div class="post-tags">
                                 <span class="post-tag read-time">${post.wordCount || 0}字·${Math.ceil((post.wordCount || 0) / 400)}min</span>
                                 ${(post.columns || []).map(column => `<a class="post-tag post-tag-col tag-link" href="/posts/${encodeURIComponent(column)}">${faIcon('folder')}${column}</a>`).join('')}
-                                ${(post.tags || ['未分类']).map(tag => `<a class="post-tag tag-link" href="/posts?tag=${encodeURIComponent(tag)}">${faIcon('tag')}${tag}</a>`).join('')}
+                                ${(post.tags || ['未分类']).map(tag => `<a class="post-tag tag-link" href="/posts/?tag=${encodeURIComponent(tag)}">${faIcon('tag')}${tag}</a>`).join('')}
                             </div>
                         </div>
                         ${post.cover ? `
@@ -196,7 +195,6 @@ async function loadRecentPosts() {
         if (recentPostsElement) {
             recentPostsElement.innerHTML = list;
             initSkeletonImages(recentPostsElement);
-            bindHomePostLinks(recentPostsElement);
         }
     } catch (error) {
         console.error('加载最近文章失败:', error);
@@ -530,31 +528,6 @@ async function loadTodayCommitCount() {
         console.warn('加载今日 commit 失败:', error);
         el.textContent = '--';
     }
-}
-
-function bindHomePostLinks(container) {
-    if (!(container instanceof HTMLElement)) return;
-    container.querySelectorAll('.post-item-link').forEach((item) => {
-        if (!(item instanceof HTMLElement)) return;
-        if (item.dataset.bound === 'true') return;
-        const href = item.getAttribute('data-href');
-        if (!href) return;
-        item.dataset.bound = 'true';
-        item.setAttribute('role', 'link');
-        item.setAttribute('tabindex', '0');
-        item.addEventListener('click', (event) => {
-            const target = event.target;
-            if (target instanceof HTMLElement && target.closest('.tag-link')) {
-                return;
-            }
-            window.location.href = href;
-        });
-        item.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter') {
-                window.location.href = href;
-            }
-        });
-    });
 }
 
 // 计算距离

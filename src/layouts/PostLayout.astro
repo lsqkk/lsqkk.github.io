@@ -218,11 +218,11 @@ try {
           <img src="/assets/img/buymeacoffee.png" alt="赞赏码" class="donate-qr" loading="lazy" />
         </div>
       </div>
-      <div class="post-comment-section">
-        <div class="morenpost">
-          <div class="giscus"></div>
-        </div>
-      </div>
+      <section class="post-comment-section" aria-labelledby="post-comments-heading">
+        <h2 id="post-comments-heading">文章讨论</h2>
+        <div class="giscus"></div>
+        <p data-giscus-error hidden>评论暂时无法加载。<a href={`https://github.com/${giscusConfig.repo || "lsqkk/lsqkk.github.io"}/discussions`}>在 GitHub 查看讨论</a></p>
+      </section>
         <div style="text-align: center; padding: 20px 0 10px;">
           <a href="/posts/copyright"
             style="text-decoration: none; color: var(--text-subtle); font-size: 0.85em;">
@@ -336,23 +336,42 @@ try {
     <script>
       import "../scripts/post-markdown.js";
     </script>
-    <script
-      is:inline
-      src="https://giscus.app/client.js"
-      data-repo={giscusConfig.repo || "lsqkk/lsqkk.github.io"}
-      data-repo-id={giscusConfig.repoId || ""}
-      data-category={giscusConfig.category || "Announcements"}
-      data-category-id={giscusConfig.categoryId || ""}
-      data-mapping={giscusConfig.mapping || "url"}
-      data-strict={giscusConfig.strict || "0"}
-      data-reactions-enabled={giscusConfig.reactionsEnabled || "1"}
-      data-emit-metadata={giscusConfig.emitMetadata || "0"}
-      data-input-position={giscusConfig.inputPosition || "top"}
-      data-theme={giscusConfig.theme || "preferred_color_scheme"}
-      data-lang={giscusConfig.lang || "zh-CN"}
-      crossorigin="anonymous"
-      async
-    ></script>
+    <script is:inline define:vars={{ giscusConfig }}>
+      const giscusOrigin = 'https://giscus.app';
+      const commentClient = document.createElement('script');
+      const commentTheme = () => document.documentElement.dataset.siteResolvedTheme ||
+        (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      Object.assign(commentClient.dataset, {
+        repo: giscusConfig.repo || 'lsqkk/lsqkk.github.io',
+        repoId: giscusConfig.repoId || '',
+        category: giscusConfig.category || 'Announcements',
+        categoryId: giscusConfig.categoryId || '',
+        mapping: giscusConfig.mapping || 'url',
+        strict: giscusConfig.strict || '0',
+        reactionsEnabled: giscusConfig.reactionsEnabled || '1',
+        emitMetadata: giscusConfig.emitMetadata || '0',
+        inputPosition: giscusConfig.inputPosition || 'top',
+        theme: commentTheme(),
+        lang: giscusConfig.lang || 'zh-CN',
+        loading: 'lazy',
+      });
+      function syncCommentTheme() {
+        const theme = commentTheme();
+        commentClient.dataset.theme = theme;
+        const frame = document.querySelector('iframe.giscus-frame');
+        frame?.contentWindow?.postMessage({ giscus: { setConfig: { theme } } }, giscusOrigin);
+      }
+      document.querySelector('.giscus').addEventListener('load', syncCommentTheme, true);
+      new MutationObserver(syncCommentTheme).observe(document.documentElement, {
+        attributes: true, attributeFilter: ['data-site-resolved-theme'],
+      });
+      commentClient.addEventListener('error', () => {
+        document.querySelector('[data-giscus-error]').hidden = false;
+      }, { once: true });
+      commentClient.src = giscusOrigin + '/client.js';
+      commentClient.crossOrigin = 'anonymous';
+      document.body.append(commentClient);
+    </script>
 
     <div class="post-fab-stack">
       <button class="fab-btn sidebar-toggle" type="button" onclick="toggleSidebar()" aria-label="打开目录" aria-expanded="false" aria-controls="post-sidebar">☰</button>

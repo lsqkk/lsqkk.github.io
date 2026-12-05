@@ -3,7 +3,6 @@ body.home-page {
     color: var(--text-main);
 }
 
-/* The homepage navigation enters with the content below the cover. */
 body.home-page > .header {
     position: sticky;
 }
@@ -16,12 +15,6 @@ body.home-page > .header-placeholder {
     /* Clip horizontal overflow without trapping the sticky header in a scroll container. */
     body.home-page:not(.sidebar-open) {
         overflow-x: clip;
-    }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    html[data-home-cover-entry]:not([data-motion="reduce"]) {
-        scroll-behavior: smooth;
     }
 }
 
@@ -1171,14 +1164,6 @@ body.home-page .sidebar-welcome-panel {
     padding-bottom: 16px;
     margin-bottom: 14px;
     border-bottom: 1px solid var(--line);
-}
-
-.footer-kicker {
-    margin-bottom: 8px;
-    color: var(--text-soft);
-    font-size: 0.72rem;
-    letter-spacing: 0.26em;
-    text-transform: uppercase;
 }
 
 .footer-title {

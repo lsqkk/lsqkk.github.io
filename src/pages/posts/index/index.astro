@@ -43,7 +43,7 @@ const currentYear = new Date().getFullYear();
 
     <div class="posts-container">
       <header class="posts-index-header">
-        <div class="posts-index-title"><span><InterfaceIcon name="book" /></span><h1 class="page-title">文章</h1></div>
+        <div class="posts-index-title"><h1 class="page-title">文章</h1></div>
         <a href="/posts/rss/" class="posts-rss"><InterfaceIcon name="rss" />订阅 RSS</a>
       </header>
       <div class="posts-index-layout">
@@ -55,11 +55,11 @@ const currentYear = new Date().getFullYear();
       <div class="posts-list-status"><span id="postsListStatus" role="status">共 {postsData.length} 篇文章</span><button type="button" id="postsResetFilters" hidden>清除筛选</button></div>
       <div id="searchResults" class="search-results"></div>
       <div id="posts"></div>
-      <div class="pagination" id="pagination">
-        <button class="page-btn prev-btn" onclick="prevPage()">上一页</button>
+      <nav class="pagination" id="pagination" aria-label="文章分页">
+        <button type="button" class="page-btn prev-btn" onclick="prevPage()">上一页</button>
         <div class="page-numbers" id="pageNumbers"></div>
-        <button class="page-btn next-btn" onclick="nextPage()">下一页</button>
-      </div>
+        <button type="button" class="page-btn next-btn" onclick="nextPage()">下一页</button>
+      </nav>
       </main>
       <aside class="posts-index-rail" aria-label="阅读与文章筛选">
       <ReadingDeskEntry />

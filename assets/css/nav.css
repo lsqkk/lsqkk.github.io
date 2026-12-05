@@ -27,6 +27,8 @@
     display: flex;
     align-items: center;
     width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     max-width: 1280px;
     margin: 0 auto;
     padding: 0 24px;
@@ -790,6 +792,9 @@ html[data-motion="reduce"] :is(.mobile-nav-menu, .hamburger-menu, .hamburger-men
 @media (max-width: 360px) {
   .header .nav-settings-btn:not(.nav-quick-search) { width: 38px; min-width: 38px; }
   .header .header-login a { padding-inline: 6px; }
+  .header .header-left { flex-shrink: 1; }
+  .header .header-title-link { min-width: 0; }
+  .header .header-title-link h1 { overflow: hidden; text-overflow: ellipsis; }
 }
 
 .header :is(.header-title-link h1, .header-nav > li > a, .nav-settings-btn, .mobile-nav-links a, .language-trigger, .user-pill) { font-family: var(--interface-font); }

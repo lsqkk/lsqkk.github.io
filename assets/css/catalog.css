@@ -234,17 +234,15 @@
 
 /* Primary controls share a surface, with one scan line per app. */
 .catalog-wrap { padding-top:89px; }
-.catalog-hero { min-width:0; padding:18px 22px; border:1px solid var(--line); border-radius:17px; background:var(--surface-strong); }
+.catalog-hero { min-width:0; padding:10px 0 16px; border:0; border-bottom:1px solid var(--line); background:transparent; }
 .catalog-destinations { gap:5px; margin:0 0 20px; }
 .catalog-destinations a { align-items:center; min-height:38px; gap:7px; padding:4px 10px; border-radius:9px; font:600 .85rem/1.3 var(--interface-font); }
 .catalog-destinations a:hover { background:var(--surface-soft); }
 .catalog-destinations a[aria-current] { background:var(--accent-soft); }
 .catalog-destinations svg { width:17px; height:17px; }
 .catalog-heading { display:flex; align-items:center; gap:13px; }
-.catalog-heading-icon, .catalog-card-icon { display:grid; place-items:center; flex:none; border:0; border-radius:12px; color:var(--app-ink,var(--accent)); background:var(--app-fill,var(--accent-soft)); }
-.catalog-heading-icon { width:44px; height:44px; }
-.catalog-heading-icon svg { width:24px; height:24px; }
-.catalog-hero h1 { margin:0; font:710 clamp(1.7rem,3vw,2.45rem)/1.2 var(--interface-font); letter-spacing:-.05em; }
+.catalog-card-icon { display:grid; place-items:center; flex:none; border:0; border-radius:8px; color:var(--text-subtle); background:var(--surface-soft); }
+.catalog-hero h1 { margin:0; font:680 1.65rem/1.2 var(--interface-font); letter-spacing:-.025em; }
 .catalog-toolbar { display:flex; flex-wrap:nowrap; gap:10px; padding:16px 0 0; }
 .catalog-search { max-width:25rem; min-width:0; padding-inline:12px; border-radius:10px; background:var(--surface-soft); }
 .catalog-search input { font:.9rem/1.4 var(--interface-font); }
@@ -261,9 +259,6 @@
 .catalog-card { border-radius:14px; }
 .catalog-card:not(:has(.game-cover)) { flex-direction:row; align-items:flex-start; gap:12px; padding:15px; }
 .catalog-card-icon { width:42px; height:42px; }
-.catalog-card-icon[data-tone="1"] { --app-ink:var(--ok); --app-fill:var(--ok-soft); }
-.catalog-card-icon[data-tone="2"] { --app-ink:var(--violet); --app-fill:var(--violet-soft); }
-.catalog-card-icon[data-tone="3"] { --app-ink:var(--warn); --app-fill:var(--warn-soft); }
 .catalog-item .catalog-card:not(:has(.game-cover)) .catalog-card-body { padding:0; }
 .catalog-item .catalog-card h3 { margin:1px 0 4px; padding-right:26px; font:660 .96rem/1.4 var(--interface-font); }
 .catalog-card p { color:var(--text-subtle); font:.83rem/1.55 var(--interface-font); }
@@ -285,7 +280,7 @@
 @media (max-width:700px) { .catalog-games .catalog-grid { --catalog-columns:2; } }
 @media (max-width:620px) {
   .catalog-wrap { padding-top:76px; }
-  .catalog-hero { padding:12px; }
+  .catalog-hero { padding:0 0 12px; }
   .catalog-destinations { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; margin-bottom:13px; }
   .catalog-destinations a { flex-direction:column; justify-content:center; gap:4px; min-height:49px; padding:4px 1px; white-space:nowrap; font-size:.73rem; }
   .catalog-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:7px; }

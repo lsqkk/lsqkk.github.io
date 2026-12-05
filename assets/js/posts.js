@@ -207,9 +207,7 @@ async function loadPosts() {
         if (searchResults) searchResults.style.display = 'none';
         setFilterPanelsVisible(true);
         const posts = document.getElementById('posts');
-        const pagination = document.getElementById('pagination');
         if (posts) posts.style.display = 'block';
-        if (pagination) pagination.style.display = 'flex';
         renderTagFilter();
         renderColumnFilter();
         renderPosts();
@@ -226,7 +224,6 @@ function performSearch(searchTerm) {
         document.getElementById('searchResults').style.display = 'none';
         setFilterPanelsVisible(true);
         document.getElementById('posts').style.display = 'block';
-        document.getElementById('pagination').style.display = 'flex';
         const url=new URL(location.href);url.searchParams.delete('search');history.replaceState(null,'',url);
         renderPosts();renderPagination();
         return;
@@ -244,34 +241,7 @@ function performSearch(searchTerm) {
     searchResultsContainer.innerHTML = '';
 
     if (searchResults.length > 0) {
-        searchResults.forEach(post => {
-            // 计算阅读时长
-            const readTime = Math.ceil((post.wordCount || 0) / 400);
-            const postUrl = `/posts/${post.file.replace('.md', '')}`;
-            const cover = post.cover || '';
-
-            const resultItem = document.createElement('div');
-            resultItem.className = 'search-result-item post-item post-item-link';
-            resultItem.setAttribute('data-href', postUrl);
-            resultItem.innerHTML = `
-                <div class="post-item-body">
-                    <div class="post-title">${post.title}</div>
-                    <div class="post-date">${post.date}</div>
-                    <div class="post-tags">
-                        <span class="post-tag read-time">${post.wordCount || 0}字·${readTime}min</span>
-                        ${(post.columns || []).map(column => `<a class="post-tag post-tag-column tag-link" href="/posts/${encodeURIComponent(column)}"><i class="fa-solid fa-folder"></i>${column}</a>`).join('')}
-                        ${(post.tags || ['未分类']).map(tag => `<a class="post-tag tag-link" href="/posts?tag=${encodeURIComponent(tag)}"><i class="fa-solid fa-tag"></i>${tag}</a>`).join('')}
-                    </div>
-                </div>
-                ${cover ? `
-                    <div class="post-cover-wrap">
-                        <img class="post-cover" src="${cover}" alt="${post.title}" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
-                    </div>
-                ` : ''}
-            `;
-            searchResultsContainer.appendChild(resultItem);
-        });
-        bindPostCardLinks(searchResultsContainer);
+        renderPostRows(searchResultsContainer, searchResults);
     } else {
         searchResultsContainer.innerHTML = '<div style="color: #666; text-align: center;">未找到相关文章</div>';
     }
@@ -280,7 +250,7 @@ function performSearch(searchTerm) {
     document.getElementById('searchResults').style.display = 'block';
     setFilterPanelsVisible(false);
     document.getElementById('posts').style.display = 'none';
-    document.getElementById('pagination').style.display = 'none';
+    document.getElementById('pagination').hidden = true;
 
     // 更新URL参数（不刷新页面）
     const url = new URL(window.location);
@@ -328,37 +298,6 @@ function renderTagFilter() {
     });
 }
 
-function bindPostCardLinks(container) {
-    if (!(container instanceof HTMLElement)) return;
-    container.querySelectorAll('.post-cover').forEach(image=>{
-        if(image.dataset.fallbackBound)return;image.dataset.fallbackBound='true';
-        const fallback=()=>{const wrap=image.closest('.post-cover-wrap');if(wrap)wrap.hidden=true;};
-        image.addEventListener('error',fallback,{once:true});
-        if(image.complete&&image.naturalWidth===0)fallback();
-    });
-    container.querySelectorAll('.post-item-link').forEach((item) => {
-        if (!(item instanceof HTMLElement)) return;
-        if (item.dataset.bound === 'true') return;
-        const href = item.getAttribute('data-href');
-        if (!href) return;
-        item.dataset.bound = 'true';
-        item.setAttribute('role', 'link');
-        item.setAttribute('tabindex', '0');
-        item.addEventListener('click', (event) => {
-            const target = event.target;
-            if (target instanceof HTMLElement && target.closest('.tag-link')) {
-                return;
-            }
-            window.location.href = href;
-        });
-        item.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter') {
-                window.location.href = href;
-            }
-        });
-    });
-}
-
 function renderColumnFilter() {
     const columnFilter = document.getElementById('columnFilter');
     if (!columnFilter) return;
@@ -390,7 +329,6 @@ function filterByTag(tag) {
     document.getElementById('searchResults').style.display = 'none';
     setFilterPanelsVisible(true);
     document.getElementById('posts').style.display = 'block';
-    document.getElementById('pagination').style.display = 'flex';
 
     // 清除URL中的搜索参数
     const url = new URL(window.location);
@@ -414,7 +352,6 @@ function filterByColumn(column) {
     document.getElementById('searchResults').style.display = 'none';
     setFilterPanelsVisible(true);
     document.getElementById('posts').style.display = 'block';
-    document.getElementById('pagination').style.display = 'flex';
 
     const url = new URL(window.location);
     url.searchParams.delete('search');
@@ -441,37 +378,48 @@ function renderPosts() {
     const status=document.getElementById('postsListStatus');if(status)status.textContent=`${filters.length?filters.join(' · ')+' · ':''}共 ${getFilteredPosts().length} 篇文章`;
     const reset=document.getElementById('postsResetFilters');if(reset)reset.hidden=!filters.length;
 
-    const list = postsToShow.map(post => {
-        // 计算阅读时长
-        const readTime = Math.ceil((post.wordCount || 0) / 400);
-        const postUrl = `/posts/${post.file.replace('.md', '')}`;
-        const cover = post.cover || '';
+    renderPostRows(document.getElementById('posts'), postsToShow);
+}
 
-        return `
-                <div class="post-item post-item-link" data-href="${postUrl}">
-                    <div class="post-item-body">
-                        <div class="post-title">${post.title}</div>
-                        <div class="post-date">${post.date}</div>
-                        <div class="post-tags">
-                            <span class="post-tag read-time">${post.wordCount || 0}字·${readTime}min</span>
-                            ${(post.columns || []).map(column => `<a class="post-tag post-tag-column tag-link" href="/posts/${encodeURIComponent(column)}"><i class="fa-solid fa-folder"></i>${column}</a>`).join('')}
-                            ${(post.tags || ['未分类']).map(tag => `<a class="post-tag tag-link" href="/posts?tag=${encodeURIComponent(tag)}"><i class="fa-solid fa-tag"></i>${tag}</a>`).join('')}
-                        </div>
-                    </div>
-                    ${cover ? `
-                        <div class="post-cover-wrap">
-                            <img class="post-cover" src="${cover}" alt="${post.title}" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
-                        </div>
-                    ` : ''}
-                </div>
-            `;
-    }).join('');
-
-    const postsContainer = document.getElementById('posts');
-    if (postsContainer) {
-        postsContainer.innerHTML = list;
-        bindPostCardLinks(postsContainer);
-    }
+function renderPostRows(container, posts) {
+    if (!container) return;
+    container.replaceChildren(...posts.map(post => {
+        const row = document.createElement('article');
+        row.className = 'post-item post-item-link';
+        row.innerHTML = '<div class="post-item-body"><h2 class="post-title"><a></a></h2><div class="post-date"><time></time><span></span></div><div class="post-tags"></div></div>';
+        const title = row.querySelector('.post-title a');
+        title.href = `/posts/${post.file.replace(/\.md$/, '')}`;
+        title.textContent = post.title;
+        const date = row.querySelector('time');
+        date.dateTime = post.date;
+        date.textContent = post.date;
+        row.querySelector('.post-date span').textContent = ` · ${Math.max(1, Math.ceil((post.wordCount || 0) / 400))} 分钟`;
+        const tags = row.querySelector('.post-tags');
+        const addTag = (label, prefix, className) => {
+            const link = document.createElement('a');
+            link.className = className;
+            link.href = prefix + encodeURIComponent(label);
+            link.textContent = label;
+            tags.append(link);
+        };
+        (post.columns || []).forEach(column => addTag(column, '/posts/', 'post-tag post-tag-column tag-link'));
+        (post.tags || ['未分类']).forEach(tag => addTag(tag, '/posts/?tag=', 'post-tag tag-link'));
+        if (post.cover) {
+            const cover = document.createElement('div');
+            cover.className = 'post-cover-wrap';
+            const image = new Image();
+            image.className = 'post-cover';
+            image.alt = '';
+            image.loading = 'lazy';
+            image.decoding = 'async';
+            image.referrerPolicy = 'no-referrer';
+            image.addEventListener('error', () => cover.remove(), { once: true });
+            image.src = post.cover;
+            cover.append(image);
+            row.append(cover);
+        }
+        return row;
+    }));
 }
 
 // 渲染分页
@@ -482,29 +430,48 @@ function renderPagination() {
     const pageNumbers = document.getElementById('pageNumbers');
     pageNumbers.innerHTML = '';
 
-    // 显示页码按钮
-    for (let i = 1; i <= totalPages; i++) {
+    const pages = Array.from({ length: totalPages }, (_, index) => index + 1)
+        .filter(page => totalPages <= 7 || page === 1 || page === totalPages || Math.abs(page - currentPage) <= 1);
+    pages.forEach((i, index) => {
+        if (index && i - pages[index - 1] > 1) {
+            const gap = document.createElement('span');
+            gap.className = 'page-gap';
+            gap.textContent = '…';
+            gap.setAttribute('aria-hidden', 'true');
+            pageNumbers.append(gap);
+        }
         const pageBtn = document.createElement('button');
+        pageBtn.type = 'button';
         pageBtn.className = `page-btn ${i === currentPage ? 'active' : ''}`;
         pageBtn.textContent = i;
+        pageBtn.setAttribute('aria-label', `第 ${i} 页`);
+        if (i === currentPage) pageBtn.setAttribute('aria-current', 'page');
         pageBtn.onclick = () => goToPage(i);
         pageNumbers.appendChild(pageBtn);
-    }
+    });
 
     // 更新上一页/下一页按钮状态
     document.querySelector('.prev-btn').disabled = currentPage === 1;
-    document.querySelector('.next-btn').disabled = currentPage === totalPages;
+    document.querySelector('.next-btn').disabled = currentPage >= totalPages;
 
     // 如果只有一页，隐藏分页
-    document.getElementById('pagination').style.display = totalPages <= 1 ? 'none' : 'flex';
+    document.getElementById('pagination').hidden = totalPages <= 1;
 }
 
 // 跳转到指定页
 function goToPage(page) {
+    if (page === currentPage) return;
+    const focus = document.activeElement;
+    const fromPagination = document.getElementById('pagination').contains(focus);
     currentPage = page;
     renderPosts();
     renderPagination();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (fromPagination) {
+        const firstPost = document.querySelector('#posts .post-title a');
+        firstPost?.focus({ preventScroll: true });
+    }
+    const reduceMotion = document.documentElement.dataset.motion === 'reduce';
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' });
 }
 
 // 上一页

@@ -35,6 +35,7 @@
     const widgetId = window.turnstile.render(container, {
       sitekey: key,
       theme,
+      size: container.dataset.turnstileSize || 'normal',
       callback: (token) => {
         tokens.set(kind, token || '');
       },

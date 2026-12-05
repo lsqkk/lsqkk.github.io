@@ -43,12 +43,17 @@ async function commit(patch, restored = false) {
 }
 
 function showSyncHint() {
-    setStatus('settingsSyncHint', isLoggedIn()
-        ? '站点偏好可随账号同步。AI 密钥与个人提醒留在此浏览器。'
-        : '当前使用本机设置。登录后可以同步站点偏好。');
+    const signedIn = isLoggedIn();
+    byId('saveSettings').hidden = !signedIn;
+    setStatus('settingsSyncHint', signedIn ? '站点偏好' : '此浏览器的偏好');
 }
 showPreferences(preferences.get());
 showSyncHint();
+const showConnectionForLink = () => {
+    if (location.hash === '#ai') document.querySelector('.settings-connection').open = true;
+};
+showConnectionForLink();
+window.addEventListener('hashchange', showConnectionForLink);
 window.addEventListener('quark-user-updated', showSyncHint);
 window.addEventListener(preferences.eventName, (event) => showPreferences(event.detail));
 void preferences.loadRemote();
@@ -56,7 +61,7 @@ for (const field of fields) {
     field.addEventListener('change', () => {
         const value = field.type === 'checkbox' ? field.checked : field.value;
         void preferences.update({ [field.dataset.preference]: value }, { sync: false });
-        setStatus('settingsStatus', isLoggedIn() ? '已在本机生效，点击保存同步到账号' : '已在本机生效');
+        setStatus('settingsStatus', isLoggedIn() ? '已在本机生效，可同步到账号' : '已保存到本机');
     });
 }
 byId('saveSettings').onclick = () => void commit(readPreferences());

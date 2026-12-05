@@ -7,6 +7,17 @@
     template.innerHTML = html;
     for (const node of template.content.querySelectorAll('*')) {
       const tag = node.tagName;
+      if (editor && tag === 'INPUT' && node.getAttribute('type') === 'checkbox'
+          && node.hasAttribute('disabled') && node.parentElement?.closest('li')) {
+        const checked = node.hasAttribute('checked');
+        const marker = document.createElement('span');
+        marker.className = 'md-task-state';
+        marker.setAttribute('role', 'img');
+        marker.setAttribute('aria-label', checked ? '已完成' : '未完成');
+        marker.textContent = checked ? '☑' : '☐';
+        node.replaceWith(marker);
+        continue;
+      }
       if (discard.has(tag) || node.namespaceURI !== 'http://www.w3.org/1999/xhtml') {
         node.remove();
         continue;

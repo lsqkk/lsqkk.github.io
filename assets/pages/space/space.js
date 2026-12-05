@@ -20,13 +20,13 @@
     loginType: document.getElementById('spaceLoginType'),
     registerAt: document.getElementById('spaceRegisterAt'),
     handle: document.getElementById('spaceHandle'),
-    location: document.getElementById('spaceLocation'),
-    lastSeen: document.getElementById('spaceLastSeen'),
-    recentPage: document.getElementById('spaceRecentPage'),
     locationSummary: document.getElementById('spaceLocationSummary'),
     lastSeenSummary: document.getElementById('spaceLastSeenSummary'),
     recentPageSummary: document.getElementById('spaceRecentPageSummary'),
     recentList: document.getElementById('spaceRecentList'),
+    recentTab: document.querySelector('[data-tab="recent"]'),
+    privacyPanel: document.getElementById('spacePrivacyPanel'),
+    privacyStatus: document.getElementById('spacePrivacyStatus'),
     selfActions: document.getElementById('spaceSelfActions'),
     logoutBtn: document.getElementById('spaceLogoutBtn'),
     searchInput: document.getElementById('spaceSearchInput'),
@@ -53,9 +53,9 @@
   };
 
   const SKELETON_LISTS = ['activity', 'dynamic', 'postComment', 'oj', 'recentList'];
-  const SKELETON_TEXT_FIELDS = ['loginType', 'registerAt', 'login', 'locationSummary', 'lastSeenSummary', 'recentPageSummary', 'location', 'lastSeen', 'recentPage'];
+  const SKELETON_TEXT_FIELDS = ['loginType', 'registerAt', 'login', 'locationSummary', 'lastSeenSummary', 'recentPageSummary'];
 
-  const privacyButtons = Array.from(document.querySelectorAll('[data-privacy-toggle]'));
+  const privacyControls = Array.from(document.querySelectorAll('input[data-privacy-toggle]'));
   const overviewItems = Array.from(document.querySelectorAll('.overview-item[data-privacy-key]'));
 
   const params = new URLSearchParams(window.location.search);
@@ -64,6 +64,7 @@
   let currentUid = '';
   let currentPrivacy = {};
   let isSelfUser = false;
+  let savingPrivacy = false;
   let likeState = { total: 0, todayCount: 0 };
 
   // ── Primary tab switching ──
@@ -342,7 +343,7 @@
         matchedProfile.backgroundImage = full.backgroundImage || '';
         matchedProfile.province = full.province || matchedProfile.province;
         matchedProfile.city = full.city || matchedProfile.city;
-        matchedProfile.privacy = full.privacy || matchedProfile.privacy;
+        matchedProfile.privacy = { ...full.privacy, ...matchedProfile.privacy };
       }
     }
 
@@ -359,7 +360,8 @@
           createdAt: qb.createdAt || 0,
           updatedAt: qb.updatedAt || 0,
           signature: qb.signature || '',
-          backgroundImage: qb.backgroundImage || ''
+          backgroundImage: qb.backgroundImage || '',
+          privacy: qb.privacy || {}
         };
       }
     }
@@ -680,31 +682,38 @@
       item.classList.toggle('is-private', !visible && isSelfUser);
     });
 
-    privacyButtons.forEach(function (button) {
-      var key = button.getAttribute('data-privacy-toggle') || '';
-      if (!key) return;
-      var visible = currentPrivacy[key] !== false;
-      button.classList.toggle('is-off', !visible);
-      if (!isSelfUser) {
-        button.setAttribute('disabled', 'true');
-      } else {
-        button.removeAttribute('disabled');
-      }
+    el.privacyPanel.hidden = !isSelfUser || !currentUid;
+    el.recentTab.hidden = !isSelfUser && currentPrivacy.showRecentPage === false;
+    el.handle.hidden = !isSelfUser && currentPrivacy.showIdentifier === false;
+    privacyControls.forEach(function (control) {
+      control.checked = currentPrivacy[control.dataset.privacyToggle] !== false;
+      control.disabled = savingPrivacy;
     });
   }
 
+  function canDisplay(key) {
+    return isSelfUser || currentPrivacy[key] !== false;
+  }
+
   async function updatePrivacy(key, visible) {
-    if (!currentUid || !key) return;
-    currentPrivacy = Object.assign({}, currentPrivacy);
-    currentPrivacy[key] = visible;
-    applyPrivacy();
+    if (!isSelfUser || !currentUid || !key || savingPrivacy) return;
+    const updatedPrivacy = { ...currentPrivacy, [key]: visible };
+    savingPrivacy = true;
+    privacyControls.forEach(control => { control.disabled = true; });
+    setText(el.privacyStatus, '正在保存…');
     try {
       await postDb('update', 'user_activity/' + currentUid + '/profile', {
-        privacy: currentPrivacy,
+        privacy: updatedPrivacy,
         updatedAt: Date.now()
       });
+      currentPrivacy = updatedPrivacy;
+      setText(el.privacyStatus, '隐私设置已保存');
     } catch (error) {
       console.error('更新隐私设置失败:', error);
+      setText(el.privacyStatus, '保存失败，请重试');
+    } finally {
+      savingPrivacy = false;
+      applyPrivacy();
     }
   }
 
@@ -804,7 +813,6 @@
       SKELETON_TEXT_FIELDS.forEach(function (key) { removeSkeletonText(el[key]); });
       SKELETON_LISTS.forEach(function (key) { hideSkeletonList(el[key]); });
       if (el.nickname) setText(el.nickname, '请输入用户后搜索');
-      if (el.selfActions) el.selfActions.style.display = 'none';
       return;
     }
 
@@ -814,22 +822,12 @@
       SKELETON_TEXT_FIELDS.forEach(function (key) { removeSkeletonText(el[key]); });
       SKELETON_LISTS.forEach(function (key) { hideSkeletonList(el[key]); });
       if (cached.nickname !== undefined) setText(el.nickname, cached.nickname);
-      if (cached.handle !== undefined) setText(el.handle, cached.handle);
       if (cached.loginType !== undefined) setText(el.loginType, cached.loginType);
       if (cached.registerAt !== undefined) setText(el.registerAt, cached.registerAt);
-      if (cached.login !== undefined) setText(el.login, cached.login);
       if (cached.signature !== undefined) setSignature(cached.signature);
       if (cached.bgImage !== undefined) setBannerBackground(cached.bgImage);
-      if (cached.location !== undefined) setText(el.location, cached.location);
-      if (cached.locationSummary !== undefined) setText(el.locationSummary, cached.locationSummary);
-      if (cached.lastSeen !== undefined) setText(el.lastSeen, cached.lastSeen);
-      if (cached.lastSeenSummary !== undefined) setText(el.lastSeenSummary, cached.lastSeenSummary);
-      if (cached.recentPage !== undefined) setText(el.recentPage, cached.recentPage);
-      if (cached.recentPageSummary !== undefined) setText(el.recentPageSummary, cached.recentPageSummary);
       if (cached.avatarUrl !== undefined) setAvatar(cached.avatarUrl, cached.nickname || '');
       if (cached.badgeHtml !== undefined && el.badgeDisplay) el.badgeDisplay.innerHTML = cached.badgeHtml;
-      if (cached.selfActions !== undefined && el.selfActions) el.selfActions.style.display = cached.selfActions;
-      if (cached.recentEvents !== undefined) renderRecent(cached.recentEvents);
     }
 
     try {
@@ -846,14 +844,17 @@
       currentUid = result.uid || '';
       currentPrivacy = profile.privacy || {};
       isSelfUser = isSelf(result.login, result.loginType);
+      applyPrivacy();
 
       SKELETON_TEXT_FIELDS.forEach(function (key) { removeSkeletonText(el[key]); });
 
       setText(el.nickname, profile.nickname || result.login);
-      setText(el.handle, result.identifier ? '@' + result.identifier : '@-');
+      if (canDisplay('showIdentifier')) {
+        setText(el.handle, result.identifier ? '@' + result.identifier : '');
+        setText(el.login, result.identifier || '—');
+      }
       setText(el.loginType, '类型：' + (result.loginType === 'local' ? '站内账号' : 'GitHub'));
       setText(el.registerAt, '注册时间：' + formatDate(profile.createdAt || profile.updatedAt || 0));
-      setText(el.login, result.identifier ? '账号标识：' + result.identifier : '账号标识：-');
 
       // Signature
       setSignature(profile.signature || '');
@@ -862,8 +863,7 @@
       setBannerBackground(profile.backgroundImage || '');
 
       var locationText = [profile.province, profile.city].filter(Boolean).join(' ');
-      setText(el.location, 'IP 属地：' + (locationText || '-'));
-      setText(el.locationSummary, locationText || '-');
+      if (canDisplay('showLocation')) setText(el.locationSummary, locationText || '—');
 
       var activity = await loadActivityCache();
       var userData = currentUid ? activity[currentUid] || {} : {};
@@ -880,15 +880,13 @@
         }
       }
 
-      setText(el.lastSeen, formatAgo(lastSeenTs) + ' (' + formatDateTime(lastSeenTs) + ')');
-      setText(el.lastSeenSummary, formatAgo(lastSeenTs));
+      if (canDisplay('showLastSeen')) setText(el.lastSeenSummary, formatAgo(lastSeenTs));
 
       var recentPageTitle = latestEvent ? (latestEvent.title || latestEvent.path || '-') : '-';
-      setText(el.recentPage, recentPageTitle);
-      setText(el.recentPageSummary, recentPageTitle || '-');
+      if (canDisplay('showRecentPage')) setText(el.recentPageSummary, recentPageTitle || '—');
 
       var recentEvents = events.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); }).slice(0, 5);
-      renderRecent(recentEvents);
+      if (!el.recentTab.hidden) renderRecent(recentEvents);
 
       setAvatar(profile.avatarUrl || profile.avatar || '', profile.nickname || result.login);
 
@@ -898,31 +896,19 @@
       }
 
       if (el.selfActions) {
-        el.selfActions.style.display = isSelfUser ? 'flex' : 'none';
+        el.selfActions.hidden = !isSelfUser;
       }
 
       // Save to local cache for instant load next visit
       setProfileCache(rawIdentifier, {
         nickname: profile.nickname || result.login,
-        handle: result.identifier ? '@' + result.identifier : '@-',
         loginType: '类型：' + (result.loginType === 'local' ? '站内账号' : 'GitHub'),
         registerAt: '注册时间：' + formatDate(profile.createdAt || profile.updatedAt || 0),
-        login: result.identifier ? '账号标识：' + result.identifier : '账号标识：-',
         signature: profile.signature || '',
         bgImage: profile.backgroundImage || '',
-        location: 'IP 属地：' + (locationText || '-'),
-        locationSummary: locationText || '-',
-        lastSeen: formatAgo(lastSeenTs) + ' (' + formatDateTime(lastSeenTs) + ')',
-        lastSeenSummary: formatAgo(lastSeenTs),
-        recentPage: recentPageTitle,
-        recentPageSummary: recentPageTitle || '-',
         avatarUrl: profile.avatarUrl || profile.avatar || '',
-        badgeHtml: el.badgeDisplay ? el.badgeDisplay.innerHTML : '',
-        selfActions: isSelfUser ? 'flex' : 'none',
-        recentEvents: recentEvents
+        badgeHtml: el.badgeDisplay ? el.badgeDisplay.innerHTML : ''
       });
-
-      applyPrivacy();
 
       // Load data for tabs
       if (currentPrivacy.showActivity !== false) await loadActivity(result.login, result.loginType);
@@ -1016,32 +1002,14 @@
     if (el.likeBtn) {
       el.likeBtn.addEventListener('click', function () { void handleLike(); });
     }
-    privacyButtons.forEach(function (button) {
-      button.addEventListener('click', function () {
-        if (!isSelfUser) return;
-        var key = button.getAttribute('data-privacy-toggle') || '';
-        if (!key) return;
-        var nextVisible = currentPrivacy[key] === false;
-        void updatePrivacy(key, nextVisible);
+    privacyControls.forEach(function (control) {
+      control.addEventListener('change', function () {
+        void updatePrivacy(control.dataset.privacyToggle, control.checked);
       });
     });
   }
 
-  function initTheme() {
-    var media = window.matchMedia('(prefers-color-scheme: dark)');
-    var applyTheme = function () {
-      document.body.classList.toggle('dark-mode', media.matches);
-    };
-    applyTheme();
-    if (typeof media.addEventListener === 'function') {
-      media.addEventListener('change', applyTheme);
-    } else if (typeof media.addListener === 'function') {
-      media.addListener(applyTheme);
-    }
-  }
-
   function init() {
-    initTheme();
     initTabs();
     initSpeechTabs();
     initStickiesForm();
@@ -1049,7 +1017,7 @@
     void loadProfile();
     // Safety net: force clear skeletons after 25s
     setTimeout(function () {
-      ['nickname', 'handle', 'loginType', 'registerAt', 'login', 'locationSummary', 'lastSeenSummary', 'recentPageSummary', 'location', 'lastSeen', 'recentPage'].forEach(function (key) {
+      ['nickname', 'handle', ...SKELETON_TEXT_FIELDS].forEach(function (key) {
         var t = el[key];
         if (t) { var s = t.querySelectorAll('.skeleton-text'); s.forEach(function (x) { x.remove(); }); }
       });

@@ -49,13 +49,10 @@
 .pocket-switch svg { width:13px; height:13px; }
 .pocket-switch span { margin-left:3px; }
 .pocket-items, .pocket-compact .pocket-items { gap:6px; }
-.pocket-item { border-radius:9px; background:var(--surface-soft); }
-.pocket-item:hover { border-color:var(--accent); }
+.pocket-item { border-color:transparent; border-radius:7px; background:transparent; }
+.pocket-item:hover { border-color:transparent; background:var(--surface-soft); }
 .pocket-item a, .catalog-rail .pocket-item a { grid-template-columns:30px minmax(0,1fr); grid-template-areas:"icon title" "icon area"; align-items:center; align-content:center; gap:1px 9px; padding:7px 8px; }
-.pocket-item a > .pocket-item-icon { grid-area:icon; grid-column:1; display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:var(--accent-soft); color:var(--accent); }
-.pocket-item a > .pocket-item-icon[data-kind="game"] { color:var(--violet); background:var(--violet-soft); }
-.pocket-item a > .pocket-item-icon[data-kind="lab"] { color:var(--warn); background:var(--warn-soft); }
-.pocket-item a > .pocket-item-icon[data-kind="tool"] { color:var(--ok); background:var(--ok-soft); }
+.pocket-item a > .pocket-item-icon { grid-area:icon; grid-column:1; display:grid; place-items:center; width:30px; height:30px; color:var(--text-subtle); }
 .pocket-item strong { grid-area:title; font:630 .83rem/1.35 var(--interface-font); white-space:normal; overflow-wrap:anywhere; }
 .pocket-shelf .pocket-item a > .pocket-item-area { grid-area:area; font:.71rem/1.3 var(--interface-font); color:var(--text-subtle); }
 .pocket-empty, .pocket-status { font-family:var(--interface-font); }

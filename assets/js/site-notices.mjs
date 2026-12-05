@@ -189,8 +189,6 @@ export function mountNotices() {
         day = today;
         void refresh(true);
     }, 60_000);
-    const intro = document.querySelector('dialog[data-quark-cover][open]');
-    if (intro) intro.addEventListener('close', () => void refresh(true), { once: true });
     document.dispatchEvent(new Event('quark-notices-mounted'));
-    void refresh(!intro);
+    void refresh(true);
 }

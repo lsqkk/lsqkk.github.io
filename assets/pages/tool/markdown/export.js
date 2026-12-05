@@ -91,7 +91,7 @@ export function setupExport({ input, preview, downloadWord, replaceText }) {
     const oldDraft = localStorage.getItem('markdownContent');
     const loadDraft = byId('load-content-btn');
     loadDraft.hidden = oldDraft === null;
-    loadDraft.onclick = () => {
-        if (replaceText(oldDraft, '用旧版导出稿替换当前编辑区？')) dialog.close();
+    loadDraft.onclick = async () => {
+        if (await replaceText(oldDraft, '导入旧版导出稿')) dialog.close();
     };
 }

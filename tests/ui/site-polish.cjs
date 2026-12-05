@@ -12,7 +12,7 @@ const out=path.resolve(process.env.UI_SCREENSHOT_DIR || 'test-results/ui-polish'
 fs.mkdirSync(out,{recursive:true});
 let passed=0;
 const check=(name,value)=>{assert(value,name); passed++;};
-const routes=['/','/posts/','/posts/about','/posts/2026/2615','/search?q=高考','/tool/','/games/','/a/','/blog/','/blog/dt/','/blog/log/','/blog/friends/','/blog/lyb/','/login/','/settings/','/tool/ref/','/tool/ocr/','/tool/typeflow/','/tool/audio2txt/','/tool/image-emoji/','/tool/calculator/','/tool/pomodoro/','/a/oj/','/404'];
+const routes=['/','/posts/','/posts/about','/posts/2026/2615','/search?q=高考','/tool/','/games/','/a/','/blog/','/blog/dt/','/blog/log/','/blog/friends/','/blog/lyb/','/login/','/settings/','/tool/ref/','/tool/ocr/','/tool/typeflow/','/tool/audio2txt/','/tool/image-emoji/','/tool/calculator/','/tool/pomodoro/','/tool/markdown/','/a/oj/','/404'];
 (async()=>{
   const browser=await playwright.chromium.launch();
   try {
@@ -44,7 +44,7 @@ const routes=['/','/posts/','/posts/about','/posts/2026/2615','/search?q=高考'
               check(`TOC has own column ${width} ${theme}`,side.x>=rect.x+rect.width+25&&side.x+side.width<=width-21);
             }
           }
-          if([390,1440].includes(width)&&['/','/posts/2026/2615','/posts/about','/tool/','/search?q=高考','/blog/dt/'].includes(route)) {
+          if([390,1440].includes(width)&&['/','/posts/2026/2615','/posts/about','/tool/','/search?q=高考','/blog/dt/','/settings/','/tool/markdown/'].includes(route)) {
             await page.screenshot({path:path.join(out,route.replace(/[^a-z0-9]/gi,'_')+`-${width}-${theme}.png`)});
           }
         }
@@ -107,6 +107,44 @@ const routes=['/','/posts/','/posts/about','/posts/2026/2615','/search?q=高考'
     await page.locator('#hamburgerMenu').click();
     await page.keyboard.press('Escape');
     check('mobile nav Escape restores focus',await page.locator('#hamburgerMenu').evaluate(el=>document.activeElement===el&&el.getAttribute('aria-expanded')==='false'));
+
+    await page.goto(base+'/settings/#ai');
+    await page.locator('.settings-connection[open]').waitFor();
+    check('AI settings deep link expands connection fields',await page.locator('#aiBase').isVisible());
+    await page.locator('#settingTheme').selectOption('light');
+    await page.waitForFunction(()=>document.documentElement.dataset.siteResolvedTheme==='light');
+    check('settings apply before account sync',await page.locator('#settingsStatus').innerText().then(text=>text.includes('已在本机生效')));
+    await page.locator('#settingTheme').selectOption('system');
+
+    await page.goto(base+'/tool/markdown/');
+    const source=page.locator('#markdown-input');
+    check('narrow editor starts with an empty draft and an editing view',await source.inputValue()===''&&await page.locator('#workspace').getAttribute('data-view')==='edit');
+    await page.locator('#sidebarToggle').click();
+    await page.locator('#newNoteName').fill('Review note');
+    await page.locator('#addNoteBtn').click();
+    check('creating a mobile note returns focus to the editor',await source.evaluate(el=>document.activeElement===el)&&!await page.locator('#sidebar').isVisible());
+    const noteText='# Review heading\n\n- [x] Done\n- [ ] Next';
+    await source.fill(noteText);
+    await page.locator('button[data-view="preview"]').click();
+    check('preview shows the edited document',await page.locator('#preview h1').innerText()==='Review heading');
+    check('preview retains both task states as static markers',await page.locator('#preview .md-task-state').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')).join(',')==='已完成,未完成')&&!await page.locator('#preview input').count());
+    await page.locator('#workspace-file-menu summary').click();
+    await page.locator('#clear-btn').click();
+    await page.locator('#document-action-dialog').waitFor();
+    await page.keyboard.press('Escape');
+    check('canceling a document action retains text',await source.inputValue()===noteText);
+    await page.locator('#workspace-file-menu summary').click();
+    await page.locator('#clear-btn').click();
+    await page.locator('#document-action-confirm').click();
+    await page.waitForFunction(()=>document.querySelector('#markdown-input').value==='');
+    check('confirming clear updates the preview',await page.locator('#preview').innerText()==='');
+    await page.locator('#sidebarToggle').click();
+    await page.locator('.edit-note').click();
+    await page.locator('#document-action-name').fill('Renamed note');
+    await page.locator('#document-action-name').press('Enter');
+    await page.waitForFunction(()=>document.querySelector('#workspace-document').textContent==='Renamed note');
+    check('renamed local note is retained',await page.locator('.note-name').innerText()==='Renamed note');
+
     await page.goto(base+'/posts/OrangePi/4');
     const copyCode=page.locator('.post-code-toolbar [data-code-action="copy"]').first();
     await copyCode.waitFor();

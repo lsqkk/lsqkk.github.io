@@ -1,9 +1,8 @@
 ---
 import InterfaceIcon from "./InterfaceIcon.astro";
-const { embedded = false } = Astro.props;
 ---
-<section class:list={["desk-home", { "desk-embedded": embedded }]} aria-label="拾页阅读工作台">
-  <div class="desk-home-heading"><h2><InterfaceIcon name="book" />{embedded ? <a href="/desk/">拾页阅读桌</a> : "拾页阅读桌"}</h2></div>
+<section class="desk-home" aria-label="拾页阅读桌">
+  <div class="desk-home-heading"><h2><a href="/desk/"><InterfaceIcon name="book" />拾页阅读桌</a></h2></div>
   <div class="desk-home-summary" data-desk-home-summary hidden></div>
   <div class="desk-home-links">
     <a href="/desk/?time=5"><InterfaceIcon name="clock" />读 5 分钟</a>

@@ -10,6 +10,14 @@ const friendsPath = path.join(PROJECT_ROOT, "src", "config", "json", "friends.js
 const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
 const friendsData = JSON.parse(await fs.readFile(friendsPath, "utf8"));
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
+const siteAddress = "https://lsqkk.github.io";
+const exchangeFields = [
+  ["网站名称", `${SITE_TITLE} / Strange Quark`],
+  ["网站地址", siteAddress],
+  ["网站图标", new URL(SITE_LOGO_URL, siteAddress).href],
+  ["站主名称", "蓝色奇夸克 / Quark"],
+  ["站主头像", `${siteAddress}/assets/img/touxiang.png`],
+];
 ---
 
 <!DOCTYPE html>
@@ -45,38 +53,17 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 
       <section class="info-section">
         <h2 class="section-title">交换友链</h2>
-        <div class="glass-card">
-          <div class="my-info-grid">
-            <div class="my-info-item" data-copy={`${SITE_TITLE} / Strange Quark`}>
-              <div class="info-label">网站名称</div>
-              <div class="info-value">{SITE_TITLE} / Strange Quark</div>
-              <div class="copy-icon"><i class="fas fa-copy"></i></div>
-            </div>
-            <div class="my-info-item" data-copy="lsqkk.github.io">
-              <div class="info-label">网站地址</div>
-              <div class="info-value">lsqkk.github.io</div>
-              <div class="copy-icon"><i class="fas fa-copy"></i></div>
-            </div>
-            <div class="my-info-item" data-copy={`lsqkk.github.io${SITE_LOGO_URL}`}>
-              <div class="info-label">网站图标</div>
-              <div class="info-value">lsqkk.github.io{SITE_LOGO_URL}</div>
-              <div class="copy-icon"><i class="fas fa-copy"></i></div>
-            </div>
-            <div class="my-info-item" data-copy="蓝色奇夸克 / Quark">
-              <div class="info-label">站主名称</div>
-              <div class="info-value">蓝色奇夸克 / Quark</div>
-              <div class="copy-icon"><i class="fas fa-copy"></i></div>
-            </div>
-            <div class="my-info-item" data-copy="lsqkk.github.io/assets/img/touxiang.png">
-              <div class="info-label">站主头像</div>
-              <div class="info-value">lsqkk.github.io/assets/img/touxiang.png</div>
-              <div class="copy-icon"><i class="fas fa-copy"></i></div>
-            </div>
-          </div>
-          <div class="my-info-note">
-            <i class="fas fa-link"></i> 若想与我交换友链，请前往 <a href="/blog/lyb" class="notice-link">留言板</a>
-            留言告知，我会尽快添加！
-          </div>
+        <div class="my-info-grid">
+          {exchangeFields.map(([label, value], index) => (
+            <button type="button" class="my-info-item" role="button" data-copy={value} aria-label={`复制${label}`} aria-describedby={`exchange-value-${index}`}>
+              <span class="info-label">{label}</span>
+              <span class="info-value" id={`exchange-value-${index}`}>{value}</span>
+              <span class="copy-icon" aria-hidden="true"><i class="far fa-copy"></i></span>
+            </button>
+          ))}
+        </div>
+        <div class="my-info-note">
+          <a href="/blog/lyb/" class="notice-link">在留言板提交友链</a>
         </div>
       </section>
 
@@ -86,7 +73,7 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
     </div>
 
     <div id="copyToast" class="copy-toast" role="status">
-      <i class="fas fa-check-circle"></i> <span id="copyToastText">已复制到剪贴板</span>
+      <span id="copyToastText"></span>
     </div>
   </body>
 </html>

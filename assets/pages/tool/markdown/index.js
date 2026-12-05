@@ -6,8 +6,6 @@ const preview = document.getElementById('preview');
 const wordCount = document.getElementById('word-count');
 const clearBtn = document.getElementById('clear-btn');
 const sampleBtn = document.getElementById('sample-btn');
-const downloadHtmlBtn = document.getElementById('download-html-btn');
-const downloadMdBtn = document.getElementById('download-md-btn');
 const downloadWordBtn = document.getElementById('download-word-btn');
 const toast = document.getElementById('toast');
 const toastMessage = document.getElementById('toast-message');
@@ -23,22 +21,23 @@ const draftKey = 'quark.markdown.draft.v1';
 const lastNoteKey = 'quark.markdown.last-note.v1';
 
 // 示例 Markdown 内容
-const sampleMarkdown = `# Markdown 与 TeX 公式示例
+const sampleMarkdown = `# Markdown 示例
 
-除支持markdown全部常见语法外，本编辑器还支持$TeX$ 和 $mermaid$语法，喜欢的话请收藏本工具~
+- [x] 写一行 **粗体文字**
+- [ ] 添加 [链接](https://lsqkk.github.io/)
 
-[这是示例链接](https://lsqkk.github.io)
+## 公式
 
-## 行内公式
-这是行内公式 $E=mc^2$ 和 $\\frac{d}{dx}f(x)=\\lim_{h\\to 0}\\frac{f(x+h)-f(x)}{h}$ 的例子。
+在句子中写 $E=mc^2$，也可以单独排版公式：
 
-## 块级公式
 $$
 \\int_a^b f(x)dx = F(b) - F(a)
 $$
 
-## 代码块中的公式不会被转换：
-\`\`\`  $这不是公式$
+## 代码
+
+\`\`\`js
+const title = 'Markdown';
 \`\`\`
 `;
 
@@ -112,6 +111,7 @@ function readNotes() {
 // 渲染笔记列表
 function renderNotesList() {
     notesList.innerHTML = '';
+    document.getElementById('open-draft-btn').setAttribute('aria-current', !currentNoteId ? 'true' : 'false');
     notes.forEach(note => {
         const li = document.createElement('li');
         li.className = `note-item ${note.id === currentNoteId ? 'active' : ''}`;
@@ -120,41 +120,28 @@ function renderNotesList() {
         li.innerHTML = `
                 <button type="button" class="note-name"></button>
                 <div class="note-actions">
-                    <button class="note-action-btn edit-note" title="重命名">
-                        <i class="fas fa-edit"></i>
+                    <button type="button" class="note-action-btn edit-note" aria-label="重命名" title="重命名">
+                        <i class="fas fa-edit" aria-hidden="true"></i>
                     </button>
-                    <button class="note-action-btn delete-note" title="删除">
-                        <i class="fas fa-trash"></i>
+                    <button type="button" class="note-action-btn delete-note" aria-label="删除" title="删除">
+                        <i class="fas fa-trash" aria-hidden="true"></i>
                     </button>
                 </div>
             `;
 
-        li.querySelector('.note-name').textContent = note.name;
-        li.addEventListener('click', (e) => {
-            if (!e.target.closest('.note-action-btn')) {
-                loadNote(note.id);
-            }
+        const noteButton = li.querySelector('.note-name');
+        noteButton.textContent = note.name;
+        if (note.id === currentNoteId) noteButton.setAttribute('aria-current', 'true');
+        noteButton.addEventListener('click', () => {
+            loadNote(note.id);
+            focusOpenedNote();
         });
+        li.querySelector('.edit-note').addEventListener('click', () => void editNote(note.id));
+        li.querySelector('.delete-note').addEventListener('click', () => void deleteNote(note.id));
 
         notesList.appendChild(li);
     });
 
-    // 添加事件监听器
-    document.querySelectorAll('.edit-note').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const noteId = btn.closest('.note-item').dataset.id;
-            editNote(noteId);
-        });
-    });
-
-    document.querySelectorAll('.delete-note').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const noteId = btn.closest('.note-item').dataset.id;
-            deleteNote(noteId);
-        });
-    });
 }
 
 // 加载笔记
@@ -167,7 +154,6 @@ function loadNote(noteId) {
         markdownInput.value = note.content;
         refreshEditor();
         renderNotesList();
-        showToast(`已加载笔记: ${note.name}`);
     }
 }
 
@@ -187,34 +173,40 @@ function addNote() {
         updatedAt: new Date().toISOString()
     };
 
-    notes = [...readNotes(), newNote];
-    saveNotes();
+    try { saveNotes([...readNotes(), newNote]); }
+    catch { showToast('无法保存笔记，请检查浏览器存储。', true); return; }
     newNoteName.value = '';
     loadNote(newNote.id);
-    showToast(`已创建笔记: ${name}`);
+    focusOpenedNote();
 }
 
 // 编辑笔记名称
-function editNote(noteId) {
+async function editNote(noteId) {
     const note = notes.find(n => n.id === noteId);
     if (!note) return;
 
-    const newName = prompt('输入新的笔记名称', note.name);
-    if (newName && newName.trim() !== note.name) {
-        note.name = newName.trim();
-        note.updatedAt = new Date().toISOString();
-        saveNotes();
+    const newName = (await documentAction('重命名笔记', '', '保存名称', { name: note.name }))?.trim();
+    if (newName && newName !== note.name) {
+        const latest = readNotes();
+        const stored = latest.find(item => item.id === noteId);
+        if (!stored) { showToast('该笔记已在另一个标签页中删除。', true); return; }
+        stored.name = newName;
+        stored.updatedAt = new Date().toISOString();
+        try { saveNotes(latest); }
+        catch { showToast('无法保存名称，请检查浏览器存储。', true); return; }
         renderNotesList();
+        if (currentNoteId === noteId && !collaboration.code) documentLabel.textContent = newName;
+        notesList.querySelector(`[data-id="${CSS.escape(noteId)}"] .edit-note`)?.focus();
         showToast('笔记名称已更新');
     }
 }
 
 // 删除笔记
-function deleteNote(noteId) {
-    if (!confirm('确定要删除此笔记吗？')) return;
-
-    notes = notes.filter(n => n.id !== noteId);
-    saveNotes();
+async function deleteNote(noteId) {
+    const note = notes.find(n => n.id === noteId);
+    if (!note || !await documentAction('删除笔记', `「${note.name}」将从此浏览器删除。`, '删除', { danger: true })) return;
+    try { saveNotes(readNotes().filter(n => n.id !== noteId)); }
+    catch { showToast('无法删除笔记，请检查浏览器存储。', true); return; }
 
     if (currentNoteId === noteId) {
         currentNoteId = null;
@@ -223,12 +215,14 @@ function deleteNote(noteId) {
     }
 
     renderNotesList();
+    (notesList.querySelector('.note-name[aria-current]') || document.getElementById('open-draft-btn')).focus();
     showToast('笔记已删除');
 }
 
 // 保存笔记到localStorage
-function saveNotes() {
-    localStorage.setItem('markdown-notes', JSON.stringify(notes));
+function saveNotes(next = notes) {
+    localStorage.setItem('markdown-notes', JSON.stringify(next));
+    notes = next;
 }
 
 // 保存当前笔记内容
@@ -545,6 +539,16 @@ const byId = (id) => document.getElementById(id);
 const outline = byId('outline');
 const workspace = byId('workspace');
 const documentLabel = byId('workspace-document');
+const fileMenu = byId('workspace-file-menu');
+const fileSummary = fileMenu.querySelector('summary');
+const actionDialog = byId('document-action-dialog');
+const actionName = byId('document-action-name');
+actionName.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    actionDialog.querySelector('form').requestSubmit(byId('document-action-confirm'));
+});
+const narrowScreen = matchMedia('(max-width: 760px)');
 const collaboration = setupCollaboration({
     input: markdownInput,
     refresh: refreshEditor,
@@ -570,13 +574,75 @@ function refreshEditor() {
 outline.onchange = () => {
     if (outline.value !== '') preview.querySelectorAll('h1,h2,h3,h4,h5,h6')[Number(outline.value)]?.scrollIntoView({ block: 'nearest' });
 };
-for (const button of workspace.querySelectorAll('button[data-view]')) {
-    button.onclick = () => {
-        workspace.dataset.view = button.dataset.view;
-        for (const peer of workspace.querySelectorAll('button[data-view]')) {
-            peer.setAttribute('aria-pressed', String(peer === button));
-        }
-    };
+const viewButtons = [...workspace.querySelectorAll('button[data-view]')];
+let viewSelected = false;
+function setView(view) {
+    workspace.dataset.view = view;
+    for (const button of viewButtons) button.setAttribute('aria-pressed', String(button.dataset.view === view));
+}
+function fitDefaultView() {
+    if (!viewSelected) setView(narrowScreen.matches ? 'edit' : 'split');
+}
+for (const button of viewButtons) {
+    button.onclick = () => { viewSelected = true; setView(button.dataset.view); };
+}
+fitDefaultView();
+narrowScreen.addEventListener('change', fitDefaultView);
+
+function setSidebar(open) {
+    sidebar.hidden = !open;
+    sidebarToggle.setAttribute('aria-expanded', String(open));
+}
+function focusOpenedNote() {
+    if (narrowScreen.matches) setSidebar(false);
+    if (workspace.dataset.view === 'preview') setView('edit');
+    markdownInput.focus({ preventScroll: true });
+    markdownInput.scrollTop = 0;
+    preview.scrollTop = 0;
+}
+
+function closeFileMenu(restoreFocus = false) {
+    fileMenu.open = false;
+    if (restoreFocus) fileSummary.focus({ preventScroll: true });
+}
+fileMenu.addEventListener('click', event => {
+    if (event.target.closest('button')) closeFileMenu(true);
+}, true);
+document.addEventListener('pointerdown', event => {
+    if (document.querySelector('dialog[open]')) return;
+    if (fileMenu.open && !fileMenu.contains(event.target)) closeFileMenu();
+    if (narrowScreen.matches && !sidebar.hidden && !sidebar.contains(event.target) && !sidebarToggle.contains(event.target)) setSidebar(false);
+});
+document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+    if (fileMenu.open) {
+        event.preventDefault();
+        closeFileMenu(true);
+    } else if (narrowScreen.matches && !sidebar.hidden) {
+        event.preventDefault();
+        setSidebar(false);
+        sidebarToggle.focus();
+    }
+});
+
+function documentAction(title, message, label, { name, danger = false } = {}) {
+    const showName = name !== undefined;
+    byId('document-action-title').textContent = title;
+    byId('document-action-message').textContent = message;
+    byId('document-action-name-field').hidden = !showName;
+    actionName.required = showName;
+    actionName.value = name ?? '';
+    const confirmButton = byId('document-action-confirm');
+    confirmButton.textContent = label;
+    confirmButton.classList.toggle('is-destructive', danger);
+    actionDialog.returnValue = '';
+    actionDialog.showModal();
+    if (showName) { actionName.focus(); actionName.select(); }
+    return new Promise(resolve => {
+        actionDialog.addEventListener('close', () => {
+            resolve(actionDialog.returnValue === 'confirm' ? (showName ? actionName.value : true) : null);
+        }, { once: true });
+    });
 }
 function loadLocalDraft() {
     collaboration.leave(false);
@@ -602,14 +668,23 @@ markdownInput.addEventListener('input', () => {
     catch { showToast('草稿未能保存，请导出或复制当前内容。', true); }
 });
 
-function replaceText(value, warning) {
-    if (warning && markdownInput.value.trim() && !confirm(warning)) return false;
+async function replaceText(value, title) {
+    const original = markdownInput.value;
+    if (title && original.trim()) {
+        const clear = value === '';
+        const message = clear ? '当前内容将被清空。' : '当前内容将被替换。';
+        if (!await documentAction(title, message, clear ? '清空' : '替换', { danger: clear })) return false;
+        if (markdownInput.value !== original) {
+            showToast('文档已有更新，请重试。', true);
+            return false;
+        }
+    }
     markdownInput.value = value;
     markdownInput.dispatchEvent(new Event('input'));
     return true;
 }
-clearBtn.onclick = () => replaceText('', '清空当前编辑内容？');
-sampleBtn.onclick = () => replaceText(sampleMarkdown, '用示例替换当前编辑内容？');
+clearBtn.onclick = () => void replaceText('', '清空文档');
+sampleBtn.onclick = () => void replaceText(sampleMarkdown, '载入示例');
 
 const templates = {
     heading: ['## ', '', '标题'],
@@ -620,7 +695,7 @@ const templates = {
     code: ['```text\n', '\n```', '代码']
 };
 function format(type) {
-    if (workspace.dataset.view === 'preview') workspace.querySelector('button[data-view=split]').click();
+    if (workspace.dataset.view === 'preview') setView(narrowScreen.matches ? 'edit' : 'split');
     const [prefix, suffix, placeholder] = templates[type];
     const start = markdownInput.selectionStart;
     const end = markdownInput.selectionEnd;
@@ -658,15 +733,12 @@ importFile.onchange = async () => {
     try {
         const text = await file.text();
         if (markdownInput.value !== original) { showToast('内容已变化，请重新导入。', true); return; }
-        if (replaceText(text, '用导入的文件替换当前内容？')) showToast('已导入 ' + file.name);
+        if (await replaceText(text, '导入 ' + file.name)) showToast('已导入 ' + file.name);
     } catch { showToast('文件读取失败。', true); }
 };
 
-sidebarToggle.onclick = () => {
-    sidebar.hidden = !sidebar.hidden;
-    sidebarToggle.setAttribute('aria-expanded', String(!sidebar.hidden));
-};
-byId('open-draft-btn').onclick = loadLocalDraft;
+sidebarToggle.onclick = () => setSidebar(sidebar.hidden);
+byId('open-draft-btn').onclick = () => { loadLocalDraft(); focusOpenedNote(); };
 addNoteBtn.onclick = addNote;
 newNoteName.onkeydown = event => { if (event.key === 'Enter') addNote(); };
 refreshNotes.onclick = () => { notes = readNotes(); renderNotesList(); };
@@ -674,11 +746,11 @@ refreshNotes.onclick = () => { notes = readNotes(); renderNotesList(); };
 setupExport({ input: markdownInput, preview, downloadWord, replaceText });
 
 const previous = localStorage.getItem(lastNoteKey);
-if (!matchMedia('(max-width: 950px)').matches) sidebarToggle.click();
+setSidebar(matchMedia('(min-width: 1050px)').matches);
 renderNotesList();
 if (notes.some(note => note.id === previous)) loadNote(previous);
 else {
-    markdownInput.value = localStorage.getItem(draftKey) ?? (location.search.includes('handoff=') ? '' : sampleMarkdown);
+    markdownInput.value = localStorage.getItem(draftKey) ?? '';
     refreshEditor();
 }
 const path = location.pathname.replace(/\/$/, '');

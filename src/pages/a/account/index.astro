@@ -41,7 +41,7 @@ const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
       <!-- ════════════════════════════════
            Unified Hero Header
            ════════════════════════════════ -->
-      <header class="account-hero acc-anim">
+      <header class="account-hero">
         <div class="account-hero-main">
           <div class="account-hero-avatar">
             <img id="heroAvatarImg" alt="avatar" />
@@ -52,16 +52,7 @@ const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
             <p id="loginTypeLabel">登录方式：<span class="skeleton-text skeleton-line-sm">-</span></p>
           </div>
         </div>
-        <div class="account-metrics">
-          <div class="metric">
-            <span class="metric-label">注册时间</span>
-            <strong class="metric-value" id="accountCreatedAt">-</strong>
-          </div>
-          <div class="metric">
-            <span class="metric-label">注册至今</span>
-            <strong class="metric-value" id="accountAge">-</strong>
-          </div>
-        </div>
+        <a class="btn ghost" id="accountSpaceLink" href="/space"><i class="fa-regular fa-user"></i> 我的主页</a>
       </header>
 
       <!-- ════════════════════════════════
@@ -91,7 +82,6 @@ const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
                 <button class="btn ghost sm" id="avatarClear"><i class="fa-regular fa-trash-can"></i> 清除</button>
                 <button class="btn ghost sm" id="avatarFromGithub"><i class="fa-brands fa-github"></i> GitHub 头像</button>
               </div>
-              <div class="crop-hint"><i class="fa-regular fa-circle-info"></i> 上传后可裁剪头像为正方形，保存后全站同步</div>
               <div class="field" style="margin-bottom:0;">
                 <label for="avatarUrl">头像链接</label>
                 <input type="url" id="avatarUrl" placeholder="https://..." />
@@ -149,11 +139,7 @@ const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
             <button class="btn primary" id="saveProfile"><i class="fa-solid fa-check"></i> 保存资料</button>
             <button class="btn ghost" id="refreshProfile"><i class="fa-solid fa-rotate"></i> 从云端刷新</button>
           </div>
-          <div class="action-row action-row-compact">
-            <a class="btn ghost" id="accountSpaceLink" href="/space"><i class="fa-regular fa-user"></i> 我的主页</a>
-            <button class="btn ghost" id="accountLogout"><i class="fa-solid fa-sign-out-alt"></i> 退出登录</button>
-          </div>
-          <div class="status-row" id="saveStatus"><i class="fa-regular fa-circle"></i> 等待操作</div>
+          <div class="status-row" id="saveStatus" role="status"></div>
         </div>
 
         <!-- ═══ Right Column: Info & Settings ═══ -->
@@ -164,33 +150,28 @@ const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
             <div class="card-header">
               <h2><i class="fa-regular fa-address-card"></i> 账号信息</h2>
             </div>
-            <div class="record-grid">
+            <dl class="record-grid">
               <div class="record-item">
-                <span>最近同步</span>
-                <strong id="lastSyncAt">-</strong>
+                <dt>账户标识</dt>
+                <dd id="accountUid">—</dd>
+              </div>
+              <div class="record-item" id="accountCreatedRow" hidden>
+                <dt>注册时间</dt>
+                <dd id="accountCreatedAt"></dd>
               </div>
               <div class="record-item">
-                <span>当前页面</span>
-                <strong id="currentPage">-</strong>
+                <dt>最近同步</dt>
+                <dd id="lastSyncAt">—</dd>
               </div>
               <div class="record-item">
-                <span><i class="fa-solid fa-location-dot"></i> IP 属地</span>
-                <strong id="accountLocation">-</strong>
+                <dt>IP 属地</dt>
+                <dd id="accountLocation">—</dd>
               </div>
-              <div class="record-item">
-                <span><i class="fa-regular fa-image"></i> 头像状态</span>
-                <strong id="avatarState">-</strong>
-              </div>
-            </div>
-            <div class="field" style="margin-top:16px;margin-bottom:0;">
-              <label>账户标识</label>
-              <input type="text" id="accountUid" disabled />
-              <div class="helper">用于在站内唯一标识你的账号</div>
-            </div>
+            </dl>
           </section>
 
           <!-- Security: Email Binding (hidden for non-local accounts) -->
-          <section class="account-card email-bind-section" id="emailBindSection">
+          <section class="account-card email-bind-section" id="emailBindSection" hidden>
             <div class="card-header">
               <h2><i class="fa-regular fa-envelope"></i> 安全设置</h2>
               <p>绑定邮箱可用于登录与找回密码</p>
@@ -209,7 +190,7 @@ const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
             </div>
             <div class="field">
               <label>安全校验</label>
-              <div id="bindTurnstileContainer" class="turnstile-box" data-turnstile-kind="bind"></div>
+              <div id="bindTurnstileContainer" class="turnstile-box" data-turnstile-kind="bind" data-turnstile-size="compact"></div>
             </div>
             <div class="action-row">
               <button class="btn primary sm" id="bindEmailApply">绑定邮箱</button>
@@ -226,7 +207,7 @@ const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
             </div>
             <div class="toggle-row">
               <input type="checkbox" id="localSyncToggle" checked />
-              <span>保存到本地，以便下次自动填充</span>
+              <label for="localSyncToggle">保存到本地，以便下次自动填充</label>
             </div>
             <div class="tips">
               <i class="fa-regular fa-circle-info"></i> 开启后，保存资料时会同步到浏览器本地存储
@@ -241,13 +222,16 @@ const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
             <div class="record-list" id="loginHistory">
               <div class="record-list-title">
                 <span>设备登录记录</span>
-                <button class="record-toggle" id="loginHistoryToggle" type="button"><i class="fa-solid fa-chevron-down"></i> 展开</button>
+                <button class="record-toggle" id="loginHistoryToggle" type="button" aria-expanded="false" aria-controls="loginHistoryBody">展开</button>
               </div>
-              <div class="record-list-body is-collapsed" id="loginHistoryBody">暂无记录</div>
+              <div class="record-list-body is-collapsed" id="loginHistoryBody" hidden>暂无记录</div>
             </div>
             <div class="tips">最近 8 次登录、换设备记录</div>
           </section>
 
+          <div class="account-session">
+            <button class="btn ghost" id="accountLogout"><i class="fa-solid fa-sign-out-alt"></i> 退出登录</button>
+          </div>
         </aside>
       </main>
     </div>

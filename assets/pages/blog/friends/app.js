@@ -21,12 +21,10 @@ function initCopyFunctionality() {
     const infoItems = document.querySelectorAll('.my-info-item');
 
     infoItems.forEach(item => {
-        item.tabIndex=0;item.setAttribute('role','button');item.setAttribute('aria-label','复制'+item.querySelector('.info-label').textContent);
-        item.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();item.click();}});
         item.addEventListener('click', async function () {
             const textToCopy = this.getAttribute('data-copy');
             const copied=await copyToClipboard(textToCopy);
-            showCopyToast(copied?`已复制: ${textToCopy}`:'复制未成功，请选择文字后手动复制。');
+            showCopyToast(copied ? `已复制${item.querySelector('.info-label').textContent}` : '复制未成功，请检查浏览器的剪贴板权限。');
         });
     });
 }
@@ -74,6 +72,7 @@ function fallbackCopy(text) {
  * 显示复制成功提示
  * @param {string} message - 提示消息
  */
+let copyToastTimer;
 function showCopyToast(message) {
     const toast = document.getElementById('copyToast');
     const toastText = document.getElementById('copyToastText');
@@ -82,7 +81,8 @@ function showCopyToast(message) {
     toast.classList.add('show');
 
     // 3秒后隐藏
-    setTimeout(() => {
+    clearTimeout(copyToastTimer);
+    copyToastTimer = setTimeout(() => {
         toast.classList.remove('show');
     }, 3000);
 }

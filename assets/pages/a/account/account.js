@@ -72,11 +72,9 @@
         el.status = document.getElementById('saveStatus');
         el.accountSpaceLink = document.getElementById('accountSpaceLink');
         el.createdAt = document.getElementById('accountCreatedAt');
-        el.accountAge = document.getElementById('accountAge');
+        el.createdRow = document.getElementById('accountCreatedRow');
         el.lastSyncAt = document.getElementById('lastSyncAt');
-        el.currentPage = document.getElementById('currentPage');
         el.accountLocation = document.getElementById('accountLocation');
-        el.avatarState = document.getElementById('avatarState');
         el.loginHistoryBody = document.getElementById('loginHistoryBody');
         el.loginHistoryToggle = document.getElementById('loginHistoryToggle');
         el.localSyncToggle = document.getElementById('localSyncToggle');
@@ -215,7 +213,6 @@
                 }
             }
         }
-        setText(el.avatarState, clean ? '已设置头像' : '使用默认头像');
     }
 
     function updateSignatureCount() {
@@ -241,15 +238,6 @@
     function formatTime(ts) {
         if (!ts) return '-';
         return new Date(ts).toLocaleString('zh-CN', { hour12: false });
-    }
-
-    function formatDuration(ts) {
-        if (!ts) return '-';
-        const diff = Date.now() - ts;
-        const days = Math.max(1, Math.floor(diff / (1000 * 60 * 60 * 24)));
-        const years = Math.floor(days / 365);
-        if (years > 0) return `${years} 年 ${days % 365} 天`;
-        return `${days} 天`;
     }
 
     function setStatus(text) {
@@ -578,6 +566,8 @@
             el.loginHistoryToggle.addEventListener('click', () => {
                 const collapsed = el.loginHistoryBody.classList.toggle('is-collapsed');
                 el.loginHistoryToggle.textContent = collapsed ? '展开' : '收起';
+                el.loginHistoryToggle.setAttribute('aria-expanded', String(!collapsed));
+                el.loginHistoryBody.hidden = collapsed;
             });
         }
         if (el.signatureInput) {
@@ -786,16 +776,8 @@
         if (!createdAt && cachedRemote && typeof cachedRemote.createdAt === 'number') {
             createdAt = cachedRemote.createdAt;
         }
-        if (!createdAt && cachedRemote && typeof cachedRemote.updatedAt === 'number') {
-            createdAt = cachedRemote.updatedAt;
-        }
-        if (createdAt) {
-            setText(el.createdAt, formatTime(createdAt));
-            setText(el.accountAge, formatDuration(createdAt));
-        } else {
-            setText(el.createdAt, '-');
-            setText(el.accountAge, '-');
-        }
+        el.createdRow.hidden = !(Number.isFinite(createdAt) && createdAt > 0);
+        if (!el.createdRow.hidden) setText(el.createdAt, new Date(createdAt).toLocaleDateString('zh-CN'));
     }
 
     function setEmailBindingState(email, editable = false) {
@@ -824,7 +806,7 @@
         const loginType = getLoginType();
         const isLocal = loginType === 'local';
         if (el.emailBindSection instanceof HTMLElement) {
-            el.emailBindSection.style.display = isLocal ? 'block' : 'none';
+            el.emailBindSection.hidden = !isLocal;
         }
         const controls = [el.bindEmail, el.bindEmailCode, el.bindEmailSend, el.bindEmailApply, el.bindEmailRemove, el.bindEmailEdit];
         controls.forEach((item) => {
@@ -1069,7 +1051,6 @@
         const loginTypeLabel = loginType === 'github' ? 'GitHub 登录' : (loginType === 'local' ? '站内账号' : '未知');
         setText(el.loginTypeLabel, `登录方式：${loginTypeLabel}`);
         setText(el.accountUid, getUid());
-        setText(el.currentPage, location.pathname);
         setText(el.lastSyncAt, profile.updatedAt ? formatTime(profile.updatedAt) : '-');
         if (el.avatarFromGithub instanceof HTMLElement) {
             el.avatarFromGithub.style.display = loginType === 'github' ? 'inline-flex' : 'none';
@@ -1083,23 +1064,10 @@
         }
     }
 
-    function initThemeSync() {
-        const media = window.matchMedia('(prefers-color-scheme: dark)');
-        const apply = () => {
-            document.body.classList.toggle('dark-mode', media.matches);
-        };
-        apply();
-        if (typeof media.addEventListener === 'function') {
-            media.addEventListener('change', apply);
-        } else if (typeof media.addListener === 'function') {
-            media.addListener(apply);
-        }
-    }
-
     async function init() {
-        initThemeSync();
         cacheElements();
         fillStaticInfo();
+        el.emailBindSection.hidden = getLoginType() !== 'local';
         bindEvents();
         await migrateLegacyUid();
         await loadRemoteProfile();

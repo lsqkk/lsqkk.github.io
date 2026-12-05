@@ -460,7 +460,6 @@
 .friends-page .friend-nickname { font-size:16px; }
 .friends-page .friend-describe { font-size:12px; margin-bottom:12px; }
 .friends-page .friend-link { min-height:32px; align-self:flex-start; }
-.friends-page .info-section .glass-card { padding:0; border:0; background:transparent; }
 .friends-page .my-info-grid { grid-template-columns:minmax(0,1fr); gap:0; margin-bottom:16px; }
 .friends-page .my-info-item { border:0; border-bottom:1px solid var(--line); border-radius:0; padding:12px 30px 12px 0; background:transparent; }
 .friends-page .my-info-item:hover { background:var(--surface-soft); }
@@ -484,8 +483,13 @@
 .friends-page .friend-card .friend-nickname { margin:0; font:660 .93rem/1.45 var(--interface-font); overflow-wrap:anywhere; }
 .friends-page .friend-card .friend-url { display:block; margin-top:1px; color:var(--text-subtle); font:.74rem/1.4 var(--interface-font); overflow-wrap:anywhere; }
 .friends-page .friend-card .friend-describe { margin:5px 0 0; color:var(--text-subtle); font:.8rem/1.45 var(--interface-font); }
-.friends-page .info-section { padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--surface-strong); align-self:start; }
+.friends-page .info-section { padding:15px; border:1px solid var(--line); border-radius:12px; background:var(--surface-strong); align-self:start; }
 .friends-page .info-section .section-title { margin:0; padding:0; border:0; color:var(--text-main); font:660 .9rem/1.4 var(--interface-font); letter-spacing:0; }
-.friends-page .my-info-item { padding-block:8px; }
-.friends-page .my-info-note { margin:0; border:0; border-radius:8px; background:var(--surface-soft); }
-.friends-page .info-value { overflow-wrap:anywhere; }
+.friends-page .info-section .section-title::after { display:none; }
+.friends-page .my-info-grid { margin:7px 0 0; }
+.friends-page .my-info-item { display:grid; gap:3px; width:100%; min-width:0; padding-block:9px; text-align:start; font-family:var(--interface-font); }
+.friends-page .copy-icon { top:50%; transform:translateY(-50%); }
+.friends-page .info-label { margin:0; color:var(--text-subtle); font-weight:550; }
+.friends-page .info-value { overflow-wrap:anywhere; word-break:normal; }
+.friends-page .my-info-note { margin:0; padding:9px 0 0; border:0; background:transparent; }
+.friends-page .my-info-note .notice-link { display:inline-flex; align-items:center; min-height:36px; font-family:var(--interface-font); }

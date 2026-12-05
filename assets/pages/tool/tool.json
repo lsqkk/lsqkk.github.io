@@ -82,7 +82,7 @@
           "tags": ["本地处理"]
         },
         {
-          "name": "Markdown 万能工具",
+          "name": "Markdown 编辑器",
           "url": "/tool/markdown",
           "target": "_self",
           "description": "本地笔记、实时预览、多人协同，以及 PDF、Word 和 HTML 排版导出。"

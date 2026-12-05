@@ -1627,8 +1627,12 @@ body.post-layout-page :is(.post-title-main,.post-hero-title) { font-size:clamp(1
 @media (min-width:1101px) {
   body.post-layout-page .post-layout-wrap { grid-template-columns:minmax(0,1fr) 252px; gap:32px; }
   body.post-layout-page .post-sidebar-group { width:252px; }
-  body.post-layout-page .post-sidebar-scroll { padding:10px; border:1px solid var(--line); border-radius:15px; background:var(--surface-strong); }
-  body.post-layout-page .post-sidebar-scroll > .post-reading-tools { margin:0 0 9px; padding:0 4px 7px; }
+  body.post-layout-page .post-sidebar-scroll { padding:4px 8px; scrollbar-color:var(--line) transparent; }
+  body.post-layout-page .post-sidebar-scroll > .post-reading-tools { margin:0 0 12px; padding:0 0 8px; }
   .post-layout-page .post-sidebar-scroll :is(.desk-post-bar button,.desk-post-bar a,.reading-measure) { font:600 .77rem/1.35 var(--interface-font); }
   .post-layout-page .post-toc-box { padding:0 4px; }
 }
+.post-layout-page .post-comment-section { border-top:1px solid var(--line); padding-top:20px; }
+.post-comment-section h2 { margin:0 0 14px; font:650 1.125rem/1.4 var(--interface-font); }
+.post-comment-section [data-giscus-error] { color:var(--text-subtle); font-size:.88rem; }
+.post-comment-section [data-giscus-error] a { color:var(--accent); }
