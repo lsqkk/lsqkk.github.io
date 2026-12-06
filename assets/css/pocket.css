@@ -7,9 +7,8 @@
 .pocket-local { color:var(--text-subtle); font-size:11px; white-space:nowrap; }
 .pocket-controls { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:15px 0 12px; }
 .pocket-shelf button { font:inherit; cursor:pointer; }
-.pocket-switch { display:flex; gap:16px; }
-.pocket-switch button, .pocket-clear { min-height:36px; border:0; border-bottom:2px solid transparent; padding:4px 0; color:var(--text-subtle); background:transparent; font-size:12px; }
-.pocket-switch button[aria-pressed="true"] { color:var(--accent); border-bottom-color:var(--accent); }
+.pocket-switch button, .pocket-clear { min-height:36px; border:0; padding:4px 0; color:var(--text-subtle); background:transparent; font-size:12px; }
+.pocket-switch button[aria-pressed="true"] { color:var(--accent); }
 .pocket-switch span { margin-left:6px; font:10px/1.5 ui-monospace,monospace; }
 .pocket-clear:hover { color:var(--danger); }
 .pocket-items { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
@@ -37,15 +36,18 @@
 .catalog-page .pocket-shelf[data-empty="true"] .pocket-items { display:none; }
 @media(max-width:900px) { .pocket-items { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:460px) { .pocket-heading h2 small { display:none; } .pocket-items, .pocket-compact .pocket-items { grid-template-columns:minmax(0,1fr); } .pocket-item a { grid-template-columns:38px minmax(0,1fr) auto; align-items:center; gap:8px; } .pocket-item a > span:first-child { grid-column:auto; } .pocket-local { font-size:10px; } .pocket-switch button, .pocket-clear { min-height:44px; } }
-@media(max-width:360px) { .catalog-page .pocket-shelf[data-empty="true"] { gap:8px; } .pocket-switch { gap:10px; } .pocket-heading h2 { font-size:17px; } }
+@media(max-width:360px) { .catalog-page .pocket-shelf[data-empty="true"] { gap:8px; } .pocket-heading h2 { font-size:17px; } }
 
 .pocket-heading h2 { display:flex; align-items:center; gap:8px; font:660 1rem/1.35 var(--interface-font); }
 .pocket-heading .interface-icon { color:var(--accent); }
 .pocket-compact { margin:0; padding:16px 18px; border:1px solid var(--line); border-radius:16px; background:var(--surface-strong); }
 .pocket-controls { margin:11px 0 9px; gap:8px; flex-wrap:wrap; }
-.pocket-switch { display:flex; gap:2px; padding:2px; border-radius:9px; background:var(--surface-soft); }
+.pocket-switch { --segment-fill:var(--surface-strong); --segment-line:var(--line); border-radius:9px; background:var(--surface-soft); }
 .pocket-switch button, .pocket-shelf .pocket-clear { display:inline-flex; align-items:center; gap:4px; padding:4px 8px; min-height:36px; border:1px solid transparent; border-radius:7px; font:600 .79rem/1.3 var(--interface-font); }
-.pocket-switch button[aria-pressed="true"] { border-color:var(--line); background:var(--surface-strong); }
+.pocket-switch button { justify-content:center; white-space:nowrap; }
+.pocket-switch [data-pocket-count] { min-inline-size:3ch; font-variant-numeric:tabular-nums; }
+.pocket-shelf .pocket-clear { margin-top:4px; }
+@media (pointer:coarse) { .pocket-switch button { min-height:44px; } }
 .pocket-switch svg { width:13px; height:13px; }
 .pocket-switch span { margin-left:3px; }
 .pocket-items, .pocket-compact .pocket-items { gap:6px; }

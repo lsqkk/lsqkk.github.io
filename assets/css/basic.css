@@ -17,6 +17,41 @@
     stroke-linejoin: round;
 }
 
+.segmented-control {
+    --segment-inset: 2px;
+    --segment-gap: 2px;
+    position: relative;
+    isolation: isolate;
+    display: inline-grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--segment-gap);
+    padding: var(--segment-inset);
+}
+.segmented-control::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-block: var(--segment-inset);
+    inset-inline-start: var(--segment-inset);
+    inline-size: calc((100% - 2 * var(--segment-inset) - var(--segment-gap)) / 2);
+    box-sizing: border-box;
+    border: 1px solid var(--segment-line, transparent);
+    border-radius: 7px;
+    background: var(--segment-fill, var(--accent-soft));
+    pointer-events: none;
+}
+.segmented-control:has(> button:nth-child(2)[aria-pressed="true"])::before {
+    inset-inline-start: calc((100% + var(--segment-gap)) / 2);
+}
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion="reduce"]) .segmented-control::before {
+        transition: inset-inline-start 190ms var(--ease-out);
+    }
+    html:not([data-motion="reduce"]) .segmented-control > button { transition: color 140ms ease; }
+}
+.segmented-control > button:hover { color: var(--text-main); }
+.segmented-control > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+
 html[data-reading-size="large"] .post-content { font-size: 1.12rem; }
 html[data-reading-size="extra"] .post-content { font-size: 1.28rem; }
 

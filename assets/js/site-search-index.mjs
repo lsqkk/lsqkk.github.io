@@ -14,6 +14,7 @@ const aliases = {
     '/a/share': ['跨设备传文件', '发文件', '文件互传'],
     '/games/5ziqi': ['和朋友下五子棋', '在线五子棋', '联机五子棋'],
     '/games/xjtx': ['猜校园地点', '校园图寻', '交大地图猜地点'],
+    '/world-unfinished': ['文游', '文字游戏', '互动小说'],
     '/desk': ['接着读', '继续阅读', '我的摘录', '待读'],
     '/a/quarkbot': ['问站内', '理解当前页', '网站助手'],
     '/a/qai': ['配置模型', '管理长对话', '自定义模型'],
@@ -77,10 +78,8 @@ export async function loadSearchIndex() {
         add('/a/qai/', 'QAI WebUI', '工具', '配置模型、预设和附件，管理长对话');
         add('/a/quarkbot/', 'QuarkBot', '实验室', '问站内、理解当前页，继续之前的会话');
         add('/settings/', '网站设置', '导航', '调整主题、字体、动效和 AI 连接');
-        for (const key of ['multiplayer', 'singlePlayer', 'classic']) {
-            for (const game of games?.[key] || []) {
-                if (game.link) add(/^(\/|https?:)/i.test(game.link) ? game.link : `/games/${game.link}`, game.name, '游戏', game.description);
-            }
+        for (const game of Object.values(games || {}).flat()) {
+            if (game.link) add(/^(\/|https?:)/i.test(game.link) ? game.link : `/games/${game.link}`, game.name, '游戏', game.description);
         }
         if (![pages, posts, tools, labs, blog, games].some(Boolean)) throw new Error('站点索引暂时无法加载');
         return [...records.values()];

@@ -6,63 +6,70 @@
   const result = root.querySelector('[data-catalog-result]');
   const empty = root.querySelector('[data-catalog-empty]');
   const sections = [...root.querySelectorAll('[data-catalog-section]')];
-  const categories = [...root.querySelectorAll('[data-category]')];
-  const cards = [...root.querySelectorAll('[data-catalog-card]')];
+  const categoryRail = root.querySelector('.catalog-categories');
+  const categories = new Map([...categoryRail.querySelectorAll('[data-category]')].map(link => [link.dataset.category, link]));
+  const groups = sections.map(section => ({
+    section,
+    items: [...section.querySelectorAll('[data-catalog-item]')].map(item => ({ item, card: item.querySelector('[data-catalog-card]') })),
+  }));
+  const total = groups.reduce((count, { items }) => count + items.length, 0);
   const clear = root.querySelector('[data-catalog-clear]');
   let selected = 'all';
-  const validCategories = new Set(categories.map(link => link.dataset.category));
   toolbar.hidden = false;
   function filter(syncUrl = true) {
     const terms = input.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    categories.find(link => link.dataset.category === 'all').querySelector('span').textContent = String(cards.filter(card => terms.every(term => card.dataset.search.includes(term))).length);
-    let count = 0;
-    for (const section of sections) {
+    let visibleCount = 0;
+    let queryCount = 0;
+    for (const { section, items } of groups) {
+      const categoryVisible = selected === 'all' || selected === section.id;
       let matches = 0;
-      for (const card of section.querySelectorAll('[data-catalog-card]')) {
-        const visible = (selected === 'all' || selected === section.id) && terms.every(term => card.dataset.search.includes(term));
-        card.hidden = !visible;
-        card.closest('[data-catalog-item]').hidden = !visible;
-        if (visible) matches++;
+      for (const { item, card } of items) {
+        const match = terms.every(term => card.dataset.search.includes(term));
+        if (match) matches++;
+        card.hidden = item.hidden = !(match && categoryVisible);
       }
-      section.hidden = matches === 0;
-      const matchedByQuery = [...section.querySelectorAll('[data-catalog-card]')].filter(card => terms.every(term => card.dataset.search.includes(term))).length;
-      const categoryLink = categories.find(link => link.dataset.category === section.id);
-      categoryLink.querySelector('span').textContent = String(matchedByQuery);
-      count += matches;
+      section.hidden = !categoryVisible || matches === 0;
+      categories.get(section.id).querySelector('span').textContent = String(matches);
+      queryCount += matches;
+      if (categoryVisible) visibleCount += matches;
     }
-    for (const link of categories) {
-      if (link.dataset.category === selected) link.setAttribute('aria-current','true');
+    categories.get('all').querySelector('span').textContent = String(queryCount);
+    for (const [id, link] of categories) {
+      if (id === selected) link.setAttribute('aria-current','true');
       else link.removeAttribute('aria-current');
     }
-    result.textContent = count === cards.length ? '共 ' + count + ' 项' : '找到 ' + count + ' / ' + cards.length + ' 项';
-    empty.hidden = count > 0;
+    const summary = visibleCount === total ? `共 ${total} 项` : `找到 ${visibleCount} / ${total} 项`;
+    if (result.textContent !== summary) result.textContent = summary;
+    empty.hidden = visibleCount > 0;
     clear.hidden = !input.value;
     if (syncUrl) {
       const url = new URL(location.href);
       input.value.trim() ? url.searchParams.set('q', input.value.trim()) : url.searchParams.delete('q');
       selected !== 'all' ? url.searchParams.set('category', selected) : url.searchParams.delete('category');
-      history.replaceState(null,'',url);
+      history.replaceState(history.state,'',url);
     }
   }
   function restore() {
     const params = new URLSearchParams(location.search);
     input.value = params.get('q') || '';
     const category = params.get('category');
-    selected = validCategories.has(category) ? category : 'all';
+    selected = categories.has(category) ? category : 'all';
     filter(false);
   }
   input.addEventListener('input', () => filter());
   clear.addEventListener('click', () => { input.value = ''; filter(); input.focus(); });
-  for (const link of categories) link.addEventListener('click', event => {
+  for (const [id, link] of categories) link.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    selected = link.dataset.category;
+    if (selected === id) return;
+    selected = id;
     filter();
   });
   root.querySelector('[data-catalog-reset]').addEventListener('click', () => {
     input.value = ''; selected = 'all'; filter(); input.focus();
   });
   document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return;
     const target = event.target;
     if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !(target instanceof HTMLElement && (target.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(target.tagName)))) {
       event.preventDefault(); input.focus();

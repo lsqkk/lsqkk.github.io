@@ -52,15 +52,15 @@ const itemIcons = {
           <h1>{title}</h1>
         </div>
       <div class="catalog-toolbar" hidden data-catalog-toolbar>
-        <label class="catalog-search">
+        <div class="catalog-search">
           <InterfaceIcon name="search" />
-          <span class="catalog-sr">搜索{title}</span>
-          <input type="search" placeholder="搜索名称或用途…" data-catalog-search autocomplete="off" />
+          <label class="catalog-sr" for="catalog-query">搜索{title}</label>
+          <input id="catalog-query" type="search" placeholder="搜索名称或用途…" data-catalog-search autocomplete="off" />
           <button type="button" class="catalog-search-clear" data-catalog-clear hidden aria-label="清空搜索"><InterfaceIcon name="close" /></button>
           <kbd aria-hidden="true">/</kbd>
-        </label>
+        </div>
         <p class="catalog-result" role="status" aria-live="polite" data-catalog-result>共 {total} 项</p>
-        <div class="catalog-view-switch" role="group" aria-label="浏览布局">
+        <div class="catalog-view-switch segmented-control" role="group" aria-label="浏览布局">
           <button type="button" data-catalog-view="grid" aria-pressed="true" aria-label="卡片布局" title="卡片布局"><InterfaceIcon name="grid" /></button>
           <button type="button" data-catalog-view="list" aria-pressed="false" aria-label="紧凑列表" title="紧凑列表"><InterfaceIcon name="list" /></button>
         </div>
@@ -87,7 +87,7 @@ const itemIcons = {
                 const key = external ? url.hostname.split('.')[0] : url.pathname.split('/').filter(Boolean).at(-1);
                 const itemIcon = itemIcons[key as keyof typeof itemIcons] || directory.icon;
                 return <div class="catalog-item" data-catalog-item><a class="catalog-card" href={item.href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} data-catalog-card data-search={[item.name, item.description, group.name, ...(item.tags || [])].filter(Boolean).join(' ').toLocaleLowerCase()}>
-                  {kind === 'games' ? <GameCover href={item.href} name={item.name} /> : <span class="catalog-card-icon"><InterfaceIcon name={itemIcon} /></span>}
+                  {kind === 'games' ? <GameCover href={item.href} /> : <span class="catalog-card-icon"><InterfaceIcon name={itemIcon} /></span>}
                   <div class="catalog-card-body"><h3>{item.name}</h3>
                   {item.description && <p>{item.description}</p>}
                   {item.tags?.length && <div class="catalog-card-tags">{item.tags.map(tag=><span>{tag}</span>)}</div>}

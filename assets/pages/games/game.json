@@ -30,5 +30,12 @@
       "link": "/foxi-cow-sudoku/",
       "description": "结合数独的数字推理与扫雷的线索判断。"
     }
+  ],
+  "narrative": [
+    {
+      "name": "世界尚未完成",
+      "link": "/world-unfinished/",
+      "description": "一款关于普通人如何生活在技术剧变时代的互动叙事游戏。"
+    }
   ]
 }

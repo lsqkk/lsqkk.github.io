@@ -24,6 +24,71 @@ function check(name,value){assert(value,name);passed++;}
       check(route+' hides nonfunctional search without JS',!await page.locator('[data-catalog-toolbar]').isVisible());
       await context.close();
     }
+
+    const chromeContext=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'dark'});
+    await chromeContext.addInitScript(() => {
+      localStorage.setItem('qb_user', JSON.stringify({username:'smoke-profile',nickname:'本地账号'}));
+      localStorage.setItem('postAnnoAvatarUrl','/assets/img/logo_blue.png');
+      localStorage.setItem('quark.pocket.v1', JSON.stringify({version:1,recent:[],pins:[
+        '/tool/calculator','/tool/pomodoro','/tool/ocr','/tool/ref','/tool/typeflow','/tool/markdown','/tool/decision'
+      ]}));
+      document.addEventListener('quark-navigation-mounted', () => {
+        const login=document.getElementById('header-login');
+        window.accountAtMount={loginHidden:login.hidden, avatar:document.querySelector('#header-user img')?.getAttribute('src')};
+      });
+    });
+    await chromeContext.route('**/*',route => {
+      const url=route.request().url();
+      return url.startsWith(base) && !url.endsWith('/assets/js/user-profile.js') ? route.continue() : route.abort();
+    });
+    const chromePage=await chromeContext.newPage();
+    await chromePage.goto(base+'/tool/',{waitUntil:'domcontentloaded'});
+    for(const route of ['/games','/a','/tool']) {
+      await chromePage.locator(`.header-nav > li > a[href="${route}"]`).click();
+      await chromePage.waitForURL(new RegExp(route+'/?$'));
+      await chromePage.waitForFunction(() => Boolean(window.accountAtMount));
+      check('account is ready at navigation mount '+route,await chromePage.evaluate(() => window.accountAtMount.loginHidden && window.accountAtMount.avatar==='/assets/img/logo_blue.png'));
+      const categories=chromePage.locator('.catalog-categories');
+      await chromePage.locator('[data-pocket-items] .pocket-item').first().waitFor();
+      const before=await categories.evaluate(el => el.getBoundingClientRect().top + scrollY);
+      await categories.locator('[data-category="category-0"]').click();
+      check('category row stays in place '+route,Math.abs(await categories.evaluate(el => el.getBoundingClientRect().top + scrollY)-before)<1);
+    }
+    await chromePage.goto(base+'/games/');
+    await chromePage.locator('.catalog-categories').getByRole('link',{name:/互动叙事/}).click();
+    const narrative=chromePage.locator('a[data-catalog-card]:visible');
+    check('narrative game reaches the project path',await narrative.count()===1 && await narrative.getAttribute('href')==='/world-unfinished/');
+    await chromePage.locator('[data-pocket-pin="/world-unfinished"]').click();
+    check('narrative game can be pinned',await chromePage.locator('[data-pocket-items] a[href="/world-unfinished"]').isVisible());
+    for(const [group, left, right] of [
+      ['.catalog-view-switch','[data-catalog-view="grid"]','[data-catalog-view="list"]'],
+      ['.pocket-switch','[data-pocket-tab="pins"]','[data-pocket-tab="recent"]'],
+    ]) {
+      const control=chromePage.locator(group);
+      const indicator=() => control.evaluate(el => parseFloat(getComputedStyle(el,'::before').insetInlineStart));
+      await control.locator(left).click();
+      await chromePage.waitForFunction(selector => !document.querySelector(selector).getAnimations({subtree:true}).some(animation=>animation.playState==='running'),group);
+      const start=await indicator();
+      await control.locator(left).press('ArrowRight');
+      check('arrow key selects and focuses the adjacent option '+group,await control.locator(right).evaluate(el=>el===document.activeElement&&el.getAttribute('aria-pressed')==='true'));
+      await chromePage.waitForFunction(({selector, start}) => parseFloat(getComputedStyle(document.querySelector(selector),'::before').insetInlineStart)>start+10,{selector:group,start});
+    }
+    const searchTrigger=chromePage.locator('[data-site-search-open]');
+    const searchDialog=chromePage.locator('.quick-search');
+    await searchTrigger.click();
+    await searchDialog.locator('input:focus').waitFor();
+    await chromePage.keyboard.press('Escape');
+    check('search returns focus to its trigger',await searchTrigger.evaluate(el => document.activeElement===el));
+    await chromePage.keyboard.press('Control+k');
+    await searchDialog.locator('input:focus').fill('文游');
+    await searchDialog.locator('.search-result-title').filter({hasText:'世界尚未完成'}).first().waitFor();
+    await chromePage.keyboard.press('ArrowDown');
+    check('keyboard selects a quick result',await searchDialog.locator('.search-result-title.is-selected').count()===1);
+    await searchDialog.getByRole('button',{name:'清空搜索'}).click();
+    check('clear restores focus to the empty search field',await searchDialog.locator('input:focus').inputValue()==='');
+    await chromePage.keyboard.press('Escape');
+    await chromeContext.close();
+
     const context=await browser.newContext();const page=await context.newPage();const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto(base+'/tool/',{waitUntil:'domcontentloaded'});

@@ -17,12 +17,19 @@ if (shelf) {
     disclosure.open = wide.matches;
     wide.addEventListener('change', () => { disclosure.open = wide.matches; });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !wide.matches && disclosure.open) { disclosure.open = false; disclosure.querySelector('summary').focus(); }
+      if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
+      if (event.key === 'Escape' && !wide.matches && disclosure.open) {
+        event.preventDefault();
+        disclosure.open = false;
+        disclosure.querySelector('summary').focus();
+      }
     });
     document.addEventListener('click', event => { if (!wide.matches && disclosure.open && !disclosure.contains(event.target) && !event.target.closest('[data-pocket-pin]')) disclosure.open = false; });
   }
   let state = { version: 1, pins: [], recent: [], view: 'grid' };
   let tab = 'pins';
+  let renderedTab;
+  let renderedPaths = [];
   let readable = true;
   function load() {
     try { state = readPocket(localStorage, valid); readable = true; status.textContent = ''; }
@@ -47,6 +54,25 @@ if (shelf) {
     clear.hidden = tab !== 'recent' || !list.length;
     empty.hidden = !!list.length;
     empty.textContent = tab === 'pins' ? '点击入口旁的 ☆，留下你会再次用到的工具、游戏或实验。' : '从目录打开过的入口会出现在这里。记录只留在此浏览器，可随时清除。';
+    renderItems(list);
+    for (const button of document.querySelectorAll('[data-pocket-pin]')) {
+      const pinned = state.pins.includes(button.dataset.pocketPin);
+      button.hidden = false; button.setAttribute('aria-pressed', String(pinned));
+      button.textContent = pinned ? '★' : '☆';
+      const name = entries.get(button.dataset.pocketPin)?.name || '此入口';
+      button.setAttribute('aria-label', (pinned ? '取消收藏' : '收藏') + name);
+      button.title = (pinned ? '取消收藏' : '放进随行架') + ' · ' + name;
+    }
+    const root = document.querySelector('.catalog-page');
+    if (root) root.dataset.catalogView = state.view;
+    for (const button of document.querySelectorAll('button[data-catalog-view]')) button.setAttribute('aria-pressed', String(button.dataset.catalogView === state.view));
+  }
+  function renderItems(list) {
+    if (renderedTab === tab && renderedPaths.length === list.length && list.every((path, index) => renderedPaths[index] === path)) return;
+    const focused = items.contains(document.activeElement) ? document.activeElement : null;
+    const focusedPath = focused?.dataset.pocketRemove || focused?.dataset.pocketVisit;
+    renderedTab = tab;
+    renderedPaths = list;
     items.replaceChildren(...list.map(path => {
       const entry = entries.get(path);
       const item = document.createElement('div'); item.className = 'pocket-item';
@@ -65,21 +91,15 @@ if (shelf) {
       }
       return item;
     }));
-    for (const button of document.querySelectorAll('[data-pocket-pin]')) {
-      const pinned = state.pins.includes(button.dataset.pocketPin);
-      button.hidden = false; button.setAttribute('aria-pressed', String(pinned));
-      button.textContent = pinned ? '★' : '☆';
-      const name = entries.get(button.dataset.pocketPin)?.name || '此入口';
-      button.setAttribute('aria-label', (pinned ? '取消收藏' : '收藏') + name);
-      button.title = (pinned ? '取消收藏' : '放进随行架') + ' · ' + name;
+    if (focusedPath) {
+      const key = focused.dataset.pocketRemove ? 'pocketRemove' : 'pocketVisit';
+      const match = [...items.querySelectorAll('a, button')].find(item => item.dataset[key] === focusedPath);
+      (match || shelf.querySelector('[data-pocket-tab][aria-pressed="true"]')).focus({ preventScroll: true });
     }
-    const root = document.querySelector('.catalog-page');
-    if (root) root.dataset.catalogView = state.view;
-    for (const button of document.querySelectorAll('button[data-catalog-view]')) button.setAttribute('aria-pressed', String(button.dataset.catalogView === state.view));
   }
   shelf.addEventListener('click', event => {
     const target = event.target.closest('button'); if (!target) return;
-    if (target.dataset.pocketTab) { tab = target.dataset.pocketTab; render(); }
+    if (target.dataset.pocketTab && tab !== target.dataset.pocketTab) { tab = target.dataset.pocketTab; render(); }
     if (target.hasAttribute('data-pocket-clear')) {
       const before = [...state.recent];
       if (commit({ type: 'clear-recent' })) { status.textContent = '最近打开的记录已清除。'; if (before.length) shelf.querySelector('[data-pocket-tab="recent"]').focus(); }
@@ -96,17 +116,30 @@ if (shelf) {
     const pin = event.target.closest('[data-pocket-pin]');
     if (pin) { if (commit({ type: 'pin', path: pin.dataset.pocketPin })) status.textContent = state.pins.includes(pin.dataset.pocketPin) ? '已放进随行架，在其他目录和首页也能找到。' : '已移出随行架。'; }
     const view = event.target.closest('button[data-catalog-view]');
-    if (view) commit({ type: 'view', view: view.dataset.catalogView });
+    if (view && state.view !== view.dataset.catalogView) commit({ type: 'view', view: view.dataset.catalogView });
     recordVisit(event);
   });
   function recordVisit(event) {
     if (event.type === 'auxclick' && event.button !== 1) return;
     const link = event.target.closest('a[data-catalog-card], a[data-pocket-visit]');
     if (!link) return;
-    const path = new URL(link.href).pathname.replace(/\/$/, '') || '/';
+    const url = new URL(link.href);
+    if (url.origin !== location.origin) return;
+    const path = url.pathname.replace(/\/$/, '') || '/';
     if (valid.has(path)) commit({ type: 'visit', path });
   }
   document.addEventListener('auxclick', recordVisit);
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const button = event.target.closest('.segmented-control > button');
+    if (!button) return;
+    const rtl = getComputedStyle(button).direction === 'rtl';
+    const next = (event.key === 'ArrowRight') !== rtl ? button.nextElementSibling : button.previousElementSibling;
+    event.preventDefault();
+    if (next instanceof HTMLButtonElement) { next.focus(); next.click(); }
+  });
   window.addEventListener('storage', event => { if (event.key === POCKET_KEY || event.key === null) { load(); render(); } });
+  window.addEventListener('pageshow', event => { if (event.persisted) { load(); render(); } });
   load(); if (!state.pins.length && state.recent.length) tab = 'recent'; render();
 }

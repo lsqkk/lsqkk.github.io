@@ -285,7 +285,9 @@ function renderTagFilter() {
     if (!tagFilter.children.length) {
         tagFilter.replaceChildren(...allTags.map(tag => {
             const btn = document.createElement('button');
+            btn.type = 'button';
             btn.className = 'tag-btn' + (tag === currentTag ? ' active' : '');
+            btn.setAttribute('aria-pressed', String(tag === currentTag));
             btn.dataset.tag = tag;
             btn.textContent = tag;
             return btn;
@@ -294,7 +296,9 @@ function renderTagFilter() {
     }
     // 后续切换：只更新 active 类
     tagFilter.querySelectorAll('.tag-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tag === currentTag);
+        const active = btn.dataset.tag === currentTag;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
     });
 }
 
@@ -304,7 +308,9 @@ function renderColumnFilter() {
     if (!columnFilter.children.length) {
         columnFilter.replaceChildren(...allColumns.map(column => {
             const btn = document.createElement('button');
+            btn.type = 'button';
             btn.className = 'tag-btn' + (column === currentColumn ? ' active' : '');
+            btn.setAttribute('aria-pressed', String(column === currentColumn));
             btn.dataset.column = column;
             btn.textContent = column;
             return btn;
@@ -312,7 +318,9 @@ function renderColumnFilter() {
         return;
     }
     columnFilter.querySelectorAll('.tag-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.column === currentColumn);
+        const active = btn.dataset.column === currentColumn;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
     });
 }
 

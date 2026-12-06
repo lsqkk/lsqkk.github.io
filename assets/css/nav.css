@@ -183,6 +183,7 @@
     display: flex;
     position: relative;
 }
+.header-login[hidden], .header-user:empty { display: none; }
 
 .header .header-login a {
     display: inline-flex;
@@ -201,27 +202,6 @@
 
 .header .header-login a:hover {
     opacity: 0.82;
-}
-
-.nav-login-tip {
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    padding: 6px 10px;
-    white-space: nowrap;
-    color: var(--surface-strong);
-    background: var(--text-main);
-    border-radius: var(--radius-sm);
-    font-size: 11px;
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(-3px);
-    transition: opacity 0.16s ease, transform 0.16s ease;
-}
-
-.nav-login:hover .nav-login-tip {
-    opacity: 1;
-    transform: translateY(0);
 }
 
 .user-pill {
@@ -808,7 +788,15 @@ html[data-motion="reduce"] :is(.mobile-nav-menu, .hamburger-menu, .hamburger-men
     .header .nav-quick-search kbd { display: inline-block; padding: 2px 4px; border: 1px solid var(--line); border-radius: 4px; font: 10px/1.25 var(--interface-font); }
 }
 .header .nav-user-trigger { width:36px; height:36px; justify-content:center; padding:3px; border-radius:50%; }
-.header .nav-user-trigger .user-name { display:none; }
+.header .user-avatar { background: var(--surface-soft); }
+@media (min-width: 769px) {
+    body:not(:has(.post-fab-stack, [data-quarkbot-workspace])) .header-right > [data-quark-bot-slot] {
+        display: grid;
+        place-items: center;
+        inline-size: 32px;
+        block-size: 32px;
+    }
+}
 .nav-hover-menu.nav-hover-body, .nav-hover-item .nav-hover-menu { border-radius:13px; box-shadow:0 12px 30px #0e1b3029; }
 .nav-hover-section-title { display:flex; align-items:center; gap:7px; padding-inline:9px; font:640 .74rem/1.5 var(--interface-font); letter-spacing:0; }
 .nav-hover-section-title .interface-icon { width:15px; height:15px; color:var(--accent); }

@@ -242,32 +242,6 @@ if (pvElement) {
 }
 
 // 检查是否已登录 - 添加存在性检查
-function checkLoginStatus() {
-    const isLoggedIn = localStorage.getItem('github_code') || localStorage.getItem('github_user') || localStorage.getItem('qb_user');
-    const loginButton = document.getElementById('login-button');
-    const mobileLoginButton = document.getElementById('mobile-login-button');
-    const headerLoginButton = document.getElementById('header-login');
-
-    if (isLoggedIn) {
-        // 隐藏电脑端和移动端的登录按钮
-        if (loginButton) loginButton.style.display = 'none';
-        if (mobileLoginButton) mobileLoginButton.style.display = 'none';
-        if (headerLoginButton) headerLoginButton.style.display = 'none';
-    } else {
-        // 确保登录按钮显示（可能在之前被隐藏了）
-        if (loginButton) loginButton.style.display = 'block';
-        if (mobileLoginButton) mobileLoginButton.style.display = 'block';
-        if (headerLoginButton) headerLoginButton.style.display = 'flex';
-    }
-
-    if (typeof window.renderNavUserProfile === 'function') {
-        window.renderNavUserProfile();
-    }
-}
-
-// 在DOM加载完成后检查登录状态
-document.addEventListener('DOMContentLoaded', checkLoginStatus);
-
 async function loadHomeConfig() {
     try {
         const preload = getPreloadedHomeData();
@@ -899,14 +873,12 @@ function renderDynamicEntries(entries) {
             <div class="dynamic-content">${htmlContent}</div>
             ${galleryHtml}
             <div class="dynamic-entry-footer">
-                <div class="dynamic-entry-actions">
-                    <button class="dynamic-like-btn" type="button" data-dynamic-like-btn>点赞 (0)</button>
-                    <a class="dynamic-detail-link" href="/blog/dt/${dynamicId}">查看详情</a>
-                </div>
-                <div class="dynamic-entry-stats">
-                    <span>点赞 <span data-dynamic-like-count>0</span></span>
-                    <span>评论 <span data-dynamic-comment-count>0</span></span>
-                </div>
+                <button class="dynamic-like-btn" type="button" data-dynamic-like-btn aria-pressed="false">
+                    <svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#like"></use></svg>点赞 <span data-dynamic-like-count>0</span>
+                </button>
+                <a class="dynamic-detail-link" href="/blog/dt/${dynamicId}">
+                    <svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#chat"></use></svg>评论 <span data-dynamic-comment-count>0</span>
+                </a>
             </div>
             <div class="dynamic-comment-preview" data-dynamic-comment-preview>
                 <div class="dynamic-preview-empty">评论加载中...</div>

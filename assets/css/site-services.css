@@ -43,7 +43,7 @@ quark-bot-trigger[hidden], .quark-site-dialog [hidden] { display: none !importan
 .quark-site-dialog header h2 { margin: 0; color: inherit; font-size: 1.45rem; }
 .quark-site-dialog small { color: var(--text-subtle); }
 .quark-site-dialog header small { color: var(--accent); font-weight: 700; letter-spacing: .08em; }
-.quark-site-dialog button, .quark-bot-chat button, .quark-bot-options select, #announcement-container button {
+.quark-site-dialog button, .quark-bot-chat button, .quark-bot-options select {
     padding: 5px 9px;
     font: inherit;
     border: 1px solid var(--line);
@@ -52,7 +52,7 @@ quark-bot-trigger[hidden], .quark-site-dialog [hidden] { display: none !importan
     background: var(--surface);
     cursor: pointer;
 }
-.quark-site-dialog button:hover, .quark-bot-chat button:hover, #announcement-container button:hover { border-color: var(--accent); }
+.quark-site-dialog button:hover, .quark-bot-chat button:hover { border-color: var(--accent); }
 .quark-site-dialog button:disabled, .quark-bot-chat button:disabled { opacity: .55; cursor: wait; }
 .quark-site-dialog header button { min-width: 36px; font-size: 1.1rem; }
 .quark-site-dialog a { color: var(--accent); }
@@ -83,6 +83,12 @@ quark-bot-trigger[hidden], .quark-site-dialog [hidden] { display: none !importan
 .quark-inbox a { display:inline-flex; align-items:center; min-height:36px; color:var(--accent); text-decoration:none; font-size:.82rem; font-weight:600; }
 .quark-inbox a:hover { text-decoration:underline; }
 .quark-inbox footer { justify-content:flex-end; padding-block:8px; }
+@media (prefers-reduced-motion:no-preference) {
+    html:not([data-motion="reduce"]) .quark-inbox[open]:not(.is-celebration) { animation:quark-inbox-enter 210ms var(--ease-out); }
+    html:not([data-motion="reduce"]) .quark-inbox[open]::backdrop { animation:quark-inbox-backdrop 160ms ease-out; }
+}
+@keyframes quark-inbox-enter { from { opacity:0; transform:translateY(6px) scale(.99); } }
+@keyframes quark-inbox-backdrop { from { opacity:0; } }
 .quark-site-dialog.is-celebration header { background: linear-gradient(105deg, var(--accent-soft), var(--violet-soft)); }
 html:not([data-motion="reduce"]) .quark-site-dialog.is-celebration[open] { animation: quark-celebrate .34s ease-out; }
 @keyframes quark-celebrate { from { opacity: .35; transform: translateY(12px) scale(.97); } }

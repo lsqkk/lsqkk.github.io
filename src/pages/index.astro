@@ -100,10 +100,7 @@ const dynamicTotal = dtData.length;
 const toolsTotal = Array.isArray(toolData?.categories)
   ? toolData.categories.reduce((sum: number, cat: any) => sum + (cat.tools?.length || 0), 0)
   : 0;
-const gamesTotal = ["multiplayer", "singlePlayer", "classic"].reduce((sum, key) => {
-  const list = Array.isArray(gameData?.[key]) ? gameData[key] : [];
-  return sum + list.length;
-}, 0);
+const gamesTotal = Object.values(gameData || {}).flat().length;
 const projectsTotal = Array.isArray(projectData?.categories)
   ? projectData.categories.reduce((sum: number, cat: any) => sum + (cat.projects?.length || 0), 0)
   : 0;
@@ -312,14 +309,12 @@ const homePreloaded = {
                       ></div>
                       {galleryHtml && <Fragment set:html={galleryHtml} />}
                       <div class="dynamic-entry-footer">
-                        <div class="dynamic-entry-actions">
-                          <button class="dynamic-like-btn" type="button" data-dynamic-like-btn>点赞 (0)</button>
-                          <a class="dynamic-detail-link" href={`/blog/dt/${dynamicId}`}>查看详情</a>
-                        </div>
-                        <div class="dynamic-entry-stats">
-                          <span>点赞 <span data-dynamic-like-count>0</span></span>
-                          <span>评论 <span data-dynamic-comment-count>0</span></span>
-                        </div>
+                        <button class="dynamic-like-btn" type="button" data-dynamic-like-btn aria-pressed="false">
+                          <InterfaceIcon name="like" />点赞 <span data-dynamic-like-count>0</span>
+                        </button>
+                        <a class="dynamic-detail-link" href={`/blog/dt/${dynamicId}`}>
+                          <InterfaceIcon name="chat" />评论 <span data-dynamic-comment-count>0</span>
+                        </a>
                       </div>
                       <div class="dynamic-comment-preview" data-dynamic-comment-preview>
                         <div class="dynamic-preview-empty"></div>
@@ -415,13 +410,11 @@ const homePreloaded = {
         )}
         {hasSidebarSection("announcement") && (
             <section class="index-sidebar-section sidebar-panel">
-              <h3 class="sidebar-title">通知中心</h3>
-              <div class="index-announcement" id="announcement-container">
-                <div class="index-announcement-text">
-                  <span class="index-announcement-title" data-quark-notice-label>站点通知与节日日程</span>
-                  <button type="button" data-quark-notice-open>查看通知</button>
-                </div>
-              </div>
+              <button class="home-notice-row" id="announcement-container" type="button" data-quark-notice-open aria-haspopup="dialog">
+                <span class="home-notice-icon"><InterfaceIcon name="bell" /><span class="quark-notice-dot" hidden></span></span>
+                <span class="home-notice-copy"><strong>通知中心</strong><span data-quark-notice-label>站点通知与节日日程</span></span>
+                <InterfaceIcon name="chevron-right" />
+              </button>
             </section>
         )}
         {hasSidebarSection("comments") && (

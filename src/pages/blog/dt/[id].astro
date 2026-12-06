@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 import DynamicCommentPanel from "../../../components/DynamicCommentPanel.astro";
+import InterfaceIcon from "../../../components/InterfaceIcon.astro";
 
 const PROJECT_ROOT = process.cwd();
 const navConfigPath = path.join(PROJECT_ROOT, "src", "config", "json", "nav.json");
@@ -58,14 +59,14 @@ const { entry } = Astro.props as {
     <LuxuryBackground />
 
     <div class="dynamic-container dynamic-detail-container">
-      <div class="dynamic-header"><h1 class="page-title">动态详情 / Update Detail</h1></div>
+      <nav class="dynamic-detail-breadcrumb" aria-label="返回动态"><a href="/blog/dt/">返回动态</a></nav>
       <article class="dynamic-card dynamic-detail-card" data-dynamic-id={entry.id}>
-        <h2 class="dynamic-title">{entry.title}</h2>
+        <h1 class="dynamic-title">{entry.title}</h1>
         {entry.date && <div class="dynamic-date"><i class="fa-regular fa-calendar"></i>{entry.date}</div>}
         <div class="dynamic-content" id="dynamic-detail-content"></div>
         <div class="dynamic-entry-footer">
-          <button class="dynamic-action-btn" type="button" data-dynamic-like-btn>
-            点赞 (<span data-dynamic-like-count>0</span>)
+          <button class="dynamic-action-btn" type="button" data-dynamic-like-btn aria-pressed="false">
+            <InterfaceIcon name="like" />点赞 <span data-dynamic-like-count>0</span>
           </button>
           <div class="dynamic-entry-stats">
             <span>评论 <span data-dynamic-comment-count>0</span></span>
@@ -75,10 +76,6 @@ const { entry } = Astro.props as {
 
       <DynamicCommentPanel />
 
-      <div class="dynamic-detail-nav">
-        <a href="/blog/dt" class="back-home">← 返回动态页</a>
-        <a href="/" class="back-home">← 返回主页</a>
-      </div>
     </div>
 
     <script is:inline src="https://cdn.bootcdn.net/ajax/libs/marked/4.0.0/marked.min.js"></script>

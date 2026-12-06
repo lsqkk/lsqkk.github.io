@@ -68,6 +68,7 @@ export function mountNotices() {
         <div class="quark-notice-body"></div><footer>
         <a href="/settings/#notifications"><svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#settings"></use></svg>通知设置与日程</a></footer>`;
     document.body.append(dialog);
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
     const body = dialog.querySelector('.quark-notice-body');
     const footer = dialog.querySelector('footer');
     let reads = readJson(readKey, {});
@@ -79,6 +80,7 @@ export function mountNotices() {
         const unread = groups.active.filter((item) => !reads[item.key]).length;
         document.querySelectorAll('[data-quark-notice-open]').forEach((button) => {
             button.querySelector('.quark-notice-dot')?.toggleAttribute('hidden', !unread);
+            if (!button.hasAttribute('data-notice-icon-button')) return;
             button.setAttribute('aria-label', unread ? `通知中心，${unread} 条未读` : '通知中心');
         });
     };

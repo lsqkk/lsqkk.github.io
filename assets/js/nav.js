@@ -18,6 +18,7 @@ if (!document.querySelector('link[href="/assets/css/nav.css"]')) {
 const profileScript = document.createElement('script');
 profileScript.src = '/assets/js/user-profile.js';
 profileScript.defer = true;
+profileScript.addEventListener('load', () => refreshNavAccount());
 document.head.appendChild(profileScript);
 if (!document.querySelector('script[src="/assets/js/comment-shared.js"]')) {
     const sharedScript = document.createElement('script');
@@ -378,10 +379,10 @@ function generateNavHTML(config) {
                 </ul>
             </div>
             <div class="header-right">
-                <a class="nav-settings-btn nav-quick-search" href="${buildLocalizedUrl('/search/')}" data-site-search-open aria-label="搜索站内" title="搜索站内 (Ctrl/⌘+K)">
+                <a class="nav-settings-btn nav-quick-search" href="${buildLocalizedUrl('/search/')}" data-site-search-open aria-haspopup="dialog" aria-label="搜索站内" title="搜索站内 (Ctrl/⌘+K)">
                     ${interfaceIcon('search')}<span>搜索</span><kbd>${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd>
                 </a>
-                <button class="nav-settings-btn" type="button" data-quark-notice-open aria-label="通知中心" title="通知中心">
+                <button class="nav-settings-btn" type="button" data-quark-notice-open data-notice-icon-button aria-haspopup="dialog" aria-label="通知中心" title="通知中心">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
                     <span class="quark-notice-dot" hidden></span>
                 </button>
@@ -389,9 +390,8 @@ function generateNavHTML(config) {
                 <a class="nav-settings-btn" href="${buildLocalizedUrl('/settings')}" aria-label="网站设置" title="网站设置">
                     ${interfaceIcon('settings')}
                 </a>
-                <div class="header-login nav-login" id="header-login">
+                <div class="header-login nav-login" id="header-login" hidden>
                     <a href="${buildLocalizedUrl(config.login.url)}">登录</a>
-                    <div class="nav-login-tip">登录后享受更多权益</div>
                 </div>
                 <div class="header-user" id="header-user"></div>
                 <!-- 移动端菜单始终位于操作区最右侧 -->
@@ -428,6 +428,7 @@ function mountNavigation() {
     const mountAfter = document.querySelector('[data-nav-after]');
     if (mountAfter) mountAfter.insertAdjacentHTML('afterend', generateNavHTML(navConfig));
     else document.body.insertAdjacentHTML('afterbegin', generateNavHTML(navConfig));
+    refreshNavAccount();
     bindQuickSearch();
     document.dispatchEvent(new Event('quark-navigation-mounted'));
 }
@@ -437,11 +438,14 @@ else document.addEventListener('DOMContentLoaded', mountNavigation, { once: true
 function bindQuickSearch() {
     const trigger = document.querySelector('[data-site-search-open]');
     if (!trigger) return;
-    let quickSearch;
-    const open = (source) => {
-        quickSearch ||= import('/assets/js/quick-search.mjs')
-            .then(({ mountQuickSearch }) => mountQuickSearch(buildLocalizedUrl));
-        void quickSearch.then(show => show(source)).catch(() => location.assign(trigger.href));
+    const quickSearch = import('/assets/js/quick-search.mjs')
+        .then(({ mountQuickSearch }) => mountQuickSearch(buildLocalizedUrl))
+        .catch(() => null);
+    const open = async (source) => {
+        const show = await quickSearch;
+        if (document.querySelector('dialog[open]')) return;
+        if (show) show(source, trigger);
+        else location.assign(trigger.href);
     };
     trigger.addEventListener('click', (event) => {
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -449,7 +453,7 @@ function bindQuickSearch() {
         open(trigger);
     });
     document.addEventListener('keydown', (event) => {
-        if (event.defaultPrevented || event.isComposing || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+        if (event.defaultPrevented || event.isComposing || event.repeat || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
         if (document.querySelector('dialog[open]')) return;
         event.preventDefault();
         open(document.activeElement);
@@ -560,7 +564,8 @@ async function loadHoverSections(key) {
         const groups = [
             { title: '多人联机', items: data.multiplayer || [] },
             { title: '校园探索', items: data.singlePlayer || [] },
-            { title: '休闲益智', items: data.classic || [] }
+            { title: '休闲益智', items: data.classic || [] },
+            { title: '互动叙事', items: data.narrative || [] }
         ];
         sections = groups.map(group => ({
             title: group.title,
@@ -894,32 +899,15 @@ function initializeLanguagePickers() {
 }
 
 
-// 检查登录状态（与index.js保持一致）
-function checkLoginStatus() {
-    // 使用与index.js完全相同的逻辑
-    const isLoggedIn = localStorage.getItem('github_code') || localStorage.getItem('github_user') || localStorage.getItem('qb_user');
-
-    const loginButton = document.getElementById('login-button');
+function refreshNavAccount() {
+    const isLoggedIn = Boolean(localStorage.getItem('github_code') || localStorage.getItem('github_user') || localStorage.getItem('qb_user'));
     const headerLoginButton = document.getElementById('header-login');
-
-    if (isLoggedIn) {
-        // 隐藏电脑端和移动端的登录按钮
-        if (loginButton) loginButton.style.display = 'none';
-        if (headerLoginButton) headerLoginButton.style.display = 'none';
-    } else {
-        // 确保登录按钮显示（可能在之前被隐藏了）
-        if (loginButton) loginButton.style.display = 'block';
-        if (headerLoginButton) headerLoginButton.style.display = 'flex';
+    for (const id of ['login-button', 'mobile-login-button']) {
+        const button = document.getElementById(id);
+        if (button) button.style.display = isLoggedIn ? 'none' : 'block';
     }
-
-    renderUserProfile();
-}
-
-function getUserProfile() {
-    if (window.QuarkUserProfile && typeof window.QuarkUserProfile.getProfile === 'function') {
-        return window.QuarkUserProfile.getProfile();
-    }
-    return null;
+    if (headerLoginButton) headerLoginButton.hidden = isLoggedIn;
+    renderUserProfile(isLoggedIn);
 }
 
 function readGithubUserFallback() {
@@ -931,7 +919,8 @@ function readGithubUserFallback() {
         return {
             nickname: data.name || data.login || data.nickname || '',
             avatarUrl: data.avatar_url || data.avatarUrl || data.avatar || '',
-            profileUrl: data.html_url || data.profileUrl || ''
+            login: data.login || '',
+            loginType: 'github'
         };
     } catch {
         return null;
@@ -947,120 +936,93 @@ function readLocalUserFallback() {
         return {
             nickname: data.nickname || data.login || data.username || '',
             avatarUrl: data.avatarUrl || '',
-            profileUrl: ''
+            login: data.login || data.username || '',
+            loginType: 'local'
         };
     } catch {
         return null;
     }
 }
 
-function renderUserProfile() {
-    let profile = getUserProfile();
+function renderUserProfile(isLoggedIn) {
     const headerUser = document.getElementById('header-user');
     if (!headerUser) return;
 
-    const isLoggedIn = localStorage.getItem('github_code') || localStorage.getItem('github_user') || localStorage.getItem('qb_user');
     if (!isLoggedIn) {
         headerUser.replaceChildren();
         return;
     }
-    if (!profile || (!profile.nickname && !profile.avatarUrl)) {
-        const fallback = readGithubUserFallback() || readLocalUserFallback();
-        if (fallback && (fallback.nickname || fallback.avatarUrl)) {
-            profile = fallback;
-        }
-    }
-
-    if (!profile || (!profile.nickname && !profile.avatarUrl)) {
-        profile = profile || { nickname: '', avatarUrl: '', profileUrl: '' };
-        profile.nickname = '已登录';
-    }
-
-    if (!profile) return;
-
-    if (!profile.nickname && !profile.avatarUrl) {
-        if (headerUser) headerUser.innerHTML = '';
-        return;
-    }
-
-    const avatarUrl = profile.avatarUrl || '/assets/img/touxiang.png';
-    const nickname = profile.nickname || '已登录';
-    const sharedProfile = window.CommentShared && typeof window.CommentShared.getLoginProfile === 'function'
-        ? window.CommentShared.getLoginProfile()
-        : null;
-    const login = (sharedProfile && sharedProfile.login) || '';
-    const loginType = (sharedProfile && sharedProfile.loginType) || '';
-    const identifier = window.CommentShared && typeof window.CommentShared.getAccountIdentifier === 'function'
-        ? window.CommentShared.getAccountIdentifier(sharedProfile)
-        : (login ? (loginType === 'local' ? `qb_${login}` : `gh_${login}`) : '');
+    const github = readGithubUserFallback();
+    const local = readLocalUserFallback();
+    const base = github?.login && localStorage.getItem('quark_login_type') !== 'local' ? github : (local || github);
+    const profile = window.QuarkUserProfile?.getProfile() || base;
+    const avatarUrl = localStorage.getItem('postAnnoAvatarUrl')?.trim() || profile?.avatarUrl || '/assets/img/touxiang.png';
+    const nickname = localStorage.getItem('nickname')?.trim() || profile?.nickname || '已登录';
+    const login = profile?.login;
+    const identifier = login ? (profile.loginType === 'local' ? `qb_${login}` : `gh_${login}`) : '';
     const spaceUrl = identifier ? `/space?user=${encodeURIComponent(identifier)}` : '/space';
-    const inner = `
+
+    if (!headerUser.firstElementChild) {
+        headerUser.innerHTML = `<div class="nav-user-wrap">
         <button class="user-pill nav-user-trigger" type="button" aria-label="打开用户菜单" title="打开用户菜单" aria-expanded="false">
-            <img class="user-avatar" src="${avatarUrl}" alt="avatar">
-            <span class="user-name">${nickname}</span>
+            <img class="user-avatar" alt="">
         </button>
-    `;
-    const dropdown = `
         <div class="nav-user-menu">
             <div class="nav-user-meta">
-                <img class="nav-user-avatar" src="${avatarUrl}" alt="avatar">
+                <img class="nav-user-avatar" alt="">
                 <div>
-                    <div class="nav-user-name">${nickname}</div>
-                    <div class="nav-user-sub">${login ? `@${login}` : '已登录用户'}</div>
+                    <div class="nav-user-name"></div>
+                    <div class="nav-user-sub"></div>
                 </div>
             </div>
             <div class="nav-user-actions">
                 <a href="${buildLocalizedUrl('/a/account')}">${svgIcon('user')}<span>账号中心</span></a>
                 <a href="${buildLocalizedUrl('/settings')}">${svgIcon('gear')}<span>网站设置</span></a>
-                <a href="${buildLocalizedUrl(spaceUrl)}">${svgIcon('id-badge')}<span>我的主页</span></a>
+                <a data-user-space>${svgIcon('id-badge')}<span>我的主页</span></a>
                 <button type="button" data-action="logout">${svgIcon('right-from-bracket')}<span>退出登录</span></button>
             </div>
-        </div>
-    `;
-    const wrapped = `
-        <div class="nav-user-wrap">
-            ${inner}
-            ${isLoggedIn ? dropdown : ''}
-        </div>
-    `;
-
-    if (headerUser) headerUser.innerHTML = wrapped;
-
-    if (headerUser) {
+        </div></div>`;
         bindUserMenu(headerUser);
-        headerUser.querySelectorAll('[data-action="logout"]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                if (window.CommentShared && typeof window.CommentShared.logout === 'function') {
-                    window.CommentShared.logout(buildLocalizedUrl('/#home-content'));
-                } else {
-                    const savedLanguage = getStoredLanguage();
-                    localStorage.clear();
-                    persistLanguagePreference(savedLanguage);
-                    window.location.href = buildLocalizedUrl('/#home-content');
-                }
+        headerUser.querySelector('[data-action="logout"]').addEventListener('click', () => {
+            if (window.CommentShared && typeof window.CommentShared.logout === 'function') {
+                window.CommentShared.logout(buildLocalizedUrl('/#home-content'));
+            } else {
+                const savedLanguage = getStoredLanguage();
+                localStorage.clear();
+                persistLanguagePreference(savedLanguage);
+                window.location.href = buildLocalizedUrl('/#home-content');
+            }
+        });
+        headerUser.querySelectorAll('img').forEach(img => {
+            img.addEventListener('error', () => {
+                if (img.getAttribute('src') !== '/assets/img/touxiang.png') img.src = '/assets/img/touxiang.png';
             });
         });
     }
+    headerUser.querySelector('.nav-user-name').textContent = nickname;
+    headerUser.querySelector('.nav-user-sub').textContent = login ? `@${login}` : '已登录用户';
+    headerUser.querySelector('[data-user-space]').href = buildLocalizedUrl(spaceUrl);
+    headerUser.querySelectorAll('img').forEach(img => {
+        if (img.dataset.avatar === avatarUrl) return;
+        img.dataset.avatar = avatarUrl;
+        img.src = avatarUrl;
+    });
 }
 
 function bindUserMenu(root) {
     const wrap = root.querySelector('.nav-user-wrap');
-    if (!(wrap instanceof HTMLElement)) return;
-    const open = () => {
-        wrap.classList.add('is-open');
-        wrap.querySelector('.nav-user-trigger')?.setAttribute('aria-expanded', 'true');
-    };
     const trigger = wrap.querySelector('.nav-user-trigger');
-    if (!(trigger instanceof HTMLButtonElement)) return;
-    trigger?.addEventListener('click', () => {
-        const expanded = trigger.getAttribute('aria-expanded') === 'true';
-        if (expanded) { wrap.classList.remove('is-open'); trigger.setAttribute('aria-expanded', 'false'); trigger.blur(); }
-        else open();
-    });
+    const setOpen = (open) => {
+        wrap.classList.toggle('is-open', open);
+        trigger.setAttribute('aria-expanded', String(open));
+    };
+    trigger.addEventListener('click', () => setOpen(!wrap.classList.contains('is-open')));
+    wrap.addEventListener('focusout', event => { if (!wrap.contains(event.relatedTarget)) setOpen(false); });
     wrap.addEventListener('keydown', event => {
-        if (event.key === 'Escape') {
-            event.stopPropagation(); wrap.classList.remove('is-open');
-            trigger?.setAttribute('aria-expanded', 'false'); trigger?.focus();
+        if (event.key === 'Escape' && wrap.classList.contains('is-open')) {
+            event.stopPropagation();
+            setOpen(false);
+            trigger.focus();
         }
     });
     document.addEventListener('pointerdown', event => {
@@ -1161,28 +1123,30 @@ function initializeAll() {
     initializeNavScrollBehavior();
     initNavScrollWheel();
     updateLocalizedLinks();
+    document.addEventListener('pointerdown', event => {
+        const open = document.querySelector('.nav-user-wrap.is-open');
+        if (open && !open.contains(event.target)) {
+            open.classList.remove('is-open');
+            open.querySelector('.nav-user-trigger').setAttribute('aria-expanded', 'false');
+        }
+    });
 
-    // 延迟执行登录状态检查，确保DOM完全加载
-    setTimeout(() => {
-        checkLoginStatus();
-    }, 100);
+    refreshNavAccount();
 
     window.addEventListener('storage', (event) => {
-        if (!event || !event.key) return;
         if (event.key === LANGUAGE_STORAGE_KEY) {
             const nextLanguage = resolvePreferredLanguage();
             if (nextLanguage !== currentLanguage) {
                 performLanguageChange(nextLanguage, { force: true });
             }
         }
-        if (event.key === 'github_user' || event.key === 'github_code' || event.key === 'quark_user_profile' || event.key === 'qb_user') {
-            checkLoginStatus();
+        if (event.key === null || ['github_user', 'github_code', 'quark_user_profile', 'qb_user', 'nickname', 'postAnnoAvatarUrl', 'quark_login_type'].includes(event.key)) {
+            refreshNavAccount();
         }
     });
 
-    window.addEventListener('quark-user-updated', () => {
-        checkLoginStatus();
-    });
+    window.addEventListener('quark-user-updated', refreshNavAccount);
+    window.addEventListener('pageshow', event => { if (event.persisted) refreshNavAccount(); });
     window.addEventListener('quark-preferences-updated', (event) => {
         const nextLanguage = getLanguageFromUrl() || (event && event.detail ? normalizeLanguageCode(event.detail.language) : getStoredLanguage());
         if (nextLanguage && nextLanguage !== currentLanguage) {
@@ -1266,4 +1230,4 @@ if (document.readyState === 'loading') {
 }
 
 // 添加一个全局函数，供其他页面手动调用登录状态检查
-window.checkLoginStatus = checkLoginStatus;
+window.checkLoginStatus = refreshNavAccount;

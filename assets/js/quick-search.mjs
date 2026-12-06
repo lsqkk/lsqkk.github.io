@@ -6,8 +6,16 @@ import { recentReading } from './reading-position.mjs';
 const icon = (name) => `<svg class="interface-icon" width="20" height="20" aria-hidden="true"><use href="/assets/img/interface-icons.svg#${name}"></use></svg>`;
 const resultIcons = { posts: 'book', desk: 'book', tool: 'tool', games: 'game', a: 'lab', blog: 'grid' };
 
-export function mountQuickSearch(localize) {
-    let dialog, input, results, status, all, source, sequence = 0;
+export async function mountQuickSearch(localize) {
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = '/assets/css/quick-search.css';
+    await new Promise((resolve, reject) => {
+        style.addEventListener('load', resolve, { once: true });
+        style.addEventListener('error', reject, { once: true });
+        document.head.append(style);
+    });
+    let dialog, input, clear, results, status, all, source, sequence = 0;
     let active = -1;
     const searchUrl = (query) => localize('/search/' + (query ? '?q=' + encodeURIComponent(query) : ''));
     const getLinks = () => [...results.querySelectorAll('.search-result-title')];
@@ -22,10 +30,11 @@ export function mountQuickSearch(localize) {
     async function update() {
         const id = ++sequence;
         const query = input.value.trim();
+        clear.hidden = !input.value;
         all.href = searchUrl(query);
         active = -1;
-        results.replaceChildren();
-        status.textContent = query ? '正在搜索…' : '常用入口';
+        results.inert = true;
+        if (!results.hasChildNodes()) status.textContent = query ? '正在搜索…' : '常用入口';
         try {
             let entries;
             if (query) {
@@ -44,11 +53,13 @@ export function mountQuickSearch(localize) {
                 if (!entries.length) entries = ['/tool', '/desk', '/games'].map((path) => byPath.get(path)).filter(Boolean);
             }
             if (id !== sequence || !dialog.open) return;
+            results.inert = false;
+            results.parentElement.scrollTop = 0;
             status.textContent = query ? (entries.length ? '匹配结果' : '未找到相关结果，试试下面的关键词。') : '常用入口';
             results.replaceChildren(...entries.map((entry) => {
                 const row = searchResult(entry, { compact: true, localize });
                 const group = siteRouteKey(entry.href).split('/')[1];
-                const glyph = entry.type === '收藏' ? 'bookmark' : resultIcons[group] || 'search';
+                const glyph = entry.type === '收藏' ? 'bookmark' : entry.type === '游戏' ? 'game' : resultIcons[group] || 'search';
                 row.insertAdjacentHTML('afterbegin', `<span class="quick-result-icon">${icon(glyph)}</span>`);
                 return row;
             }));
@@ -63,7 +74,8 @@ export function mountQuickSearch(localize) {
                 }
             }
         } catch {
-            if (id !== sequence) return;
+            if (id !== sequence || !dialog.open) return;
+            results.inert = false;
             status.textContent = '站点索引暂时无法加载。';
             const retry = document.createElement('button');
             retry.type = 'button';
@@ -74,12 +86,8 @@ export function mountQuickSearch(localize) {
         }
     }
 
-    function open(trigger) {
+    function open(trigger, anchor) {
         if (!dialog) {
-            const style = document.createElement('link');
-            style.rel = 'stylesheet';
-            style.href = '/assets/css/quick-search.css';
-            document.head.append(style);
             dialog = document.createElement('dialog');
             dialog.className = 'quick-search';
             dialog.setAttribute('aria-labelledby', 'quick-search-title');
@@ -87,6 +95,7 @@ export function mountQuickSearch(localize) {
                 <h2 class="quick-search-sr" id="quick-search-title">搜索奇夸克</h2>
                 ${icon('search')}
                 <input type="search" placeholder="搜索文章、工具和页面" aria-label="搜索站内" autocomplete="off" maxlength="120" autofocus>
+                <button type="button" data-clear hidden aria-label="清空搜索">清空</button>
                 <button type="button" data-close aria-label="关闭搜索" title="关闭搜索 (Esc)">${icon('close')}</button>
                 </header>
                 <div class="quick-search-body">
@@ -96,9 +105,11 @@ export function mountQuickSearch(localize) {
                 <footer><span aria-hidden="true"><kbd>↑</kbd> <kbd>↓</kbd> 选择 <kbd>↵</kbd> 打开</span><a data-all>完整搜索</a></footer>`;
             document.body.append(dialog);
             input = dialog.querySelector('input');
+            clear = dialog.querySelector('[data-clear]');
             results = dialog.querySelector('.quick-search-results');
             status = dialog.querySelector('[role="status"]');
             all = dialog.querySelector('[data-all]');
+            clear.onclick = () => { input.value = ''; input.focus(); void update(); };
             dialog.querySelector('[data-close]').onclick = () => dialog.close();
             dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
             dialog.addEventListener('close', () => source?.focus({ preventScroll: true }));
@@ -112,17 +123,23 @@ export function mountQuickSearch(localize) {
                 if (event.isComposing) return;
                 if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                     event.preventDefault();
+                    if (results.inert) return;
                     select(active < 0 && event.key === 'ArrowUp' ? getLinks().length - 1 : active + (event.key === 'ArrowDown' ? 1 : -1));
                 }
                 if (event.key === 'Enter') {
                     event.preventDefault();
-                    (getLinks()[active < 0 ? 0 : active] || all).click();
+                    const selected = results.inert ? all : getLinks()[active < 0 ? 0 : active] || all;
+                    selected.click();
                 }
             });
         }
         if (dialog.open) return;
         source = trigger;
         input.value = '';
+        results.replaceChildren();
+        const rect = anchor.getBoundingClientRect();
+        const offset = rect.width && rect.bottom > 0 ? rect.left + rect.width / 2 - innerWidth / 2 : 0;
+        dialog.style.setProperty('--search-origin', `clamp(20%, calc(50% + ${offset}px), 86%)`);
         dialog.showModal();
         void update();
     }

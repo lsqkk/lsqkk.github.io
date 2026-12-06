@@ -67,6 +67,8 @@
   --duration-fast: 150ms;
   --duration-normal: 240ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  scrollbar-color: color-mix(in srgb, var(--text-subtle) 48%, transparent) transparent;
+  scrollbar-width: thin;
 
   /* 标签 */
   --tag-bg: #eef4ff;

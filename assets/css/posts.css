@@ -428,7 +428,12 @@ body {
 .posts-index-rail .desk-home-links { gap:0 3px; }
 .posts-index-rail .posts-fold-panel:first-child { border-top:0; }
 .posts-index-rail .tag-filter { gap:6px; padding-top:0; }
-.posts-index-rail .tag-btn { font-size:11px; padding:6px 9px; }
+.posts-index-rail .tag-btn {
+  min-height:34px; padding:5px 9px; border-color:transparent; border-radius:7px;
+  background:var(--surface-soft); font:550 .78rem/1.35 var(--interface-font);
+}
+.posts-index-rail .tag-btn:hover { background:var(--surface); border-color:var(--line); }
+.posts-index-rail .tag-btn.active { color:var(--accent); background:var(--accent-soft); border-color:transparent; }
 .posts-index-filters > summary, .posts-mobile-desk { display:none; }
 .posts-index-page .post-item { padding:20px 0; }
 .posts-index-page .post-cover-wrap { flex-basis:120px; }

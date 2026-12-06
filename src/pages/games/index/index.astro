@@ -10,7 +10,8 @@ const descriptions = {
 const groups = [
   {key:'multiplayer',name:'多人联机'},
   {key:'singlePlayer',name:'校园探索'},
-  {key:'classic',name:'休闲益智'}
+  {key:'classic',name:'休闲益智'},
+  {key:'narrative',name:'互动叙事'}
 ].map(group => ({
   ...group,
   items: data[group.key].map(item => ({
@@ -20,4 +21,4 @@ const groups = [
   })),
 }));
 ---
-<CatalogLayout title="游戏" description="奇夸克游戏目录，包含多人联机、校园探索和休闲益智游戏。" groups={groups} kind="games" />
+<CatalogLayout title="游戏" description="奇夸克游戏目录，包含多人联机、校园探索、休闲益智和互动叙事游戏。" groups={groups} kind="games" />

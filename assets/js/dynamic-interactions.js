@@ -287,7 +287,7 @@
             if (commentEl) commentEl.textContent = String(stats.comments);
             const likeBtn = card.querySelector('[data-dynamic-like-btn]');
             if (likeBtn instanceof HTMLElement) {
-                likeBtn.textContent = `${stats.liked ? '取消点赞' : '点赞'} (${stats.likes})`;
+                likeBtn.setAttribute('aria-pressed', String(stats.liked));
             }
             renderCommentPreviewList(card, stats.previewComments);
         });
@@ -615,7 +615,7 @@
                 if (commentCountEl) commentCountEl.textContent = String(comments.length);
 
                 if (likeBtn instanceof HTMLElement) {
-                    likeBtn.textContent = `${liked ? '取消点赞' : '点赞'} (${likeCount})`;
+                    likeBtn.setAttribute('aria-pressed', String(liked));
                 }
 
                 renderCommentList(comments);
