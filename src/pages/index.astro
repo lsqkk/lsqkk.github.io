@@ -4,7 +4,6 @@ import PocketShelf from "../components/PocketShelf.astro";
 import LuxuryBackground from "../components/LuxuryBackground.astro";
 import InterfaceIcon from "../components/InterfaceIcon.astro";
 import fs from "node:fs/promises";
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { SITE_TITLE, SITE_LOGO_URL, SITE_URL, AUTHOR_NAME, AUTHOR_URL } from "@siteConfig";
 import {
@@ -123,7 +122,6 @@ const launchers = [
 ];
 const homePreloaded = {
   homeConfig,
-  posts,
   friends,
   dynamicEntries,
   footerStats: {
@@ -135,9 +133,6 @@ const homePreloaded = {
   },
 };
 
-  let faIcons = {};
-  try { faIcons = JSON.parse(readFileSync(path.join(PROJECT_ROOT, "public", "assets", "js", "fa-icons.json"), "utf8")); } catch {}
-  const icon = (name) => faIcons[name] || "";
 ---
 
 <!DOCTYPE html>
@@ -246,43 +241,40 @@ const homePreloaded = {
           <PocketShelf compact embedded />
         </section>
         {hasMainSection("recent_articles") && (
-            <section class="home-block home-panel content-section">
-              <div class="section-head recent-header">
-                <h2 class="section-title-link">
-                  <a href="/posts"><InterfaceIcon name="book" />最新文章</a>
-                </h2>
-                <a href="/posts/rss/" class="rss-link" aria-label="订阅 RSS">
-                  <InterfaceIcon name="rss" />
-                </a>
+            <section class="home-stories" aria-labelledby="home-stories-title">
+              <div class="home-stories-heading">
+                <h2 id="home-stories-title">最新文章</h2>
+                <div class="home-stories-actions">
+                  <a href="/posts/" data-press>全部文章 <InterfaceIcon name="chevron-right" /></a>
+                  <a href="/posts/rss/" data-press aria-label="订阅 RSS"><InterfaceIcon name="rss" /></a>
+                </div>
               </div>
-              <div id="recent-posts" class="content-list recent-posts" data-preloaded="true">
-                {recentPosts.map((post: any) => (
-                  <article class="post-item post-item-link content-row">
-                    <div class="post-item-body">
-                      <div class="post-title"><a href={`/posts/${post.file.replace(".md", "")}`}>{escapeHtml(post.title)}</a></div>
-                      <div class="post-date"><time datetime={post.date}>{escapeHtml(post.date)}</time><span> · {Math.max(1, Math.ceil((post.wordCount || 0) / 400))} 分钟</span></div>
-                      <div class="post-tags">
-                        {(post.columns || []).map((column: string) => (
-                          <a class="post-tag post-tag-col tag-link" href={`/posts/${encodeURIComponent(column)}`}>
-                            <Fragment set:html={icon("folder")} />{column}
-                          </a>
-                        ))}
-                        {(post.tags || ["未分类"]).map((tag: string) => (
-                          <a class="post-tag tag-link" href={`/posts/?tag=${encodeURIComponent(tag)}`}>
-                            #{tag}
-                          </a>
-                        ))}
+              <div id="recent-posts" class="home-story-grid">
+                {recentPosts.map((post: any, index: number) => {
+                  const column = post.columns?.[0];
+                  const topic = column || post.tags?.[0];
+                  const topicHref = column ? `/posts/${encodeURIComponent(column)}` : `/posts/?tag=${encodeURIComponent(topic || "")}`;
+                  const minutes = Math.max(1, Math.ceil((post.wordCount || 0) / 400));
+                  return (
+                    <article class:list={["home-story", { "home-story-lead": index === 0 }]}>
+                      {post.cover && (
+                        <div class="home-story-media post-cover-wrap" aria-hidden="true">
+                          <img class="post-cover" src={post.cover} alt="" width="16" height="9" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                        </div>
+                      )}
+                      <div class="home-story-copy">
+                        {topic && <a class="home-story-topic" href={topicHref}>{topic}</a>}
+                        <h3 class="home-story-title"><a href={`/posts/${post.file.replace(/\.md$/, "")}`}>{post.title}</a></h3>
+                        {index === 0 && post.description && <p class="home-story-deck">{post.description}</p>}
+                        <div class="home-story-foot">
+                          <span><time datetime={post.date}>{post.date}</time> <span class="home-story-minutes">· {minutes} 分钟</span></span>
+                          <InterfaceIcon name="chevron-right" />
+                        </div>
                       </div>
-                    </div>
-                    {post.cover && (
-                      <div class="post-cover-wrap" aria-hidden="true">
-                        <img class="post-cover" src={post.cover} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
-                      </div>
-                    )}
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
-              <a href="/posts" class="more-link">更多</a>
             </section>
         )}
         {hasMainSection("dynamic_feed") && (
@@ -301,7 +293,7 @@ const homePreloaded = {
                       <div class="dynamic-title">{escapeHtml(entry.title)}</div>
                       {entry.date && (
                         <div class="dynamic-date">
-                          <Fragment set:html={icon("calendar")} />{escapeHtml(entry.date)}
+                          <InterfaceIcon name="clock" />{escapeHtml(entry.date)}
                         </div>
                       )}
                       <div

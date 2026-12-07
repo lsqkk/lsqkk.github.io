@@ -670,6 +670,7 @@ function renderPagination() {
         total: totalMessages,
         pageSize: PAGE_SIZE,
         current: currentPage,
+        panel: byId('messagesContainer'),
         onChange: page => {
             currentPage = page;
             applyFiltersAndRender();

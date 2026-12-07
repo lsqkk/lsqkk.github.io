@@ -1,0 +1,41 @@
+@import url('/assets/css/app-dialog.css');
+
+/* Press feedback uses scale without changing layout or replacing transforms. */
+@media (prefers-reduced-motion: no-preference) {
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion))
+    :where(button:not(:disabled), a[role="button"], [data-press]):where(:not([aria-disabled="true"])):active {
+        scale: .975;
+        transition-duration: 75ms;
+    }
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)
+        :is(button:not(:disabled), a[role="button"], [data-press]):not([aria-disabled="true"])) {
+        transition: scale 150ms var(--ease-out, ease-out);
+    }
+    html:not([data-motion="reduce"]) body:not(.reduce-motion)
+    details[data-disclosure-motion] > summary {
+        cursor: pointer;
+    }
+    html:not([data-motion="reduce"]) body:not(.reduce-motion)
+    details[data-disclosure-motion] > summary::after {
+        transition: transform 180ms var(--ease-out);
+    }
+}
+
+/* The disclosure remains native, including keyboard activation and exclusive groups. */
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+    @media (prefers-reduced-motion: no-preference) {
+        html:not([data-motion="reduce"]) body:not(.reduce-motion) details[data-disclosure-motion]::details-content {
+            interpolate-size: allow-keywords;
+            block-size: 0;
+            overflow: clip;
+            opacity: 0;
+            transition: block-size 240ms var(--ease-out), opacity 175ms ease-out,
+                content-visibility 240ms allow-discrete, overflow 240ms allow-discrete;
+        }
+        html:not([data-motion="reduce"]) body:not(.reduce-motion) details[data-disclosure-motion][open]::details-content {
+            block-size: auto;
+            overflow: visible;
+            opacity: 1;
+        }
+    }
+}

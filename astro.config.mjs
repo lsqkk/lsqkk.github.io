@@ -533,11 +533,19 @@ export default defineConfig({
     name: "quark-site-services",
     hooks: {
       "astro:config:setup": ({ injectScript }) => {
+        injectScript("head-inline", `
+          const interactionStyle = document.createElement('link');
+          interactionStyle.rel = 'stylesheet';
+          interactionStyle.href = '/assets/css/interaction.css';
+          document.head.append(interactionStyle);
+        `);
         injectScript("head-inline", `try {
-          const theme = JSON.parse(localStorage.getItem('quark_site_preferences') || '{}').theme;
+          const { theme, motion } = JSON.parse(localStorage.getItem('quark_site_preferences') || '{}');
           if (!document.documentElement.hasAttribute('data-system-theme') && (theme === 'light' || theme === 'dark')) document.documentElement.dataset.siteTheme = theme;
+          if (motion === 'reduce') document.documentElement.dataset.motion = 'reduce';
         } catch {}`);
-        injectScript("page", `const entry = '/assets/js/site-services.mjs'; import(/* @vite-ignore */ entry);`);
+        injectScript("page", `const entry = '/assets/js/site-services.mjs'; import(/* @vite-ignore */ entry);
+          const controls = '/assets/js/interaction.mjs'; import(/* @vite-ignore */ controls);`);
       },
     },
   }, sitemap({

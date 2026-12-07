@@ -57,7 +57,7 @@ const commands = [
                 <section id="remote-start">
                     <h2>创建放映房间</h2>
                     <p>在 Windows 电脑运行桥接组件，然后创建房间，拿连接码与手机配对。</p>
-                    <details class="remote-custom"><summary>使用指定连接码</summary><label for="projector-code-input">3 位英文字母</label><input id="projector-code-input" maxlength="3" pattern="[A-Za-z]{3}" autocomplete="off" placeholder="ABC" /></details>
+                    <details data-disclosure-motion class="remote-custom"><summary>使用指定连接码</summary><label for="projector-code-input">3 位英文字母</label><input id="projector-code-input" maxlength="3" pattern="[A-Za-z]{3}" autocomplete="off" placeholder="ABC" /></details>
                     <button type="button" id="start-projector-btn" class="studio-primary">创建放映房间 <span aria-hidden="true">›</span></button>
                     <a class="remote-download" href="/assets/exe/quark-ppt-bridge-lite.exe">下载 Windows 桥接组件 ↓</a>
                 </section>
@@ -118,7 +118,7 @@ const commands = [
                 )}</div></section>)}
             </aside>
         </section>
-        <details id="remote-diagnostics" class="remote-diagnostics" hidden>
+        <details data-disclosure-motion id="remote-diagnostics" class="remote-diagnostics" hidden>
             <summary>连接记录</summary>
             <div id="status-remote"></div>
         </details>

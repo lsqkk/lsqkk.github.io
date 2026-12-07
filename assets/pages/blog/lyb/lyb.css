@@ -53,12 +53,13 @@ body.lyb-page { background: var(--page-bg); color: var(--text-main); }
 .messages-title { margin: 0; font-size: 1rem; scroll-margin-top: 76px; }
 .messages-count { margin-inline-start: 4px; color: var(--text-subtle); font-size: .8rem; font-weight: 500; }
 .messages-controls { flex-wrap: wrap; }
-.sort-group { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-soft); }
+.sort-group { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-soft); --segment-fill: var(--surface-strong); --segment-line: var(--line); }
 .lyb-page .lyb-sort { min-height: 32px; padding-inline: 8px; }
-.lyb-page :is(.lyb-sort.active, .toggle-btn.active, .action-btn[aria-pressed="true"], #previewToggle[aria-pressed="true"]) {
+.lyb-page :is(.toggle-btn.active, .action-btn[aria-pressed="true"], #previewToggle[aria-pressed="true"]) {
     background: var(--accent-soft);
     color: var(--accent);
 }
+.lyb-page .lyb-sort[aria-pressed="true"] { color: var(--accent); background: transparent; }
 .lyb-page :is(input:not([type=checkbox]), select, textarea, .lyb-preview) {
     box-sizing: border-box;
     min-width: 0;

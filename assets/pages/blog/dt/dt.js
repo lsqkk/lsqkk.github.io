@@ -40,6 +40,7 @@ function showPage(month, page, navigate = false, focusFeed = false) {
         current: page,
         total: filtered.length,
         pageSize: entriesPerPage,
+        panel: document.getElementById('dynamic-content'),
         onChange: nextPage => showPage(month, nextPage, true, true)
     });
     if (focusFeed) {

@@ -19,7 +19,7 @@ import CommentIdentityFields from "../../../components/CommentIdentityFields.ast
   <main class="oj-shell">
       <div class="oj-page-heading"><h1>讨论区</h1><p>交流解题思路、定位错误，或给题面和用例提建议。</p></div>
       <div id="listView" class="view active">
-        <details id="newDiscussionForm" class="new-post-form oj-card">
+        <details data-disclosure-motion id="newDiscussionForm" class="new-post-form oj-card">
           <summary>发起新讨论</summary>
 
           <CommentIdentityFields variant="oj" />
@@ -64,7 +64,7 @@ import CommentIdentityFields from "../../../components/CommentIdentityFields.ast
         </button>
         <div id="singleDiscussionContent" class="discussion-detail-card"></div>
       </div>
-      <details class="oj-section">
+      <details data-disclosure-motion class="oj-section">
         <summary>管理员</summary>
         <div class="oj-actions" id="admin-login-area">
           <input type="password" id="adminPassword" placeholder="管理员密码" aria-label="管理员密码" />

@@ -56,7 +56,7 @@ import CommentIdentityFields from "../../../../components/CommentIdentityFields.
                 <div class="messages-header">
                     <h2 class="messages-title" id="messagesTitle" tabindex="-1">全部留言 <span class="messages-count" id="messageCount"></span></h2>
                     <div class="messages-controls">
-                        <div class="sort-group" id="sortGroup" role="group" aria-label="留言排序">
+                        <div class="sort-group segmented-control" id="sortGroup" role="group" aria-label="留言排序">
                             <button class="lyb-sort active" aria-pressed="true" data-sort="newest" onclick="setSort('newest')">最新</button>
                             <button class="lyb-sort" aria-pressed="false" data-sort="oldest" onclick="setSort('oldest')">最早</button>
                             <button class="lyb-sort" aria-pressed="false" data-sort="hot" onclick="setSort('hot')">最热</button>
@@ -86,7 +86,7 @@ import CommentIdentityFields from "../../../../components/CommentIdentityFields.
         <dialog id="composer" class="lyb-composer app-dialog" aria-labelledby="composeTitle">
                 <header class="lyb-composer-header"><h2 id="composeTitle">写留言</h2><button type="button" id="closeComposer" class="lyb-close" aria-label="关闭编辑器">×</button></header>
                 <div class="lyb-composer-body">
-                <details class="compose-identity" id="composeIdentity"><summary>昵称与头像</summary>
+                <details data-disclosure-motion class="compose-identity" id="composeIdentity"><summary>昵称与头像</summary>
                     <CommentIdentityFields variant="lyb" />
                 </details>
                 <div class="lyb-fields">

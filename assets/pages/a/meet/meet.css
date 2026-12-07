@@ -114,8 +114,9 @@
 }
 .qm-entry, .qm-recent { border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); }
 .qm-entry { padding: 20px; }
-.qm-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 4px; margin-bottom: 16px; }
+.qm-modes { display: grid; background: var(--surface-soft); border: 1px solid var(--line); border-radius: var(--radius-lg); margin-bottom: 16px; --segment-inset: 4px; --segment-gap: 4px; --segment-fill: var(--surface-strong); --segment-line: var(--line); }
 .qm-modes button { border-color: transparent; background: transparent; font-size: .95rem; font-weight: 650; }
+.qm-app .qm-modes button[aria-pressed="true"] { border-color: transparent; background: transparent; }
 .qm-modes i, .qm-room-tools i { margin-right: 5px; }
 .qm-entry label, .qm-dialog label, .qm-notes label { display: block; color: var(--text-subtle); font-size: .88rem; margin-bottom: 6px; }
 .qm-entry input { margin-bottom: 15px; }

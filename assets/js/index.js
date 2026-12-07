@@ -2,12 +2,10 @@
 
 /**
  * @typedef {{url: string, icon: string, alt: string}} SocialLink
- * @typedef {{file: string, title: string, date: string, wordCount?: number, tags?: string[], columns?: string[], cover?: string}} PostItem
  * @typedef {{url: string, icon: string, nickname: string, describe: string}} FriendLink
  * @typedef {{id?: string, title: string, content: string[], date: string}} DynamicEntry
  * @typedef {{ip: string, province: string, city: string, district: string, latitude: number, longitude: number, distance: number | string}} VisitorInfo
  * @typedef {{
- *   showPostNum?: number,
  *   showDynamicNum?: number,
  *   phrases?: string[],
  *   tips?: string[],
@@ -22,7 +20,6 @@
  * }} HomeConfig
  * @typedef {{
  *   homeConfig?: HomeConfig,
- *   posts?: PostItem[],
  *   friends?: FriendLink[],
  *   cityBanter?: Record<string, string>,
  *   dynamicEntries?: DynamicEntry[],
@@ -137,11 +134,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 先加载市级俏皮话数据
     if (document.getElementById('welcome-info')) await loadCityBanterData();
 
-    // 然后加载其他内容 - 添加存在性检查
-    if (document.getElementById('recent-posts')) {
-        loadRecentPosts();
-    }
-
     updateTime();
     updateGreeting();
 
@@ -154,56 +146,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     initFooterStats();
 });
-
-// 加载最近三篇文章
-async function loadRecentPosts() {
-    try {
-        const recentPostsElement = document.getElementById('recent-posts');
-        if (recentPostsElement && recentPostsElement.dataset.preloaded === 'true' && recentPostsElement.children.length > 0) {
-            return;
-        }
-        const preload = getPreloadedHomeData();
-        /** @type {PostItem[]} */
-        const posts = Array.isArray(preload.posts) ? preload.posts : [];
-        if (posts.length === 0) {
-            throw new Error('缺少预注入 posts 数据');
-        }
-        const showPostNum = getHomeConfig().showPostNum || 3;
-        const recentPosts = posts.slice(0, showPostNum);
-
-        const list = recentPosts.map(post => `
-                    <article class="post-item post-item-link content-row">
-                        <div class="post-item-body">
-                            <div class="post-title">
-                                <a href="/posts/${post.file.replace('.md', '')}">${post.title}</a>
-                            </div>
-                            <div class="post-date">${post.date}</div>
-                            <div class="post-tags">
-                                <span class="post-tag read-time">${post.wordCount || 0}字·${Math.ceil((post.wordCount || 0) / 400)}min</span>
-                                ${(post.columns || []).map(column => `<a class="post-tag post-tag-col tag-link" href="/posts/${encodeURIComponent(column)}">${faIcon('folder')}${column}</a>`).join('')}
-                                ${(post.tags || ['未分类']).map(tag => `<a class="post-tag tag-link" href="/posts/?tag=${encodeURIComponent(tag)}">${faIcon('tag')}${tag}</a>`).join('')}
-                            </div>
-                        </div>
-                        ${post.cover ? `
-                            <div class="post-cover-wrap">
-                                <img class="post-cover" src="${post.cover}" alt="${post.title}" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
-                            </div>
-                        ` : ''}
-                    </article>
-                `).join('');
-
-        if (recentPostsElement) {
-            recentPostsElement.innerHTML = list;
-            initSkeletonImages(recentPostsElement);
-        }
-    } catch (error) {
-        console.error('加载最近文章失败:', error);
-        const recentPostsElement = document.getElementById('recent-posts');
-        if (recentPostsElement && recentPostsElement.dataset.preloaded !== 'true') {
-            recentPostsElement.style.display = 'none';
-        }
-    }
-}
 
 // 新增PV/UV存储功能
 function storeStatistics() {

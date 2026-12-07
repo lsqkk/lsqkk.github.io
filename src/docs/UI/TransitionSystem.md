@@ -17,6 +17,14 @@
 
 不可见区域不维持无意义的动画循环。自定义光标遵循 `cursorTrail` 偏好及精确指针条件；系统或站内设置要求减少动态效果时不启动对应效果。
 
+## 共用控件
+
+- 按钮用短促的缩放反馈按下、松手，位置和布局保持稳定。需要相同行为的链接可加 `data-press`。
+- `.segmented-control` 根据按钮的 `aria-pressed` 移动选中底板。组合内可用左右方向键、Home 和 End 切换，操作复用各按钮原有的点击逻辑。
+- 原生 `details` 可加 `data-disclosure-motion` 过渡内容高度和透明度。浮层式折叠菜单继续使用自身的定位和过渡，浏览器缺少内容尺寸插值时仍可直接开合。
+- `dialog[data-dialog-motion]` 和 `.app-dialog` 共用进入与退出过渡，沿用原生弹窗的关闭和焦点管理。导航浮层从触发按钮附近展开，快速切换分类时即时停用旧菜单。
+- 社区分页组件可传入 `panel`，翻页时按方向带入新内容，焦点随原有逻辑回到列表标题。
+
 ## 减少动态效果
 
 CSS 同时考虑 `@media (prefers-reduced-motion: reduce)` 与站内 `body.reduce-motion`。JavaScript 的平滑滚动、粒子或其他循环也要读取偏好，不能只覆盖 CSS。

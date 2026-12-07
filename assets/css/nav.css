@@ -252,8 +252,6 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: translateY(-4px);
-    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0.16s;
     z-index: 20;
 }
 
@@ -261,8 +259,6 @@
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transform: translateY(0);
-    transition-delay: 0s;
 }
 
 .nav-user-meta {
@@ -378,8 +374,6 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: translateY(-4px);
-    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0.16s;
     z-index: 25;
 }
 
@@ -387,15 +381,12 @@
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transform: translateY(0);
-    transition-delay: 0s;
 }
 
 .language-menu.language-menu-body {
     position: fixed;
     visibility: visible;
     opacity: 1;
-    transform: translateY(0);
     pointer-events: auto;
     z-index: 9000;
 }
@@ -621,18 +612,14 @@ html[data-motion="reduce"] :is(.mobile-nav-menu, .hamburger-menu, .hamburger-men
     display: block;
     visibility: hidden;
     opacity: 0;
-    transform: translateY(-4px);
     pointer-events: none;
-    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0.16s;
     z-index: 1200;
 }
 
 .nav-hover-item.open .nav-hover-menu {
     visibility: visible;
     opacity: 1;
-    transform: translateY(0);
     pointer-events: auto;
-    transition-delay: 0s;
 }
 
 .nav-hover-menu.nav-hover-body {
@@ -640,14 +627,14 @@ html[data-motion="reduce"] :is(.mobile-nav-menu, .hamburger-menu, .hamburger-men
     display: block;
     visibility: visible;
     opacity: 1;
-    transform: translateY(0);
     pointer-events: auto;
     z-index: 9000;
 }
 
 .nav-hover-scroll {
-    max-height: 320px;
+    max-height: min(320px, max(0px, calc(var(--dropdown-space, 100dvh) - 18px)));
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding-right: 2px;
     scrollbar-width: none;
 }
@@ -735,7 +722,6 @@ html[data-motion="reduce"] :is(.mobile-nav-menu, .hamburger-menu, .hamburger-men
 
 /* A profile is an avatar on touch screens, with a full circular hit target. */
 .nav-user-trigger { cursor:pointer; font:inherit; }
-.nav-user-wrap:focus-within .nav-user-menu { opacity:1; visibility:visible; pointer-events:auto; transform:none; transition-delay:0s; }
 .nav-user-menu { max-width:calc(100vw - 32px); }
 .nav-user-name { max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .nav-user-actions :is(a,button) { min-height:40px; }
@@ -747,10 +733,33 @@ html[data-motion="reduce"] :is(.mobile-nav-menu, .hamburger-menu, .hamburger-men
   .header h1 { font-size:16px; }
 }
 
-@media (hover:none) { .nav-user-wrap:not(.is-open):not(:focus-within) .nav-user-menu { visibility:hidden; opacity:0; pointer-events:none; } }
+:is(.nav-hover-body, .language-menu-body)[data-dropdown-closing] {
+    opacity: 0;
+    pointer-events: none;
+}
 
-
-.nav-user-wrap:focus-within:not(.is-open) .nav-user-menu { opacity:0; visibility:hidden; pointer-events:none; }
+@media (prefers-reduced-motion: no-preference) {
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) :is(.nav-user-menu, .language-menu, .nav-hover-menu) {
+        --popup-transform: translateY(-5px) scale(.98);
+        transform: var(--popup-transform);
+        transform-origin: var(--dropdown-origin, 18px) top;
+        transition: opacity 135ms ease-out, transform 180ms var(--ease-out), visibility 0s linear 180ms;
+    }
+    .nav-user-menu { --dropdown-origin: calc(100% - 22px); }
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion))
+    :is(.nav-user-wrap.is-open .nav-user-menu, .language-picker.is-open .language-menu,
+        .language-menu-body, .nav-hover-body):not([data-dropdown-closing]) {
+        transform: none;
+        transition-delay: 0s;
+    }
+    @starting-style {
+        :where(html:not([data-motion="reduce"]) body:not(.reduce-motion))
+        :is(.language-menu-body, .nav-hover-body):not([data-dropdown-closing]) {
+            opacity: 0;
+            transform: var(--popup-transform);
+        }
+    }
+}
 
 /* Mobile chrome: a quiet icon row, with 44px invisible touch targets. */
 @media (max-width:768px) {

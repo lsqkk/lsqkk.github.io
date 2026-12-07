@@ -67,7 +67,7 @@ import { SITE_TITLE } from "@siteConfig";
       <p id="chatFeedback" class="qc-feedback" role="status" hidden></p>
     </main>
   </div>
-  <dialog class="qc-dialog" id="profileDialog">
+  <dialog data-dialog-motion class="qc-dialog" id="profileDialog">
     <form id="profileForm">
       <h2>聊天身份</h2>
       <label for="nicknameInput">昵称</label>
@@ -77,7 +77,7 @@ import { SITE_TITLE } from "@siteConfig";
       <div class="qc-dialog-actions"><button type="button" data-close="profileDialog">取消</button><a id="accountProfileLink" href="/auth" hidden>管理博客身份</a><button id="profileSave" class="qc-primary" type="submit">保存</button></div>
     </form>
   </dialog>
-  <dialog class="qc-dialog" id="searchChatDialog" aria-labelledby="searchChatHeading">
+  <dialog data-dialog-motion class="qc-dialog" id="searchChatDialog" aria-labelledby="searchChatHeading">
     <form method="dialog">
       <h2 id="searchChatHeading">搜索消息</h2>
       <input type="search" id="searchChatInput" placeholder="消息内容、昵称或待办" aria-label="搜索已加载消息" autocomplete="off" />
@@ -86,13 +86,13 @@ import { SITE_TITLE } from "@siteConfig";
       <div class="qc-dialog-actions"><button>关闭</button></div>
     </form>
   </dialog>
-  <dialog class="qc-dialog" id="roomTasksDialog" aria-labelledby="roomTasksHeading">
+  <dialog data-dialog-motion class="qc-dialog" id="roomTasksDialog" aria-labelledby="roomTasksHeading">
     <h2 id="roomTasksHeading">未完成待办</h2>
     <p>显示已加载消息里的待办，点选可跳到对应消息。</p>
     <ul id="roomTasksList" class="qc-task-list"></ul>
     <div class="qc-dialog-actions"><button type="button" data-close="roomTasksDialog">关闭</button></div>
   </dialog>
-  <dialog class="qc-dialog" id="createDialog">
+  <dialog data-dialog-motion class="qc-dialog" id="createDialog">
     <form id="createForm">
       <h2>创建聊天房间</h2>
       <label for="createTitle">房间名称</label>
@@ -106,7 +106,7 @@ import { SITE_TITLE } from "@siteConfig";
       <div class="qc-dialog-actions"><button type="button" data-close="createDialog">取消</button><button class="qc-primary" type="submit">创建</button></div>
     </form>
   </dialog>
-  <dialog class="qc-dialog" id="accessDialog">
+  <dialog data-dialog-motion class="qc-dialog" id="accessDialog">
     <form id="accessForm">
       <h2>输入房间口令</h2>
       <input id="accessCode" type="hidden" />
@@ -116,7 +116,7 @@ import { SITE_TITLE } from "@siteConfig";
       <div class="qc-dialog-actions"><button type="button" data-close="accessDialog">取消</button><button class="qc-primary" type="submit">加入</button></div>
     </form>
   </dialog>
-  <dialog class="qc-dialog" id="taskDialog">
+  <dialog data-dialog-motion class="qc-dialog" id="taskDialog">
     <form id="taskForm">
       <h2>发起待办</h2>
       <p>房间里的成员可以直接完成或重新打开这项待办。</p>
@@ -125,7 +125,7 @@ import { SITE_TITLE } from "@siteConfig";
       <div class="qc-dialog-actions"><button type="button" data-close="taskDialog">取消</button><button class="qc-primary" type="submit">添加到消息</button></div>
     </form>
   </dialog>
-  <dialog class="qc-dialog qc-image-dialog" id="imageDialog">
+  <dialog data-dialog-motion class="qc-dialog qc-image-dialog" id="imageDialog">
     <button type="button" data-close="imageDialog">关闭</button><img id="expandedImage" alt="聊天图片预览" />
   </dialog>
 </RealtimeRoomLayout>

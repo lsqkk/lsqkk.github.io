@@ -51,7 +51,7 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
                     <p id="roster-reserve"></p>
                     <p id="roster-log"></p>
                 </section>
-                <details class="studio-panel results-container">
+                <details data-disclosure-motion class="studio-panel results-container">
                     <summary>抽取记录</summary>
                     <div id="results-list" class="results-list"><p class="empty-results">暂无抽取结果</p></div>
                     <div class="studio-actions">
@@ -65,7 +65,7 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
                 <section class="wheel-manager">
                     <header><h2>我的转盘</h2><button id="create-wheel" type="button" class="studio-button">＋ 新建</button></header>
                     <div id="wheel-list" class="wheel-list"></div>
-                    <details class="current-wheel-info">
+                    <details data-disclosure-motion class="current-wheel-info">
                         <summary>抽取设置</summary>
                         <label for="wheel-name">转盘名称</label>
                         <input type="text" id="wheel-name" value="午饭吃什么" />
@@ -82,13 +82,13 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
                     <header><h2>签池</h2><button id="add-option" type="button" class="studio-button">＋ 添加</button></header>
                     <p class="wheel-odds-label">显示每项在下一抽中的概率</p>
                     <div id="options-list" class="options-list"></div>
-                    <details class="bulk-options">
+                    <details data-disclosure-motion class="bulk-options">
                         <summary>批量录入</summary>
                         <label for="bulk-options">每行一项</label>
                         <textarea id="bulk-options" rows="4" placeholder="粘贴名单"></textarea>
                         <button id="append-options" type="button" class="studio-button">追加到签池</button>
                     </details>
-                    <details class="wheel-tools">
+                    <details data-disclosure-motion class="wheel-tools">
                         <summary>权重与数据</summary>
                         <div class="studio-actions">
                             <button id="normalize-weights" type="button" class="studio-quiet">归一化权重</button>

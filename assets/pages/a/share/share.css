@@ -52,23 +52,27 @@
 
 .share-modes {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
     margin: 16px 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-soft);
+    --segment-inset: 3px;
+    --segment-gap: 3px;
+    --segment-fill: var(--surface-strong);
+    --segment-line: var(--line-strong);
 }
 .share-modes button {
     min-width: 0;
     min-height: 66px;
     text-align: left;
     padding: 10px clamp(10px, 2vw, 18px);
-    border: 1px solid var(--line);
+    border: 1px solid transparent;
     border-radius: 8px;
-    background: var(--surface);
-    color: var(--text-main);
+    background: transparent;
+    color: var(--text-subtle);
     cursor: pointer;
 }
-.share-modes button:hover { border-color: var(--accent); }
-.share-modes button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 -2px var(--accent); background: var(--accent-soft); }
+.share-modes button[aria-pressed="true"] { color: var(--accent); }
 .share-modes button:disabled { cursor: default; }
 .share-modes strong { display: block; font-size: .98rem; }
 .share-modes span { display: block; margin-top: 4px; color: var(--text-subtle); font-size: .78rem; }

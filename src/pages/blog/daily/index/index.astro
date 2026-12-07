@@ -41,7 +41,7 @@ const months = Object.groupBy(articles, article => article.date.slice(0, 7));
       <p class="feature-meta" role="status" data-archive-status>收录 {articles.length} 篇，收藏于 {dated.at(-1)?.date} 至 {dated[0]?.date}。</p>
       <div data-archive-months>
         {Object.entries(months).map(([month, entries], index) => (
-          <details open={index === 0}>
+          <details data-disclosure-motion open={index === 0}>
             <summary>{month} · {entries.length} 篇</summary>
             <ul class="feature-list">
               {entries.map(article => (

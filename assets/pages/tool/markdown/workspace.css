@@ -46,9 +46,9 @@ body.markdown-workspace {
 .markdown-workspace .toolbar button, .sidebar button { border-color: transparent; background: transparent; }
 .markdown-workspace .workspace-actions #markdownHandoff { background: var(--accent-soft); color: var(--accent); font-weight: 630; }
 .markdown-workspace #sidebarToggle[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); }
-.markdown-workspace .workspace-view { gap: 2px; padding: 2px; border-radius: 7px; background: var(--surface-soft); }
+.markdown-workspace .workspace-view { display: inline-grid; border-radius: 7px; background: var(--surface-soft); --segment-fill: var(--workspace-surface); --segment-line: var(--workspace-line); }
 .workspace-view button { min-height: 28px; min-width: 43px; }
-.workspace-view button[aria-pressed="true"], .workspace-view button[aria-pressed="true"]:hover { background: var(--workspace-surface); border-color: var(--workspace-line); font-weight: 620; }
+.workspace-view button[aria-pressed="true"], .workspace-view button[aria-pressed="true"]:hover { background: transparent; border-color: transparent; color: var(--workspace-ink); }
 .workspace-tools { justify-content: flex-start; gap: 3px 8px; background: var(--surface); }
 .workspace-tools .format-tools { gap: 0; }
 .workspace-main[data-view="preview"] .format-tools { display: none; }

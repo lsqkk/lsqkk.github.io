@@ -49,7 +49,7 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
         <section class="workspace-main" id="workspace" data-view="split">
             <div class="workspace-bar toolbar">
                 <div id="workspace-document" class="document-label">临时草稿</div>
-                <div class="toolbar workspace-view" aria-label="视图">
+                <div class="toolbar workspace-view segmented-control" role="group" aria-label="视图">
                     <button type="button" data-view="edit" aria-pressed="false">编辑</button>
                     <button type="button" data-view="split" aria-pressed="true">分栏</button>
                     <button type="button" data-view="preview" aria-pressed="false">预览</button>
@@ -98,7 +98,7 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
     </main>
     <div id="toast" class="toast" role="status"><span id="toast-message"></span></div>
 
-    <dialog id="document-action-dialog" aria-labelledby="document-action-title" aria-describedby="document-action-message">
+    <dialog data-dialog-motion id="document-action-dialog" aria-labelledby="document-action-title" aria-describedby="document-action-message">
         <form method="dialog" class="document-action-form">
             <h2 id="document-action-title"></h2>
             <p id="document-action-message"></p>
@@ -110,7 +110,7 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
         </form>
     </dialog>
 
-    <dialog id="collaboration-dialog" aria-labelledby="collaboration-title">
+    <dialog data-dialog-motion id="collaboration-dialog" aria-labelledby="collaboration-title">
         <div class="dialog-heading"><h2 id="collaboration-title">多人协同</h2><form method="dialog"><button aria-label="关闭协同设置">关闭</button></form></div>
         <p>共享文档会按最后一次保存更新。请错开修改同一段文本，并用版本历史保留重要内容。</p>
         <label>昵称<input id="nickname-input" maxlength="32" autocomplete="nickname"></label>
@@ -126,7 +126,7 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
         <ul id="versions-list" hidden></ul>
     </dialog>
 
-    <dialog id="export-dialog" aria-labelledby="export-title">
+    <dialog data-dialog-motion id="export-dialog" aria-labelledby="export-title">
         <div class="dialog-heading"><h2 id="export-title">导出文档</h2><form method="dialog"><button aria-label="关闭导出设置">关闭</button></form></div>
         <div class="export-fields">
             <label>文件名<input id="export-name" value="markdown" maxlength="120"></label>

@@ -1,5 +1,4 @@
 @import url('/assets/css/tokens.css');
-@import url('/assets/css/app-dialog.css');
 @import url('/assets/css/cursor.css');
 @import url('/assets/css/font-config.css');
 
@@ -19,12 +18,14 @@
 }
 
 .segmented-control {
+    --segment-count: 2;
+    --segment-index: 0;
     --segment-inset: 2px;
     --segment-gap: 2px;
     position: relative;
     isolation: isolate;
     display: inline-grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(var(--segment-count), minmax(0, 1fr));
     gap: var(--segment-gap);
     padding: var(--segment-inset);
 }
@@ -33,8 +34,9 @@
     position: absolute;
     z-index: -1;
     inset-block: var(--segment-inset);
-    inset-inline-start: var(--segment-inset);
-    inline-size: calc((100% - 2 * var(--segment-inset) - var(--segment-gap)) / 2);
+    --segment-width: calc((100% - 2 * var(--segment-inset) - (var(--segment-count) - 1) * var(--segment-gap)) / var(--segment-count));
+    inset-inline-start: calc(var(--segment-inset) + var(--segment-index) * (var(--segment-width) + var(--segment-gap)));
+    inline-size: var(--segment-width);
     box-sizing: border-box;
     border: 1px solid var(--segment-line, transparent);
     border-radius: 7px;
@@ -42,13 +44,17 @@
     pointer-events: none;
 }
 .segmented-control:has(> button:nth-child(2)[aria-pressed="true"])::before {
-    inset-inline-start: calc((100% + var(--segment-gap)) / 2);
+    --segment-index: 1;
 }
+.segmented-control:has(> button:nth-child(3)) { --segment-count: 3; }
+.segmented-control:has(> button:nth-child(3)[aria-pressed="true"])::before { --segment-index: 2; }
+.segmented-control:has(> button:nth-child(4)) { --segment-count: 4; }
+.segmented-control:has(> button:nth-child(4)[aria-pressed="true"])::before { --segment-index: 3; }
+.segmented-control:not(:has(> button[aria-pressed="true"]))::before { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-    html:not([data-motion="reduce"]) .segmented-control::before {
-        transition: inset-inline-start 190ms var(--ease-out);
+    html:not([data-motion="reduce"]) body:not(.reduce-motion) .segmented-control::before {
+        transition: inset-inline-start 220ms var(--ease-out), opacity 150ms ease;
     }
-    html:not([data-motion="reduce"]) .segmented-control > button { transition: color 140ms ease; }
 }
 .segmented-control > button:hover { color: var(--text-main); }
 .segmented-control > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }

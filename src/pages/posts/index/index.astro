@@ -72,7 +72,7 @@ const currentYear = new Date().getFullYear();
       <aside class="posts-index-rail" aria-label="阅读与文章筛选">
       <ReadingDeskEntry />
       <a class="posts-mobile-desk" href="/desk/"><InterfaceIcon name="bookmark" />拾页阅读桌</a>
-      <details class="posts-index-filters" data-post-filters open><summary><InterfaceIcon name="tag" />标签与专栏 <span id="postsActiveFilters" class="posts-fold-count" hidden></span><span aria-hidden="true">⌄</span></summary>
+      <details data-disclosure-motion class="posts-index-filters" data-post-filters open><summary><InterfaceIcon name="tag" />标签与专栏 <span id="postsActiveFilters" class="posts-fold-count" hidden></span><span aria-hidden="true">⌄</span></summary>
       <div class="posts-fold-panel" id="tagFilterPanel">
         <button class="posts-fold-toggle" type="button" data-target="tagFilterWrap" aria-controls="tagFilterWrap" aria-expanded="false">
           <InterfaceIcon name="tag" />标签 <span class="posts-fold-count" id="tagCount"></span>

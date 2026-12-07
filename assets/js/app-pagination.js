@@ -1,5 +1,23 @@
 (() => {
-    function render(container, { current, total, pageSize, onChange }) {
+    const transitions = new WeakMap();
+    const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+    function showPage(panel, direction) {
+        if (!panel) return;
+        transitions.get(panel)?.cancel();
+        if (systemMotion.matches || document.documentElement.dataset.motion === 'reduce' ||
+            document.body.classList.contains('reduce-motion')) return;
+
+        const rtl = getComputedStyle(panel).direction === 'rtl';
+        const offset = direction * (rtl ? -12 : 12);
+        const animation = panel.animate([
+            { opacity: .55, translate: `${offset}px 0` },
+            { opacity: 1, translate: 'none' },
+        ], { duration: 220, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+        transitions.set(panel, animation);
+    }
+
+    function render(container, { current, total, pageSize, onChange, panel }) {
         const pages = Math.ceil(total / pageSize);
         container.hidden = pages < 2;
         container.replaceChildren();
@@ -17,7 +35,9 @@
             select.add(new Option(`第 ${page} / ${pages} 页`, String(page), false, page === current));
         }
         const change = page => {
-            if (page !== current) onChange(page);
+            if (page === current) return;
+            onChange(page);
+            showPage(panel, Math.sign(page - current));
         };
         select.addEventListener('change', () => change(Number(select.value)));
         const step = (text, label, target) => {

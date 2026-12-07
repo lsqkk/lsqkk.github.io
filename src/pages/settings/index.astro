@@ -86,7 +86,7 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
             <label class="toggle-card"><input type="checkbox" data-preference="noticePopups" /><span><strong>自动弹出通知</strong><small>每次日程只自动弹出一次</small></span></label>
             <label class="toggle-card"><input type="checkbox" data-preference="noticeCelebrations" /><span><strong>节日庆祝弹窗</strong><small>在节日当天显示庆祝通知</small></span></label>
             <button type="button" class="btn ghost" data-quark-notice-open>打开通知中心</button>
-            <details class="settings-details">
+            <details data-disclosure-motion class="settings-details">
               <summary>本机提醒</summary>
               <p>提醒按此设备的日期生效。</p>
               <form id="personalNoticeForm" class="settings-stack">
@@ -105,7 +105,7 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
 
         <section id="ai" class="settings-section">
           <h2>AI 与网站助手</h2>
-          <details class="settings-details settings-connection">
+          <details data-disclosure-motion class="settings-details settings-connection">
             <summary>自定义模型连接</summary>
             <p>这组连接可供 <a href="/a/qai/">QAI WebUI</a>、<a href="/a/terminal/">Quark 终端</a>和 QuarkBot 的「自定义 API」共用。</p>
             <form id="aiSettingsForm" class="settings-rows" autocomplete="off">

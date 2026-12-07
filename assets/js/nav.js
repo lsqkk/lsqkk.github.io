@@ -231,86 +231,46 @@ const defaultNavConfig = {
 // 注意：backdrop-filter / transform 会创建 fixed 定位的包含块，
 // 导致 position:fixed 相对于该元素而非视口，因此将菜单移动到 body 下再定位。
 // bodyClass 可选，用于指定不同菜单类型的 body 可见类名（默认 'nav-hover-body'）
-function _positionFixedDropdown(triggerEl, menuEl, bodyClass) {
-    if (!triggerEl || !menuEl) return;
-    bodyClass = bodyClass || 'nav-hover-body';
-
-    // 取消任何尚未完成的淡出清理
-    if (menuEl._resetTimer) {
-        clearTimeout(menuEl._resetTimer);
-        menuEl._resetTimer = null;
+function _positionFixedDropdown(trigger, menu, bodyClass = 'nav-hover-body') {
+    if (!trigger || !menu) return;
+    if (menu.parentNode !== document.body) {
+        menu._origParent = menu.parentNode;
+        menu._origNextSibling = menu.nextSibling;
+        document.body.append(menu);
     }
+    menu.classList.add(bodyClass);
+    menu.removeAttribute('data-dropdown-closing');
+    menu.inert = false;
 
-    // 记录原始父节点以便恢复
-    if (!menuEl._origParent) {
-        menuEl._origParent = menuEl.parentNode;
-        menuEl._origNextSibling = menuEl.nextSibling;
-    }
-
-    // 移动到 body 以避开 header 的 backdrop-filter 包含块
-    if (menuEl.parentNode !== document.body) {
-        menuEl._origParent = menuEl.parentNode;
-        menuEl._origNextSibling = menuEl.nextSibling;
-        document.body.appendChild(menuEl);
-    }
-
-    menuEl.classList.add(bodyClass);
-
-    // 初始不可见状态，用于淡入动画
-    menuEl.style.opacity = '0';
-    menuEl.style.transform = 'translateY(-8px)';
-
-    const rect = triggerEl.getBoundingClientRect();
-    const menuWidth = menuEl.offsetWidth || 200;
-    let left = rect.left;
-    if (left + menuWidth > window.innerWidth - 12) {
-        left = Math.max(12, window.innerWidth - menuWidth - 12);
-    }
-    menuEl.style.position = 'fixed';
-    menuEl.style.top = (rect.bottom + 10) + 'px';
-    menuEl.style.left = left + 'px';
-
-    // 触发重排后清除内联透明度/变形 → CSS 类值接管 → transition 执行淡入
-    requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-            menuEl.style.opacity = '';
-            menuEl.style.transform = '';
-        });
-    });
+    const bounds = trigger.getBoundingClientRect();
+    const top = bounds.bottom + 8;
+    const left = Math.max(12, Math.min(bounds.left, innerWidth - menu.offsetWidth - 12));
+    menu.style.top = top + 'px';
+    menu.style.left = left + 'px';
+    menu.style.setProperty('--dropdown-space', Math.max(0, innerHeight - top - 12) + 'px');
+    menu.style.setProperty('--dropdown-origin', (bounds.left + bounds.width / 2 - left) + 'px');
 }
-function _resetFixedDropdown(menuEl, bodyClass) {
-    if (!menuEl) return;
-    bodyClass = bodyClass || 'nav-hover-body';
 
-    // 取消任何尚未完成的清理
-    if (menuEl._resetTimer) {
-        clearTimeout(menuEl._resetTimer);
-        menuEl._resetTimer = null;
-    }
+function _resetFixedDropdown(menu, bodyClass = 'nav-hover-body') {
+    if (!menu?.classList.contains(bodyClass) || menu.hasAttribute('data-dropdown-closing')) return;
+    menu.inert = true;
+    menu.setAttribute('data-dropdown-closing', '');
+    const close = Symbol();
+    menu._dropdownClose = close;
 
-    // 淡出
-    menuEl.style.opacity = '0';
-    menuEl.style.transform = 'translateY(-8px)';
-
-    // 动画完成后清理并恢复
-    menuEl._resetTimer = setTimeout(() => {
-        menuEl.classList.remove(bodyClass);
-        menuEl.style.position = '';
-        menuEl.style.top = '';
-        menuEl.style.left = '';
-        menuEl.style.opacity = '';
-        menuEl.style.transform = '';
-
-        // 恢复到原始父节点
-        if (menuEl._origParent && menuEl.parentNode !== menuEl._origParent) {
-            if (menuEl._origNextSibling && menuEl._origNextSibling.parentNode === menuEl._origParent) {
-                menuEl._origParent.insertBefore(menuEl, menuEl._origNextSibling);
-            } else {
-                menuEl._origParent.appendChild(menuEl);
-            }
+    const animations = menu.getAnimations().map(animation => animation.finished);
+    Promise.allSettled(animations).then(() => {
+        if (menu._dropdownClose !== close || !menu.hasAttribute('data-dropdown-closing')) return;
+        menu.classList.remove(bodyClass);
+        menu.removeAttribute('data-dropdown-closing');
+        for (const property of ['top', 'left', '--dropdown-space', '--dropdown-origin']) {
+            menu.style.removeProperty(property);
         }
-        menuEl._resetTimer = null;
-    }, 200);
+        const parent = menu._origParent;
+        const sibling = menu._origNextSibling;
+        parent?.insertBefore(menu, sibling?.parentNode === parent ? sibling : null);
+        menu.inert = false;
+    });
 }
 
 // 获取导航配置（优先使用构建注入）
@@ -624,7 +584,7 @@ function renderHoverMenu(menuEl, key, sections) {
 }
 
 function initializeNavHoverMenus() {
-    if (window.innerWidth <= 768) return;
+    let closeActiveMenu;
 
     document.querySelectorAll('.nav-hover-item').forEach(item => {
         if (!(item instanceof HTMLElement)) return;
@@ -640,7 +600,18 @@ function initializeNavHoverMenus() {
 
         let closeTimer = null;
 
+        const closeMenu = () => {
+            clearTimeout(closeTimer);
+            closeTimer = null;
+            item.classList.remove('open');
+            _resetFixedDropdown(menuEl);
+            if (closeActiveMenu === closeMenu) closeActiveMenu = undefined;
+        };
+
         const openMenu = async () => {
+            if (window.innerWidth <= 768) return;
+            if (closeActiveMenu !== closeMenu) closeActiveMenu?.();
+            closeActiveMenu = closeMenu;
             if (closeTimer) {
                 clearTimeout(closeTimer);
                 closeTimer = null;
@@ -653,7 +624,7 @@ function initializeNavHoverMenus() {
                 const sections = await loadHoverSections(key);
                 renderHoverMenu(menuEl, key, sections);
                 // 内容加载后再校准一次位置
-                requestAnimationFrame(() => _positionFixedDropdown(item, menuEl));
+                if (item.classList.contains('open')) _positionFixedDropdown(item, menuEl);
             } catch (error) {
                 console.error(`加载${key}导航项失败:`, error);
                 menuEl.innerHTML = '<div class="nav-hover-empty">加载失败</div>';
@@ -662,11 +633,7 @@ function initializeNavHoverMenus() {
 
         const closeMenuWithDelay = () => {
             if (closeTimer) clearTimeout(closeTimer);
-            closeTimer = setTimeout(() => {
-                item.classList.remove('open');
-                _resetFixedDropdown(menuEl);
-                closeTimer = null;
-            }, 300);
+            closeTimer = setTimeout(closeMenu, 160);
         };
 
         item.addEventListener('mouseenter', openMenu);
@@ -674,6 +641,7 @@ function initializeNavHoverMenus() {
         menuEl.addEventListener('mouseenter', openMenu);
         menuEl.addEventListener('mouseleave', closeMenuWithDelay);
     });
+    window.addEventListener('resize', () => closeActiveMenu?.());
 }
 
 // 多语言翻译功能
@@ -816,7 +784,8 @@ function syncLanguagePickers(targetLanguage) {
         if (label) {
             label.textContent = option ? option.textContent : targetLanguage;
         }
-        picker.querySelectorAll('.language-menu button').forEach(btn => {
+        const menu = picker._bodyMenu || picker.querySelector('.language-menu');
+        menu?.querySelectorAll('button').forEach(btn => {
             btn.classList.toggle('is-active', btn.dataset.lang === targetLanguage);
         });
     });
@@ -836,7 +805,6 @@ function initializeLanguagePickers() {
             if (menu instanceof HTMLElement) {
                 _resetFixedDropdown(menu, 'language-menu-body');
             }
-            picker._bodyMenu = null;
         });
     };
 
@@ -867,7 +835,7 @@ function initializeLanguagePickers() {
                     picker.classList.add('is-open');
                     trigger.setAttribute('aria-expanded', 'true');
                     // 导航栏内的语言菜单使用 fixed 定位避免被裁剪
-                    const menu = picker.querySelector('.language-menu');
+                    const menu = picker._bodyMenu || picker.querySelector('.language-menu');
                     if (menu instanceof HTMLElement && picker.closest('.header-nav-container')) {
                         picker._bodyMenu = menu;
                         _positionFixedDropdown(trigger, menu, 'language-menu-body');
@@ -964,10 +932,10 @@ function renderUserProfile(isLoggedIn) {
 
     if (!headerUser.firstElementChild) {
         headerUser.innerHTML = `<div class="nav-user-wrap">
-        <button class="user-pill nav-user-trigger" type="button" aria-label="打开用户菜单" title="打开用户菜单" aria-expanded="false">
+        <button class="user-pill nav-user-trigger" type="button" aria-label="打开用户菜单" title="打开用户菜单" aria-controls="nav-user-menu" aria-expanded="false">
             <img class="user-avatar" alt="">
         </button>
-        <div class="nav-user-menu">
+        <div id="nav-user-menu" class="nav-user-menu" inert>
             <div class="nav-user-meta">
                 <img class="nav-user-avatar" alt="">
                 <div>
@@ -976,9 +944,9 @@ function renderUserProfile(isLoggedIn) {
                 </div>
             </div>
             <div class="nav-user-actions">
-                <a href="${buildLocalizedUrl('/a/account')}">${svgIcon('user')}<span>账号中心</span></a>
-                <a href="${buildLocalizedUrl('/settings')}">${svgIcon('gear')}<span>网站设置</span></a>
-                <a data-user-space>${svgIcon('id-badge')}<span>我的主页</span></a>
+                <a data-press href="${buildLocalizedUrl('/a/account')}">${svgIcon('user')}<span>账号中心</span></a>
+                <a data-press href="${buildLocalizedUrl('/settings')}">${svgIcon('gear')}<span>网站设置</span></a>
+                <a data-press data-user-space>${svgIcon('id-badge')}<span>我的主页</span></a>
                 <button type="button" data-action="logout">${svgIcon('right-from-bracket')}<span>退出登录</span></button>
             </div>
         </div></div>`;
@@ -1012,23 +980,35 @@ function renderUserProfile(isLoggedIn) {
 function bindUserMenu(root) {
     const wrap = root.querySelector('.nav-user-wrap');
     const trigger = wrap.querySelector('.nav-user-trigger');
-    const setOpen = (open) => {
+    const menu = wrap.querySelector('.nav-user-menu');
+    const isOpen = () => wrap.classList.contains('is-open');
+    const setOpen = open => {
         wrap.classList.toggle('is-open', open);
         trigger.setAttribute('aria-expanded', String(open));
+        menu.inert = !open;
     };
-    trigger.addEventListener('click', () => setOpen(!wrap.classList.contains('is-open')));
+    trigger.addEventListener('click', () => setOpen(!isOpen()));
     wrap.addEventListener('focusout', event => { if (!wrap.contains(event.relatedTarget)) setOpen(false); });
     wrap.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && wrap.classList.contains('is-open')) {
+        if (event.key === 'Escape' && isOpen()) {
+            event.preventDefault();
             event.stopPropagation();
+            trigger.focus({ preventScroll: true });
             setOpen(false);
-            trigger.focus();
         }
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        if (!isOpen() && !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+        event.preventDefault();
+        setOpen(true);
+        const actions = [...menu.querySelectorAll('a[href], button:not(:disabled)')];
+        const index = actions.indexOf(document.activeElement);
+        const next = event.key === 'Home' ? 0 : event.key === 'End' || (event.key === 'ArrowUp' && index < 0) ? actions.length - 1 :
+            (index + actions.length + (event.key === 'ArrowDown' ? 1 : -1)) % actions.length;
+        actions[next]?.focus({ preventScroll: true });
     });
     document.addEventListener('pointerdown', event => {
-        if (event.target instanceof Node && !wrap.contains(event.target)) { wrap.classList.remove('is-open'); trigger?.setAttribute('aria-expanded', 'false'); }
+        if (isOpen() && !wrap.contains(event.target)) setOpen(false);
     });
-
 }
 
 window.renderNavUserProfile = renderUserProfile;
@@ -1123,14 +1103,6 @@ function initializeAll() {
     initializeNavScrollBehavior();
     initNavScrollWheel();
     updateLocalizedLinks();
-    document.addEventListener('pointerdown', event => {
-        const open = document.querySelector('.nav-user-wrap.is-open');
-        if (open && !open.contains(event.target)) {
-            open.classList.remove('is-open');
-            open.querySelector('.nav-user-trigger').setAttribute('aria-expanded', 'false');
-        }
-    });
-
     refreshNavAccount();
 
     window.addEventListener('storage', (event) => {

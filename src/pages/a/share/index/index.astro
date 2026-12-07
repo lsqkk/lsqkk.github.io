@@ -29,11 +29,11 @@ import apiConfig from "../../../../config/json/api.json";
             </div>
         </header>
 
-        <nav class="share-modes" aria-label="传输方式">
+        <div class="share-modes segmented-control" role="group" aria-label="传输方式">
             <button type="button" data-mode="send" aria-pressed="true"><strong>发文件</strong><span>两端在线 · 直接传输</span></button>
             <button type="button" data-mode="receive" aria-pressed="false"><strong>取件与收集</strong><span>输入连接码 · 邀请对方发</span></button>
             <button type="button" data-mode="offline" aria-pressed="false"><strong>离线包</strong><span>限时取件 · 浏览器加密</span></button>
-        </nav>
+        </div>
 
         <div class="share-workbench">
             <section class="share-panel share-main" aria-labelledby="work-title">
@@ -162,7 +162,7 @@ import apiConfig from "../../../../config/json/api.json";
                     <p>同一账号可在这台设备上撤回仍有效的包。</p>
                     <ul id="active-drops" aria-label="有效的离线包"></ul>
                 </section>
-                <details class="share-help-panel">
+                <details data-disclosure-motion class="share-help-panel">
                     <summary>两种传输方式怎么选？</summary>
                     <p><strong>在线直传</strong>适合同一时间在场的两台设备。连接成功后，文件和附言走加密的数据通道。</p>
                     <p><strong>离线包</strong>适合错开时间取件。发送端先加密并上传，接收端用完整链接在浏览器解密。链接本身可取件，请只发给收件人。</p>
@@ -172,7 +172,7 @@ import apiConfig from "../../../../config/json/api.json";
         </div>
         <noscript>夸克闪传需要 JavaScript 才能连接设备和处理文件。</noscript>
     </main>
-    <dialog id="file-preview" class="share-preview">
+    <dialog data-dialog-motion id="file-preview" class="share-preview">
         <form method="dialog" class="share-list-head"><h2 id="preview-title">文件预览</h2><button class="share-btn share-btn-small">关闭</button></form>
         <div id="preview-content"></div>
     </dialog>

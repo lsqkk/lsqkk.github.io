@@ -132,6 +132,7 @@ function updatePaginationUI() {
         current: currentPage,
         total: allSections.length,
         pageSize: ITEMS_PER_PAGE,
+        panel: document.getElementById('changelog-container'),
         onChange: page => {
             renderPage(page);
             const title = document.querySelector('.log-toolbar h1');

@@ -1,29 +1,36 @@
-html:has(dialog.app-dialog[open]) { overflow: hidden; }
+html:has(dialog:is(.app-dialog, [data-dialog-motion]):modal) { overflow: hidden; }
 
 .app-dialog::backdrop { background: #080d1775; }
 
 @media (prefers-reduced-motion: no-preference) {
-    html:not([data-motion="reduce"]) body:not(.reduce-motion) .app-dialog {
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) dialog:is(.app-dialog, [data-dialog-motion]):not(.is-celebration) {
         transform-origin: var(--dialog-origin, center top);
         opacity: 0;
-        transform: translateY(6px) scale(.975);
-        transition: opacity 155ms ease, transform 220ms var(--ease-out),
-            display 220ms allow-discrete, overlay 220ms allow-discrete;
+        translate: 0 6px;
+        scale: .98;
+        transition: opacity 145ms ease-out, translate 160ms ease-out, scale 160ms ease-out,
+            display 160ms allow-discrete, overlay 160ms allow-discrete;
     }
-    html:not([data-motion="reduce"]) body:not(.reduce-motion) .app-dialog[open] {
+    dialog:is(.app-dialog, [data-dialog-motion]):not([open]),
+    dialog:is(.app-dialog, [data-dialog-motion]):not([open])::backdrop { pointer-events: none; }
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) dialog:is(.app-dialog, [data-dialog-motion]):not(.is-celebration)[open] {
         opacity: 1;
-        transform: none;
+        translate: none;
+        scale: none;
+        transition-duration: 160ms, 230ms, 230ms, 230ms, 230ms;
+        transition-timing-function: ease-out, var(--ease-out), var(--ease-out), linear, linear;
     }
-    html:not([data-motion="reduce"]) body:not(.reduce-motion) .app-dialog::backdrop {
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) dialog:is(.app-dialog, [data-dialog-motion])::backdrop {
         opacity: 0;
-        transition: opacity 180ms ease, display 220ms allow-discrete, overlay 220ms allow-discrete;
+        transition: opacity 160ms ease, display 160ms allow-discrete, overlay 160ms allow-discrete;
     }
-    html:not([data-motion="reduce"]) body:not(.reduce-motion) .app-dialog[open]::backdrop { opacity: 1; }
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) dialog:is(.app-dialog, [data-dialog-motion])[open]::backdrop { opacity: 1; }
     @starting-style {
-        html:not([data-motion="reduce"]) body:not(.reduce-motion) .app-dialog[open] {
+        :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) dialog:is(.app-dialog, [data-dialog-motion]):not(.is-celebration)[open] {
             opacity: 0;
-            transform: translateY(6px) scale(.975);
+            translate: 0 6px;
+            scale: .98;
         }
-        html:not([data-motion="reduce"]) body:not(.reduce-motion) .app-dialog[open]::backdrop { opacity: 0; }
+        :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) dialog:is(.app-dialog, [data-dialog-motion])[open]::backdrop { opacity: 0; }
     }
 }

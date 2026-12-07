@@ -62,6 +62,7 @@ export function organizeNotices(entries, today = localDate()) {
 export function mountNotices() {
     const dialog = document.createElement('dialog');
     dialog.className = 'quark-site-dialog quark-inbox';
+    dialog.setAttribute('data-dialog-motion', '');
     dialog.setAttribute('aria-labelledby', 'quark-notice-title');
     dialog.innerHTML = `<header><h2 id="quark-notice-title"><span><svg class="interface-icon" width="20" height="20" aria-hidden="true"><use href="/assets/img/interface-icons.svg#bell"></use></svg></span>通知中心</h2>
         <form method="dialog"><button aria-label="关闭通知"><svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#close"></use></svg></button></form></header>
@@ -94,6 +95,7 @@ export function mountNotices() {
         const entry = document.createElement(popup ? 'article' : 'details');
         entry.className = 'quark-notice-entry';
         if (!popup) {
+            entry.setAttribute('data-disclosure-motion', '');
             entry.dataset.noticeKey = item.key;
             entry.open = expanded ?? item.state === 'active';
             entry.classList.toggle('is-current', item.state === 'active');
