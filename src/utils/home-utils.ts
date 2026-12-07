@@ -110,13 +110,13 @@ export function extractDynamicImages(content: string) {
   return { text, images };
 }
 
-export function buildDynamicGallery(images: string[], id: string) {
+export function buildDynamicGallery(images: string[], id: string, limit: number) {
   if (!images.length) return "";
   const total = images.length;
-  const displayCount = Math.min(total, 9);
+  const displayCount = Math.min(total, limit);
   const perRow = displayCount <= 4 ? 2 : 3;
   const rows = Math.ceil(displayCount / perRow);
-  let html = `<div class="gallery-container" data-gallery-id="${id}" data-gallery-images='${escapeHtml(JSON.stringify(images))}'>`;
+  let html = `<div class="gallery-container" data-gallery-size="${displayCount}" data-gallery-id="${id}" data-gallery-images='${escapeHtml(JSON.stringify(images))}'>`;
   let imgIdx = 0;
   for (let row = 0; row < rows; row += 1) {
     html += '<div class="gallery-row">';
@@ -124,11 +124,11 @@ export function buildDynamicGallery(images: string[], id: string) {
     const end = Math.min(start + perRow, displayCount);
     for (let i = start; i < end; i += 1, imgIdx += 1) {
       const image = images[imgIdx];
-      const isOverflow = imgIdx === 8 && total > 9;
+      const isOverflow = imgIdx === displayCount - 1 && total > displayCount;
       html += `
         <button type="button" class="gallery-item${isOverflow ? " gallery-item-overflow" : ""}" aria-label="查看图片 ${imgIdx + 1}" data-gallery-index="${imgIdx}">
           <img src="${escapeHtml(image)}" alt="动态图片 ${imgIdx + 1}" loading="lazy" data-skeleton-img onerror="this.parentElement.classList.add('is-error')">
-          ${isOverflow ? `<div class="gallery-overlay">+${total - 9}</div>` : ""}
+          ${isOverflow ? `<div class="gallery-overlay">+${total - displayCount}</div>` : ""}
         </button>
       `;
     }

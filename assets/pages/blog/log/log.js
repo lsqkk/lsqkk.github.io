@@ -47,7 +47,8 @@ function renderPage(pageNumber) {
     pageSections.forEach(section => {
         if (section.entries) {
             // New structured format: { date, entries: [{ type, description, commit }] }
-            let sectionHtml = `<div class="update-card"><h2>${escapeHtml(section.date)}</h2><div class="content">`;
+            const date = escapeHtml(section.date);
+            let sectionHtml = `<article class="update-card"><h2><time datetime="${date}">${date}</time></h2><div class="content">`;
             section.entries.forEach(entry => {
                 const tagClass = TAG_COLORS[entry.type] || 'default';
                 // Fixed-width hash column — keeps tag at same position
@@ -60,7 +61,7 @@ function renderPage(pageNumber) {
                     : marked.parse(entry.description || '');
                 sectionHtml += `<p>${hashHtml}${tagHtml}<span class="entry-desc">${descHtml}</span></p>`;
             });
-            sectionHtml += '</div></div>';
+            sectionHtml += '</div></article>';
             html += sectionHtml;
         } else {
             // Legacy format (header section with { title, content })
@@ -70,10 +71,10 @@ function renderPage(pageNumber) {
             const parsedContent = marked.parse(processedContent);
 
             html += `
-                <div class="update-card">
+                <article class="update-card">
                     <h2>${escapeHtml(title)}</h2>
                     <div class="content">${parsedContent}</div>
-                </div>
+                </article>
             `;
         }
     });
@@ -438,15 +439,6 @@ window.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = `<div class="loading">${error.message || '无法加载更新日志'}</div>`;
             console.error('加载错误:', error);
         });
-});
-
-// 卡片点击效果（不干扰链接点击）
-document.addEventListener('click', (e) => {
-    if (e.target.closest('a')) return;
-    const card = e.target.closest('.update-card');
-    if (card) {
-        card.classList.toggle('active');
-    }
 });
 
 // 键盘导航支持

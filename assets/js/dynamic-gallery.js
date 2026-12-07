@@ -42,7 +42,7 @@
         const displayCount = Math.min(total, limit);
         const perRow = displayCount <= 4 ? 2 : 3;
         const rows = Math.ceil(displayCount / perRow);
-        let html = `<div class="gallery-container" data-gallery-id="${galleryId}">`;
+        let html = `<div class="gallery-container" data-gallery-size="${displayCount}" data-gallery-id="${galleryId}">`;
 
         let imgIdx = 0;
         for (let row = 0; row < rows; row += 1) {

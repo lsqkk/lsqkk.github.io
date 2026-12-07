@@ -2,6 +2,7 @@
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 import LuxuryBackground from "../../../../components/LuxuryBackground.astro";
 import CommentIdentityFields from "../../../../components/CommentIdentityFields.astro";
+import InterfaceIcon from "../../../../components/InterfaceIcon.astro";
 ---
 
 <!DOCTYPE html>
@@ -62,7 +63,7 @@ import CommentIdentityFields from "../../../../components/CommentIdentityFields.
                             <button class="lyb-sort" aria-pressed="false" data-sort="hot" onclick="setSort('hot')">最热</button>
                         </div>
                         <div class="search-wrapper">
-                            <i class="fas fa-search search-icon-inline"></i>
+                            <InterfaceIcon name="search" />
                             <input type="search" id="searchInput" aria-label="搜索留言" placeholder="搜索留言…" class="search-input-inline">
                         </div>
                     </div>

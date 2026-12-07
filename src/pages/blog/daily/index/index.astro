@@ -36,21 +36,23 @@ const months = Object.groupBy(articles, article => article.date.slice(0, 7));
       <button type="button" data-archive-pick>生成短读清单</button>
       <button type="button" data-archive-reset hidden>查看筛选结果</button>
     </div>
-    <section class="feature-panel feature-archive">
+    <section class="feature-archive">
       <h2 data-archive-heading>收藏档案</h2>
       <p class="feature-meta" role="status" data-archive-status>收录 {articles.length} 篇，收藏于 {dated.at(-1)?.date} 至 {dated[0]?.date}。</p>
       <div data-archive-months>
         {Object.entries(months).map(([month, entries], index) => (
           <details data-disclosure-motion open={index === 0}>
-            <summary>{month} · {entries.length} 篇</summary>
-            <ul class="feature-list">
+            <summary><time datetime={month}>{month}</time><span>{entries.length} 篇</span></summary>
+            <ul class="feature-list archive-shelf">
               {entries.map(article => (
                 <li data-archive-entry data-tags={JSON.stringify(article.tags)} data-minutes={article.readTime}>
-                  <div>
-                    <h3><a href={article.url} target="_blank" rel="noopener noreferrer">{article.title}</a></h3>
-                    <p class="feature-meta">{article.author} · {article.tags.join(' / ')} · 约 {article.readTime} 分钟 · <time datetime={article.date}>{article.date}</time></p>
+                  <p class="feature-meta archive-topic">{article.tags.join(' / ')}</p>
+                  <h3><a href={article.url} target="_blank" rel="noopener noreferrer">{article.title}</a></h3>
+                  <p class="feature-meta">{article.author} · <time datetime={article.date}>{article.date}</time></p>
+                  <div class="archive-entry-footer">
+                    <span>约 {article.readTime} 分钟</span>
+                    <button type="button" aria-label={`已读状态：${article.title}`} aria-pressed="false" data-archive-read hidden>标为已读</button>
                   </div>
-                  <button type="button" aria-label={`已读状态：${article.title}`} aria-pressed="false" data-archive-read hidden>标为已读</button>
                 </li>
               ))}
             </ul>

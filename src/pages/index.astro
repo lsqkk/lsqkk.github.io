@@ -123,7 +123,6 @@ const launchers = [
 const homePreloaded = {
   homeConfig,
   friends,
-  dynamicEntries,
   footerStats: {
     postsTotal,
     dynamicTotal,
@@ -278,24 +277,26 @@ const homePreloaded = {
             </section>
         )}
         {hasMainSection("dynamic_feed") && (
-            <section class="home-block home-panel content-section dynamic-feed">
-              <div class="section-head recent-header">
-                <h2 class="section-title-link"><a href="/blog/dt/"><InterfaceIcon name="image" />站主动态</a></h2>
+            <section class="dynamic-feed home-dispatches" aria-labelledby="home-dispatches-title">
+              <div class="home-stories-heading">
+                <h2 id="home-dispatches-title">站主动态</h2>
+                <div class="home-stories-actions">
+                  <a href="/blog/dt/" data-press>全部动态 <InterfaceIcon name="chevron-right" /></a>
+                </div>
               </div>
-              <div id="dynamic-entries" class="content-list dynamic-list" data-preloaded="true">
+              <div id="dynamic-entries" class="home-dispatch-grid" style={`--dispatch-brief-count:${Math.max(1, dynamicEntries.length - 1)}`}>
                 {dynamicEntries.map((entry, index) => {
                   const dynamicId = entry.id || `${entry.date || "undated"}-${index + 1}`;
                   const rawContent = (entry.content || []).join("\n");
                   const htmlContent = renderPlainLines(rawContent);
-                  const galleryHtml = buildDynamicGallery(entry.images || [], `pre-${dynamicId}`);
+                  const href = `/blog/dt/${encodeURIComponent(dynamicId)}`;
+                  const galleryHtml = buildDynamicGallery(entry.images || [], `pre-${dynamicId}`, index === 0 ? 3 : 1);
                   return (
-                    <article class="dynamic-card content-row" data-dynamic-id={dynamicId} data-dynamic-link={`/blog/dt/${dynamicId}`}>
-                      <div class="dynamic-title">{escapeHtml(entry.title)}</div>
-                      {entry.date && (
-                        <div class="dynamic-date">
-                          <InterfaceIcon name="clock" />{escapeHtml(entry.date)}
-                        </div>
-                      )}
+                    <article class:list={["dynamic-card", { "home-dispatch-lead": index === 0 }]} data-dynamic-id={dynamicId} data-dynamic-link={href}>
+                      <header class="home-dispatch-head">
+                        {entry.date && <time class="dynamic-date" datetime={entry.date}>{entry.date}</time>}
+                        <h3 class="dynamic-title"><a href={href}>{entry.title}</a></h3>
+                      </header>
                       <div
                         class="dynamic-content"
                         data-raw-md={escapeHtml(rawContent)}
@@ -306,7 +307,7 @@ const homePreloaded = {
                         <button class="dynamic-like-btn" type="button" data-dynamic-like-btn aria-pressed="false">
                           <InterfaceIcon name="like" />点赞 <span data-dynamic-like-count>0</span>
                         </button>
-                        <a class="dynamic-detail-link" href={`/blog/dt/${dynamicId}`}>
+                        <a class="dynamic-detail-link" href={href}>
                           <InterfaceIcon name="chat" />评论 <span data-dynamic-comment-count>0</span>
                         </a>
                       </div>
@@ -316,8 +317,8 @@ const homePreloaded = {
                     </article>
                   );
                 })}
+                {dynamicEntries.length === 0 && <p class="home-dispatch-empty">暂无动态</p>}
               </div>
-              <a href="/blog/dt" class="more-link">更多</a>
             </section>
         )}
       </main>

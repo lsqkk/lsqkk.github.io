@@ -506,18 +506,18 @@ function renderMessages(messages) {
 
 /**
  * @param {MessageItem} message
- * @returns {HTMLDivElement}
+ * @returns {HTMLElement}
  */
 function createMessageElement(message) {
-    const row = document.createElement('div');
+    const row = document.createElement('article');
     row.className = 'message-row';
     row.id = 'message-' + message.id;
-    const category = categories.get(message.category) || categories.get('general');
+    const category = categories.get(message.category);
     const markedSaved = savedMessages.has(message.id);
     const isReplying = activeReply === message.id;
     row.innerHTML =
         '<div class="message-header">' + renderIdentity(message, 'message-avatar') +
-            '<span class="lyb-category">' + category + '</span>' +
+            (category && message.category !== 'general' ? '<span class="lyb-category">' + category + '</span>' : '') +
         '</div>' +
         '<div class="message-content">' + safeContent(message.text, message.isMarkdown) + '</div>' +
         '<div class="message-actions lyb-message-toolbar">' +
@@ -528,6 +528,9 @@ function createMessageElement(message) {
         '</div>';
 
     const replies = Object.entries(message.replies || {}).filter(([, value]) => value && typeof value.text === 'string');
+    const hasLongBody = message.text.length > 220 || message.text.split('\n').length > 4 ||
+        row.querySelector('.message-content :is(pre, table, img, ul, ol, blockquote)');
+    row.classList.toggle('message-row--wide', replies.length > 0 || Boolean(hasLongBody));
     if (replies.length) {
         const thread = document.createElement('div');
         thread.className = 'replies';

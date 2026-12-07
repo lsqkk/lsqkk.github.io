@@ -3,10 +3,8 @@
 /**
  * @typedef {{url: string, icon: string, alt: string}} SocialLink
  * @typedef {{url: string, icon: string, nickname: string, describe: string}} FriendLink
- * @typedef {{id?: string, title: string, content: string[], date: string}} DynamicEntry
  * @typedef {{ip: string, province: string, city: string, district: string, latitude: number, longitude: number, distance: number | string}} VisitorInfo
  * @typedef {{
- *   showDynamicNum?: number,
  *   phrases?: string[],
  *   tips?: string[],
  *   bloggerLat?: number,
@@ -22,16 +20,9 @@
  *   homeConfig?: HomeConfig,
  *   friends?: FriendLink[],
  *   cityBanter?: Record<string, string>,
- *   dynamicEntries?: DynamicEntry[],
  *   footerStats?: { postsTotal: number, dynamicTotal: number, toolsTotal: number, projectsTotal: number, gamesTotal: number }
  * }} HomePreloadedData
  */
-
-// SVG icon helper — reads from injected __FA_ICONS__
-function faIcon(name) {
-  var icons = window.__FA_ICONS__ || {};
-  return icons[name] || '';
-}
 
 /** @type {HomeConfig | null} */
 var config = null;
@@ -725,125 +716,6 @@ async function getVisitorInfo() {
     }
 }
 
-async function loadDynamicFeed() {
-    try {
-        const preload = getPreloadedHomeData();
-        const entries = Array.isArray(preload.dynamicEntries) ? preload.dynamicEntries : [];
-        if (entries.length === 0) {
-            throw new Error('缺少预注入 dynamicEntries 数据');
-        }
-        const showDynamicNum = getHomeConfig().showDynamicNum || 3;
-        renderDynamicEntries(entries.slice(0, showDynamicNum));
-    } catch (error) {
-        console.error('加载动态失败:', error);
-        const dynamicEntriesElement = document.getElementById('dynamic-entries');
-        if (dynamicEntriesElement) {
-            dynamicEntriesElement.innerHTML =
-                '<div class="index-announcement"><p class="index-announcement-text">动态加载中...</p></div>';
-        }
-    }
-}
-
-/**
- * @param {string} content
- * @returns {DynamicEntry[]}
- */
-function parseMdEntries(content) {
-    /** @type {DynamicEntry[]} */
-    const entries = [];
-    const lines = content.split('\n');
-    /** @type {DynamicEntry | null} */
-    let currentEntry = null;
-
-    lines.forEach(line => {
-        if (line.startsWith('# ')) {
-            if (currentEntry) entries.push(currentEntry);
-            currentEntry = {
-                title: line.replace('# ', '').trim(),
-                content: [],
-                date: ''
-            };
-        } else if (currentEntry) {
-            if (line.startsWith('## 日期：')) {
-                currentEntry.date = line.replace('## 日期：', '').trim();
-            } else if (!line.startsWith('#') && line.trim()) {
-                currentEntry.content.push(line.trim());
-            }
-        }
-    });
-
-    if (currentEntry) entries.push(currentEntry);
-    return entries;
-}
-
-/**
- * @param {DynamicEntry[]} entries
- */
-function renderDynamicEntries(entries) {
-    const container = document.getElementById('dynamic-entries');
-    if (!container) return;
-    if (container.dataset.preloaded === 'true' && container.children.length > 0) {
-        if (window.DynamicGallery && typeof window.DynamicGallery.hydrateStaticGalleries === 'function') {
-            window.DynamicGallery.hydrateStaticGalleries(container);
-        }
-        enhanceDynamicMarkdown(container);
-        applyDynamicClamp(container);
-        return;
-    }
-
-    const emotionParser = new QQEmotionParser();
-    if (window.DynamicGallery && typeof window.DynamicGallery.reset === 'function') {
-        window.DynamicGallery.reset();
-    }
-
-    container.innerHTML = entries.map((entry, index) => {
-        const contentString = entry.content.join('\n');
-        const dynamicId = entry.id || `${entry.date || 'undated'}-${index + 1}`;
-        const extracted = window.DynamicGallery
-            ? window.DynamicGallery.extractImages(contentString)
-            : { text: contentString.replace(/!\[.*?\]\((.*?)\)/g, ''), images: [] };
-        const parsedContent = emotionParser.parse(extracted.text);
-        const htmlContent = marked.parse(parsedContent, { breaks: true, gfm: true });
-        const galleryHtml = extracted.images.length > 0 && window.DynamicGallery
-            ? window.DynamicGallery.createGalleryHtml(extracted.images)
-            : '';
-
-        return `
-        <article class="dynamic-card content-row" data-dynamic-id="${dynamicId}" data-dynamic-link="/blog/dt/${dynamicId}">
-            <div class="dynamic-title">${entry.title}</div>
-            ${entry.date ? `<div class="dynamic-date">${faIcon('calendar')}${entry.date}</div>` : ''}
-            <div class="dynamic-content">${htmlContent}</div>
-            ${galleryHtml}
-            <div class="dynamic-entry-footer">
-                <button class="dynamic-like-btn" type="button" data-dynamic-like-btn aria-pressed="false">
-                    <svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#like"></use></svg>点赞 <span data-dynamic-like-count>0</span>
-                </button>
-                <a class="dynamic-detail-link" href="/blog/dt/${dynamicId}">
-                    <svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#chat"></use></svg>评论 <span data-dynamic-comment-count>0</span>
-                </a>
-            </div>
-            <div class="dynamic-comment-preview" data-dynamic-comment-preview>
-                <div class="dynamic-preview-empty">评论加载中...</div>
-            </div>
-        </article>
-        `;
-    }).join('');
-    if (window.DynamicGallery && typeof window.DynamicGallery.hydrateStaticGalleries === 'function') {
-        window.DynamicGallery.hydrateStaticGalleries(container);
-    }
-    initSkeletonImages(container);
-    enhanceDynamicMarkdown(container);
-    // 让 @mention 链接在新窗口打开，阻止冒泡到父卡片
-    container.querySelectorAll('a[href*="user.qzone.qq.com"]').forEach(function (link) {
-        link.addEventListener('click', function (e) {
-            e.stopPropagation();
-            e.preventDefault();
-            window.open(this.href, '_blank', 'noopener');
-        });
-    });
-    applyDynamicClamp(container);
-}
-
 function enhanceDynamicMarkdown(root = document) {
     if (!window.marked || typeof window.marked.parse !== 'function') return;
     root.querySelectorAll('.dynamic-content[data-raw-md]').forEach((node) => {
@@ -1111,7 +983,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // 动态加载内容 - 添加存在性检查
     const dynamicEntriesElement = document.getElementById('dynamic-entries');
     if (dynamicEntriesElement) {
-        loadDynamicFeed();
+        window.DynamicGallery?.hydrateStaticGalleries(dynamicEntriesElement);
+        enhanceDynamicMarkdown(dynamicEntriesElement);
+        applyDynamicClamp(dynamicEntriesElement);
     }
 
     const friendLinksElement = document.getElementById('friend-links');

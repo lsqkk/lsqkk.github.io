@@ -35,7 +35,7 @@ function showPage(month, page, navigate = false, focusFeed = false) {
     title.textContent = month ? monthSelect.selectedOptions[0].dataset.label : '全部动态';
     const start = (page - 1) * entriesPerPage;
     status.textContent = filtered.length ? '共 ' + filtered.length + ' 条动态' : '暂无动态';
-    renderDynamicEntries(filtered.slice(start, start + entriesPerPage));
+    renderDynamicEntries(filtered.slice(start, start + entriesPerPage), !month);
     window.QuarkPagination.render(pagination, {
         current: page,
         total: filtered.length,
@@ -92,7 +92,7 @@ async function loadDynamic() {
     }
 }
 
-function renderDynamicEntries(entries) {
+function renderDynamicEntries(entries, showMonths) {
     const container = document.getElementById('dynamic-content');
     if (!container) return;
     const emotionParser = new QQEmotionParser();
@@ -100,9 +100,36 @@ function renderDynamicEntries(entries) {
         window.DynamicGallery.reset();
     }
 
-    container.innerHTML = entries.map((entry) => {
-        let contentText = entry.content || '';
+    const months = new Map();
+    for (const entry of entries) {
+        if (!months.has(entry.month)) months.set(entry.month, []);
+        months.get(entry.month).push(entry);
+    }
+    container.innerHTML = [...months].map(([month, items]) => {
+        const [year, number] = month.split('-');
+        const label = month ? `${year} 年 ${Number(number)} 月` : '日期未标注';
+        const heading = showMonths ? `<h3 class="dynamic-month-title">${escapeText(label)}</h3>` : '';
+        const titleTag = showMonths ? 'h4' : 'h3';
+        return `<section class="dynamic-month-group${showMonths ? '' : ' dynamic-month-group--filtered'}">
+            ${heading}
+            <div class="dynamic-month-entries">${items.map((entry, index) => renderEntry(entry, titleTag, index)).join('')}</div>
+        </section>`;
+    }).join('');
+
+    window.DynamicGallery?.initSkeletonImages(container);
+    container.querySelectorAll('a[href*="user.qzone.qq.com"]').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+            e.stopPropagation();
+            e.preventDefault();
+            window.open(this.href, '_blank', 'noopener');
+        });
+    });
+
+    function renderEntry(entry, titleTag, index) {
+        const contentText = entry.content || '';
         const entryImages = Array.isArray(entry.images) ? entry.images : [];
+        const spread = contentText.length > 260 || (index === 0 && entryImages.length >= 3);
+        const href = `/blog/dt/${encodeURIComponent(entry.id)}`;
         // 解析 QQ @提及: @{uin:12345,nick:某人,who:1} → Markdown 链接语法
         let parsedContent = contentText.replace(/@\{uin:(\d+),nick:([^,}]+)(?:,who:\d+)?\}/g, (_m, uin, nick) => {
             const safeNick = nick.replace(/\[/g, '\\[').replace(/\]/g, '\\]');
@@ -115,19 +142,17 @@ function renderDynamicEntries(entries) {
         });
 
         return `
-        <article class="dynamic-card" data-dynamic-id="${escapeText(entry.id)}" data-dynamic-link="/blog/dt/${encodeURIComponent(entry.id)}">
-            <header class="dynamic-entry-head">
-                <h3 class="dynamic-title"><a href="/blog/dt/${encodeURIComponent(entry.id)}">${escapeText(entry.title)}</a></h3>
-                ${entry.date ? `<time class="dynamic-date">${escapeText(entry.date)}</time>` : ''}
-            </header>
-            <div class="dynamic-content">
-                ${htmlContent}
+        <article class="dynamic-card${spread ? ' dynamic-card--spread' : ''}" data-dynamic-id="${escapeText(entry.id)}" data-dynamic-link="${href}">
+            <div class="dynamic-entry-body">
+                <header class="dynamic-entry-head">
+                    ${entry.date ? `<time class="dynamic-date" datetime="${escapeText(entry.date)}">${escapeText(entry.date)}</time>` : ''}
+                    <${titleTag} class="dynamic-title"><a href="${href}">${escapeText(entry.title)}</a></${titleTag}>
+                </header>
+                ${htmlContent.trim() ? `<div class="dynamic-content">${htmlContent}</div>` : ''}
+                ${entryImages.length && window.DynamicGallery ? window.DynamicGallery.createGalleryHtml(entryImages, spread ? 4 : 2) : ''}
             </div>
-            ${entryImages.length > 0 && window.DynamicGallery
-                ? window.DynamicGallery.createGalleryHtml(entryImages, 4)
-                : ''}
             <div class="dynamic-entry-footer">
-                <a href="/blog/dt/${encodeURIComponent(entry.id)}" class="dynamic-detail-link">查看详情 <span aria-hidden="true">›</span></a>
+                <a href="${href}" class="dynamic-detail-link">查看详情 <span aria-hidden="true">›</span></a>
                 <div class="dynamic-entry-stats">
                     <span>点赞 <span data-dynamic-like-count>0</span></span>
                     <span>评论 <span data-dynamic-comment-count>0</span></span>
@@ -135,18 +160,7 @@ function renderDynamicEntries(entries) {
             </div>
         </article>
         `;
-    }).join('');
-
-    // Initialize skeleton loading for dynamically added images
-    window.DynamicGallery?.initSkeletonImages(container);
-    // 让 @mention 链接在新窗口打开，阻止冒泡到父卡片
-    container.querySelectorAll('a[href*="user.qzone.qq.com"]').forEach(function (link) {
-        link.addEventListener('click', function (e) {
-            e.stopPropagation();
-            e.preventDefault();
-            window.open(this.href, '_blank', 'noopener');
-        });
-    });
+    }
 }
 
 loadDynamic();
