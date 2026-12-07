@@ -251,12 +251,6 @@ function updateSidebarMask() {
 
 // 2. 渲染元数据和基础 UI
 function initPostUI() {
-    const cover = document.querySelector('.post-hero-image');
-    if (cover instanceof HTMLImageElement) {
-        const failed = () => cover.closest('.post-hero')?.classList.add('is-image-missing');
-        cover.addEventListener('error', failed, { once: true });
-        if (cover.complete && cover.naturalWidth === 0) failed();
-    }
     const tagsContainer = document.getElementById('post-tags-container');
     if (!(tagsContainer instanceof HTMLElement)) return;
     const date = tagsContainer.getAttribute('data-date');

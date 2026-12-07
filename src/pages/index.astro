@@ -163,6 +163,7 @@ const homePreloaded = {
       window.__NAV_CONFIG__ = navConfig;
       window.__HOME_PRELOADED__ = homePreloaded;
     </script>
+    <script is:inline src="/assets/js/post-cover.js"></script>
     <script is:inline defer src="/assets/js/fa-icons.js"></script>
     <script is:inline defer src="/assets/js/cursor-trail.js"></script>
     <script is:inline defer src="/assets/js/marked.min.js"></script>
@@ -274,7 +275,7 @@ const homePreloaded = {
                     </div>
                     {post.cover && (
                       <div class="post-cover-wrap" aria-hidden="true">
-                        <img class="post-cover" src={post.cover} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentElement.hidden = true" />
+                        <img class="post-cover" src={post.cover} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
                       </div>
                     )}
                   </article>

@@ -1,10 +1,13 @@
+import { randomInt } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 
 const PROJECT_ROOT = process.cwd();
 const POSTS_DIR = path.join(PROJECT_ROOT, "posts");
 const OUTPUT_FILE = path.join(POSTS_DIR, "posts.json");
-const COVER_SOURCE = "https://bing.img.run/rand_1366x768.php";
+const BING_ORIGIN = "https://www.bing.com";
+const BING_ARCHIVE = `${BING_ORIGIN}/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=zh-CN`;
+const FALLBACK_COVER = "/assets/img/post-cover-fallback.jpg";
 
 function toPosix(relPath) {
   return relPath.split(path.sep).join("/");
@@ -160,8 +163,9 @@ async function loadExistingCovers() {
     if (!Array.isArray(items)) return new Map();
     const map = new Map();
     for (const item of items) {
-      if (item && item.file && typeof item.cover === "string" && item.cover.trim()) {
-        map.set(String(item.file), item.cover.trim());
+      const cover = typeof item?.cover === "string" ? item.cover.trim() : "";
+      if (item?.file && cover && cover !== FALLBACK_COVER && !cover.startsWith("https://bing.img.run/")) {
+        map.set(String(item.file), cover);
       }
     }
     return map;
@@ -170,21 +174,37 @@ async function loadExistingCovers() {
   }
 }
 
-async function fetchCoverUrl() {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+async function fetchBingCovers() {
   try {
-    const resp = await fetch(COVER_SOURCE, { redirect: "follow", signal: controller.signal });
-    const finalUrl = resp.url || COVER_SOURCE;
-    if (resp.body && typeof resp.body.cancel === "function") {
-      await resp.body.cancel();
-    }
-    return finalUrl;
+    const response = await fetch(BING_ARCHIVE, { signal: AbortSignal.timeout(6000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const { images } = await response.json();
+    if (!Array.isArray(images)) throw new Error("响应中缺少 images");
+    return [...new Set(images.flatMap(image => {
+      if (typeof image?.url !== "string") return [];
+      const match = image.url.match(/^\/th\?id=(OHR\.[\w.-]+\.jpg)(?:&|$)/);
+      return match ? [`${BING_ORIGIN}/th?id=${match[1]}`] : [];
+    }))];
   } catch (err) {
-    console.warn("获取头图失败:", err?.message || err);
-    return "";
-  } finally {
-    clearTimeout(timer);
+    console.warn("获取必应壁纸失败:", err?.message || err);
+    return [];
+  }
+}
+
+async function assignMissingCovers(posts, existingCovers) {
+  const missing = posts.filter(post => !post.cover);
+  if (!missing.length) return;
+
+  const archived = [...new Set(existingCovers.values())].filter(
+    cover => /^https:\/\/(?:www|cn)\.bing\.com\/th\?id=OHR\./.test(cover),
+  );
+  const recent = (await fetchBingCovers()).filter(cover => !archived.includes(cover));
+  let available = [...archived];
+
+  for (const post of missing) {
+    if (!available.length) available = [...archived];
+    const pool = recent.length ? recent : available;
+    post.cover = pool.length ? pool.splice(randomInt(pool.length), 1)[0] : FALLBACK_COVER;
   }
 }
 
@@ -199,10 +219,6 @@ async function buildPostsJson() {
     const { frontmatter, body } = stripFrontmatter(raw);
     const frontmatterTitle = parseScalarField(frontmatter, "title");
     const frontmatterDescription = parseScalarField(frontmatter, "description");
-    let cover = existingCovers.get(relPath) || "";
-    if (!cover) {
-      cover = await fetchCoverUrl();
-    }
     posts.push({
       title: frontmatterTitle || extractTitle(body, relPath),
       description: frontmatterDescription || extractDescription(body, relPath),
@@ -211,11 +227,12 @@ async function buildPostsJson() {
       tags: parseTags(frontmatter),
       columns: parseColumns(frontmatter),
       wordCount: body.trim().length,
-      cover,
+      cover: existingCovers.get(relPath) || "",
     });
   }
 
   posts.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  await assignMissingCovers(posts, existingCovers);
   await fs.writeFile(OUTPUT_FILE, `${JSON.stringify(posts, null, 4)}\n`, "utf8");
   console.log(`已生成 posts.json，共 ${posts.length} 篇文章`);
 }

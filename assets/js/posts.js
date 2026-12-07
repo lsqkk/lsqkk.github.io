@@ -421,7 +421,6 @@ function renderPostRows(container, posts) {
             image.loading = 'lazy';
             image.decoding = 'async';
             image.referrerPolicy = 'no-referrer';
-            image.addEventListener('error', () => cover.remove(), { once: true });
             image.src = post.cover;
             cover.append(image);
             row.append(cover);

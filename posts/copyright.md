@@ -62,7 +62,7 @@ tags: 网站
 | [妖狐 API](https://api.yaohud.cn/) / [慕名 API](https://api.suol.cc/) / [TextDB](https://textdb.online/) | 数字人文字与语音、贴吧等特定页面 |
 | 用户配置的 AI、搜索或翻译服务 | 根据具体页面、模型、端点及语言选择提供能力 |
 
-历史文章与动态还可能引用 Bing、Postimages、GitHub 图床等外部图片。外链内容及第三方服务的可用性、条款和数据处理规则由相应提供方决定。
+文章封面使用必应每日壁纸。站内备用封面为 [Blue Marble 2002](https://svs.gsfc.nasa.gov/30614)，由 NASA 戈达德太空飞行中心提供。历史文章与动态还可能引用 Bing、Postimages、GitHub 图床等外部图片。外链内容及第三方服务的可用性、条款和数据处理规则由相应提供方决定。
 
 ## 使用与反馈
 

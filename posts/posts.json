@@ -1,5 +1,210 @@
 [
     {
+        "title": "谁需要证明自己是美国人？——从两场国会听证会说起",
+        "description": "从黄仁勋与周受资的国会听证会，到华裔科学家的处境与普通人的日常遭遇，聊聊美国的政治监督制度、国家安全叙事，以及始终挥之不去的种族问题。",
+        "file": "2026/2630.md",
+        "date": "2026-12-07",
+        "tags": [
+            "社会观察",
+            "美国政治",
+            "亚裔",
+            "中美关系",
+            "科技与社会"
+        ],
+        "columns": [],
+        "wordCount": 4190,
+        "cover": "https://www.bing.com/th?id=OHR.BlueDanube_ZH-CN4053999132_1920x1080.jpg"
+    },
+    {
+        "title": "但这并不意味着",
+        "description": "从 GPT 的防御性写作聊到奖励函数、语言的合理化，以及一个还没开始做的荒诞游戏。",
+        "file": "2026/2628.md",
+        "date": "2026-12-04",
+        "tags": [
+            "AI",
+            "随想",
+            "游戏设计"
+        ],
+        "columns": [],
+        "wordCount": 3541,
+        "cover": "https://www.bing.com/th?id=OHR.FicasBenghalensis_ZH-CN3012138144_1920x1080.jpg"
+    },
+    {
+        "title": "流行语一定要流行",
+        "description": "从《咬文嚼字》的年度流行语评选谈起，聊聊语言的自发性、普通人的生活经验，以及一个社会如何认识自己。",
+        "file": "2026/2629.md",
+        "date": "2026-12-04",
+        "tags": [
+            "语言",
+            "社会观察",
+            "随笔"
+        ],
+        "columns": [],
+        "wordCount": 2498,
+        "cover": "https://www.bing.com/th?id=OHR.ValettaSunrise_ZH-CN2806828520_1920x1080.jpg"
+    },
+    {
+        "title": "能用一个数字衡量人的发展吗？",
+        "description": "从对人类发展指数（HDI）的几点疑问出发，我尝试构建了一套关注人的自由、主体性与全面发展的评价体系。两轮并不算严谨的实证研究，带来了一些比国家排名更有意思的发现。",
+        "file": "2026/2626.md",
+        "date": "2026-12-03",
+        "tags": [
+            "社会科学",
+            "人的发展",
+            "政治经济学",
+            "数据研究"
+        ],
+        "columns": [],
+        "wordCount": 4847,
+        "cover": "https://cn.bing.com/th?id=OHR.MalaysiaTwinTowers_ZH-CN1989513449_1366x768.jpg"
+    },
+    {
+        "title": "春晚小品到底怎么了",
+        "description": "从于蕾的审美革新、沈马小品的半成品感，到赵本山时代的创作生态，聊聊春晚为什么越来越好看，却越来越不好笑。",
+        "file": "2026/2625.md",
+        "date": "2026-12-02",
+        "tags": [
+            "春晚",
+            "喜剧",
+            "文化随笔",
+            "大众文艺"
+        ],
+        "columns": [],
+        "wordCount": 2891,
+        "cover": "https://www.bing.com/th?id=OHR.CheetahLove_ZH-CN3674247757_1920x1080.jpg"
+    },
+    {
+        "title": "主体性没有版本号",
+        "description": "从小红书上的主体性热词聊到哈贝马斯、卢卡奇与数字时代的物化，以及我越来越难以形成鲜明理论偏好的原因。",
+        "file": "2026/2624.md",
+        "date": "2026-12-01",
+        "tags": [
+            "哲学",
+            "西方马克思主义",
+            "社会理论",
+            "随笔"
+        ],
+        "columns": [],
+        "wordCount": 3053,
+        "cover": "https://www.bing.com/th?id=OHR.SanibelMangroves_ZH-CN3894715519_1920x1080.jpg"
+    },
+    {
+        "title": "藤壶、算力与尚未到来的 AGI",
+        "description": "从 DeepSeek 的免费用户争议出发，聊聊生成式 AI 时代的用户价值、商业化逻辑，以及一家技术公司不急于做什么的战略意义。",
+        "file": "2026/2627.md",
+        "date": "2026-11-30",
+        "tags": [
+            "AI",
+            "DeepSeek",
+            "AGI",
+            "科技商业",
+            "随笔"
+        ],
+        "columns": [],
+        "wordCount": 3113,
+        "cover": "https://cn.bing.com/th?id=OHR.OldFortress_ZH-CN6469523538_1366x768.jpg"
+    },
+    {
+        "title": "一个飞向太空的名额",
+        "description": "从神舟二十四号搭载巴基斯坦航天员谈起，聊聊航天资源的分配、国际主义，以及宏大叙事中那些具体的人。",
+        "file": "2026/2622.md",
+        "date": "2026-11-29",
+        "tags": [
+            "航天",
+            "国际主义",
+            "社会观察",
+            "随笔"
+        ],
+        "columns": [],
+        "wordCount": 2222,
+        "cover": "https://cn.bing.com/th?id=OHR.Rauchnachte_ZH-CN6061051054_1366x768.jpg"
+    },
+    {
+        "title": "如果语言模型不再从左到右生成文本",
+        "description": "从一个歪打正着的猜想出发，聊聊扩散语言模型，以及自回归之外的另一种文本生成范式。",
+        "file": "2026/2621.md",
+        "date": "2026-11-28",
+        "tags": [
+            "人工智能",
+            "大语言模型",
+            "技术随想"
+        ],
+        "columns": [],
+        "wordCount": 3283,
+        "cover": "https://www.bing.com/th?id=OHR.DaxueY26_ZH-CN4028726564_1920x1080.jpg"
+    },
+    {
+        "title": "在想到一个好 idea 之前",
+        "description": "关于科研、创造力、兴趣与内驱力的一些零散思考，以及如何接受一个暂时还做不出什么东西的自己。",
+        "file": "2026/2620.md",
+        "date": "2026-11-25",
+        "tags": [
+            "科研",
+            "随笔",
+            "创造力",
+            "自我反思"
+        ],
+        "columns": [],
+        "wordCount": 2802,
+        "cover": "https://www.bing.com/th?id=OHR.QuiraingSkye_ZH-CN0793055710_1920x1080.jpg"
+    },
+    {
+        "title": "同样的东西，为什么不能卖不同的价格？",
+        "description": "从湖北的600毫升可乐、景区的居民优惠，到音乐厅的大学生特惠票，聊聊差别定价背后的市场逻辑与公共公平。",
+        "file": "2026/2619.md",
+        "date": "2026-11-23",
+        "tags": [
+            "社会观察",
+            "经济",
+            "公共文化"
+        ],
+        "columns": [],
+        "wordCount": 2997,
+        "cover": "https://cn.bing.com/th?id=OHR.SouthDownsSheep_ZH-CN8986424729_1366x768.jpg"
+    },
+    {
+        "title": "在找不到出路的时候",
+        "description": "关于乐观、悲观、历史进步，以及我们为什么仍然需要思考变革何以可能。",
+        "file": "2026/2618.md",
+        "date": "2026-11-20",
+        "tags": [
+            "随笔",
+            "社会理论",
+            "历史",
+            "主体性"
+        ],
+        "columns": [],
+        "wordCount": 2024,
+        "cover": "https://cn.bing.com/th?id=OHR.CameraSquirrel_ZH-CN3580119980_1366x768.jpg"
+    },
+    {
+        "title": "两个谢尔顿，两个世界",
+        "description": "从《生活大爆炸》到《小谢尔顿》，聊聊一个天才如何从情景喜剧中的异类，变成一个有着具体情感与生活的人。",
+        "file": "2026/2617.md",
+        "date": "2026-07-10",
+        "tags": [
+            "影视",
+            "文化",
+            "随笔"
+        ],
+        "columns": [],
+        "wordCount": 2708,
+        "cover": "https://cn.bing.com/th?id=OHR.CorfuBeach_ZH-CN8660068587_1366x768.jpg"
+    },
+    {
+        "title": "数据结构与算法II考前突击手册",
+        "description": "数据结构与算法II考前突击手册",
+        "file": "2026/2616.md",
+        "date": "2026-06-30",
+        "tags": [
+            "数据结构",
+            "复习"
+        ],
+        "columns": [],
+        "wordCount": 196,
+        "cover": "https://www.bing.com/th?id=OHR.EmperorAntarctica_ZH-CN2597241765_1920x1080.jpg"
+    },
+    {
         "title": "高考志愿填报与录取全流程解析",
         "description": "高考志愿填报与录取的相关知识",
         "file": "2026/2615.md",
@@ -9,7 +214,7 @@
         ],
         "columns": [],
         "wordCount": 10919,
-        "cover": ""
+        "cover": "https://cn.bing.com/th?id=OHR.JinliStreet_ZH-CN3020276206_1366x768.jpg"
     },
     {
         "title": "近现代史纲要复习资料",
@@ -22,7 +227,7 @@
         ],
         "columns": [],
         "wordCount": 302,
-        "cover": ""
+        "cover": "https://cn.bing.com/th?id=OHR.SmilingPunpkins2022_ZH-CN6763384812_1366x768.jpg"
     },
     {
         "title": "2026 年高考专业选择指南",
@@ -375,7 +580,7 @@
             "C 程序设计期末考试"
         ],
         "wordCount": 5888,
-        "cover": ""
+        "cover": "https://cn.bing.com/th?id=OHR.SantaPark_ZH-CN7444715899_1366x768.jpg"
     },
     {
         "title": "XJTU自动化25级C程序设计期末考试",
@@ -390,7 +595,7 @@
             "C 程序设计期末考试"
         ],
         "wordCount": 2791,
-        "cover": ""
+        "cover": "https://cn.bing.com/th?id=OHR.BeaverDenali_ZH-CN8736013851_1366x768.jpg"
     },
     {
         "title": "《信息哲学概论》课程论文",
@@ -606,7 +811,7 @@
             "网站"
         ],
         "columns": [],
-        "wordCount": 3260,
+        "wordCount": 3352,
         "cover": "https://cn.bing.com/th?id=OHR.CelebratingSurfing_ZH-CN9747833506_1366x768.jpg"
     },
     {
