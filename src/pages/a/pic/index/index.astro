@@ -17,6 +17,7 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
     <script is:inline defer src="/assets/js/nav.js"></script>
     <script is:inline defer src="/assets/js/comment-shared.js"></script>
     <script is:inline defer src="/assets/js/firebase-ready.js"></script>
+    <script is:inline src="/assets/js/app-dialog.js"></script>
     <script is:inline type="module" src="/assets/pages/a/pic/app.js"></script>
 </head>
 
@@ -178,7 +179,7 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
             <ul class="pic-gallery" id="historyGrid" aria-label="历史图片" hidden></ul>
         </section>
 
-        <dialog class="pic-dialog" id="previewDialog" aria-labelledby="previewTitle">
+        <dialog class="pic-dialog app-dialog" id="previewDialog" aria-labelledby="previewTitle">
             <div class="pic-dialog-head">
                 <div><h2 id="previewTitle"></h2><p id="previewMeta"></p></div>
                 <button class="pic-button" id="closePreview" type="button" autofocus>关闭</button>

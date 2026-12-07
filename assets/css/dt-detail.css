@@ -1,8 +1,8 @@
 .dynamic-detail-container {
-    max-width: 920px;
+    max-width: 760px;
 }
 
-.dynamic-detail-card {
+.dynamic-detail-card.dynamic-card {
     margin-bottom: 1rem;
     background: var(--surface);
 
@@ -38,15 +38,13 @@
 
 .dynamic-action-btn:hover,
 .dynamic-submit-btn:hover {
-    background: rgba(52, 152, 219, 0.25);
+    background: var(--surface-tint);
 }
 
 .dynamic-comments-panel {
     background: var(--surface);
 
-    box-shadow:
-        0 4px 16px var(--glass-shadow),
-        inset 0 0 0 1px var(--line);
+    box-shadow: none;
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
     padding: 1rem;
@@ -109,7 +107,7 @@
 }
 
 .dynamic-comment-btn:hover {
-    background: rgba(52, 152, 219, 0.2);
+    background: var(--surface-tint);
 }
 
 .dynamic-reply-list {
@@ -267,3 +265,6 @@ body { background: var(--page-bg); }
 }
 .dynamic-detail-card .dynamic-action-btn[aria-pressed="true"] { color:var(--accent); background:var(--accent-soft); }
 .dynamic-detail-card .dynamic-action-btn svg { width:17px; height:17px; }
+
+.dynamic-detail-card .dynamic-title { font-size: clamp(24px, 4vw, 34px); margin-bottom: 8px; }
+.dynamic-comments-panel .dynamic-comment-item { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 12px 0; }

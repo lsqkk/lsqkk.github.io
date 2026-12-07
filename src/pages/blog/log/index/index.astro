@@ -24,30 +24,25 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
     </script>
     <script is:inline src="/assets/js/nav.js"></script>
     <script is:inline src="/assets/js/cursor-trail.js"></script>
-  </head>
+      <link rel="stylesheet" href="/assets/css/app-pagination.css" />
+</head>
   <body class="luxury-body log-page">
     <LuxuryBackground />
     <div class="log-layout">
-      <div class="log-main">
+      <main class="log-main">
         <header class="log-toolbar">
-          <h1 class="page-title">更新日志</h1>
+          <h1 class="page-title" tabindex="-1">更新日志</h1>
           <a class="log-source" href="https://github.com/lsqkk/lsqkk.github.io/commits" target="_blank" rel="noopener noreferrer">仓库提交</a>
         </header>
         <div id="changelog-container"></div>
-        <div id="pagination-container" class="pagination-container"></div>
-      </div>
+        <nav id="pagination-container" class="app-pagination" aria-label="列表分页" hidden></nav>
+      </main>
       <aside class="log-sidebar">
         <div id="log-sidebar-content"></div>
       </aside>
     </div>
     <script is:inline src="/assets/js/marked.min.js"></script>
+    <script is:inline src="/assets/js/app-pagination.js"></script>
     <script is:inline src="/assets/pages/blog/log/log.js"></script>
   </body>
 </html>
-
-
-
-
-
-
-

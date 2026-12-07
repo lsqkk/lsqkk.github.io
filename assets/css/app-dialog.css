@@ -1,0 +1,29 @@
+html:has(dialog.app-dialog[open]) { overflow: hidden; }
+
+.app-dialog::backdrop { background: #080d1775; }
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion="reduce"]) body:not(.reduce-motion) .app-dialog {
+        transform-origin: var(--dialog-origin, center top);
+        opacity: 0;
+        transform: translateY(6px) scale(.975);
+        transition: opacity 155ms ease, transform 220ms var(--ease-out),
+            display 220ms allow-discrete, overlay 220ms allow-discrete;
+    }
+    html:not([data-motion="reduce"]) body:not(.reduce-motion) .app-dialog[open] {
+        opacity: 1;
+        transform: none;
+    }
+    html:not([data-motion="reduce"]) body:not(.reduce-motion) .app-dialog::backdrop {
+        opacity: 0;
+        transition: opacity 180ms ease, display 220ms allow-discrete, overlay 220ms allow-discrete;
+    }
+    html:not([data-motion="reduce"]) body:not(.reduce-motion) .app-dialog[open]::backdrop { opacity: 1; }
+    @starting-style {
+        html:not([data-motion="reduce"]) body:not(.reduce-motion) .app-dialog[open] {
+            opacity: 0;
+            transform: translateY(6px) scale(.975);
+        }
+        html:not([data-motion="reduce"]) body:not(.reduce-motion) .app-dialog[open]::backdrop { opacity: 0; }
+    }
+}

@@ -20,13 +20,13 @@ const { variant } = Astro.props as Props;
           <button class="toggle-btn" id="imageToggle">图片URL</button>
         </div>
         <div class="color-picker" id="colorPicker">
-          <div class="color-option selected" style="background: #4a6cf7" onclick="selectColor(this)"></div>
-          <div class="color-option" style="background: #f56565" onclick="selectColor(this)"></div>
-          <div class="color-option" style="background: #48bb78" onclick="selectColor(this)"></div>
-          <div class="color-option" style="background: #ed8936" onclick="selectColor(this)"></div>
-          <div class="color-option" style="background: #9f7aea" onclick="selectColor(this)"></div>
+          <button type="button" aria-label="蓝色" class="color-option selected" style="background: #4a6cf7" onclick="selectColor(this)"></button>
+          <button type="button" aria-label="红色" class="color-option" style="background: #f56565" onclick="selectColor(this)"></button>
+          <button type="button" aria-label="绿色" class="color-option" style="background: #48bb78" onclick="selectColor(this)"></button>
+          <button type="button" aria-label="橙色" class="color-option" style="background: #ed8936" onclick="selectColor(this)"></button>
+          <button type="button" aria-label="紫色" class="color-option" style="background: #9f7aea" onclick="selectColor(this)"></button>
         </div>
-        <input type="text" id="avatarUrl" placeholder="图片URL (jpg, png, webp)" style="display: none;" />
+        <input type="text" id="avatarUrl" aria-label="头像图片网址" placeholder="图片网址" style="display: none;" />
       </div>
     </div>
   </>

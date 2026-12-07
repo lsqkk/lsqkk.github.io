@@ -434,6 +434,8 @@ function libraryMessage(message) {
     libraryStatus.textContent = message;
 }
 
+const openPreviewDialog = window.QuarkDialog.bind(previewDialog);
+
 function showPreview(item) {
     activePreview = item;
     previewTitle.textContent = item.originalName;
@@ -450,7 +452,7 @@ function showPreview(item) {
         openOriginal.href = item.publicUrl;
         previewCode.value = shareCode(item, shareFormat.value);
     }
-    previewDialog.showModal();
+    openPreviewDialog();
 }
 
 async function copyContent(value, report, field) {
@@ -597,15 +599,8 @@ clearHistory.addEventListener('click', () => {
     libraryMessage('已清空本机上传历史');
 });
 closePreview.addEventListener('click', () => previewDialog.close());
-previewDialog.addEventListener('click', event => {
-    if (event.target !== previewDialog) return;
-    const bounds = previewDialog.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right
-        || event.clientY < bounds.top || event.clientY > bounds.bottom) previewDialog.close();
-});
 previewDialog.addEventListener('close', () => {
     activePreview = undefined;
-    previewImage.removeAttribute('src');
 });
 previewImage.addEventListener('error', () => {
     if (!previewDialog.open) return;

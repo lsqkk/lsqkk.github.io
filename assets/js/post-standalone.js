@@ -128,7 +128,7 @@ function wrapPostTables() {
 async function initPostGallery() {
     ensureStyle('/assets/css/dynamic-gallery.css', 'dynamic-gallery-style');
     try {
-        await ensureScript('/assets/js/dynamic-gallery.js', 'dynamic-gallery-script');
+        if (!window.DynamicGallery) await ensureScript('/assets/js/dynamic-gallery.js', 'dynamic-gallery-script');
     } catch (err) {
         console.warn('Dynamic gallery load failed', err);
         return;
@@ -153,10 +153,21 @@ async function initPostGallery() {
         if (img.dataset.galleryBound === 'true') return;
         img.dataset.galleryBound = 'true';
         img.classList.add('post-gallery-image');
-        img.addEventListener('click', (event) => {
+        const trigger = img.closest('a[href]') || img;
+        if (trigger === img) {
+            img.tabIndex = 0;
+            img.setAttribute('role', 'button');
+            img.setAttribute('aria-label', img.alt ? '查看图片：' + img.alt : '查看第 ' + (index + 1) + ' 张图片');
+        }
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        const open = (event) => {
             event.preventDefault();
             event.stopPropagation();
-            window.DynamicGallery.open(galleryId, index);
+            window.DynamicGallery.open(galleryId, index, trigger);
+        };
+        img.addEventListener('click', open);
+        trigger.addEventListener('keydown', (event) => {
+            if (event instanceof KeyboardEvent && (event.key === 'Enter' || event.key === ' ')) open(event);
         });
     });
 }

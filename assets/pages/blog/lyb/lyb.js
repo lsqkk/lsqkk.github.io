@@ -28,6 +28,7 @@ let totalMessages = 0;
 let sortMode = 'newest'; // 'newest' | 'oldest' | 'hot'
 const ADMIN_TOKEN_KEY = 'lyb_admin_token';
 let isAdmin = false;
+let openComposer;
 /** @type {'color' | 'image'} */
 let userAvatarType = 'color';
 let userColor = '#4a6cf7';
@@ -76,7 +77,8 @@ function refreshDraft() {
     const category = /** @type {HTMLSelectElement} */ (byId('messageCategory'));
     const preview = byId('messagePreview');
     setStatus('composeCount', content.value.length + ' / 5000');
-    localStorage.setItem('lyb-compose-draft', JSON.stringify({ text: content.value, markdown: markdown.checked, category: category.value }));
+    try { localStorage.setItem('lyb-compose-draft', JSON.stringify({ text: content.value, markdown: markdown.checked, category: category.value })); } catch {}
+    byId('openComposer').lastChild.textContent = content.value.trim() ? ' 继续写' : ' 写留言';
     preview.hidden = !previewOpen;
     content.hidden = previewOpen;
     if (previewOpen) preview.innerHTML = content.value.trim() ? safeContent(content.value, markdown.checked) : '<p>写下内容后可在这里预览。</p>';
@@ -193,7 +195,8 @@ function setupRealtimeListener() {
         applyFiltersAndRender();
     }, () => {
         byId('messagesContainer')?.replaceChildren();
-        setStatus('feedStatus', '留言加载失败，请刷新后重试。');
+        setStatus('feedStatus', '留言加载失败。');
+        byId('feedRetry').hidden = false;
     });
 }
 
@@ -240,13 +243,38 @@ function applyFiltersAndRender() {
 
 // DOM加载完成后初始化
 document.addEventListener('DOMContentLoaded', async function () {
-    initTheme();
     initDraft();
+    const composer = byId('composer');
+    openComposer = window.QuarkDialog.bind(composer);
+    byId('openComposer').addEventListener('click', () => {
+        setStatus('publishStatus', '');
+        setStatus('composeStatus', '');
+        const needsNickname = !isLoggedUser && !byId('nickname').value.trim();
+        if (needsNickname) byId('composeIdentity').open = true;
+        openComposer();
+        (needsNickname ? byId('nickname') : byId(previewOpen ? 'previewToggle' : 'messageContent')).focus();
+    });
+    byId('closeComposer').addEventListener('click', () => composer.close());
 
     if (window.CommentInputShared && typeof window.CommentInputShared.init === 'function') {
         identityInstance = window.CommentInputShared.init({ variant: 'lyb' });
         syncIdentityState();
     }
+
+    // 监听搜索框输入（去抖）
+    const searchInput = byId('searchInput');
+    if (searchInput instanceof HTMLInputElement) {
+        var debounceTimer = null;
+        searchInput.addEventListener('input', function () {
+            if (debounceTimer) clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(function () {
+                currentPage = 1;
+                applyFiltersAndRender();
+            }, 250);
+        });
+    }
+
+    byId('feedRetry').addEventListener('click', () => location.reload());
 
     // 骨架屏：Firebase 数据到达前显示加载占位
     const msgContainer = byId('messagesContainer');
@@ -269,50 +297,15 @@ document.addEventListener('DOMContentLoaded', async function () {
         void verifyAdminSession().then(() => applyFiltersAndRender());
     } catch (error) {
         firebaseReadyPromise = null;
+        messagesRef = null;
         console.error('留言板 Firebase 初始化失败:', error);
         msgContainer?.replaceChildren();
-        setStatus('feedStatus', '连接留言板失败，请刷新后重试。');
-    }
-
-    // 监听搜索框输入（去抖）
-    const searchInput = byId('searchInput');
-    if (searchInput instanceof HTMLInputElement) {
-        var debounceTimer = null;
-        searchInput.addEventListener('input', function () {
-            if (debounceTimer) clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(function () {
-                currentPage = 1;
-                applyFiltersAndRender();
-            }, 250);
-        });
+        setStatus('feedStatus', '连接留言板失败。');
+        byId('feedRetry').hidden = false;
     }
 
     syncIdentityState();
 });
-
-// 主题切换
-function initTheme() {
-    const savedTheme = localStorage.getItem('theme');
-    let theme;
-    if (savedTheme) {
-        theme = savedTheme;
-    } else {
-        theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        localStorage.setItem('theme', theme);
-    }
-    document.body.classList.add(theme + '-mode');
-    if (window.matchMedia) {
-        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-        mediaQuery.addEventListener('change', function (e) {
-            if (!localStorage.getItem('theme')) {
-                const newTheme = e.matches ? 'dark' : 'light';
-                document.body.classList.remove('dark-mode', 'light-mode');
-                document.body.classList.add(newTheme + '-mode');
-                localStorage.setItem('theme', newTheme);
-            }
-        });
-    }
-}
 
 // ---- Admin ----
 
@@ -321,6 +314,7 @@ function toggleAdminPanel() {
     if (!panel) return;
     const isVisible = panel.style.display !== 'none';
     panel.style.display = isVisible ? 'none' : 'flex';
+    byId('adminToggle').setAttribute('aria-expanded', String(!isVisible));
 }
 
 async function adminLogin() {
@@ -328,7 +322,7 @@ async function adminLogin() {
     if (!(passwordInput instanceof HTMLInputElement)) return;
     const password = passwordInput.value.trim();
     /** @type {HTMLButtonElement | null} */
-    const submitBtn = document.querySelector('.admin-btn[onclick="adminLogin()"]');
+    const submitBtn = document.querySelector('.lyb-admin-btn[onclick="adminLogin()"]');
     if (!password) { alert('请输入管理员密码'); return; }
 
     let originalText = '登录';
@@ -381,7 +375,7 @@ function updateAdminUI(reloadMessages) {
  */
 function setSort(mode) {
     sortMode = mode;
-    document.querySelectorAll('.sort-btn').forEach(function (btn) {
+    document.querySelectorAll('.lyb-sort').forEach(function (btn) {
         const active = btn.getAttribute('data-sort') === mode;
         btn.classList.toggle('active', active);
         btn.setAttribute('aria-pressed', String(active));
@@ -408,7 +402,17 @@ async function submitMessage() {
     const content = contentInput.value.trim();
     const useMarkdown = markdownInput.checked;
     if (publishPending) return;
-    if (!currentNickname || !content) { setStatus('composeStatus', '请填写昵称和留言内容'); return; }
+    if (!currentNickname || !content) {
+        setStatus('composeStatus', !currentNickname ? '请填写昵称。' : '请填写留言内容。');
+        if (!currentNickname) {
+            byId('composeIdentity').open = true;
+            nicknameInput.focus();
+        } else {
+            if (previewOpen) byId('previewToggle').click();
+            contentInput.focus();
+        }
+        return;
+    }
     if (!messagesRef) { setStatus('composeStatus', '留言板尚未连接，草稿已保留'); return; }
     const category = /** @type {HTMLSelectElement} */ (byId('messageCategory')).value;
     const publish = /** @type {HTMLButtonElement} */ (byId('publishMessage'));
@@ -439,7 +443,9 @@ async function submitMessage() {
         refreshDraft();
         if (sortMode === 'newest') currentPage = 1;
         applyFiltersAndRender();
+        setStatus('publishStatus', '留言已发布');
         setStatus('composeStatus', '留言已发布');
+        if (!contentInput.value.trim()) byId('composer').close();
     } catch (error) {
         console.error('提交留言失败:', error);
         setStatus('composeStatus', '发布失败，草稿已保留');
@@ -583,13 +589,13 @@ function createReplyForm(id) {
     form.innerHTML = '<textarea rows="3" maxlength="5000" aria-label="回复内容" placeholder="写下你的回复…"></textarea>' +
         '<div class="reply-inline-footer"><label class="markdown-toggle"><input type="checkbox"> Markdown</label>' +
         '<div class="reply-inline-actions"><button class="cancel-btn" type="button">取消</button>' +
-        '<button class="submit-btn" type="submit">发布回复</button></div></div><p class="lyb-reply-status" role="status"></p>';
+        '<button class="lyb-submit" type="submit">发布回复</button></div></div><p class="lyb-reply-status" role="status"></p>';
     const input = form.querySelector('textarea');
     const markdown = form.querySelector('input');
     const draft = replyDrafts.get(id) || { text: '', markdown: true };
     input.value = draft.text;
     markdown.checked = draft.markdown;
-    form.querySelector('.submit-btn').disabled = pendingReplies.has(id);
+    form.querySelector('.lyb-submit').disabled = pendingReplies.has(id);
     function updateDraft() { replyDrafts.set(id, { text: input.value, markdown: markdown.checked }); }
     input.addEventListener('input', updateDraft);
     markdown.addEventListener('change', updateDraft);
@@ -618,13 +624,18 @@ async function submitReply(messageId, content, markdown) {
     if (!currentNickname || !content) {
         const feedback = status();
         if (feedback) feedback.textContent = '请填写昵称和回复内容';
-        if (!currentNickname) nicknameInput.focus();
+        if (!currentNickname) {
+            byId('composeIdentity').open = true;
+            openComposer();
+            setStatus('composeStatus', '请先填写回复使用的昵称，再返回留言。');
+            nicknameInput.focus();
+        }
         return;
     }
     const draft = replyDrafts.get(messageId);
     const replyRef = messagesRef.child(messageId).child('replies').push();
     pendingReplies.add(messageId);
-    const publish = () => byId('message-' + messageId)?.querySelector('form .submit-btn');
+    const publish = () => byId('message-' + messageId)?.querySelector('form .lyb-submit');
     if (publish()) publish().disabled = true;
     try {
         await replyRef.set({
@@ -655,20 +666,16 @@ async function submitReply(messageId, content, markdown) {
 // ---- Pagination ----
 
 function renderPagination() {
-    const pagination = byId('pagination');
-    const sharedList = window.CommentListShared;
-    if (!sharedList || typeof sharedList.renderPagination !== 'function') return;
-    sharedList.renderPagination({
-        container: pagination,
+    window.QuarkPagination.render(byId('pagination'), {
         total: totalMessages,
         pageSize: PAGE_SIZE,
         current: currentPage,
-        showArrows: true,
-        onChange: function (page) {
+        onChange: page => {
             currentPage = page;
             applyFiltersAndRender();
-            var area = byId('messagesContainer');
-            if (area) area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            const title = byId('messagesTitle');
+            title.focus({ preventScroll: true });
+            title.scrollIntoView({ block: 'start' });
         }
     });
 }

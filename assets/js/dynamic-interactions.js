@@ -398,10 +398,9 @@
             });
         });
         observedContainers.forEach((container) => {
-            observer.observe(container, { childList: true, subtree: true });
+            observer.observe(container, { childList: true });
         });
 
-        window.setTimeout(() => observer.disconnect(), 30000);
 
         window.addEventListener('firebase-config-loaded', () => {
             refreshCardStats();

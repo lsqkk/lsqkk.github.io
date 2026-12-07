@@ -158,8 +158,10 @@
       if (!elements.colorPickerContainer) return;
       elements.colorPickerContainer.querySelectorAll('.color-option').forEach((opt) => {
         opt.classList.remove('selected');
+        opt.setAttribute('aria-pressed', 'false');
       });
       element.classList.add('selected');
+      element.setAttribute('aria-pressed', 'true');
       const bg = element.style.backgroundColor || element.style.background;
       if (bg) {
         state.avatarColor = bg;

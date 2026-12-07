@@ -137,6 +137,29 @@ const routes=['/','/posts/','/posts/about','/posts/2026/2615','/search?q=高考'
     await page.keyboard.press('Escape');
     check('mobile nav Escape restores focus',await page.locator('#hamburgerMenu').evaluate(el=>document.activeElement===el&&el.getAttribute('aria-expanded')==='false'));
 
+    // A large image on a narrow screen must not expand the viewer's toolbar.
+    await page.route('https://*.photo.store.qq.com/**', route => route.fulfill({
+      path:'assets/img/logo_blue.png',contentType:'image/png'
+    }));
+    await page.goto(base+'/blog/dt/',{waitUntil:'domcontentloaded'});
+    const galleryTrigger=page.locator('.gallery-item').first();
+    await galleryTrigger.click();
+    await page.locator('.gallery-modal .current-image').waitFor();
+    const gallery=page.getByRole('dialog',{name:'图片预览'});
+    check('gallery controls stay inside the narrow viewer',await gallery.evaluate(dialog=>{
+      const frame=dialog.getBoundingClientRect();
+      return ['[data-gallery-close]','[data-gallery-next]','.current-image'].every(selector=>{
+        const rect=dialog.querySelector(selector).getBoundingClientRect();
+        return rect.left>=frame.left&&rect.right<=frame.right;
+      });
+    }));
+    await page.getByRole('button',{name:'下一张',exact:true}).click();
+    check('narrow viewer can advance',await gallery.locator('.gallery-counter').innerText().then(text=>text.startsWith('2 /')));
+    await page.keyboard.press('Escape');
+    await gallery.waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.activeElement===document.querySelector('.gallery-item'));
+    check('gallery restores focus to its trigger',await galleryTrigger.evaluate(trigger=>trigger===document.activeElement));
+
     await page.goto(base+'/settings/#ai');
     await page.locator('.settings-connection[open]').waitFor();
     check('AI settings deep link expands connection fields',await page.locator('#aiBase').isVisible());

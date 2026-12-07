@@ -1,0 +1,31 @@
+.app-pagination[hidden] { display: none; }
+.app-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0;
+    padding: 14px 0;
+    background: transparent;
+    border-top: 1px solid var(--line);
+    color: var(--text-subtle);
+    font-size: .83rem;
+    font-variant-numeric: tabular-nums;
+}
+.app-pagination-controls { display: flex; align-items: center; gap: 5px; }
+.app-pagination-controls :is(button, select) {
+    box-sizing: border-box;
+    min-height: 40px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 0 9px;
+    background: var(--surface);
+    color: var(--text-main);
+    font: inherit;
+    cursor: pointer;
+}
+.app-pagination-controls button { min-width: 40px; font-size: 1.35rem; line-height: 1; }
+.app-pagination-controls :is(button:not(:disabled), select):hover { background: var(--surface-soft); border-color: var(--line-strong); }
+.app-pagination-controls button:disabled { color: var(--text-soft); opacity: .6; cursor: default; }
+.app-pagination-controls :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

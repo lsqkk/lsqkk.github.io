@@ -4,6 +4,13 @@
     const galleryStore = new Map();
     let gallerySeq = 0;
 
+    function safeImageUrl(value) {
+        try {
+            const url = new URL(value, location.href);
+            return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+        } catch { return ''; }
+    }
+
     function nextGalleryId() {
         gallerySeq += 1;
         return `dg-${gallerySeq}`;
@@ -21,17 +28,18 @@
     }
 
     /**
-     * Create gallery grid HTML. Shows up to 9 images with "+X" overlay on the 9th.
+     * Create a preview grid with an overflow count on the final tile.
      * Full image list is stored for modal viewing.
      * @param {string[]} images
+     * @param {number} [limit]
      */
-    function createGalleryHtml(images) {
+    function createGalleryHtml(images, limit = 9) {
         if (!Array.isArray(images) || images.length === 0) return '';
         const galleryId = nextGalleryId();
         galleryStore.set(galleryId, images);
 
         const total = images.length;
-        const displayCount = Math.min(total, 9);
+        const displayCount = Math.min(total, limit);
         const perRow = displayCount <= 4 ? 2 : 3;
         const rows = Math.ceil(displayCount / perRow);
         let html = `<div class="gallery-container" data-gallery-id="${galleryId}">`;
@@ -42,12 +50,12 @@
             const start = row * perRow;
             const end = Math.min(start + perRow, displayCount);
             for (let i = start; i < end; i += 1, imgIdx += 1) {
-                const image = images[imgIdx];
-                const isOverflow = imgIdx === 8 && total > 9;
+                const image = safeImageUrl(images[imgIdx]).replace(/[&"]/g, char => char === "&" ? "&amp;" : "&quot;");
+                const isOverflow = imgIdx === displayCount - 1 && total > displayCount;
                 html += `
-                    <button type="button" class="gallery-item${isOverflow ? ' gallery-item-overflow' : ''}" aria-label="查看图片 ${imgIdx + 1}" onclick="DynamicGallery.open('${galleryId}', ${imgIdx})">
+                    <button type="button" class="gallery-item${isOverflow ? ' gallery-item-overflow' : ''}" aria-label="查看图片 ${imgIdx + 1}" aria-haspopup="dialog" onclick="DynamicGallery.open('${galleryId}', ${imgIdx}, this)">
                         <img src="${image}" alt="动态图片 ${imgIdx + 1}" loading="lazy" data-skeleton-img onload="this.closest('.gallery-item')?.classList.add('is-loaded')" onerror="this.closest('.gallery-item')?.classList.add('is-error')">
-                        ${isOverflow ? `<div class="gallery-overlay">+${total - 9}</div>` : ''}
+                        ${isOverflow ? `<div class="gallery-overlay">+${total - displayCount}</div>` : ''}
                     </button>
                 `;
             }
@@ -89,204 +97,155 @@
             container.querySelectorAll('.gallery-item').forEach((btn) => {
                 if (!(btn instanceof HTMLElement)) return;
                 const index = Number(btn.dataset.galleryIndex || '0');
-                btn.addEventListener('click', () => openGallery(galleryId, index));
+                btn.setAttribute('aria-haspopup', 'dialog');
+                btn.addEventListener('click', () => openGallery(galleryId, index, btn));
             });
         });
     }
 
-    /**
-     * @param {string} galleryId
-     * @param {number} index
-     */
-    function openGallery(galleryId, index) {
-        const images = galleryStore.get(galleryId);
-        if (!images || images.length === 0) return;
-        const safeIndex = Math.max(0, Math.min(index, images.length - 1));
-        renderModal(galleryId, safeIndex);
-    }
-
-    // --- Current modal state (for keyboard + touch) ---
-    let modalEl = null;
-    let modalGalleryId = '';
-    let modalIndex = 0;
-    let touchStartX = 0;
-    let touchStartY = 0;
-    let lastFocus = null;
+    let modal;
+    let showModal;
+    let activeGallery = '';
+    let activeIndex = 0;
 
     function ensureModal() {
-        if (modalEl) return modalEl;
-
-        modalEl = document.createElement('div');
-        modalEl.className = 'gallery-modal';
-        modalEl.setAttribute('role', 'dialog');
-        modalEl.setAttribute('aria-modal', 'true');
-        modalEl.setAttribute('aria-label', '图片查看');
-        modalEl.innerHTML = `
-            <div class="gallery-modal-content">
-                <button type="button" class="close-btn" data-gallery-close aria-label="关闭预览">&times;</button>
-                <div class="gallery-modal-main" id="gallery-modal-main">
-                    <img class="current-image" alt="">
-                    <a class="gallery-image-source" target="_blank" rel="noopener noreferrer" hidden>图片暂无法显示 · 打开来源 ↗</a>
-                    <button type="button" class="gallery-nav-btn gallery-prev-btn" data-gallery-prev aria-label="上一张"><span>‹</span></button>
-                    <button type="button" class="gallery-nav-btn gallery-next-btn" data-gallery-next aria-label="下一张"><span>›</span></button>
-                    <div class="gallery-counter"></div>
-                </div>
-                <div class="gallery-thumbnails"></div>
+        if (modal) return;
+        modal = document.createElement('dialog');
+        modal.className = 'gallery-modal app-dialog';
+        modal.setAttribute('aria-labelledby', 'gallery-viewer-title');
+        modal.innerHTML = `
+            <header class="gallery-toolbar">
+                <h2 id="gallery-viewer-title">图片预览</h2>
+                <span class="gallery-counter" role="status"></span>
+                <a class="gallery-image-source" target="_blank" rel="noopener noreferrer">原图 ↗</a>
+                <button type="button" class="gallery-close" data-gallery-close aria-label="关闭预览" autofocus>×</button>
+            </header>
+            <div class="gallery-modal-main">
+                <img class="current-image" alt="" draggable="false">
+                <p class="gallery-image-state" role="status" hidden></p>
             </div>
+            <footer class="gallery-footer" aria-label="切换图片">
+                <button type="button" class="gallery-step" data-gallery-prev aria-label="上一张">‹</button>
+                <div class="gallery-thumbnails" aria-label="缩略图"></div>
+                <button type="button" class="gallery-step" data-gallery-next aria-label="下一张">›</button>
+            </footer>
         `;
-
-        modalEl.addEventListener('click', (event) => {
-            if (event.target === modalEl) closeGallery();
-        });
-        modalEl.querySelector('[data-gallery-close]')?.addEventListener('click', closeGallery);
-        modalEl.querySelector('[data-gallery-prev]')?.addEventListener('click', () => changeImage(modalGalleryId, modalIndex - 1));
-        modalEl.querySelector('[data-gallery-next]')?.addEventListener('click', () => changeImage(modalGalleryId, modalIndex + 1));
-
-        const thumbs = modalEl.querySelector('.gallery-thumbnails');
-        thumbs?.addEventListener('click', (event) => {
-            const target = event.target instanceof Element ? event.target.closest('.thumbnail') : null;
-            if (!target) return;
-            changeImage(modalGalleryId, Number(target.dataset.index || '0'));
+        document.body.append(modal);
+        showModal = window.QuarkDialog.bind(modal);
+        modal.querySelector('[data-gallery-close]').addEventListener('click', closeGallery);
+        modal.querySelector('[data-gallery-prev]').addEventListener('click', () => changeImage(activeGallery, activeIndex - 1));
+        modal.querySelector('[data-gallery-next]').addEventListener('click', () => changeImage(activeGallery, activeIndex + 1));
+        modal.addEventListener('keydown', event => {
+            const last = (galleryStore.get(activeGallery)?.length || 1) - 1;
+            const destinations = { ArrowLeft: activeIndex - 1, ArrowRight: activeIndex + 1, Home: 0, End: last };
+            if (!Object.hasOwn(destinations, event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+            event.preventDefault();
+            changeImage(activeGallery, destinations[event.key]);
         });
 
-        const mainArea = modalEl.querySelector('#gallery-modal-main');
-        if (mainArea) {
-            mainArea.addEventListener('touchstart', (event) => {
-                touchStartX = event.touches[0].clientX;
-                touchStartY = event.touches[0].clientY;
-            }, { passive: true });
-
-            mainArea.addEventListener('touchend', (event) => {
-                const images = galleryStore.get(modalGalleryId);
-                if (!images) return;
-                const dx = event.changedTouches[0].clientX - touchStartX;
-                const dy = event.changedTouches[0].clientY - touchStartY;
-                if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 50) {
-                    if (dx < 0 && modalIndex < images.length - 1) changeImage(modalGalleryId, modalIndex + 1);
-                    else if (dx > 0 && modalIndex > 0) changeImage(modalGalleryId, modalIndex - 1);
-                }
-            }, { passive: true });
-        }
-
-        return modalEl;
+        const stage = modal.querySelector('.gallery-modal-main');
+        let start;
+        stage.addEventListener('touchstart', event => {
+            start = event.touches.length === 1 ? event.touches[0] : null;
+        }, { passive: true });
+        stage.addEventListener('touchcancel', () => { start = null; });
+        stage.addEventListener('touchend', event => {
+            if (!start || event.touches.length) return;
+            const end = event.changedTouches[0];
+            const dx = end.clientX - start.clientX;
+            const dy = end.clientY - start.clientY;
+            start = null;
+            if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+                changeImage(activeGallery, activeIndex + (dx < 0 ? 1 : -1));
+            }
+        }, { passive: true });
     }
 
-    function updateModal() {
-        const images = galleryStore.get(modalGalleryId) || [];
-        if (!images.length || !modalEl) return;
+    function buildThumbnails(images) {
+        const thumbnails = modal.querySelector('.gallery-thumbnails');
+        thumbnails.replaceChildren(...images.map((value, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'thumbnail';
+            button.setAttribute('aria-label', '查看第 ' + (index + 1) + ' 张图片');
+            const image = document.createElement('img');
+            image.alt = '';
+            image.loading = 'lazy';
+            const url = safeImageUrl(value);
+            if (url) image.src = url;
+            button.append(image);
+            button.addEventListener('click', () => changeImage(activeGallery, index));
+            return button;
+        }));
+        modal.querySelector('.gallery-footer').hidden = images.length < 2;
+    }
 
-        const image = modalEl.querySelector('.current-image');
-        if (image instanceof HTMLImageElement) {
-            const source = modalEl.querySelector('.gallery-image-source');
-            source.hidden = true;
-            source.removeAttribute('href');
-            try {
-                const original = new URL(images[modalIndex], location.href);
-                if (['http:', 'https:'].includes(original.protocol)) source.href = original.href;
-            } catch {}
-            image.classList.remove('is-loaded');
-            image.onload = () => image.classList.add('is-loaded');
-            image.onerror = () => { source.hidden = false; };
-            image.src = images[modalIndex];
-            image.alt = `图片 ${modalIndex + 1} / ${images.length}`;
-            if (image.complete && image.naturalWidth > 0) image.classList.add('is-loaded');
-        }
+    function updateModal(images) {
+        const image = modal.querySelector('.current-image');
+        const state = modal.querySelector('.gallery-image-state');
+        const original = modal.querySelector('.gallery-image-source');
+        const url = safeImageUrl(images[activeIndex]);
+        original.hidden = !url;
+        if (url) original.href = url;
+        else original.removeAttribute('href');
+        image.hidden = true;
+        image.alt = '第 ' + (activeIndex + 1) + ' 张图片';
+        state.hidden = false;
+        state.textContent = url ? '正在加载图片…' : '图片暂不可用';
+        image.onload = () => { image.hidden = false; state.hidden = true; };
+        image.onerror = () => { state.textContent = '图片暂不可用'; };
+        if (url) {
+            image.src = url;
+            if (image.complete) {
+                if (image.naturalWidth) { image.hidden = false; state.hidden = true; }
+                else state.textContent = '图片暂不可用';
+            }
+        } else image.removeAttribute('src');
 
-        const counter = modalEl.querySelector('.gallery-counter');
-        if (counter) counter.textContent = `${modalIndex + 1} / ${images.length}`;
-
-        const prev = modalEl.querySelector('[data-gallery-prev]');
-        const next = modalEl.querySelector('[data-gallery-next]');
-        if (prev instanceof HTMLElement) prev.style.display = modalIndex === 0 ? 'none' : '';
-        if (next instanceof HTMLElement) next.style.display = modalIndex === images.length - 1 ? 'none' : '';
-
-        const thumbs = modalEl.querySelector('.gallery-thumbnails');
-        if (thumbs) {
-            thumbs.innerHTML = images.map((url, i) => `
-                <img src="${url}" class="thumbnail ${i === modalIndex ? 'active' : ''}" data-index="${i}" alt="缩略图 ${i + 1}" loading="lazy">
-            `).join('');
-            requestAnimationFrame(() => {
-                const active = thumbs.querySelector('.thumbnail.active');
-                if (active instanceof HTMLElement) {
-                    thumbs.scrollLeft = active.offsetLeft - thumbs.offsetWidth / 2 + active.offsetWidth / 2;
-                }
-            });
-        }
-
-        [images[modalIndex - 1], images[modalIndex + 1]].forEach((url) => {
-            if (!url) return;
-            const preload = new Image();
-            preload.src = url;
+        modal.querySelector('.gallery-counter').textContent = (activeIndex + 1) + ' / ' + images.length;
+        modal.querySelector('[data-gallery-prev]').setAttribute('aria-disabled', String(activeIndex === 0));
+        modal.querySelector('[data-gallery-next]').setAttribute('aria-disabled', String(activeIndex === images.length - 1));
+        const thumbs = modal.querySelector('.gallery-thumbnails');
+        [...thumbs.children].forEach((button, index) => {
+            if (index === activeIndex) button.setAttribute('aria-current', 'true');
+            else button.removeAttribute('aria-current');
+        });
+        requestAnimationFrame(() => {
+            const active = thumbs.children[activeIndex];
+            if (active instanceof HTMLElement) {
+                thumbs.scrollLeft = active.offsetLeft - (thumbs.clientWidth - active.offsetWidth) / 2;
+            }
         });
     }
 
-    /**
-     * @param {string} galleryId
-     * @param {number} index
-     */
-    function renderModal(galleryId, index) {
+    function openGallery(galleryId, index, opener = document.activeElement) {
         const images = galleryStore.get(galleryId);
-        if (!images || images.length === 0) return;
-
-        modalGalleryId = galleryId;
-        modalIndex = index;
-
-        const firstOpen = !modalEl || !modalEl.isConnected;
+        if (!images?.length || !window.QuarkDialog) return;
         ensureModal();
-        if (firstOpen) {
-            lastFocus = document.activeElement;
-            document.body.appendChild(modalEl);
-            document.body.classList.add('gallery-open');
-        }
-        updateModal();
-
-        if (firstOpen) {
-            modalEl.querySelector('[data-gallery-close]')?.focus({ preventScroll: true });
-        }
+        if (activeGallery !== galleryId) buildThumbnails(images);
+        activeGallery = galleryId;
+        activeIndex = Math.max(0, Math.min(Math.trunc(Number(index)) || 0, images.length - 1));
+        updateModal(images);
+        showModal(opener);
     }
 
     function closeGallery() {
-        if (!modalEl) return;
-        modalEl.remove();
-        modalEl = null;
-        document.body.classList.remove('gallery-open');
-        if (lastFocus instanceof HTMLElement) lastFocus.focus({ preventScroll: true });
-        lastFocus = null;
+        if (modal?.open) modal.close();
     }
 
-    /**
-     * @param {string} galleryId
-     * @param {number} index
-     */
     function changeImage(galleryId, index) {
         const images = galleryStore.get(galleryId);
-        if (!images || images.length === 0) return;
-        if (index < 0 || index >= images.length) return;
-        renderModal(galleryId, index);
+        if (!modal?.open || galleryId !== activeGallery || !images || index < 0 || index >= images.length || index === activeIndex) return;
+        activeIndex = index;
+        updateModal(images);
     }
 
     function resetGalleries() {
+        closeGallery();
         galleryStore.clear();
         gallerySeq = 0;
+        activeGallery = '';
     }
-
-    document.addEventListener('keydown', (event) => {
-        if (!document.querySelector('.gallery-modal')) return;
-
-        if (event.key === 'Escape') {
-            closeGallery();
-            return;
-        }
-
-        const currentImages = galleryStore.get(modalGalleryId);
-        if (!currentImages) return;
-
-        if (event.key === 'ArrowLeft' && modalIndex > 0) {
-            changeImage(modalGalleryId, modalIndex - 1);
-        } else if (event.key === 'ArrowRight' && modalIndex < currentImages.length - 1) {
-            changeImage(modalGalleryId, modalIndex + 1);
-        }
-    });
 
     /**
      * Initialize skeleton loading: add is-loaded class when images finish loading.
@@ -300,11 +259,11 @@
             if (img.dataset.skeletonInit === 'true') return;
             img.dataset.skeletonInit = 'true';
 
-            var parent = img.closest('.gallery-item');
+            const parent = img.closest('.gallery-item');
             if (!parent) return;
 
-            if (img.complete && img.naturalWidth > 0) {
-                parent.classList.add('is-loaded');
+            if (img.complete && img.hasAttribute('src')) {
+                parent.classList.add(img.naturalWidth ? 'is-loaded' : 'is-error');
                 return;
             }
 
@@ -313,7 +272,7 @@
             }, { once: true });
 
             img.addEventListener('error', function () {
-                parent.classList.add('is-loaded');
+                parent.classList.add('is-error');
             }, { once: true });
         });
     }

@@ -127,103 +127,18 @@ function processParagraph(text) {
 // ════════════════════════════════════════
 //   Pagination
 // ════════════════════════════════════════
-function createPaginationButtons(totalPages) {
-    const container = document.getElementById('pagination-container');
-
-    if (totalPages <= 1) {
-        container.innerHTML = '';
-        return;
-    }
-
-    let buttonsHTML = '';
-    const maxVisibleButtons = 7;
-
-    // 上一页按钮
-    buttonsHTML += `
-        <button class="pagination-btn prev-btn ${currentPage === 1 ? 'disabled' : ''}"
-                data-page="${currentPage - 1}">
-            上一页
-        </button>
-    `;
-
-    let startPage, endPage;
-    if (totalPages <= maxVisibleButtons) {
-        startPage = 1;
-        endPage = totalPages;
-    } else {
-        const halfVisible = Math.floor(maxVisibleButtons / 2);
-        if (currentPage <= halfVisible + 1) {
-            startPage = 1;
-            endPage = maxVisibleButtons - 2;
-        } else if (currentPage >= totalPages - halfVisible) {
-            startPage = totalPages - maxVisibleButtons + 3;
-            endPage = totalPages;
-        } else {
-            startPage = currentPage - halfVisible + 2;
-            endPage = currentPage + halfVisible - 2;
-        }
-    }
-
-    if (startPage > 1) {
-        buttonsHTML += `
-            <button class="pagination-btn ${currentPage === 1 ? 'active' : ''}"
-                    data-page="1">1</button>
-        `;
-        if (startPage > 2) {
-            buttonsHTML += `<span class="pagination-ellipsis">...</span>`;
-        }
-    }
-
-    for (let i = startPage; i <= endPage; i++) {
-        buttonsHTML += `
-            <button class="pagination-btn ${currentPage === i ? 'active' : ''}"
-                    data-page="${i}">${i}</button>
-        `;
-    }
-
-    if (endPage < totalPages) {
-        if (endPage < totalPages - 1) {
-            buttonsHTML += `<span class="pagination-ellipsis">...</span>`;
-        }
-        buttonsHTML += `
-            <button class="pagination-btn ${currentPage === totalPages ? 'active' : ''}"
-                    data-page="${totalPages}">${totalPages}</button>
-        `;
-    }
-
-    buttonsHTML += `
-        <button class="pagination-btn next-btn ${currentPage === totalPages ? 'disabled' : ''}"
-                data-page="${currentPage + 1}">
-            下一页
-        </button>
-    `;
-
-    const startItem = (currentPage - 1) * ITEMS_PER_PAGE + 1;
-    const endItem = Math.min(currentPage * ITEMS_PER_PAGE, allSections.length);
-    const totalItems = allSections.length;
-
-    buttonsHTML += `
-        <div class="pagination-info">
-            第 ${startItem}-${endItem} 条，共 ${totalItems} 条更新
-        </div>
-    `;
-
-    container.innerHTML = buttonsHTML;
-
-    container.querySelectorAll('.pagination-btn:not(.disabled)').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const page = parseInt(btn.dataset.page);
-            if (!isNaN(page) && page >= 1 && page <= totalPages) {
-                renderPage(page);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
-        });
-    });
-}
-
 function updatePaginationUI() {
-    const totalPages = Math.ceil(allSections.length / ITEMS_PER_PAGE);
-    createPaginationButtons(totalPages);
+    window.QuarkPagination.render(document.getElementById('pagination-container'), {
+        current: currentPage,
+        total: allSections.length,
+        pageSize: ITEMS_PER_PAGE,
+        onChange: page => {
+            renderPage(page);
+            const title = document.querySelector('.log-toolbar h1');
+            title.focus({ preventScroll: true });
+            title.scrollIntoView({ block: 'start' });
+        }
+    });
 }
 
 // ════════════════════════════════════════

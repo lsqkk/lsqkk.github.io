@@ -544,88 +544,6 @@ h1.title {
 }
 
 /* ════════════════════════════════════════
-   Pagination — NO background box
-   ════════════════════════════════════════ */
-.pagination-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-top: 2rem;
-    margin-bottom: 3rem;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-/* Override dark-mode tokens.css which applies a solid background box */
-body.dark-mode .pagination-container,
-.pagination-container {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-}
-
-.pagination-btn {
-    background: var(--surface);
-
-    border: 1px solid var(--line);
-    color: var(--text-main);
-    border-radius: var(--radius-md);
-    padding: 0.5rem 1rem;
-    cursor: pointer;
-    font-size: 0.95rem;
-    transition: all 0.3s ease;
-    min-width: 40px;
-    text-align: center;
-    box-shadow:
-        0 4px 12px var(--glass-shadow),
-        inset 0 0 0 1px var(--line);
-}
-
-.pagination-btn:hover {
-    background: var(--surface-strong);
-    transform: translateY(-2px);
-    border-color: var(--line-strong);
-}
-
-.pagination-btn.active {
-    background: var(--accent);
-    color: white;
-    border-color: var(--accent);
-    font-weight: 600;
-}
-
-.pagination-btn.disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    pointer-events: none;
-}
-
-.pagination-btn.disabled:hover {
-    transform: none;
-    background: var(--surface);
-}
-
-.pagination-ellipsis {
-    color: var(--text-soft);
-    padding: 0 0.5rem;
-    user-select: none;
-}
-
-.pagination-info {
-    color: var(--text-soft);
-    font-size: 0.9rem;
-    margin-right: 1rem;
-    text-align: center;
-    flex-basis: 100%;
-    margin-top: 0.5rem;
-}
-
-body.dark-mode .pagination-btn.active {
-    background: var(--accent-soft);
-    color: var(--text-main);
-}
-
-/* ════════════════════════════════════════
    Light mode overrides
    ════════════════════════════════════════ */
 body:not(.dark-mode) h1.title {
@@ -718,21 +636,6 @@ body:not(.dark-mode) .loading {
 
     .update-card {
         padding: 1rem;
-    }
-
-    .pagination-container {
-        gap: 0.3rem;
-    }
-
-    .pagination-btn {
-        padding: 0.4rem 0.8rem;
-        font-size: 0.85rem;
-        min-width: 36px;
-    }
-
-    .pagination-info {
-        font-size: 0.8rem;
-        margin-right: 0;
     }
 
     .update-card .content > p:has(.entry-hash) {
@@ -844,3 +747,5 @@ body { background: var(--page-bg); }
 .log-page .log-sidebar-widget { margin-bottom:8px; padding:13px; border:1px solid var(--line); border-radius:12px; background:var(--surface-strong); }
 .log-page .log-sidebar-widget:first-child { padding-top:13px; border-top:1px solid var(--line); }
 .log-page .log-sidebar-widget h3 { font:650 .86rem/1.35 var(--interface-font); text-transform:none; letter-spacing:0; }
+
+.log-toolbar h1 { scroll-margin-top: 76px; }

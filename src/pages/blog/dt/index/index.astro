@@ -2,7 +2,6 @@
 import LuxuryBackground from "../../../../components/LuxuryBackground.astro";
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { DynamicEntry } from "../../../../utils/dynamic-entries";
 
 const PROJECT_ROOT = process.cwd();
 const navConfigPath = path.join(PROJECT_ROOT, "src", "config", "json", "nav.json");
@@ -32,34 +31,38 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
     <script is:inline src="/assets/js/cursor-trail.js"></script>
     <script is:inline src="/assets/js/qq-emotion-parser.min.js"></script>
     <script is:inline src="/assets/js/nav.js"></script>
-  </head>
-  <body class="luxury-body">
+      <link rel="stylesheet" href="/assets/css/app-pagination.css" />
+</head>
+  <body class="luxury-body dynamic-page">
     <LuxuryBackground />
     <div class="dynamic-container">
-      <div class="dynamic-header"><h1 class="page-title">动态 / Life Updates</h1></div>
+      <header class="dynamic-header">
+        <a class="dynamic-parent" href="/blog/">‹ 博客</a>
+        <h1>动态</h1>
+      </header>
       <div class="dynamic-layout">
-        <aside class="dynamic-sidebar" id="calendar-sidebar"></aside>
+
         <main class="dynamic-main">
+          <header class="dynamic-feed-bar">
+            <h2 id="dynamic-feed-title" tabindex="-1">全部动态</h2>
+            <label for="dynamic-month">按月查看</label>
+            <select id="dynamic-month"><option value="">全部月份</option></select>
+          </header>
+          <p id="dynamic-status" class="dynamic-status" role="status">正在加载动态…</p>
           <div id="dynamic-content"></div>
-          <div id="pagination-container" class="pagination-container"></div>
+          <nav id="pagination-container" class="app-pagination" aria-label="列表分页" hidden></nav>
         </main>
       </div>
-      <a href="/" class="back-home">← 返回主页</a>
     </div>
-    <script is:inline src="https://cdn.bootcdn.net/ajax/libs/marked/4.0.0/marked.min.js"></script>
+    <script is:inline src="/assets/js/marked.min.js"></script>
+    <script is:inline src="/assets/js/app-dialog.js"></script>
     <script is:inline src="/assets/js/dynamic-gallery.js"></script>
     <script is:inline src="__API_BASE__/api/firebase-config?v=1"></script>
     <script is:inline src="/assets/js/firebase-ready.js"></script>
+    <script is:inline src="/assets/js/app-pagination.js"></script>
     <script is:inline src="/assets/pages/blog/dt/dt.js"></script>
     <script is:inline src="/assets/js/comment-shared.js"></script>
     <script is:inline src="/assets/js/comment-render-shared.js"></script>
     <script is:inline src="/assets/js/dynamic-interactions.js"></script>
   </body>
 </html>
-
-
-
-
-
-
-

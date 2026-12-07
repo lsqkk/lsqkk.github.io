@@ -2,6 +2,8 @@
 
 const $ = id => document.getElementById(id);
 const API = 'https://quark-api.130923.xyz/api/quiz';
+const DAILY_COUNT = 5;
+const DAILY_KEY = 'quizDailyChallenge';
 const WIN_SCORE = 100;
 const ROUND_MS = 10000;
 const REVEAL_MS = 3500;
@@ -12,6 +14,66 @@ const local = (key, fallback) => {
     catch { return fallback; }
 };
 const today = () => new Date().toLocaleDateString();
+function saveLocal(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+}
+function getDaily() {
+    const date = today();
+    const saved = local(DAILY_KEY, null);
+    if (saved?.date === date && Array.isArray(saved.questions) && saved.questions.length &&
+        Array.isArray(saved.results) && saved.results.length <= saved.questions.length) return saved;
+    return dailyMemory?.date === date ? dailyMemory : null;
+}
+function saveDaily(session) {
+    dailyMemory = session;
+    saveLocal(DAILY_KEY, session);
+}
+function updateDaily() {
+    const saved = getDaily();
+    const answered = saved?.results.length ?? 0;
+    const total = saved?.questions.length ?? DAILY_COUNT;
+    $('dailyDate').textContent = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'short' }).format(new Date());
+    $('dailyProgress').max = total;
+    $('dailyProgress').value = answered;
+    $('dailyStatus').textContent = saved
+        ? answered === total ? '已完成 ' + total + ' 题，可回看战绩或重练错题。' : '已完成 ' + answered + ' / ' + total + ' 题'
+        : '每天 5 题，进度保存在此浏览器。';
+    $('startDailyBtn').textContent = saved
+        ? answered === total ? '查看今日战绩' : '继续今日挑战'
+        : '开始今日挑战';
+}
+function setLobbyBusy(busy) {
+    for (const id of ['startDailyBtn', 'startSoloBtn', 'joinRoomBtn']) $(id).disabled = busy;
+}
+async function startDaily() {
+    let saved = getDaily();
+    if (saved) {
+        $('lobbyStatus').textContent = '';
+        beginSolo(saved.questions, saved, '今日挑战');
+        return;
+    }
+    const request = ++lobbyRequest;
+    const date = today();
+    setLobbyBusy(true);
+    $('lobbyStatus').textContent = '正在准备今日题目…';
+    try {
+        const questions = await practice(DAILY_COUNT);
+        if (request !== lobbyRequest) return;
+        if (date !== today()) {
+            updateDaily();
+            $('lobbyStatus').textContent = '日期已更新，请重新开始今日挑战。';
+            return;
+        }
+        saved = getDaily() || { date, questions, results: [] };
+        saveDaily(saved);
+        $('lobbyStatus').textContent = '';
+        beginSolo(saved.questions, saved, '今日挑战');
+    } catch {
+        $('lobbyStatus').textContent = '挑战题目暂不可用，请重试。';
+    } finally {
+        setLobbyBusy(false);
+    }
+}
 let stats = local('quizStats', {});
 let recentRooms = local('recentRooms', []);
 let mode = 'solo';
@@ -28,6 +90,10 @@ let streak = 0;
 let best = 0;
 let correct = 0;
 let soloPhase = 'lobby';
+let dailySession = null;
+let dailyMemory = null;
+let openWinner;
+let winnerId = '';
 
 async function quiz(path, answers) {
     const response = await fetch(API + path, {
@@ -85,13 +151,14 @@ function show(view) {
         $(id).hidden = name !== view;
     }
     $('backToLobby').hidden = view === 'lobby';
-    $('sidebar').classList.remove('open');
 }
 
 function updateStats() {
     if (stats.date !== today()) stats = { date: today(), total: 0, correct: 0 };
     const accuracy = stats.total ? Math.round(stats.correct / stats.total * 100) : 0;
-    $('stats').textContent = '今日 ' + stats.correct + ' / ' + stats.total + ' 答对 · 正确率 ' + accuracy + '%';
+    $('todayTotal').textContent = stats.total;
+    $('todayCorrect').textContent = stats.correct;
+    $('todayAccuracy').textContent = stats.total ? accuracy + '%' : '—';
 }
 
 function showSoloQuestion() {
@@ -106,6 +173,7 @@ function showSoloQuestion() {
     $('resultMessage').textContent = '';
     $('resultMessage').className = 'result-message';
     $('reviewBtn').hidden = true;
+    $('keyboardHint').hidden = false;
     optionButtons($('options'), question, answer => {
         if (soloPhase !== 'question') return;
         chosen = answer;
@@ -113,23 +181,35 @@ function showSoloQuestion() {
         $('submitBtn').disabled = false;
     });
     $('submitBtn').disabled = true;
-    $('submitBtn').textContent = '锁定答案';
+    $('submitBtn').textContent = '确认答案';
     $('question').focus();
+    window.scrollTo(0, 0);
 }
 
-function beginSolo(questions) {
+function beginSolo(questions, saved = null, title = '自由练习') {
+    dailySession = saved;
     round = questions;
     index = streak = best = correct = 0;
     review = [];
-    $('currentRoomTitle').textContent = '单人闯关';
+    for (const answeredCorrectly of saved?.results || []) {
+        if (answeredCorrectly) {
+            correct++;
+            best = Math.max(best, ++streak);
+        } else {
+            streak = 0;
+            review.push(round[index]);
+        }
+        index++;
+    }
+    $('currentRoomTitle').textContent = title;
     show('solo');
-    showSoloQuestion();
+    if (index < round.length) showSoloQuestion();
+    else finishSolo();
 }
 
 async function startSolo() {
     const request = ++lobbyRequest;
-    $('startSoloBtn').disabled = true;
-    $('joinRoomBtn').disabled = true;
+    setLobbyBusy(true);
     $('lobbyStatus').textContent = '正在抽题…';
     try {
         const questions = await practice($('quizCount').value, $('quizSource').value);
@@ -139,21 +219,24 @@ async function startSolo() {
     } catch {
         $('lobbyStatus').textContent = '题库暂时不可用，请重试。';
     } finally {
-        $('startSoloBtn').disabled = false;
-        $('joinRoomBtn').disabled = false;
+        setLobbyBusy(false);
     }
 }
 
 function finishSolo() {
     soloPhase = 'summary';
-    $('soloCounter').textContent = '闯关结束';
+    $('soloCounter').textContent = '本轮完成';
+    $('soloProgress').max = round.length;
+    $('soloProgress').value = round.length;
+    $('submitBtn').disabled = false;
+    $('keyboardHint').hidden = true;
     $('question').textContent = '答对 ' + correct + ' / ' + round.length + ' 题';
     $('soloStreak').textContent = '最高连对 ' + best;
     $('options').replaceChildren();
     $('resultMessage').className = 'result-message';
     $('resultMessage').textContent = review.length ? '本局有 ' + review.length + ' 道错题，可立即重练。' : '本局全部答对！';
     $('reviewBtn').hidden = !review.length;
-    $('submitBtn').textContent = '返回大厅';
+    $('submitBtn').textContent = '返回答题首页';
     $('question').focus();
 }
 
@@ -175,6 +258,16 @@ async function submitAnswer() {
         const { results: [result] } = await quiz('/grade', [{ id: question.global_id, answer }]);
         if (soloPhase !== 'grading' || currentRound !== round) return;
         if (!result || result.id !== question.global_id) throw new Error('题目与判分结果不匹配');
+        if (dailySession?.date === today()) {
+            const latest = getDaily();
+            if (latest && (latest.results.length !== index || latest.questions[index]?.global_id !== question.global_id)) {
+                beginSolo(latest.questions, latest, '今日挑战');
+                return;
+            }
+            dailySession.results.push(Boolean(result.correct));
+            saveDaily(dailySession);
+        }
+        stats = local('quizStats', stats);
         updateStats();
         stats.total++;
         if (result.correct) {
@@ -186,8 +279,10 @@ async function submitAnswer() {
             streak = 0;
             review.push(question);
         }
-        localStorage.setItem('quizStats', JSON.stringify(stats));
-        if (stats.correct >= 10) localStorage.setItem('dailyAchievement', today());
+        saveLocal('quizStats', stats);
+        if (stats.correct >= 10) {
+            try { localStorage.setItem('dailyAchievement', today()); } catch {}
+        }
         updateStats();
         const solution = question.options.find(option => option.letter === result.correct_answer);
         markOptions($('options'), answer, result.correct_answer);
@@ -228,13 +323,19 @@ function goLobby() {
     }
     battle = null;
     soloPhase = 'lobby';
-    $('currentRoomTitle').textContent = '知识擂台';
-    $('winnerOverlay').hidden = true;
+    $('currentRoomTitle').textContent = '每日答题';
+    $('winnerOverlay').close();
+    winnerId = '';
+    updateDaily();
+    updateStats();
     show('lobby');
+    $('quizTitle').focus({ preventScroll: true });
+    window.scrollTo(0, 0);
 }
 
 function renderRecentRooms() {
     $('roomList').replaceChildren();
+    $('recentRooms').hidden = recentRooms.length === 0;
     for (const name of recentRooms) {
         const button = document.createElement('button');
         button.type = 'button';
@@ -242,12 +343,11 @@ function renderRecentRooms() {
         button.textContent = name;
         button.addEventListener('click', () => {
             $('roomInput').value = name;
-            $('sidebar').classList.remove('open');
+            $('recentRooms').open = false;
             $('roomInput').focus();
         });
         $('roomList').append(button);
     }
-    if (!recentRooms.length) $('roomList').textContent = '加入过的房间会显示在这里';
 }
 
 async function joinRoom(event) {
@@ -270,8 +370,7 @@ async function joinRoom(event) {
     }
     mode = role;
     const joining = session = {};
-    $('joinRoomBtn').disabled = true;
-    $('startSoloBtn').disabled = true;
+    setLobbyBusy(true);
     $('lobbyStatus').textContent = '正在连接房间…';
     let playerRef;
     try {
@@ -307,6 +406,7 @@ async function joinRoom(event) {
         $('currentRoomTitle').textContent = '擂台 · ' + name;
         $('lobbyStatus').textContent = '';
         show('battle');
+        $('battleQuestion').focus();
         room.on('value', snapshot => {
             if (session !== joining) return;
             battle = snapshot.val() || {};
@@ -328,8 +428,7 @@ async function joinRoom(event) {
             $('lobbyStatus').textContent = error.message || '房间连接失败。';
         }
     } finally {
-        $('joinRoomBtn').disabled = false;
-        $('startSoloBtn').disabled = false;
+        setLobbyBusy(false);
     }
 }
 
@@ -354,9 +453,15 @@ function renderBattle() {
     }
     const ownsSlot = battle.players?.[mode]?.id === clientId;
     $('restartBtn').hidden = !ownsSlot || !match?.winner;
-    $('winnerOverlay').hidden = !match?.winner;
     $('overlayRestart').hidden = !ownsSlot;
-    if (match?.winner) $('winnerName').textContent = battle.players?.[match.winner]?.nickname ?? match.winner;
+    if (!match?.winner) {
+        $('winnerOverlay').close();
+        winnerId = '';
+    } else if (winnerId !== match.id) {
+        winnerId = match.id;
+        $('winnerName').textContent = battle.players?.[match.winner]?.nickname ?? match.winner;
+        openWinner();
+    }
 
     const questionId = match?.id ?? '';
     if (!questionId || renderedBattleId !== questionId) {
@@ -472,30 +577,32 @@ function requestRestart() {
     room.child('match').transaction(match => match?.id === id && match.winner ? null : undefined).catch(console.error);
 }
 
-function toggleTheme() {
-    const light = document.body.classList.toggle('light-mode');
-    document.body.classList.toggle('dark-mode', !light);
-    localStorage.setItem('quizTheme', light ? 'light' : 'dark');
-    $('themeToggle').setAttribute('aria-pressed', String(light));
-}
-
 document.addEventListener('DOMContentLoaded', () => {
-    if (localStorage.getItem('quizTheme') === 'light') toggleTheme();
+    openWinner = window.QuarkDialog.bind($('winnerOverlay'));
+    $('startDailyBtn').addEventListener('click', startDaily);
+    window.addEventListener('storage', event => {
+        if (event.key === DAILY_KEY) updateDaily();
+        if (event.key === 'quizStats') {
+            stats = local('quizStats', stats);
+            updateStats();
+        }
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) { updateDaily(); updateStats(); }
+    });
     $('nicknameInput').value = localStorage.getItem('nickname') || '';
-    $('themeToggle').addEventListener('click', toggleTheme);
-    $('mobileMenuBtn').addEventListener('click', () => $('sidebar').classList.toggle('open'));
     $('backToLobby').addEventListener('click', goLobby);
     $('winnerClose').addEventListener('click', goLobby);
     $('joinForm').addEventListener('submit', joinRoom);
     $('startSoloBtn').addEventListener('click', startSolo);
     $('submitBtn').addEventListener('click', submitAnswer);
-    $('reviewBtn').addEventListener('click', () => beginSolo([...review]));
+    $('reviewBtn').addEventListener('click', () => beginSolo([...review], null, '错题重练'));
     $('restartBtn').addEventListener('click', requestRestart);
     $('overlayRestart').addEventListener('click', requestRestart);
     $('colorPicker').value = /^#[0-9a-f]{6}$/i.test(color) ? color : '#a4f3ce';
     $('colorPicker').addEventListener('input', event => { color = event.target.value; });
     document.addEventListener('keydown', event => {
-        if ($('soloContent').hidden && $('battleContent').hidden) return;
+        if (($('soloContent').hidden && $('battleContent').hidden) || $('winnerOverlay').open) return;
         if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
             event.target.closest('input, select, textarea, [contenteditable]')) return;
         const container = $('soloContent').hidden ? $('battleOptions') : $('options');
@@ -509,6 +616,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
     renderRecentRooms();
+    updateDaily();
     updateStats();
     quiz('').then(({ quizzes }) => {
         for (const bank of quizzes) $('quizSource').add(new Option(bank.title + ' · ' + bank.stats.actual + ' 题', bank.id));

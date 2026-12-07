@@ -238,7 +238,6 @@
     border-radius: var(--radius-lg);
     background: var(--surface);
 }
-.pic-dialog::backdrop { background: rgb(10 15 24 / .68); }
 .pic-dialog-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 14px; overflow-wrap: anywhere; }
 .pic-preview-image { display: grid; place-items: center; min-height: 100px; padding: 10px; background: var(--surface-soft); border-block: 1px solid var(--line); }
 .pic-preview-image img { max-width: 100%; max-height: min(50dvh, 470px); object-fit: contain; }
