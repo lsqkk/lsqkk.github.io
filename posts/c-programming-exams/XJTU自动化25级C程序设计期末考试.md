@@ -2,7 +2,7 @@
 title: "XJTU自动化25级C程序设计期末考试"
 description: "西安交通大学 C 程序设计期末试题"
 date: 2025-12-23
-tags: [C 语言, 期末考试]
+tags: [程序设计, 复习]
 columns: C 程序设计期末考试
 ---
 

@@ -1,392 +1,207 @@
-// 移除硬编码的标签数组
-// const allTags = ['全部', '技术', '杂谈', '社科'];
-let allTags = ['全部']; // 初始只包含"全部"标签
-let currentTag = '全部';
-let allColumns = ['全部'];
-let currentColumn = '全部';
-let currentPage = 1;
 const postsPerPage = 10;
+const visibleTagLimit = 12;
+const labelOrder = new Intl.Collator('zh-CN');
+const filters = {
+    tag: { field: 'tags', buttons: new Map(), value: '' },
+    column: { field: 'columns', buttons: new Map(), value: '' }
+};
 let allPosts = [];
+let currentPage = 1;
+let resultCount = 0;
+let searchTerm = '';
+let showAllTags = false;
 
-function setFilterPanelsVisible(visible) {
-    const tagPanel = document.getElementById('tagFilterPanel');
-    const columnPanel = document.getElementById('columnFilterPanel');
-    if (tagPanel) tagPanel.style.display = visible ? 'block' : 'none';
-    if (columnPanel) columnPanel.style.display = visible ? 'block' : 'none';
-}
-
-function updateFilterCounts() {
-    const tagCount = document.getElementById('tagCount');
-    const columnCount = document.getElementById('columnCount');
-    if (tagCount) tagCount.textContent = String(Math.max(0, allTags.length - 1));
-    if (columnCount) columnCount.textContent = String(Math.max(0, allColumns.length - 1));
-}
-
-function initFoldPanels() {
-    document.querySelectorAll('.posts-fold-toggle').forEach(btn => {
-        if (!(btn instanceof HTMLButtonElement)) return;
-        btn.setAttribute('aria-controls',btn.dataset.target);
-        btn.setAttribute('aria-expanded','false');
-        const initialPanel=document.getElementById(btn.dataset.target);
-        if(initialPanel)initialPanel.inert=true;
-        btn.addEventListener('click', () => {
-            const targetId = btn.dataset.target;
-            if (!targetId) return;
-            const panel = document.getElementById(targetId);
-            const wrapper = btn.closest('.posts-fold-panel');
-            if (!(panel instanceof HTMLElement) || !(wrapper instanceof HTMLElement)) return;
-
-            const isOpen = wrapper.classList.contains('open');
-            btn.setAttribute('aria-expanded',String(!isOpen));
-            panel.inert=isOpen;
-            if (isOpen) {
-                panel.style.maxHeight = `${panel.scrollHeight}px`;
-                requestAnimationFrame(() => {
-                    panel.style.maxHeight = '0px';
-                    panel.style.opacity = '0';
-                });
-                wrapper.classList.remove('open');
-                return;
-            }
-
-            wrapper.classList.add('open');
-            panel.style.opacity = '1';
-            panel.style.maxHeight = `${panel.scrollHeight}px`;
-        });
-    });
-}
-
-// 事件委托：避免内联 onclick 的字符串注入和 DOM 重建问题
-function setupFilterDelegation() {
-    const tagFilter = document.getElementById('tagFilter');
-    if (tagFilter && !tagFilter.dataset.delegation) {
-        tagFilter.addEventListener('click', (e) => {
-            const btn = e.target.closest('.tag-btn');
-            if (btn && btn.dataset.tag) {
-                filterByTag(btn.dataset.tag);
-            }
-        });
-        tagFilter.dataset.delegation = 'true';
-    }
-
-    const columnFilter = document.getElementById('columnFilter');
-    if (columnFilter && !columnFilter.dataset.delegation) {
-        columnFilter.addEventListener('click', (e) => {
-            const btn = e.target.closest('.tag-btn');
-            if (btn && btn.dataset.column) {
-                filterByColumn(btn.dataset.column);
-            }
-        });
-        columnFilter.dataset.delegation = 'true';
-    }
-}
-
-// 获取URL参数
-function getUrlParams() {
-    const params = new URLSearchParams(window.location.search);
-    const searchParam = params.get('search');
-    const tagParam = params.get('tag');
-    const columnsParam = params.get('columns');
-    return {
-        search: searchParam,
-        tag: tagParam,
-        columns: columnsParam
-    };
-}
-
-// 从文章数据中提取所有标签
-function extractTagsFromPosts(posts) {
-    const tagSet = new Set();
-
-    posts.forEach(post => {
-        if (post.tags && Array.isArray(post.tags)) {
-            post.tags.forEach(tag => {
-                if (tag && tag.trim() !== '') {
-                    tagSet.add(tag.trim());
-                }
-            });
+function countValues(posts, field) {
+    const counts = new Map();
+    for (const post of posts) {
+        for (const value of new Set(post[field] || [])) {
+            counts.set(value, (counts.get(value) || 0) + 1);
         }
-    });
-
-    // 将Set转换为数组并排序
-    const tags = Array.from(tagSet).sort();
-
-    // 在开头添加"全部"标签
-    return ['全部', ...tags];
+    }
+    return counts;
 }
 
-function extractColumnsFromPosts(posts) {
-    const columnSet = new Set();
-
-    posts.forEach(post => {
-        if (post.columns && Array.isArray(post.columns)) {
-            post.columns.forEach(column => {
-                if (column && String(column).trim() !== '') {
-                    columnSet.add(String(column).trim());
-                }
-            });
-        }
-    });
-
-    const columns = Array.from(columnSet).sort();
-    return ['全部', ...columns];
+function canonicalTag(value) {
+    const aliases = window.__POST_TAG_ALIASES__ || {};
+    return Object.hasOwn(aliases, value) ? aliases[value] : value;
 }
 
-// 加载文章列表
-async function loadPosts() {
-    const preloadedPosts = Array.isArray(window.__POSTS_DATA__) ? window.__POSTS_DATA__ : null;
-    allPosts = preloadedPosts || await fetch('/posts/posts.json').then(r => r.json());
-
-    // 确保所有文章都有tags数组
-    allPosts.forEach(post => {
-        if (!post.tags) post.tags = ['未分类'];
-        if (!post.columns) post.columns = [];
-    });
-
-    // 从文章数据中提取标签
-    allTags = extractTagsFromPosts(allPosts);
-    allColumns = extractColumnsFromPosts(allPosts);
-
-    renderTagFilter();
-    renderColumnFilter();
-    updateFilterCounts();
-    initFoldPanels();
-    renderPosts();
-    renderPagination();
-    const filterDrawer=document.querySelector('[data-post-filters]');
-    if(filterDrawer) {
-        const wide=matchMedia('(min-width:1001px)');
-        filterDrawer.open=wide.matches;
-        wide.addEventListener('change',()=>filterDrawer.open=wide.matches);
-        document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!wide.matches&&filterDrawer.open){filterDrawer.open=false;filterDrawer.querySelector('summary').focus();}});
-        document.addEventListener('click',event=>{if(!wide.matches&&filterDrawer.open&&!filterDrawer.contains(event.target))filterDrawer.open=false;});
-    }
-    document.getElementById('postsResetFilters')?.addEventListener('click',()=>{
-        currentTag='全部';currentColumn='全部';currentPage=1;
-        const url=new URL(location.href);['tag','columns','search'].forEach(key=>url.searchParams.delete(key));history.replaceState(null,'',url);
-        const searchInput=document.getElementById('searchInput');if(searchInput)searchInput.value='';
-        document.getElementById('searchResults').style.display='none';document.getElementById('posts').style.display='block';
-        setFilterPanelsVisible(true);renderTagFilter();renderColumnFilter();renderPosts();renderPagination();
-    });
-
-    // 使用事件委托替代内联 onclick（一次性绑定，避免 DOM 重建导致事件丢失）
-    setupFilterDelegation();
-
-    // 检查URL参数，如果有搜索词则自动执行搜索
-    const urlParams = getUrlParams();
-
-    if (urlParams.search) {
-
-        // 等待导航栏加载完成
-        setTimeout(() => {
-            const searchInput = document.getElementById('searchInput');
-
-            if (searchInput) {
-                searchInput.value = urlParams.search;
-                // 直接调用搜索函数，不等待用户操作
-                performSearch(urlParams.search);
-            } else {
-                console.error('未找到搜索框元素!');
-            }
-        }, 100);
-        return;
-    }
-
-    let didApplyFilter = false;
-    if (urlParams.tag && allTags.includes(urlParams.tag)) {
-        currentTag = urlParams.tag;
-        didApplyFilter = true;
-    }
-    if (urlParams.columns && allColumns.includes(urlParams.columns)) {
-        currentColumn = urlParams.columns;
-        didApplyFilter = true;
-    }
-
-    if (didApplyFilter) {
-        const searchResults = document.getElementById('searchResults');
-        if (searchResults) searchResults.style.display = 'none';
-        setFilterPanelsVisible(true);
-        const posts = document.getElementById('posts');
-        if (posts) posts.style.display = 'block';
-        renderTagFilter();
-        renderColumnFilter();
-        renderPosts();
-        renderPagination();
-    }
+function setPanelOpen(button, open) {
+    button.setAttribute('aria-expanded', String(open));
+    button.closest('.posts-fold-panel').classList.toggle('open', open);
+    document.getElementById(button.dataset.target).hidden = !open;
 }
 
-// 执行搜索的核心函数
-function performSearch(searchTerm) {
-    const searchTermLower = searchTerm.toLowerCase().trim();
-
-    if (searchTermLower === '') {
-        // 如果搜索词为空，显示正常列表
-        document.getElementById('searchResults').style.display = 'none';
-        setFilterPanelsVisible(true);
-        document.getElementById('posts').style.display = 'block';
-        const url=new URL(location.href);url.searchParams.delete('search');history.replaceState(null,'',url);
-        renderPosts();renderPagination();
-        return;
-    }
-
-    const searchResults = allPosts.filter(post =>
-        post.title.toLowerCase().includes(searchTermLower) ||
-        (post.tags && post.tags.some(tag => tag.toLowerCase().includes(searchTermLower))) ||
-        (post.columns && post.columns.some(column => column.toLowerCase().includes(searchTermLower)))
+function initFilter(key, drawer, wide) {
+    const filter = filters[key];
+    const container = document.getElementById(key + 'Filter');
+    const counts = countValues(allPosts, filter.field);
+    const options = [...counts.keys()].sort((a, b) =>
+        (key === 'tag' ? counts.get(b) - counts.get(a) : 0) || labelOrder.compare(a, b)
     );
-    const status=document.getElementById('postsListStatus');if(status)status.textContent=`找到 ${searchResults.length} 篇文章`;
-    const reset=document.getElementById('postsResetFilters');if(reset)reset.hidden=false;
-
-    const searchResultsContainer = document.getElementById('searchResults');
-    searchResultsContainer.innerHTML = '';
-
-    if (searchResults.length > 0) {
-        renderPostRows(searchResultsContainer, searchResults);
-    } else {
-        searchResultsContainer.innerHTML = '<div style="color: #666; text-align: center;">未找到相关文章</div>';
+    document.getElementById(key + 'Count').textContent = options.length;
+    for (const [index, value] of ['', ...options].entries()) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'tag-btn';
+        button.dataset[key] = value;
+        const label = document.createElement('span');
+        label.textContent = value && key === 'tag' ? '#' + value : value || '全部';
+        const count = document.createElement('span');
+        count.className = 'posts-option-count';
+        count.setAttribute('aria-hidden', 'true');
+        button.append(label, count);
+        filter.buttons.set(value, { button, count, index });
+        container.append(button);
+        button.addEventListener('click', () => {
+            filter.value = value;
+            applyFilters();
+            if (!wide.matches) {
+                drawer.open = false;
+                drawer.querySelector('summary').focus();
+            }
+        });
     }
+}
 
-    // 显示搜索结果，隐藏正常列表
-    document.getElementById('searchResults').style.display = 'block';
-    setFilterPanelsVisible(false);
-    document.getElementById('posts').style.display = 'none';
-    document.getElementById('pagination').hidden = true;
-
-    // 更新URL参数（不刷新页面）
-    const url = new URL(window.location);
-    if (searchTerm) {
-        url.searchParams.set('search', searchTerm);
-    } else {
-        url.searchParams.delete('search');
+function updateFilter(key, eligiblePosts) {
+    const filter = filters[key];
+    const counts = countValues(eligiblePosts, filter.field);
+    for (const [value, { button, count, index }] of filter.buttons) {
+        const selected = value === filter.value;
+        const total = value ? counts.get(value) || 0 : eligiblePosts.length;
+        button.classList.toggle('active', selected);
+        button.classList.toggle('no-matches', total === 0);
+        button.setAttribute('aria-pressed', String(selected));
+        button.setAttribute('aria-label', (value || '全部') + '，' + total + ' 篇文章');
+        count.textContent = total;
+        button.hidden = key === 'tag' && !showAllTags && index > visibleTagLimit && !selected;
     }
-    window.history.replaceState({}, '', url);
 }
 
-// 搜索博客功能
-async function searchBlog() {
-    const searchTerm = document.getElementById('searchInput').value;
-    performSearch(searchTerm);
+function updateMoreTags() {
+    const more = document.getElementById('postsMoreTags');
+    const tagCount = filters.tag.buttons.size - 1;
+    more.hidden = tagCount <= visibleTagLimit;
+    more.textContent = showAllTags ? '收起标签' : '显示全部 ' + tagCount + ' 个标签';
+    more.setAttribute('aria-expanded', String(showAllTags));
 }
 
-// 获取当前页的文章
-function getCurrentPagePosts() {
-    const filteredPosts = getFilteredPosts();
-
-    const startIndex = (currentPage - 1) * postsPerPage;
-    const endIndex = startIndex + postsPerPage;
-    return filteredPosts.slice(startIndex, endIndex);
+function matchesSearch(post, query) {
+    if (!query) return true;
+    return [post.title, post.description, ...(post.tags || []), ...(post.columns || [])]
+        .some(text => text?.toLowerCase().includes(query));
 }
 
-// 渲染标签筛选器：首次创建按钮，后续只切换 active 类（避免 DOM 重建引发动画/重排闪烁）
-function renderTagFilter() {
-    const tagFilter = document.getElementById('tagFilter');
-    if (!tagFilter) return;
-    // 首次渲染：创建所有按钮
-    if (!tagFilter.children.length) {
-        tagFilter.replaceChildren(...allTags.map(tag => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'tag-btn' + (tag === currentTag ? ' active' : '');
-            btn.setAttribute('aria-pressed', String(tag === currentTag));
-            btn.dataset.tag = tag;
-            btn.textContent = tag;
-            return btn;
-        }));
-        return;
+function matchesFilter(post, { field, value }) {
+    return !value || (post[field] || []).includes(value);
+}
+
+function renderResults() {
+    const query = canonicalTag(searchTerm.replace(/^#/, '')).toLowerCase() || searchTerm.toLowerCase();
+    const searched = allPosts.filter(post => matchesSearch(post, query));
+    const { tag, column } = filters;
+    const byTag = searched.filter(post => matchesFilter(post, tag));
+    const byColumn = searched.filter(post => matchesFilter(post, column));
+    const results = byColumn.filter(post => matchesFilter(post, tag));
+    resultCount = results.length;
+
+    updateFilter('tag', byColumn);
+    updateFilter('column', byTag);
+    updateMoreTags();
+
+    const context = [searchTerm && '“' + searchTerm + '”', tag.value && '#' + tag.value, column.value].filter(Boolean);
+    const status = document.getElementById('postsListStatus');
+    status.textContent = [...context, '共 ' + resultCount + ' 篇文章'].join(' · ');
+    document.getElementById('postsResetFilters').hidden = !context.length;
+
+    const columnLink = document.getElementById('postsColumnLink');
+    columnLink.hidden = !column.value || !column.buttons.has(column.value);
+    columnLink.href = columnLink.hidden ? '/posts/' : '/posts/' + encodeURIComponent(column.value) + '/';
+    const activeFilters = document.getElementById('postsActiveFilters');
+    const selected = Number(Boolean(tag.value)) + Number(Boolean(column.value));
+    activeFilters.hidden = !selected;
+    activeFilters.textContent = '已选 ' + selected + ' 项';
+
+    const container = document.getElementById('posts');
+    const start = (currentPage - 1) * postsPerPage;
+    renderPostRows(container, results.slice(start, start + postsPerPage));
+    if (!resultCount) {
+        const empty = document.createElement('p');
+        empty.className = 'posts-empty';
+        empty.textContent = '没有符合条件的文章。试试换个关键词，或清除部分筛选。';
+        container.append(empty);
     }
-    // 后续切换：只更新 active 类
-    tagFilter.querySelectorAll('.tag-btn').forEach(btn => {
-        const active = btn.dataset.tag === currentTag;
-        btn.classList.toggle('active', active);
-        btn.setAttribute('aria-pressed', String(active));
-    });
-}
-
-function renderColumnFilter() {
-    const columnFilter = document.getElementById('columnFilter');
-    if (!columnFilter) return;
-    if (!columnFilter.children.length) {
-        columnFilter.replaceChildren(...allColumns.map(column => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'tag-btn' + (column === currentColumn ? ' active' : '');
-            btn.setAttribute('aria-pressed', String(column === currentColumn));
-            btn.dataset.column = column;
-            btn.textContent = column;
-            return btn;
-        }));
-        return;
-    }
-    columnFilter.querySelectorAll('.tag-btn').forEach(btn => {
-        const active = btn.dataset.column === currentColumn;
-        btn.classList.toggle('active', active);
-        btn.setAttribute('aria-pressed', String(active));
-    });
-}
-
-// 按标签筛选
-function filterByTag(tag) {
-    currentTag = tag;
-    currentPage = 1;
-    renderTagFilter();
-    renderPosts();
     renderPagination();
-
-    // 清除搜索状态
-    document.getElementById('searchInput').value = '';
-    document.getElementById('searchResults').style.display = 'none';
-    setFilterPanelsVisible(true);
-    document.getElementById('posts').style.display = 'block';
-
-    // 清除URL中的搜索参数
-    const url = new URL(window.location);
-    url.searchParams.delete('search');
-    if (tag && tag !== '全部') {
-        url.searchParams.set('tag', tag);
-    } else {
-        url.searchParams.delete('tag');
-    }
-    window.history.replaceState({}, '', url);
 }
 
-function filterByColumn(column) {
-    currentColumn = column;
+function applyFilters() {
     currentPage = 1;
-    renderColumnFilter();
-    renderPosts();
-    renderPagination();
-
-    document.getElementById('searchInput').value = '';
-    document.getElementById('searchResults').style.display = 'none';
-    setFilterPanelsVisible(true);
-    document.getElementById('posts').style.display = 'block';
-
-    const url = new URL(window.location);
-    url.searchParams.delete('search');
-    if (column && column !== '全部') {
-        url.searchParams.set('columns', column);
-    } else {
-        url.searchParams.delete('columns');
+    const url = new URL(window.location.href);
+    for (const [key, value] of Object.entries({ tag: filters.tag.value, columns: filters.column.value, search: searchTerm })) {
+        if (value) url.searchParams.set(key, value);
+        else url.searchParams.delete(key);
     }
-    window.history.replaceState({}, '', url);
+    if (url.href !== window.location.href) history.replaceState(null, '', url);
+    renderResults();
 }
 
-function getFilteredPosts() {
-    return allPosts.filter(post => {
-        const tagPass = currentTag === '全部' || (post.tags && post.tags.includes(currentTag));
-        const columnPass = currentColumn === '全部' || (post.columns && post.columns.includes(currentColumn));
-        return tagPass && columnPass;
+function searchBlog() {
+    searchTerm = document.getElementById('searchInput').value.trim();
+    applyFilters();
+}
+
+async function loadPosts() {
+    allPosts = Array.isArray(window.__POSTS_DATA__) ? window.__POSTS_DATA__ :
+        await fetch('/json/posts.json').then(response => response.json());
+
+    const params = new URLSearchParams(window.location.search);
+    const tag = params.get('tag');
+    const column = params.get('columns');
+    filters.tag.value = tag && tag !== '全部' ? canonicalTag(tag) : '';
+    filters.column.value = column && column !== '全部' ? column : '';
+    searchTerm = params.get('search')?.trim() || '';
+    const searchInput = document.getElementById('searchInput');
+    searchInput.value = searchTerm;
+    searchInput.addEventListener('input', () => {
+        if (!searchInput.value && searchTerm) searchBlog();
     });
-}
 
-// 渲染文章列表
-function renderPosts() {
-    const postsToShow = getCurrentPagePosts();
-    const filters=[currentTag,currentColumn].filter(value=>value!=='全部');
-    const status=document.getElementById('postsListStatus');if(status)status.textContent=`${filters.length?filters.join(' · ')+' · ':''}共 ${getFilteredPosts().length} 篇文章`;
-    const reset=document.getElementById('postsResetFilters');if(reset)reset.hidden=!filters.length;
+    const drawer = document.querySelector('[data-post-filters]');
+    const summary = drawer.querySelector('summary');
+    const wide = matchMedia('(min-width: 1001px)');
+    drawer.open = wide.matches;
+    wide.addEventListener('change', () => { drawer.open = wide.matches; });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !wide.matches && drawer.open) {
+            drawer.open = false;
+            summary.focus();
+        }
+    });
+    document.addEventListener('click', event => {
+        if (!wide.matches && drawer.open && !drawer.contains(event.target)) drawer.open = false;
+    });
 
-    renderPostRows(document.getElementById('posts'), postsToShow);
+    initFilter('tag', drawer, wide);
+    initFilter('column', drawer, wide);
+    document.querySelectorAll('.posts-fold-toggle').forEach(button => {
+        const isTag = button.dataset.target === 'tagFilterWrap';
+        setPanelOpen(button, isTag ? Boolean(filters.tag.value) : wide.matches || Boolean(filters.column.value));
+        button.addEventListener('click', () => setPanelOpen(button, button.getAttribute('aria-expanded') === 'false'));
+    });
+    document.getElementById('postsMoreTags').addEventListener('click', () => {
+        showAllTags = !showAllTags;
+        renderResults();
+    });
+    document.getElementById('postsResetFilters').addEventListener('click', () => {
+        filters.tag.value = '';
+        filters.column.value = '';
+        searchInput.value = '';
+        searchTerm = '';
+        applyFilters();
+        searchInput.focus();
+    });
+    applyFilters();
 }
 
 function renderPostRows(container, posts) {
@@ -407,11 +222,11 @@ function renderPostRows(container, posts) {
             const link = document.createElement('a');
             link.className = className;
             link.href = prefix + encodeURIComponent(label);
-            link.textContent = label;
+            link.textContent = prefix.includes('?tag=') ? '#' + label : label;
             tags.append(link);
         };
         (post.columns || []).forEach(column => addTag(column, '/posts/', 'post-tag post-tag-column tag-link'));
-        (post.tags || ['未分类']).forEach(tag => addTag(tag, '/posts/?tag=', 'post-tag tag-link'));
+        (post.tags || []).forEach(tag => addTag(tag, '/posts/?tag=', 'post-tag tag-link'));
         if (post.cover) {
             const cover = document.createElement('div');
             cover.className = 'post-cover-wrap';
@@ -431,9 +246,7 @@ function renderPostRows(container, posts) {
 
 // 渲染分页
 function renderPagination() {
-    const filteredPosts = getFilteredPosts();
-
-    const totalPages = Math.ceil(filteredPosts.length / postsPerPage);
+    const totalPages = Math.ceil(resultCount / postsPerPage);
     const pageNumbers = document.getElementById('pageNumbers');
     pageNumbers.innerHTML = '';
 
@@ -471,8 +284,7 @@ function goToPage(page) {
     const focus = document.activeElement;
     const fromPagination = document.getElementById('pagination').contains(focus);
     currentPage = page;
-    renderPosts();
-    renderPagination();
+    renderResults();
     if (fromPagination) {
         const firstPost = document.querySelector('#posts .post-title a');
         firstPost?.focus({ preventScroll: true });
@@ -490,18 +302,11 @@ function prevPage() {
 
 // 下一页
 function nextPage() {
-    const filteredPosts = getFilteredPosts();
-    const totalPages = Math.ceil(filteredPosts.length / postsPerPage);
+    const totalPages = Math.ceil(resultCount / postsPerPage);
 
     if (currentPage < totalPages) {
         goToPage(currentPage + 1);
     }
 }
 
-// 初始化加载
 document.addEventListener('DOMContentLoaded', loadPosts);
-
-// 监听搜索输入框的Enter键
-document.addEventListener('DOMContentLoaded', function () {
-
-});

@@ -5,6 +5,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 import { buildPostCaseMap, resolveCaseSlug } from "../../utils/post-case-map";
+import columnDescriptions from "../../config/post-columns.json";
 
 type PostEntry = CollectionEntry<"posts">;
 
@@ -79,6 +80,7 @@ export async function getStaticPaths() {
 
 const caseMap = await buildPostCaseMap();
 const { column, columnPosts } = Astro.props as { column: string; columnPosts: PostEntry[] };
+const description = (columnDescriptions as Record<string, string>)[column];
 const sortedPosts = [...columnPosts].sort((a, b) => normalizeDate(b.data.date).localeCompare(normalizeDate(a.data.date)));
 const currentYear = new Date().getFullYear();
 const PROJECT_ROOT = process.cwd();
@@ -107,6 +109,7 @@ try {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{column} 专栏 - {SITE_TITLE}</title>
+    {description && <meta name="description" content={description} />}
     <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
     <link rel="stylesheet" href="/assets/css/basic.css" />
     <link rel="stylesheet" href="/assets/css/cursor.css" />
@@ -119,8 +122,9 @@ try {
     <script is:inline src="/assets/js/nav.js"></script>
 
     <div class="posts-container">
-      <h1 class="page-title">{column} 专栏</h1>
-      <h2 class="page-subtitle">本专栏共 {sortedPosts.length} 篇文章 · <a href="/posts">返回文章列表</a></h2>
+      <h1 class="page-title">{column}</h1>
+      {description && <p class="column-description">{description}</p>}
+      <p class="page-subtitle">专栏 · {sortedPosts.length} 篇文章 · <a href="/posts/">全部文章</a></p>
 
       <div id="posts">
         {
@@ -141,7 +145,7 @@ try {
                   <div class="post-date">{date}</div>
                   <div class="post-tags">
                     <span class="post-tag read-time">{wc}字·{rt}min</span>
-                    {tags.map((tag) => <span class="post-tag">{tag}</span>)}
+                    {tags.map((tag) => <span class="post-tag">#{tag}</span>)}
                   </div>
                 </div>
                 {cover && (

@@ -2,6 +2,7 @@
 import ReadingDeskEntry from "../../../components/ReadingDeskEntry.astro";
 import InterfaceIcon from "../../../components/InterfaceIcon.astro";
 import LuxuryBackground from "../../../components/LuxuryBackground.astro";
+import tagAliases from "../../../config/post-tag-aliases.json";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -29,9 +30,10 @@ const currentYear = new Date().getFullYear();
     <link rel="stylesheet" href="/assets/css/posts.css" />
     <link rel="stylesheet" href="/assets/css/reading-desk.css" />
     <link rel="stylesheet" href="/assets/css/fa-local.css" />
-    <script is:inline define:vars={{ navConfig, postsData }}>
+    <script is:inline define:vars={{ navConfig, postsData, tagAliases }}>
       window.__NAV_CONFIG__ = navConfig;
       window.__POSTS_DATA__ = postsData;
+      window.__POST_TAG_ALIASES__ = tagAliases;
     </script>
     <script is:inline src="/assets/js/post-cover.js"></script>
     <script is:inline src="/assets/js/cursor-trail.js"></script>
@@ -50,11 +52,16 @@ const currentYear = new Date().getFullYear();
       <div class="posts-index-layout">
       <main class="posts-index-main" aria-label="文章列表">
       <form class="posts-local-search" role="search" onsubmit="event.preventDefault(); searchBlog();">
-        <div class="posts-search-field"><InterfaceIcon name="search" /><input type="search" id="searchInput" aria-label="筛选文章" placeholder="搜索标题或标签" /></div>
+        <div class="posts-search-field"><InterfaceIcon name="search" /><input type="search" id="searchInput" aria-label="搜索文章" placeholder="搜索标题、简介、标签或专栏" /></div>
         <button type="submit">搜索</button>
       </form>
-      <div class="posts-list-status"><span id="postsListStatus" role="status">共 {postsData.length} 篇文章</span><button type="button" id="postsResetFilters" hidden>清除筛选</button></div>
-      <div id="searchResults" class="search-results"></div>
+      <div class="posts-list-status">
+        <span id="postsListStatus" role="status">共 {postsData.length} 篇文章</span>
+        <div class="posts-list-actions">
+          <a id="postsColumnLink" hidden>查看专栏</a>
+          <button type="button" id="postsResetFilters" hidden>清除筛选</button>
+        </div>
+      </div>
       <div id="posts"></div>
       <nav class="pagination" id="pagination" aria-label="文章分页">
         <button type="button" class="page-btn prev-btn" onclick="prevPage()">上一页</button>
@@ -65,21 +72,22 @@ const currentYear = new Date().getFullYear();
       <aside class="posts-index-rail" aria-label="阅读与文章筛选">
       <ReadingDeskEntry />
       <a class="posts-mobile-desk" href="/desk/"><InterfaceIcon name="bookmark" />拾页阅读桌</a>
-      <details class="posts-index-filters" data-post-filters open><summary><InterfaceIcon name="tag" />标签与专栏 <span aria-hidden="true">⌄</span></summary>
+      <details class="posts-index-filters" data-post-filters open><summary><InterfaceIcon name="tag" />标签与专栏 <span id="postsActiveFilters" class="posts-fold-count" hidden></span><span aria-hidden="true">⌄</span></summary>
       <div class="posts-fold-panel" id="tagFilterPanel">
-        <button class="posts-fold-toggle" type="button" data-target="tagFilterWrap">
-          <i class="fa-solid fa-tag"></i>标签 <span class="posts-fold-count" id="tagCount">0</span>
+        <button class="posts-fold-toggle" type="button" data-target="tagFilterWrap" aria-controls="tagFilterWrap" aria-expanded="false">
+          <InterfaceIcon name="tag" />标签 <span class="posts-fold-count" id="tagCount"></span>
         </button>
-        <div class="posts-fold-content" id="tagFilterWrap">
-          <div id="tagFilter" class="tag-filter"></div>
+        <div class="posts-fold-content" id="tagFilterWrap" hidden>
+          <div id="tagFilter" class="tag-filter" role="group" aria-label="按标签筛选"></div>
+          <button type="button" class="posts-more-tags" id="postsMoreTags" aria-controls="tagFilter" aria-expanded="false" hidden></button>
         </div>
       </div>
       <div class="posts-fold-panel" id="columnFilterPanel">
-        <button class="posts-fold-toggle" type="button" data-target="columnFilterWrap">
-          <i class="fa-solid fa-folder-open"></i>专栏 <span class="posts-fold-count" id="columnCount">0</span>
+        <button class="posts-fold-toggle" type="button" data-target="columnFilterWrap" aria-controls="columnFilterWrap" aria-expanded="false">
+          <i class="fa-solid fa-folder-open" aria-hidden="true"></i>专栏 <span class="posts-fold-count" id="columnCount"></span>
         </button>
-        <div class="posts-fold-content" id="columnFilterWrap">
-          <div id="columnFilter" class="tag-filter"></div>
+        <div class="posts-fold-content" id="columnFilterWrap" hidden>
+          <div id="columnFilter" class="tag-filter" role="group" aria-label="按专栏筛选"></div>
         </div>
       </div>
       </details>

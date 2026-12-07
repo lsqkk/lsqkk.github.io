@@ -1,0 +1,23 @@
+---
+interface Step {
+  why: string;
+  post: { title: string; minutes: number; url: string };
+}
+interface Props { steps: Step[] }
+const { steps } = Astro.props;
+---
+<ol class="desk-route-steps">
+  {steps.map(({ post, why }, index) => (
+    <li data-route-step={post.url}>
+      <span class="desk-step-number" aria-hidden="true">{index + 1}</span>
+      <div class="desk-step-copy">
+        <a href={post.url}>{post.title}</a>
+        <p>{why}</p>
+      </div>
+      <span class="desk-step-meta">
+        <span>{post.minutes} 分钟</span>
+        <span data-step-complete hidden>已读完</span>
+      </span>
+    </li>
+  ))}
+</ol>

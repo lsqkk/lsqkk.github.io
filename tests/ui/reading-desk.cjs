@@ -3,6 +3,7 @@ const {createRequire}=require('node:module'),{execFileSync}=require('node:child_
 let chromium;
 try{({chromium}=require('playwright'));}catch{const root=execFileSync(process.platform==='win32'?'npm.cmd':'npm',['root','-g'],{encoding:'utf8',shell:process.platform==='win32'}).trim();({chromium}=createRequire(path.join(root,'package.json'))('playwright'));}
 const base=process.env.BASE_URL||'http://127.0.0.1:4321',out=path.resolve('test-results/reading-desk');
+const routes=require('../../src/config/reading-paths.json');
 fs.mkdirSync(out,{recursive:true});let passed=0;
 const check=(name,value)=>{assert(value,name);passed++;};
 (async()=>{
@@ -76,7 +77,32 @@ const check=(name,value)=>{assert(value,name);passed++;};
   await page.goto(base+'/');await page.waitForSelector('[data-desk-home-summary]:not([hidden])');check('home offers the next saved article',await page.locator('[data-desk-home-summary] a').getAttribute('href').then(href=>href.startsWith('/posts/')));
   check('new scripts have no uncaught errors',errors.length===0);
   await ctx.close();await other.close();await denied.close();
-  const nojs=await browser.newContext({javaScriptEnabled:false});await block(nojs);const staticPage=await nojs.newPage();await staticPage.goto(base+'/desk/');check('reading paths work without scripts',await staticPage.locator('.desk-path li a').count()===9);check('no-script page hides inactive controls',!await staticPage.locator('.desk-workspace').isVisible());await nojs.close();
+  const routeContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await block(routeContext);
+  await routeContext.addInitScript(() => localStorage.setItem('quark.reading-position.v1', JSON.stringify({
+    '/posts/2026/2609': { title: '模型推理', time: 1, fraction: .3 }
+  })));
+  const routePage = await routeContext.newPage();
+  await routePage.goto(base+'/desk/');
+  check('recent article offers resume', await routePage.locator('#desk-resume-link').getAttribute('href') === '/posts/2026/2609?resume=1');
+  await routePage.locator('[data-budget="25"]').click();
+  await routePage.locator('[data-topic="ai"]').click();
+  check('time presets and current topics work together', await routePage.locator('#desk-time').inputValue() === '25'
+    && await routePage.locator('.desk-match-meta a').evaluateAll(links => links.some(link => /人工智能|机器学习/.test(link.textContent))));
+  const ai = routePage.locator('#route-ai-judgment');
+  await ai.locator('[data-add-path]').click();
+  const firstTitleInRoute = await ai.locator('[data-route-step] a').first().textContent();
+  await routePage.getByRole('button', { name: '标为读完：' + firstTitleInRoute, exact: true }).click();
+  check('marking a bookmark complete updates route progress', await ai.locator('progress').getAttribute('value') === '1'
+    && await ai.locator('[data-step-complete]:visible').count() === 1);
+  check('route resumes the next unread article', await ai.locator('[data-route-next]').getAttribute('href') === '/posts/2026/2609?resume=1');
+  await routePage.reload();
+  check('route progress persists', await ai.locator('progress').getAttribute('value') === '1');
+  await routePage.goto(base+'/posts/2026/2609');
+  check('an article in two routes links to both', await routePage.locator('.desk-context-head a').evaluateAll(links =>
+    links.map(link => link.getAttribute('href')).join() === '/desk/#route-ai-judgment,/desk/#route-wonder'));
+  await routeContext.close();
+  const nojs=await browser.newContext({javaScriptEnabled:false});await block(nojs);const staticPage=await nojs.newPage();await staticPage.goto(base+'/desk/');check('reading paths work without scripts',await staticPage.locator('.desk-path li a:visible').count()===routes.reduce((total,route)=>total+route.steps.length,0));check('no-script page hides inactive controls',!await staticPage.locator('.desk-workspace').isVisible());await nojs.close();
   console.log('Reading desk UI: '+passed+' checks passed.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

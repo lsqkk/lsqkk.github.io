@@ -268,7 +268,7 @@ const homePreloaded = {
                         ))}
                         {(post.tags || ["未分类"]).map((tag: string) => (
                           <a class="post-tag tag-link" href={`/posts/?tag=${encodeURIComponent(tag)}`}>
-                            <Fragment set:html={icon("tag")} />{tag}
+                            #{tag}
                           </a>
                         ))}
                       </div>

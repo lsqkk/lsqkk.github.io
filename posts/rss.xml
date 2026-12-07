@@ -6,17 +6,27 @@
     <link>https://lsqkk.github.io/</link>
     <atom:link href="https://lsqkk.github.io/posts/rss.xml" rel="self" type="application/rss+xml" />
     <language>zh-cn</language>
-    <lastBuildDate>Sun, 06 Dec 2026 16:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 08 Dec 2026 16:00:00 GMT</lastBuildDate>
     <item>
-      <title>谁需要证明自己是美国人？——从两场国会听证会说起</title>
+      <title>当我们不再需要电影院</title>
+      <link>https://lsqkk.github.io/posts/2026/2631</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2631</guid>
+      <pubDate>Tue, 08 Dec 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[从徐峥与《囧妈》的院线抵制风波聊起，谈谈流媒体时代的电影产业、文化消费，以及电影院作为一种公共空间的价值。]]></description>
+      <category>影视与文艺</category>
+      <category>文化产业</category>
+      <category>文化观察</category>
+      <category>科技与商业</category>
+    </item>
+    <item>
+      <title>谁需要证明自己是美国人？</title>
       <link>https://lsqkk.github.io/posts/2026/2630</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2630</guid>
       <pubDate>Sun, 06 Dec 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从黄仁勋与周受资的国会听证会，到华裔科学家的处境与普通人的日常遭遇，聊聊美国的政治监督制度、国家安全叙事，以及始终挥之不去的种族问题。]]></description>
-      <category>社会观察</category>
       <category>美国政治</category>
-      <category>亚裔</category>
-      <category>中美关系</category>
+      <category>身份与平等</category>
+      <category>国际关系</category>
       <category>科技与社会</category>
     </item>
     <item>
@@ -25,9 +35,9 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2628</guid>
       <pubDate>Thu, 03 Dec 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从 GPT 的防御性写作聊到奖励函数、语言的合理化，以及一个还没开始做的荒诞游戏。]]></description>
-      <category>AI</category>
-      <category>随想</category>
-      <category>游戏设计</category>
+      <category>人工智能</category>
+      <category>语言</category>
+      <category>随笔</category>
     </item>
     <item>
       <title>流行语一定要流行</title>
@@ -36,8 +46,8 @@
       <pubDate>Thu, 03 Dec 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从《咬文嚼字》的年度流行语评选谈起，聊聊语言的自发性、普通人的生活经验，以及一个社会如何认识自己。]]></description>
       <category>语言</category>
+      <category>公共讨论</category>
       <category>社会观察</category>
-      <category>随笔</category>
     </item>
     <item>
       <title>能用一个数字衡量人的发展吗？</title>
@@ -45,10 +55,9 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2626</guid>
       <pubDate>Wed, 02 Dec 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从对人类发展指数（HDI）的几点疑问出发，我尝试构建了一套关注人的自由、主体性与全面发展的评价体系。两轮并不算严谨的实证研究，带来了一些比国家排名更有意思的发现。]]></description>
-      <category>社会科学</category>
-      <category>人的发展</category>
+      <category>社会理论</category>
       <category>政治经济学</category>
-      <category>数据研究</category>
+      <category>研究方法</category>
     </item>
     <item>
       <title>春晚小品到底怎么了</title>
@@ -56,10 +65,9 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2625</guid>
       <pubDate>Tue, 01 Dec 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从于蕾的审美革新、沈马小品的半成品感，到赵本山时代的创作生态，聊聊春晚为什么越来越好看，却越来越不好笑。]]></description>
-      <category>春晚</category>
-      <category>喜剧</category>
-      <category>文化随笔</category>
-      <category>大众文艺</category>
+      <category>影视与文艺</category>
+      <category>文化观察</category>
+      <category>文化产业</category>
     </item>
     <item>
       <title>主体性没有版本号</title>
@@ -68,9 +76,19 @@
       <pubDate>Mon, 30 Nov 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从小红书上的主体性热词聊到哈贝马斯、卢卡奇与数字时代的物化，以及我越来越难以形成鲜明理论偏好的原因。]]></description>
       <category>哲学</category>
-      <category>西方马克思主义</category>
+      <category>马克思主义</category>
       <category>社会理论</category>
       <category>随笔</category>
+    </item>
+    <item>
+      <title>从华语辩坛到公共生活</title>
+      <link>https://lsqkk.github.io/posts/2026/2623</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2623</guid>
+      <pubDate>Sun, 29 Nov 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[从庞颖、詹青云的三四辩组合，到麦片是只小金毛的辩手往事与理论争议，聊聊辩论、知识分子，以及我们究竟应该如何看待一场思想交锋。]]></description>
+      <category>公共讨论</category>
+      <category>马克思主义</category>
+      <category>社会理论</category>
     </item>
     <item>
       <title>藤壶、算力与尚未到来的 AGI</title>
@@ -78,11 +96,8 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2627</guid>
       <pubDate>Sun, 29 Nov 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从 DeepSeek 的免费用户争议出发，聊聊生成式 AI 时代的用户价值、商业化逻辑，以及一家技术公司不急于做什么的战略意义。]]></description>
-      <category>AI</category>
-      <category>DeepSeek</category>
-      <category>AGI</category>
-      <category>科技商业</category>
-      <category>随笔</category>
+      <category>人工智能</category>
+      <category>科技与商业</category>
     </item>
     <item>
       <title>一个飞向太空的名额</title>
@@ -90,10 +105,9 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2622</guid>
       <pubDate>Sat, 28 Nov 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从神舟二十四号搭载巴基斯坦航天员谈起，聊聊航天资源的分配、国际主义，以及宏大叙事中那些具体的人。]]></description>
-      <category>航天</category>
-      <category>国际主义</category>
       <category>社会观察</category>
-      <category>随笔</category>
+      <category>国际关系</category>
+      <category>科技与社会</category>
     </item>
     <item>
       <title>如果语言模型不再从左到右生成文本</title>
@@ -102,8 +116,6 @@
       <pubDate>Fri, 27 Nov 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从一个歪打正着的猜想出发，聊聊扩散语言模型，以及自回归之外的另一种文本生成范式。]]></description>
       <category>人工智能</category>
-      <category>大语言模型</category>
-      <category>技术随想</category>
     </item>
     <item>
       <title>在想到一个好 idea 之前</title>
@@ -111,10 +123,8 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2620</guid>
       <pubDate>Tue, 24 Nov 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[关于科研、创造力、兴趣与内驱力的一些零散思考，以及如何接受一个暂时还做不出什么东西的自己。]]></description>
-      <category>科研</category>
+      <category>研究方法</category>
       <category>随笔</category>
-      <category>创造力</category>
-      <category>自我反思</category>
     </item>
     <item>
       <title>同样的东西，为什么不能卖不同的价格？</title>
@@ -123,8 +133,8 @@
       <pubDate>Sun, 22 Nov 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从湖北的600毫升可乐、景区的居民优惠，到音乐厅的大学生特惠票，聊聊差别定价背后的市场逻辑与公共公平。]]></description>
       <category>社会观察</category>
-      <category>经济</category>
-      <category>公共文化</category>
+      <category>政治经济学</category>
+      <category>文化观察</category>
     </item>
     <item>
       <title>在找不到出路的时候</title>
@@ -135,7 +145,6 @@
       <category>随笔</category>
       <category>社会理论</category>
       <category>历史</category>
-      <category>主体性</category>
     </item>
     <item>
       <title>两个谢尔顿，两个世界</title>
@@ -143,8 +152,8 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2617</guid>
       <pubDate>Thu, 09 Jul 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从《生活大爆炸》到《小谢尔顿》，聊聊一个天才如何从情景喜剧中的异类，变成一个有着具体情感与生活的人。]]></description>
-      <category>影视</category>
-      <category>文化</category>
+      <category>影视与文艺</category>
+      <category>文化观察</category>
       <category>随笔</category>
     </item>
     <item>
@@ -153,7 +162,7 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2616</guid>
       <pubDate>Mon, 29 Jun 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[数据结构与算法II 考前突击手册 &lt;filepreview src=&quot;/assets/pdf/exam/数据结构与算法II 考前突击手册.pdf&quot; title=&quot;考前突击手册&quot; size=&quot;1871KB&quot; &lt;/filepreview 由 Agent 生成，仅供之后路过的为数据结构苦战的同学们救急用，如发现错误欢迎联系站主。文档依 MIT 开源。]]></description>
-      <category>数据结构</category>
+      <category>算法</category>
       <category>复习</category>
     </item>
     <item>
@@ -162,7 +171,7 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2615</guid>
       <pubDate>Sat, 27 Jun 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[高考志愿填报与录取的相关知识]]></description>
-      <category>高考</category>
+      <category>升学与志愿</category>
     </item>
     <item>
       <title>近现代史纲要复习资料</title>
@@ -170,7 +179,7 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2614</guid>
       <pubDate>Thu, 25 Jun 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[近现代史纲要考前突击手册和模拟题]]></description>
-      <category>史纲</category>
+      <category>历史</category>
       <category>复习</category>
     </item>
     <item>
@@ -179,8 +188,7 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2613</guid>
       <pubDate>Wed, 24 Jun 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[一份来自“过来人”的硬核志愿指南]]></description>
-      <category>高考</category>
-      <category>志愿</category>
+      <category>升学与志愿</category>
     </item>
     <item>
       <title>电子产品相关建议</title>
@@ -196,7 +204,7 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2611</guid>
       <pubDate>Mon, 22 Jun 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[今天刚整理的高数手册，突击救急用]]></description>
-      <category>高数</category>
+      <category>数学</category>
       <category>复习</category>
     </item>
     <item>
@@ -205,8 +213,8 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2610</guid>
       <pubDate>Thu, 18 Jun 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[分享一首去年的毕业歌，顺便聊聊我对B站毕业季的期待]]></description>
-      <category>B站</category>
       <category>音乐</category>
+      <category>网络文化</category>
       <category>随笔</category>
     </item>
     <item>
@@ -215,8 +223,8 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2606</guid>
       <pubDate>Thu, 07 May 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[2026年中总结]]></description>
-      <category>杂谈</category>
-      <category>报告</category>
+      <category>个人</category>
+      <category>随笔</category>
     </item>
     <item>
       <title>从&lt;think&gt;标签现象到大模型“自我意识”的一次边缘探讨</title>
@@ -224,7 +232,8 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2609</guid>
       <pubDate>Wed, 06 May 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[一点边缘AI思考]]></description>
-      <category>AI</category>
+      <category>人工智能</category>
+      <category>哲学</category>
     </item>
     <item>
       <title>镜头即构成</title>
@@ -234,7 +243,6 @@
       <description><![CDATA[《摄影艺术与实践》论文]]></description>
       <category>摄影</category>
       <category>论文</category>
-      <category>构成主义</category>
     </item>
     <item>
       <title>神经自动化：面向具身智能的控制系统范式重构</title>
@@ -243,6 +251,7 @@
       <pubDate>Sat, 02 May 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[《自动化专业概论》报告]]></description>
       <category>自动化</category>
+      <category>人工智能</category>
       <category>论文</category>
     </item>
     <item>
@@ -251,8 +260,9 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2605</guid>
       <pubDate>Thu, 30 Apr 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[2026年劳工节推文]]></description>
-      <category>劳工节</category>
-      <category>史政</category>
+      <category>历史</category>
+      <category>劳工</category>
+      <category>政治经济学</category>
     </item>
     <item>
       <title>在不买Mac的情况下 如何把iPad变成临时生产力工具</title>
@@ -260,8 +270,8 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2604</guid>
       <pubDate>Tue, 21 Apr 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[一些关于iPad的使用心得]]></description>
-      <category>开发</category>
-      <category>iPad</category>
+      <category>软件开发</category>
+      <category>数码</category>
     </item>
     <item>
       <title>机器学习基础笔记（4）：高级优化方法与模型诊断</title>
@@ -301,7 +311,8 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2602</guid>
       <pubDate>Mon, 16 Mar 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[《史纲》课“寻访革命旧址，弘扬革命文化”讲稿]]></description>
-      <category>杂谈</category>
+      <category>历史</category>
+      <category>校园生活</category>
     </item>
     <item>
       <title>指南车工作原理探究及其自动控制思想分析</title>
@@ -319,7 +330,7 @@
       <pubDate>Sun, 08 Feb 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从Namecheap到Cloudflare：一个域名“韭菜”的技术自救实录 去年十一月末，我在Namecheap以首年人民币6.93元的价格，注册了一个 后缀的域名。对于一个学生开发者而言，这像是一份完美的礼物。当时购买页面上，紧邻这个令人心动的价格下方，清晰地标注着一行小字：“Retail ¥12.59/yr”。我理所当然地将其理解为：首年特价后，从第二年起将恢复每年12.59元的“零售价”。基于这份信任，我将这个域名作为了我数字世界]]></description>
       <category>网站</category>
-      <category>域名</category>
+      <category>服务器运维</category>
     </item>
     <item>
       <title>2025 年终总结</title>
@@ -327,8 +338,8 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2520</guid>
       <pubDate>Tue, 30 Dec 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[2025 年终总结 来西安一年多，第一次看见能积起来的雪。巧的是，它落在二五年的最后一天，并且看样子明天也化不干净——这样就好像虽然只下了一场雪，却既属于二五，也属于二六。西安，我懂你的。 也正是在这一天，看到大家都在讨论去哪儿跨年，才恍然：二五年真的要过完了。 &lt;iframe src=&quot;//player.bilibili.com/player.html?isOutside=true&amp;aid=115750241049368&amp;bvid=B]]></description>
-      <category>杂谈</category>
-      <category>报告</category>
+      <category>个人</category>
+      <category>随笔</category>
     </item>
     <item>
       <title>新名词之争：教育理念不是话语权竞赛</title>
@@ -336,8 +347,9 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2519</guid>
       <pubDate>Sat, 27 Dec 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[新名词之争：教育理念不是话语权竞赛 近期在教育领域出现了一种值得警惕的观点：将那些对层出不穷的教学新概念提出质疑的声音，简单粗暴地贴上“固步自封”、“输给时代”的标签。这种观点往往以一种不容置疑的姿态出现，好像宣称： 只要批评诸如“项目式学习”、“大单元教学”、“AI赋能课堂”等新名词，便意味着批判者已经陷入了某种认知上的失败！ 实际上，将复杂教育讨论简化为二元对立的叙事，不仅无助于教育实践的真正进步，反而可能掩盖了更为深刻的结构性问题]]></description>
-      <category>杂谈</category>
       <category>教育</category>
+      <category>公共讨论</category>
+      <category>随笔</category>
     </item>
     <item>
       <title>香橙派AI Pro 综合开发笔记：从零搭建个人AI服务器</title>
@@ -345,9 +357,7 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/0</guid>
       <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[香橙派AI Pro 综合开发笔记：从零搭建个人AI服务器 项目简介 这是一套由一名普通学生开发者，在宿舍环境中利用香橙派AI Pro开发板，从零开始搭建个人AI服务器的完整实战记录。香橙派AI Pro是一款基于昇腾AI处理器的边缘计算开发板，具备较强的本地AI推理能力和丰富的接口，非常适合作为学习、开发和轻量级个人服务器平台。 本系列笔记完全源于个人真实探索过程，记录了从开箱接线到复杂服务部署的每一个步骤，重点包含了大量实际操作中遇到的]]></description>
-      <category>香橙派</category>
-      <category>开发</category>
-      <category>后端</category>
+      <category>服务器运维</category>
     </item>
     <item>
       <title>香橙派AI Pro综合开发笔记 - 1</title>
@@ -355,9 +365,7 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/1</guid>
       <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[香橙派AI Pro综合开发笔记 1 0. 系统初始化与基础连接 0.1 硬件连接与首次启动 1. 硬件准备 ：将存储有官方Ubuntu系统镜像的TF卡插入香橙派卡槽，通过HDMI线连接显示器，连接USB键盘鼠标，最后连接电源适配器。 2. 系统启动 ：上电后，系统将自动启动。首次启动可能需完成新用户创建、语言时区设置等初始化配置。默认用户通常为 ，部分镜像可能为 。 3. 网络连接（桌面环境） ： 点击桌面右上角网络图标，选择可用的Wi]]></description>
-      <category>香橙派</category>
-      <category>开发</category>
-      <category>后端</category>
+      <category>服务器运维</category>
     </item>
     <item>
       <title>香橙派AI Pro综合开发笔记 - 2</title>
@@ -365,9 +373,7 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/2</guid>
       <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[香橙派AI Pro综合开发笔记 2 4. Docker容器化环境配置与管理 4.1 Docker引擎安装与验证 1. 安装Docker CE ：通过官方仓库安装稳定版本。 2. 验证安装 ： 成功运行将看到“Hello from Docker!”的欢迎信息。 4.2 解决Docker权限与网络问题 权限拒绝错误（Permission Denied） ：默认情况下，需 执行Docker命令。 解决方案 ：将当前用户加入 组，使其无需 。 ]]></description>
-      <category>香橙派</category>
-      <category>开发</category>
-      <category>后端</category>
+      <category>服务器运维</category>
     </item>
     <item>
       <title>香橙派AI Pro综合开发笔记 - 3</title>
@@ -375,9 +381,7 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/3</guid>
       <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[香橙派AI Pro综合开发笔记 3 8. OLLAMA本地AI模型服务部署 概述 Ollama是一个用于在本地运行、管理和部署大型语言模型（LLM）的开源工具。它通过容器化部署，将模型的下载、加载和推理服务封装成简单的API，使得在边缘设备（如香橙派AI Pro）上运行LLM成为可能。本部分将详细阐述在CasaOS系统中部署Ollama的完整流程、配置细节、以及排查各类问题的系统化方法。 详细部署流程 1. 前期准备与环境确认 在开始部]]></description>
-      <category>香橙派</category>
-      <category>开发</category>
-      <category>后端</category>
+      <category>服务器运维</category>
     </item>
     <item>
       <title>香橙派AI Pro综合开发笔记 - 4</title>
@@ -385,9 +389,7 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/4</guid>
       <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[香橙派AI Pro综合开发笔记 4 10. 服务器Nginx配置与管理 10.1 概述 Nginx是一个高性能的HTTP和反向代理服务器，在本项目中承担了托管网站（WordPress）的核心任务。在基于ARM架构的香橙派上部署Nginx，需要特别注意其与现有服务（如CasaOS网关）的兼容性与资源协调。 10.2 安装与基础配置 通过包管理器安装Nginx是最佳实践： 安装后，关键目录结构如下： : 主配置目录。 : 主配置文件。 : ]]></description>
-      <category>香橙派</category>
-      <category>开发</category>
-      <category>后端</category>
+      <category>服务器运维</category>
     </item>
     <item>
       <title>XJTU计算机25级C程序设计期末考试</title>
@@ -395,8 +397,8 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/c-programming-exams/XJTU计算机25级C程序设计期末考试</guid>
       <pubDate>Tue, 23 Dec 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[西安交通大学 C 程序设计期末试题]]></description>
-      <category>C 语言</category>
-      <category>期末考试</category>
+      <category>程序设计</category>
+      <category>复习</category>
     </item>
     <item>
       <title>XJTU自动化25级C程序设计期末考试</title>
@@ -404,8 +406,8 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/c-programming-exams/XJTU自动化25级C程序设计期末考试</guid>
       <pubDate>Mon, 22 Dec 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[西安交通大学 C 程序设计期末试题]]></description>
-      <category>C 语言</category>
-      <category>期末考试</category>
+      <category>程序设计</category>
+      <category>复习</category>
     </item>
     <item>
       <title>《信息哲学概论》课程论文</title>
@@ -414,6 +416,7 @@
       <pubDate>Mon, 15 Dec 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[《信息哲学概论》课程论文 一种信息哲学的进路从符号主义与联结主义的融合审视人工智能的智能涌现 摘要 人工智能是否具备以及如何具备智能，是信息时代核心的哲学追问之一。当前主流观点往往将智能的标尺锚定于外在的、拟人化的“实践”能力，认为当人工智能系统能够生成图像、视频或驱动实体行动时，便标志着智能的涌现。本文试图从信息哲学的基本框架出发，对此主流视角进行批判性反思。信息哲学将信息视为区别于物质与能量的基本存在范畴，为我们理解智能的本质提供了]]></description>
       <category>哲学</category>
+      <category>科技与社会</category>
       <category>论文</category>
     </item>
     <item>
@@ -422,8 +425,7 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2518</guid>
       <pubDate>Mon, 15 Dec 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[WebRTC 零服务器信令技术实现 《再创式学习方法与技术创新训练》课程论文 一、 绪论与工程矛盾分析 1.1 项目背景与问题的提出 在数字化协作日益频繁的今天，文件传输已成为跨设备交互的基础需求。但是，审视现有的技术方案，用户往往在便捷性、隐私性与成本之间左右为难。中心化云端存储虽然功能强大，但其带宽限制与付费门槛阻碍了高频即时传输；依赖即时通讯软件的传输方式则强制要求用户进行社交绑定，在公共演示或临时协作场景中极易造成隐私泄露。We]]></description>
-      <category>WebRTC</category>
-      <category>前端</category>
+      <category>网站开发</category>
       <category>论文</category>
     </item>
     <item>
@@ -433,6 +435,8 @@
       <pubDate>Sun, 12 Oct 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[当代大学生后现代解构主义思潮分析 当代大学生是互联网信息浪潮中成长起来的第一代“数字原住民”，所处的环境价值观多元碰撞，这也导致他们对传统、权威式的说教天然地保持敏感。 在这样的背景下，后现代解构主义“反对常规、打破标签”的精神内核恰好与他们追求个性、拒绝被单一标准定义的深层需求相契合，由此催生了后现代解构主义思潮（下文简称“解构思潮”）的形成。源自德里达哲学的解构理论也随网络亚文化广泛渗透进Z世代大学生（下文年轻人、大学生、“他们”等]]></description>
       <category>哲学</category>
+      <category>社会理论</category>
+      <category>网络文化</category>
       <category>论文</category>
     </item>
     <item>
@@ -442,7 +446,8 @@
       <pubDate>Fri, 20 Jun 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[《异见时刻》| 金斯伯格与真正的自由 很久没完整地读完一本实体书了，《异见时刻：“声名狼藉”的金斯伯格大法官》应该是预科二以来的第一本。 这本书讲的是美国最高法院大法官鲁思·巴德·金斯伯格（Ruth Bader Ginsburg）的故事，之所以会买这本书，是偶然刷到一个介绍她的视频，看到评论区很多人推荐了它。 那会我对法律、女权甚至美国最高法院都谈不上有多么了解，甚至对「金斯伯格」这个名字都只是浅浅听过。 美最高法院大法官金斯伯格去世，]]></description>
       <category>书评</category>
-      <category>杂谈</category>
+      <category>身份与平等</category>
+      <category>美国政治</category>
     </item>
     <item>
       <title>人非NPC，世界不是独角戏</title>
@@ -450,7 +455,9 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2514</guid>
       <pubDate>Thu, 12 Jun 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[人非NPC，世界不是独角戏 走出幻象，看见人群 有人觉得，“这个世界除了我，其他人都是NPC”，希望通过创造“战场”来证明自我，强调“敌对”带来的动力，并最终导向一种“现实是用实力说话”的自我封闭逻辑。 这类观点的核心，说白了，就是主观唯心主义：世界以“我”为中心，别人只是道具、背景板、经验值，是一种人为把人群异化为“可用之物”的思维方式。 这种说法看起来激进、冷峻、清醒，甚至带着一点被现实打磨后的“世故”。 不可否认，这也确实是一种干]]></description>
-      <category>杂谈</category>
+      <category>哲学</category>
+      <category>社会理论</category>
+      <category>随笔</category>
     </item>
     <item>
       <title>未完成式美学：契诃夫的留白与不确定性的现代性</title>
@@ -459,23 +466,6 @@
       <pubDate>Sat, 31 May 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[未完成式美学：契诃夫的留白与不确定性的现代性 契诃夫以短篇小说见长，他写的人物常常在情节边缘徘徊，困在道德和情感的矛盾里，最后停在一个没有“结局”的故事里。和传统小说追求的完整、清晰不同，契诃夫好像故意把故事“写一半”，用大量空白和没有答案的结尾，创造出一种“未完成式”的美感。这种写法在艺术形式上很有现代感，而且更深地展现了人类精神的困境和世界的不可知。 开放的结局：生活的本质是不确定 在契诃夫短篇小说选中，《带小狗的女人》是一个很好的]]></description>
       <category>书评</category>
-    </item>
-    <item>
-      <title>铁屋中的舞蹈</title>
-      <link>https://lsqkk.github.io/posts/2025/2509</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2509</guid>
-      <pubDate>Sat, 10 May 2025 16:00:00 GMT</pubDate>
-      <description><![CDATA[铁屋中的舞蹈 ——《傲慢与偏见》中女性的“有限主体性”及其当代回响 凡是有钱的单身汉，总想娶位太太，这已经成了一条举世公认的真理。 简·奥斯汀在《傲慢与偏见》这句著名的开篇词，表面上说的是男性，但实际上揭示的是19世纪英国女性生存的残酷真相：婚姻，是她们唯一的体面出路。这种生存困境背后，是一种我称之为“有限主体性”的存在状态：女性在父权制度的铁屋子里，既无法完全摆脱枷锁，又不断寻找着有限的自由空间。 “铁屋”来自于鲁迅笔下那禁锢思想的牢]]></description>
-      <category>书评</category>
-    </item>
-    <item>
-      <title>Shor量子并行算法与Grover量子搜索算法的物理原理分析</title>
-      <link>https://lsqkk.github.io/posts/2025/2510</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2510</guid>
-      <pubDate>Thu, 08 May 2025 16:00:00 GMT</pubDate>
-      <description><![CDATA[Shor量子并行算法与Grover量子搜索算法的物理原理分析 摘要 本文探讨了Shor量子并行算法和Grover量子搜索算法的物理原理及其在量子计算中的应用。Shor算法通过量子傅里叶变换和模幂运算实现了对大整数的高效因数分解，展示了量子计算在密码学领域的巨大潜力。Grover算法则利用量子振幅放大技术显著提高了无序数据库搜索的效率，为数据处理和优化问题提供了新的解决方案。文章从量子态的叠加性、纠缠性和相干性出发，详细分析了这两种算法的]]></description>
-      <category>物理</category>
-      <category>论文</category>
     </item>
   </channel>
 </rss>
