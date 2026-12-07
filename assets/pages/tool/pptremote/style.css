@@ -1,338 +1,104 @@
-:root {
-    --header-height: 60px;
-    --main-blue: var(--accent);
-    --main-green: var(--ok);
-    --main-red: var(--danger);
-    --main-orange: var(--warn);
-    --main-purple: var(--violet);
-    --main-teal: #5ac8fa;
-    --card-bg-opacity: 0.2;
-    --card-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
-    --card-border: 1px solid rgba(255, 255, 255, 0.3);
+.remote-app { --studio-width: 1060px; }
+.remote-deck, .remote-controller { display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); align-items: stretch; gap: 14px; }
+.remote-stage {
+    --stage-ink: #fff9eb;
+    --stage-muted: #c2bdb2;
+    --stage-highlight: #e7c98b;
+    display: flex; position: relative; min-width: 0; min-height: 388px; flex-direction: column;
+    justify-content: space-between; gap: 20px; padding: clamp(21px, 4.2vw, 47px);
+    overflow: hidden; border: 1px solid #44413a; border-radius: 17px;
+    background: #20201e; color: var(--stage-ink);
 }
-
-body {
-    margin: 0;
-    padding: 0;
-    background: var(--page-bg);
-    background-size: cover;
-    color: #333;
+.remote-stage-caption { display: flex; align-items: center; gap: 9px; color: var(--stage-highlight); font-size: .82rem; font-weight: 620; }
+.remote-stage h2 { position: relative; margin: 0; max-width: 22ch; font-size: clamp(29px, 5vw, 57px); line-height: 1.21; font-weight: 630; letter-spacing: -.045em; }
+.remote-stage-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 15px; border-top: 1px solid #575149; color: var(--stage-muted); font-size: .8rem; }
+.remote-stage-footer span { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--stage-highlight); }
+.remote-pair { display: grid; align-content: center; min-width: 0; padding: clamp(19px, 4vw, 35px); border: 1px solid var(--line); border-radius: 17px; background: var(--surface); }
+.remote-pair h2 { margin: 0 0 9px; font-size: clamp(19px,3vw,25px); line-height: 1.25; }
+.remote-pair p, .remote-pair label, .remote-pair li { color: var(--text-subtle); font-size: .87rem; line-height: 1.6; }
+.remote-pair p { margin: 0 0 15px; }
+.remote-pair label { display: block; margin-bottom: 6px; }
+.remote-pair .studio-primary { width: 100%; justify-content: space-between; min-height: 47px; }
+.remote-pair :is(input,details) { width: 100%; margin-bottom: 11px; }
+.remote-pair input { font-variant-numeric: tabular-nums; font-size: 1.18rem; letter-spacing: .2em; text-transform: uppercase; }
+.remote-custom summary { width: fit-content; color: var(--text-subtle); cursor: pointer; font-size: .8rem; }
+.remote-custom label { margin-top: 6px; }
+.remote-custom input { margin-bottom: 0; }
+.remote-download { display: inline-flex; align-items: center; min-height: 38px; margin-top: 7px; color: var(--accent); font-size: .84rem; text-decoration: none; }
+.remote-modes { width: 100%; margin-bottom: 20px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-soft); --segment-fill: var(--surface); --segment-line: var(--line); }
+.remote-modes button { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 39px; border: 0; background: transparent; color: var(--text-subtle); font-size: .86rem; cursor: pointer; }
+.remote-modes button[aria-pressed="true"] { color: var(--text-main); font-weight: 660; }
+.remote-modes svg { width: 16px; height: 16px; }
+#remote-lobby-status:not(:empty) { margin: 9px 0 0; color: var(--danger); }
+.remote-code-stage { justify-content: center; }
+.remote-code-stage strong { font: 600 clamp(42px, 10vw, 94px)/1 var(--interface-font); letter-spacing: .19em; color: var(--stage-ink); }
+.remote-stage-button { min-height: 39px; padding: 6px 10px; border: 1px solid #686055; border-radius: 8px; background: #272623; color: var(--stage-ink); font-size: .8rem; cursor: pointer; }
+.remote-stage-button:hover { background: #383530; }
+.remote-code-stage p { margin: 0; color: var(--stage-muted); font-size: .83rem; }
+.remote-projector dl { margin: 5px 0; }
+.remote-projector dl div { display: flex; gap: 8px; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: .87rem; }
+.remote-projector dt { color: var(--text-subtle); }
+.remote-projector dd { margin: 0; font-weight: 620; }
+.remote-projector [data-tone="ok"] { color: var(--ok); }
+.remote-projector [data-tone="error"] { color: var(--danger); }
+.remote-projector ol { padding-left: 20px; margin: 13px 0; }
+.remote-controller { align-items: start; }
+.remote-handset { min-height: 0; justify-content: flex-start; gap: 16px; }
+.remote-handset header { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 10px; }
+.remote-handset h2 { font-size: clamp(19px, 3vw, 26px); }
+.remote-handset header p { margin: 4px 0 0; color: var(--stage-muted); font-size: .85rem; }
+.remote-handset header strong { color: var(--stage-highlight); letter-spacing: .1em; }
+.remote-clock { display: grid; gap: 4px; justify-items: center; font-size: .89rem; color: var(--stage-highlight); font-variant-numeric: tabular-nums; }
+#command-status { margin: 0; min-height: 1.35em; color: var(--stage-muted); font-size: .82rem; }
+#command-status[data-tone="ok"] { color: #addbbc; }
+#command-status[data-tone="error"] { color: #ffafaa; }
+.remote-page-controls { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.35fr); gap: 8px; }
+.remote-page-controls button {
+    display: grid; place-content: center; gap: 8px; min-height: clamp(105px,16vw,172px); border: 1px solid #625c51; border-radius: 12px;
+    color: var(--stage-ink); background: #2b2a26; cursor: pointer; font-size: .95rem; font-weight: 650; touch-action: manipulation;
 }
-
-.main-content-wrapper-remote {
-    padding-top: var(--header-height);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding-bottom: 50px;
+.remote-page-controls button:last-child { color: #231c12; background: var(--stage-highlight); border-color: var(--stage-highlight); }
+.remote-page-controls button:active:not(:disabled) { filter: brightness(.85); }
+.remote-page-controls button span { font-size: 2.4rem; line-height: .7; }
+.remote-keys { color: var(--stage-muted); font-size: .77rem; }
+.remote-command-panel { display: grid; gap: 11px; }
+.remote-command-panel h3 { margin: 0 0 6px; color: var(--text-subtle); font-size: .82rem; font-weight: 620; }
+.remote-mini-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.remote-mini-grid button { padding-inline: 5px; white-space: normal; min-height: 40px; }
+.remote-mini-grid [data-command="endshow"] { color: var(--danger); }
+.remote-diagnostics { margin-top: 13px; color: var(--text-subtle); font-size: .83rem; }
+.remote-diagnostics summary { cursor: pointer; width: fit-content; padding-block: 7px; }
+#status-remote { max-height: 230px; padding: 7px 10px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+#status-remote div { display: flex; gap: 9px; border-bottom: 1px solid var(--line-soft); padding: 5px 0; overflow-wrap: anywhere; }
+#status-remote time { font-variant-numeric: tabular-nums; color: var(--text-soft); }
+@media (max-width: 720px) {
+    .remote-deck, .remote-controller { grid-template-columns: minmax(0,1fr); gap: 10px; }
+    #join-section-remote .remote-pair { grid-row: 1; }
+    .remote-stage { min-height: 212px; }
+    .remote-handset { min-height: 0; }
+    .remote-modes { margin-bottom: 14px; }
 }
+@media (hover: none) { .remote-keys { display: none; } }
 
-.container-remote {
-    width: 90%;
-    max-width: 480px;
-    padding: 0 20px;
+#join-section-remote .remote-stage h2 { font-size: clamp(25px,4vw,37px); }
+.remote-device-map { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: start; gap: 10px; margin-top: 17px; }
+.remote-device { display: grid; gap: 8px; justify-items: center; min-width: 0; color: var(--stage-muted); font-size: .81rem; }
+.remote-device-shape {
+    display: grid; place-items: center; width: 100%; min-height: 88px;
+    border: 1px solid #504b43; border-radius: 10px; background: #272622; color: var(--stage-muted);
 }
-
-.card-remote {
-    background-color: rgba(255, 255, 255, var(--card-bg-opacity));
-    border-radius: var(--radius-md);
-    box-shadow: var(--card-shadow);
-
-    border: var(--card-border);
-    padding: 30px;
-    text-align: center;
-    margin-bottom: 20px;
+.remote-device-desktop svg { width: 53px; height: 53px; stroke-width: 1.05; }
+.remote-device-mobile i { position: relative; height: 42px; width: 25px; border: 2px solid currentColor; border-radius: 6px; }
+.remote-device-mobile i::after { content: ""; position: absolute; width: 7px; bottom: 3px; left: 50%; transform: translateX(-50%); border-bottom: 1px solid currentColor; }
+.remote-device-link { display: flex; align-items: center; align-self: start; gap: 3px; margin-top: 35px; color: var(--stage-highlight); }
+.remote-device-link::before, .remote-device-link::after { content: ""; display: block; width: clamp(10px, 3vw, 30px); border-top: 1px dashed #8f7952; }
+.remote-device-link svg { width: 17px; height: 17px; }
+.remote-app:not([data-remote-role="controller"]) .remote-device-desktop .remote-device-shape,
+.remote-app[data-remote-role="controller"] .remote-device-mobile .remote-device-shape { color: var(--stage-highlight); border-color: #9f8353; background: #312b21; }
+@media (max-width: 720px) {
+    #join-section-remote .remote-stage { min-height: 0; gap: 12px; }
+    .remote-device-shape { min-height: 64px; }
+    .remote-device-desktop svg { width: 42px; height: 42px; }
+    .remote-device-mobile i { height: 35px; width: 22px; }
+    .remote-device-link { margin-top: 24px; }
 }
-
-h2 {
-    margin-top: 0;
-    margin-bottom: 20px;
-    font-weight: 500;
-    color: #1a1a1a;
-}
-
-.remote-input {
-    width: 100%;
-    padding: 12px;
-    margin-bottom: 15px;
-    border-radius: var(--radius-lg);
-    box-sizing: border-box;
-    font-size: 16px;
-    border: 1px solid rgba(0, 0, 0, 0.1);
-    background-color: var(--surface-strong);
-    color: #333;
-    text-transform: uppercase;
-}
-
-.remote-button-primary {
-    width: 100%;
-    padding: 12px;
-    margin-bottom: 15px;
-    border-radius: var(--radius-lg);
-    box-sizing: border-box;
-    font-size: 16px;
-    border: none;
-    background-color: var(--main-blue);
-    color: white;
-    cursor: pointer;
-    font-weight: 600;
-    box-shadow: 0 2px 4px rgba(0, 122, 255, 0.4);
-    transition: all 0.2s;
-}
-
-.remote-button-secondary {
-    background-color: var(--main-red);
-    margin-top: 10px;
-    box-shadow: 0 2px 4px rgba(255, 59, 48, 0.4);
-}
-
-.remote-button-primary:active,
-.remote-button-secondary:active {
-    transform: translateY(1px);
-    box-shadow: 0 1px 2px rgba(0, 122, 255, 0.4);
-}
-
-/* ── 控制面板布局 ── */
-.control-section {
-    margin-bottom: 16px;
-}
-
-.control-section-header {
-    font-size: 13px;
-    font-weight: 600;
-    color: #888;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 8px;
-    text-align: left;
-}
-
-.control-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-}
-
-.control-grid.three-col {
-    grid-template-columns: 1fr 1fr 1fr;
-}
-
-.control-btn {
-    padding: 14px 6px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    color: white;
-    border: none;
-    border-radius: var(--radius-md);
-    transition: all 0.15s;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-    min-height: 48px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-}
-
-.control-btn:active {
-    transform: translateY(2px);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-}
-
-/* 按钮颜色分组 */
-.control-btn.nav-next { background: var(--main-green); }
-.control-btn.nav-prev { background: var(--main-blue); }
-.control-btn.nav-edge { background: #555; }
-
-.control-btn.screen-black { background: #333; }
-.control-btn.screen-white { background: #999; color: #222; }
-.control-btn.screen-end   { background: var(--main-red); }
-
-.control-btn.ptr-laser { background: var(--main-orange); }
-.control-btn.ptr-pen   { background: var(--violet); }
-.control-btn.ptr-arrow { background: #2c3e50; }
-.control-btn.ptr-eraser { background: #e67e22; }
-.control-btn.ptr-hide  { background: #636e72; }
-.control-btn.ptr-show  { background: #00b894; }
-
-.control-btn.zoom-in  { background: #0984e3; }
-.control-btn.zoom-out { background: #6c5ce7; }
-
-#projector-status-box {
-    border: 2px solid var(--main-blue);
-    padding: 20px;
-    border-radius: var(--radius-md);
-    background-color: rgba(0, 122, 255, 0.05);
-}
-
-.alert-error {
-    color: var(--main-red);
-    font-weight: bold;
-    margin-top: 10px;
-}
-
-/* 实时日志 */
-#status-remote {
-    margin-top: 15px;
-    padding: 12px 15px;
-    background-color: rgba(245, 245, 245, 0.9);
-    border-radius: var(--radius-lg);
-    text-align: left;
-    word-break: break-all;
-    border: 1px solid rgba(0, 0, 0, 0.05);
-    font-size: 12px;
-    max-height: 150px;
-    overflow-y: auto;
-    font-family: 'Consolas', 'Courier New', monospace;
-    line-height: 1.6;
-}
-
-#status-remote .log-entry {
-    display: block;
-    border-bottom: 1px solid rgba(0,0,0,0.06);
-    padding: 2px 0;
-}
-
-#status-remote .log-time {
-    color: #999;
-    margin-right: 6px;
-}
-
-#status-remote .log-ok {
-    color: var(--main-green);
-}
-
-#status-remote .log-err {
-    color: var(--main-red);
-}
-
-#status-remote .log-info {
-    color: var(--main-blue);
-}
-
-#status-remote .log-action {
-    color: var(--main-orange);
-    font-weight: 600;
-}
-
-/* ── 深色模式 ── */
-@media (prefers-color-scheme: dark) {
-    body { color: #dce8fb; }
-
-    .card-remote {
-        background-color: rgba(17, 28, 46, 0.7);
-        border: 1px solid rgba(138, 173, 220, 0.35);
-        box-shadow: none;
-    }
-
-    h2 { color: #e2ecff; }
-
-    .remote-input {
-        background-color: rgba(12, 20, 36, 0.92);
-        border-color: rgba(148, 163, 184, 0.35);
-        color: #e2ecff;
-    }
-
-    #projector-status-box {
-        border-color: rgba(90, 132, 200, 0.6);
-        background-color: rgba(16, 27, 46, 0.7);
-    }
-
-    #status-remote {
-        background-color: rgba(12, 20, 36, 0.88);
-        border-color: rgba(148, 163, 184, 0.25);
-        color: #d6e6ff;
-    }
-
-    .control-section-header { color: #8aa5c0; }
-}
-
-.main-content-wrapper-remote { box-sizing:border-box; width:100%; padding:100px 20px 40px; }
-.container-remote { box-sizing:border-box; width:100%; max-width:520px; padding:0; }
-.card-remote { background:var(--surface-strong); color:var(--text-main); border:1px solid var(--line); border-radius:var(--radius-md); box-shadow:none; }
-.card-remote h2 { color:var(--text-main); font-size:20px; }
-.card-remote p { color:var(--text-subtle); }
-.remote-input { color:var(--text-main); background:var(--surface-soft); border-color:var(--line); }
-@media(max-width:640px) { .main-content-wrapper-remote { padding:84px 16px 30px; } .card-remote { padding:24px 20px; } }
-
-/* 扁平归一 */
-body { background: var(--page-bg); color: var(--text-main); }
-:root { --card-bg-opacity: 1; --card-shadow: none; --card-border: 1px solid var(--line); }
-.card-remote, .container-remote, .alert-error {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  box-shadow: none;
-  color: var(--text-main);
-}
-.remote-input { background: var(--surface-soft); border-color: var(--line); color: var(--text-main); }
-
-/* 扁平归一 */
-.main-content-wrapper-remote { padding: 100px 24px 48px; }
-.container-remote { max-width: 760px; }
-.container-remote .page-title {
-  margin: 0 0 24px;
-  text-align: left;
-  font-size: clamp(32px, 5vw, 52px);
-  font-weight: 650;
-  letter-spacing: -0.025em;
-}
-.card-remote {
-  padding: 24px;
-  text-align: left;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: none;
-}
-.card-remote h2 { margin: 0 0 16px; color: var(--text-main); font-size: 15px; font-weight: 600; }
-.remote-input {
-  padding: 10px 12px;
-  color: var(--text-main);
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  font-size: 13px;
-}
-.remote-button-primary {
-  padding: 10px 14px;
-  color: var(--surface-strong);
-  background: var(--text-main);
-  border: 1px solid var(--text-main);
-  border-radius: var(--radius-sm);
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: none;
-}
-.remote-button-primary:hover { opacity: 0.85; }
-.remote-button-secondary {
-  color: var(--text-main);
-  background: transparent;
-  border: 1px solid var(--line);
-  box-shadow: none;
-}
-.remote-button-secondary:hover { background: var(--surface-soft); }
-.control-btn { border-radius: var(--radius-sm); box-shadow: none; font-weight: 600; }
-#status, .status-log, .alert-error {
-  color: var(--text-subtle);
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  font-size: 12.5px;
-}
-@media (max-width: 640px) { .main-content-wrapper-remote { padding: 90px 16px 40px; } }
-
-.main-content-wrapper-remote { align-items: stretch; }
-.main-content-wrapper-remote .page-title {
-  width: 100%;
-  max-width: 760px;
-  margin: 0 auto 24px;
-  text-align: left;
-  font-size: clamp(32px, 5vw, 52px);
-  font-weight: 650;
-  letter-spacing: -0.025em;
-  color: var(--text-main);
-}
-
-.container-remote { margin: 0 auto; }

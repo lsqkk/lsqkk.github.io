@@ -84,6 +84,7 @@ const elements = {
     createWheel: document.getElementById('create-wheel'),
     wheelName: document.getElementById('wheel-name'),
     drawCount: document.getElementById('draw-count'),
+    reserveCount: document.getElementById('reserve-count'),
     drawModeSelect: document.getElementById('draw-mode-select'),
 
     // 选项管理
@@ -113,11 +114,12 @@ const elements = {
     presetOptions: document.getElementById('preset-options'),
     saveWheelModal: document.getElementById('save-wheel-modal'),
     cancelWheel: document.getElementById('cancel-wheel'),
-    modalWheelTitle: document.getElementById('modal-wheel-title'),
-
-    // 页脚
-    currentYear: document.getElementById('current-year')
+    modalWheelTitle: document.getElementById('modal-wheel-title')
 };
+
+const openOptionDialog = window.QuarkDialog.bind(elements.optionModal);
+const openWheelDialog = window.QuarkDialog.bind(elements.wheelModal);
+const drawAnnouncement = document.getElementById('draw-announcement');
 
 // 工具函数
 const utils = {
@@ -129,6 +131,7 @@ const utils = {
     prepareWheel: (wheel) => {
         wheel.options.forEach(option => { option.id ??= utils.generateId(); });
         wheel.usedIds ??= [];
+        if (!Number.isInteger(wheel.reserveCount) || wheel.reserveCount < 0 || wheel.reserveCount > 20) wheel.reserveCount = 0;
         return wheel;
     },
 
@@ -228,7 +231,9 @@ const wheelRenderer = {
     init: function () {
         this.ctx = elements.wheelCanvas.getContext('2d');
         this.resizeCanvas();
-        window.addEventListener('resize', () => this.resizeCanvas());
+        new ResizeObserver(() => this.resizeCanvas()).observe(elements.wheelCanvas.parentElement);
+        window.addEventListener('quark-preferences-updated', () => this.resizeCanvas());
+        matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.resizeCanvas());
     },
 
     resizeCanvas: function () {
@@ -264,11 +269,16 @@ const wheelRenderer = {
         ctx.translate(centerX, centerY);
         ctx.rotate(this.rotation);
 
+        const style = getComputedStyle(document.body);
+        const surface = style.getPropertyValue('--surface').trim();
+        const ink = style.getPropertyValue('--text-main').trim();
+        const ring = style.getPropertyValue('--surface-soft').trim();
+        const line = style.getPropertyValue('--line-strong').trim();
         const totalWeight = utils.calculateTotalWeight(options);
         let startAngle = 0;
 
         // 绘制每个扇形
-        options.forEach((option, index) => {
+        options.forEach(option => {
             const angle = (option.weight / totalWeight) * 2 * Math.PI;
 
             // 绘制扇形
@@ -278,36 +288,35 @@ const wheelRenderer = {
             ctx.closePath();
 
             // 填充颜色
-            ctx.fillStyle = option.color;
+            const color = /^#[0-9a-f]{6}$/i.test(option.color) ? option.color : '#829bc3';
+            ctx.fillStyle = surface;
+            ctx.fill();
+            ctx.globalAlpha = .34;
+            ctx.fillStyle = color;
             ctx.fill();
 
             // 绘制边框
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-            ctx.lineWidth = 2;
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = surface;
+            ctx.lineWidth = Math.max(1, width * .004);
             ctx.stroke();
 
-            // 绘制文字
-            ctx.save();
-            ctx.rotate(startAngle + angle / 2);
-            ctx.textAlign = 'right';
-            ctx.fillStyle = '#fff';
-            ctx.font = 'bold ' + Math.max(10, width * 0.031) + 'px Arial';
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
-            ctx.shadowBlur = 3;
-
-            // 调整文字位置
-            ctx.translate(radius * 0.92, 0);
-            ctx.textBaseline = 'middle';
-
-            // 限制文字长度
-            let text = option.text;
-            const maxLength = 10;
-            if (text.length > maxLength) {
-                text = text.substring(0, maxLength - 2) + '...';
+            if (angle > .115) {
+                const midpoint = startAngle + angle / 2;
+                const direction = Math.cos(midpoint + this.rotation) < 0 ? -1 : 1;
+                ctx.save();
+                ctx.rotate(midpoint);
+                ctx.translate(radius * .89, 0);
+                if (direction < 0) ctx.rotate(Math.PI);
+                ctx.textAlign = direction < 0 ? 'left' : 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = ink;
+                ctx.font = '650 ' + Math.max(10, width * .033) + 'px system-ui,sans-serif';
+                const letters = Array.from(option.text);
+                const text = letters.length > 10 ? letters.slice(0, 9).join('') + '…' : option.text;
+                ctx.fillText(text, 0, 0, radius * .64);
+                ctx.restore();
             }
-
-            ctx.fillText(text, 0, 0, radius * 0.66);
-            ctx.restore();
 
             startAngle += angle;
         });
@@ -315,9 +324,9 @@ const wheelRenderer = {
         // 绘制中心圆
         ctx.beginPath();
         ctx.arc(0, 0, radius * 0.105, 0, 2 * Math.PI);
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = ring;
         ctx.fill();
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+        ctx.strokeStyle = line;
         ctx.lineWidth = 3;
         ctx.stroke();
 
@@ -338,19 +347,19 @@ const wheelRenderer = {
         // 绘制空转盘
         ctx.beginPath();
         ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+        const style = getComputedStyle(document.body);
+        ctx.fillStyle = style.getPropertyValue('--surface-soft').trim();
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.strokeStyle = style.getPropertyValue('--line').trim();
         ctx.lineWidth = 2;
         ctx.stroke();
 
         // 绘制提示文字
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-        ctx.font = '16px Arial';
+        ctx.fillStyle = style.getPropertyValue('--text-subtle').trim();
+        ctx.font = Math.max(14, width * .04) + 'px system-ui';
         ctx.textAlign = 'center';
         ctx.fillText('请添加选项', centerX, centerY - 10);
-        ctx.font = '14px Arial';
-        ctx.fillText('点击"添加选项"按钮', centerX, centerY + 15);
+
     },
 
     spin(options, winner, duration) {
@@ -485,10 +494,10 @@ const uiManager = {
             wheelItem.dataset.id = wheel.id;
 
             wheelItem.innerHTML = `
-                <div class="wheel-info">
-                    <div class="wheel-name"></div>
-                    <div class="wheel-description"></div>
-                </div>
+                <button type="button" class="wheel-info">
+                    <span class="wheel-name"></span>
+                    <span class="wheel-description"></span>
+                </button>
                 <div class="wheel-meta">
                     <span class="wheel-options-count">${wheel.options.length}项</span>
                     <div class="item-actions">
@@ -505,11 +514,11 @@ const uiManager = {
             wheelItem.querySelector('.wheel-name').textContent = wheel.name;
             wheelItem.querySelector('.wheel-description').textContent = wheel.description || '';
 
-            // 点击切换转盘
-            wheelItem.addEventListener('click', (e) => {
-                if (!e.target.closest('.item-actions')) {
-                    this.setCurrentWheel(wheel);
-                }
+            const select = wheelItem.querySelector('.wheel-info');
+            select.setAttribute('aria-pressed', String(Boolean(isActive)));
+            select.addEventListener('click', () => {
+                this.setCurrentWheel(wheel);
+                elements.wheelList.querySelector('.wheel-item.active .wheel-info')?.focus({ preventScroll: true });
             });
 
             // 编辑转盘
@@ -532,9 +541,9 @@ const uiManager = {
     setCurrentWheel: function (wheel) {
         if (state.isSpinning) return;
         state.currentWheel = utils.prepareWheel(wheel);
-        document.getElementById('draw-announcement').textContent = wheel.roster
+        delete drawAnnouncement.parentElement.dataset.state;
+        drawAnnouncement.textContent = wheel.roster
             ? wheel.roster.seats.map(seat => seat.original.text).join('、') : '等待抽取';
-        document.getElementById('reserve-count').value = 0;
 
         // 更新标题
         elements.currentWheelTitle.textContent = wheel.name;
@@ -565,6 +574,11 @@ const uiManager = {
         }
 
         elements.optionsList.innerHTML = '';
+        const wheel = state.currentWheel;
+        const available = utils.pool(wheel);
+        const active = new Set(available.map(option => option.id));
+        const total = utils.calculateTotalWeight(available);
+        const percent = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 2 });
 
         state.currentWheel.options.forEach((option, index) => {
             const optionItem = document.createElement('div');
@@ -585,11 +599,14 @@ const uiManager = {
                 </div>
             `;
 
-            const used = state.currentWheel.drawMode !== 'with-replacement' && state.currentWheel.usedIds.includes(option.id);
+            const used = !active.has(option.id);
             optionItem.classList.toggle('drawn-option', used);
             optionItem.querySelector('.option-color').style.backgroundColor = option.color;
             optionItem.querySelector('.option-name').textContent = option.text;
-            optionItem.querySelector('.option-weight').textContent = used ? '已抽出' : Number(option.weight.toPrecision(3));
+            const odds = optionItem.querySelector('.option-weight');
+            const ratio = total ? option.weight / total : 0;
+            odds.textContent = used ? '已抽出' : wheel.roster ? '—' : ratio < .0001 ? '<0.01%' : percent.format(ratio);
+            odds.title = '权重 ' + Number(option.weight.toPrecision(3));
 
             // 编辑选项
             optionItem.querySelector('.edit-option').addEventListener('click', () => {
@@ -690,7 +707,8 @@ const uiManager = {
             elements.optionColor.value = colors[Math.floor(Math.random() * colors.length)];
         }
 
-        elements.optionModal.classList.add('active');
+        document.getElementById('option-dialog-title').textContent = index === null ? '添加选项' : '编辑选项';
+        openOptionDialog();
         elements.optionText.focus();
     },
 
@@ -732,8 +750,7 @@ const uiManager = {
 
     // 隐藏选项模态框
     hideOptionModal: function () {
-        elements.optionModal.classList.remove('active');
-        state.editingOption = null;
+        elements.optionModal.close();
     },
 
     // 删除选项
@@ -771,7 +788,9 @@ const uiManager = {
             delete elements.modalWheelTitle.dataset.id;
         }
 
-        elements.wheelModal.classList.add('active');
+        elements.presetOptions.hidden = Boolean(wheel);
+        elements.presetOptions.labels[0].hidden = Boolean(wheel);
+        openWheelDialog();
         elements.newWheelName.focus();
     },
 
@@ -873,7 +892,7 @@ const uiManager = {
 
     // 隐藏转盘模态框
     hideWheelModal: function () {
-        elements.wheelModal.classList.remove('active');
+        elements.wheelModal.close();
     },
 
     // 删除转盘
@@ -920,13 +939,13 @@ const uiManager = {
     async performDraw() {
         const wheel = state.currentWheel;
         if (!wheel || state.isSpinning || wheel.roster) return;
-        const reserveInput = document.getElementById('reserve-count');
+        const reserveInput = elements.reserveCount;
         if (!elements.drawCount.reportValidity() || !reserveInput.reportValidity()) return;
         const drawCount = Number(elements.drawCount.value);
         const withoutReplacement = elements.drawModeSelect.value === 'without-replacement';
         const reserveCount = withoutReplacement ? Number(reserveInput.value) : 0;
         const available = utils.pool(wheel);
-        const message = document.getElementById('draw-announcement');
+        const message = drawAnnouncement;
 
         if (!available.length || (withoutReplacement && drawCount + reserveCount > available.length)) {
             message.textContent = '仅余 ' + available.length + ' 签，请减少正选或候补人数。';
@@ -934,11 +953,12 @@ const uiManager = {
         }
 
         state.isSpinning = true;
+        drawAnnouncement.parentElement.dataset.state = 'drawing';
         elements.spinBtn.disabled = true;
         const editor = document.querySelector('.right-panel');
         editor.inert = true;
         elements.resetBtn.disabled = true;
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reducedMotion = document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
         const primary = [];
         for (let i = 0; i < drawCount; i++) {
             message.textContent = '正在抽取第 ' + (i + 1) + ' / ' + drawCount + ' 签';
@@ -966,6 +986,7 @@ const uiManager = {
         elements.spinBtn.disabled = !available.length || Boolean(wheel.roster);
         elements.optionCount.textContent = available.length + ' / ' + wheel.options.length;
         message.textContent = primary.map(option => option.text).join('、');
+        drawAnnouncement.parentElement.dataset.state = 'revealed';
         this.updateOptionsList();
         this.updateResultsList();
         this.renderRoster();
@@ -976,9 +997,9 @@ const uiManager = {
         const roster = state.currentWheel.roster;
         document.getElementById('copy-roster').textContent = '复制名册';
         const panel = document.getElementById('roster-panel');
-        const reserveInput = document.getElementById('reserve-count');
+        const reserveInput = elements.reserveCount;
         reserveInput.disabled = Boolean(roster) || elements.drawModeSelect.value === 'with-replacement';
-        if (reserveInput.disabled) reserveInput.value = 0;
+        reserveInput.value = reserveInput.disabled ? 0 : state.currentWheel.reserveCount;
         panel.hidden = !roster;
         if (!roster) return;
         const list = document.getElementById('roster-seats');
@@ -1014,7 +1035,8 @@ const uiManager = {
         if (state.currentWheel.roster && !confirm('结束本轮并清除递补名册？可先导出结果留档。')) return;
         state.currentWheel.usedIds = [];
         delete state.currentWheel.roster;
-        document.getElementById('draw-announcement').textContent = '等待抽取';
+        drawAnnouncement.textContent = '等待抽取';
+        delete drawAnnouncement.parentElement.dataset.state;
         this.refreshPool();
         this.renderRoster();
         dataManager.saveToStorage();
@@ -1171,7 +1193,7 @@ const uiManager = {
         // 保存数据
         dataManager.saveToStorage();
 
-        alert('转盘设置已保存');
+        document.getElementById('last-saved').textContent = '转盘设置已保存';
     }
 };
 
@@ -1247,31 +1269,35 @@ function setupEventListeners() {
     // 导出JSON
     elements.exportJson.addEventListener('click', () => uiManager.exportWheelsJson());
 
-    // 选项模态框
-    elements.saveOption.addEventListener('click', () => uiManager.saveOption());
+    document.getElementById('option-form').addEventListener('submit', event => {
+        event.preventDefault();
+        uiManager.saveOption();
+    });
+    document.getElementById('wheel-form').addEventListener('submit', event => {
+        event.preventDefault();
+        uiManager.saveWheelModal();
+    });
     elements.cancelOption.addEventListener('click', () => uiManager.hideOptionModal());
-    elements.optionModal.querySelectorAll('.modal-close').forEach(btn => {
-        btn.addEventListener('click', () => uiManager.hideOptionModal());
-    });
-
-    // 转盘模态框
-    elements.saveWheelModal.addEventListener('click', () => uiManager.saveWheelModal());
     elements.cancelWheel.addEventListener('click', () => uiManager.hideWheelModal());
-    elements.wheelModal.querySelectorAll('.modal-close').forEach(btn => {
-        btn.addEventListener('click', () => uiManager.hideWheelModal());
-    });
 
-    // 关闭模态框（点击背景）
-    document.querySelectorAll('.modal').forEach(modal => {
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) {
-                if (modal === elements.optionModal) {
-                    uiManager.hideOptionModal();
-                } else if (modal === elements.wheelModal) {
-                    uiManager.hideWheelModal();
-                }
-            }
-        });
+    const present = document.getElementById('present-draw');
+    function setPresentation(active) {
+        document.body.toggleAttribute('data-draw-present', active);
+        present.setAttribute('aria-pressed', String(active));
+        present.textContent = active ? '退出现场模式' : '现场抽取模式';
+        if (active) window.scrollTo(0, 0);
+    }
+    present.addEventListener('click', () => setPresentation(!document.body.hasAttribute('data-draw-present')));
+    document.addEventListener('keydown', event => {
+        if (!document.body.hasAttribute('data-draw-present') || event.defaultPrevented || event.repeat) return;
+        if (event.key === 'Escape') {
+            setPresentation(false);
+            present.focus();
+        }
+        if (event.code === 'Space' && !event.target.closest?.('button, a, input, select, textarea, summary')) {
+            event.preventDefault();
+            elements.spinBtn.click();
+        }
     });
 
     // 表单输入实时更新
@@ -1291,6 +1317,12 @@ function setupEventListeners() {
         }
     });
 
+    elements.reserveCount.addEventListener('change', () => {
+        if (!state.currentWheel || !elements.reserveCount.checkValidity()) return;
+        state.currentWheel.reserveCount = Number(elements.reserveCount.value);
+        dataManager.saveToStorage();
+    });
+
     elements.drawModeSelect.addEventListener('change', () => {
         if (state.currentWheel) {
             state.currentWheel.drawMode = elements.drawModeSelect.value;
@@ -1301,8 +1333,7 @@ function setupEventListeners() {
         }
     });
 
-    // 设置当前年份
-    elements.currentYear.textContent = new Date().getFullYear();
+
 }
 
 // 初始化应用

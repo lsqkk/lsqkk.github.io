@@ -1,4 +1,5 @@
 ---
+import LuxuryBackground from "../../../../components/LuxuryBackground.astro";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 ---
 <!DOCTYPE html>
@@ -10,28 +11,31 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
     <title>专注接力 · 番茄钟 - {SITE_TITLE}</title>
     <link rel="icon" href={SITE_LOGO_URL} type="image/png">
     <link rel="stylesheet" href="/assets/css/basic.css">
-    <link rel="stylesheet" href="/assets/css/feature-pages.css">
+    <link rel="stylesheet" href="/assets/css/tool-studio.css">
     <link rel="stylesheet" href="/assets/pages/tool/pomodoro/style.css">
     <script is:inline defer src="/assets/js/nav.js"></script>
     <script is:inline defer src="/assets/pages/tool/pomodoro/app.js"></script>
 </head>
-<body class="feature-page feature-pomodoro">
-    <nav class="feature-breadcrumb" aria-label="当前位置"><a href="/">首页</a><span aria-hidden="true">/</span><a href="/tool/">工具箱</a><span aria-hidden="true">/</span><span aria-current="page">番茄钟</span></nav>
-    <main class="focus-shell">
-        <header class="focus-header">
-            <div><h1>专注接力</h1><p>这一轮专注一件事，休息前给下一轮留个起点。</p></div>
-            <div class="focus-toggles">
-                <button type="button" id="focusSound" aria-pressed="true">提示音</button>
-                <button type="button" id="focusNotifications" hidden>开启桌面通知</button>
-                <button type="button" id="themeToggle">外观 · 跟随网站</button>
+<body class="luxury-body tool-studio focus-app">
+    <LuxuryBackground />
+    <main class="studio-shell focus-shell">
+        <a class="studio-back" href="/tool/">‹ 工具箱</a>
+        <header class="studio-heading focus-header">
+            <div><h1>专注接力</h1></div>
+            <div class="studio-actions focus-toggles">
+                <button type="button" class="studio-button" id="focus-zen" aria-pressed="false">沉浸计时</button>
+                <button type="button" class="studio-quiet" id="focusSound" aria-pressed="true">提示音</button>
+                <button type="button" class="studio-quiet" id="focusNotifications" hidden>开启桌面通知</button>
+                <button type="button" class="studio-quiet" id="themeToggle">外观 · 跟随网站</button>
             </div>
         </header>
-        <div class="focus-grid">
+        <div class="studio-columns focus-grid">
             <section class="focus-console" aria-label="计时台">
-                <div class="focus-mode" aria-label="计时模式">
+                <div class="segmented-control focus-mode" role="group" aria-label="计时模式">
                     <button type="button" id="modeFocus" aria-pressed="true">专注</button>
                     <button type="button" id="modeBreak" aria-pressed="false">休息</button>
                 </div>
+                <p id="focus-current-task" hidden></p>
                 <div class="focus-dial" id="focusDial">
                     <div class="focus-dial-inner">
                         <span id="focusPhase">准备专注</span>
@@ -39,10 +43,10 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
                         <span id="focusEnd">按下开始后计时</span>
                     </div>
                 </div>
-                <div class="focus-actions">
-                    <button type="button" id="start" class="focus-primary">开始</button>
-                    <button type="button" id="stop" disabled>暂停</button>
-                    <button type="button" id="reset">重置</button>
+                <div class="studio-actions focus-actions">
+                    <button type="button" id="start" class="studio-primary">开始</button>
+                    <button type="button" class="studio-button" id="stop" disabled>暂停</button>
+                    <button type="button" class="studio-quiet" id="reset">重置</button>
                 </div>
                 <form class="focus-duration" id="focus-duration">
                     <div class="focus-presets" aria-label="时长预设">
@@ -54,14 +58,14 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
                     <label for="focus-minutes">自定义分钟</label>
                     <div class="focus-input-row">
                         <input id="focus-minutes" type="number" min="1" max="180" required value="25">
-                        <button type="submit">设置</button>
+                        <button type="submit" class="studio-button">设置</button>
                     </div>
                 </form>
                 <p id="focus-status" role="status"></p>
             </section>
-            <aside class="focus-desk" aria-label="专注工作台">
+            <aside class="studio-panel focus-desk" aria-label="专注工作台">
                 <section class="focus-panel">
-                    <label for="focus-task">这一轮要做什么？</label>
+                    <label for="focus-task">本轮任务</label>
                     <input id="focus-task" maxlength="100" placeholder="例如：给报告写完初稿">
                 </section>
                 <section class="focus-panel">
@@ -70,7 +74,7 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
                     <textarea id="focus-note" rows="2" maxlength="300" placeholder="例如：核对第二张图的分母"></textarea>
                     <div id="focus-handoff" class="focus-handoff" hidden>
                         <p id="focus-handoff-text"></p>
-                        <button id="focus-handoff-use" type="button">用作本轮任务</button>
+                        <button class="studio-button" id="focus-handoff-use" type="button">用作本轮任务</button>
                     </div>
                 </section>
                 <section class="focus-panel">
@@ -79,15 +83,16 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
                         <label for="focus-inbox-input">想到别的事时先记下来，计时照常走。</label>
                         <div class="focus-input-row">
                             <input id="focus-inbox-input" maxlength="120" required placeholder="记一条待会儿再看">
-                            <button type="submit">暂存</button>
+                            <button type="submit" class="studio-button">暂存</button>
                         </div>
                     </form>
                     <ul id="focus-inbox"></ul>
                 </section>
             </aside>
         </div>
-        <section class="focus-panel focus-log" aria-labelledby="focus-log-title">
+        <section class="studio-panel focus-log" aria-labelledby="focus-log-title">
             <header><h2 id="focus-log-title">专注记录</h2><p id="focus-today">今日 0 轮 · 0 分钟</p></header>
+            <div class="focus-week"><h3>近 7 天</h3><ol id="focus-week-bars"></ol></div>
             <ol id="focus-history"></ol>
         </section>
         <p class="focus-privacy">计时、便笺和记录保存在当前浏览器。</p>

@@ -135,6 +135,7 @@
     }
 
     function renderDesk() {
+        renderTask();
         get('focus-task').value = state.task;
         get('focus-note').value = state.note;
         get('focus-handoff').hidden = !state.handoff;
@@ -147,6 +148,7 @@
             const remove = document.createElement('button');
             text.textContent = entry.text;
             remove.type = 'button';
+            remove.className = 'studio-quiet';
             remove.textContent = '划掉';
             remove.setAttribute('aria-label', `划掉：${entry.text}`);
             remove.addEventListener('click', () => {
@@ -164,6 +166,30 @@
         const today = new Date().toDateString();
         const todayEntries = state.history.filter((entry) => new Date(entry.finishedAt).toDateString() === today);
         get('focus-today').textContent = `今日 ${todayEntries.length} 轮 · ${todayEntries.reduce((total, entry) => total + entry.seconds / 60, 0)} 分钟`;
+        const calendar = Array.from({ length: 7 }, (_, index) => {
+            const date = new Date();
+            date.setDate(date.getDate() - (6 - index));
+            const minutes = state.history
+                .filter(entry => new Date(entry.finishedAt).toDateString() === date.toDateString())
+                .reduce((total, entry) => total + entry.seconds / 60, 0);
+            return { date, minutes };
+        });
+        const maximum = Math.max(25, ...calendar.map(day => day.minutes));
+        const week = get('focus-week-bars');
+        week.replaceChildren(...calendar.map(({ date, minutes }, index) => {
+            const item = document.createElement('li');
+            const bar = document.createElement('meter');
+            const day = document.createElement('span');
+            const value = document.createElement('strong');
+            day.textContent = index === 6 ? '今日' : (date.getMonth() + 1) + '/' + date.getDate();
+            value.textContent = minutes + ' 分';
+            bar.min = 0;
+            bar.max = maximum;
+            bar.value = minutes;
+            bar.setAttribute('aria-label', day.textContent + '专注分钟');
+            item.append(day, bar, value);
+            return item;
+        }));
         if (!state.history.length) {
             const empty = document.createElement('li');
             empty.className = 'focus-log-empty';
@@ -265,8 +291,32 @@
         save();
         renderControls();
     });
+    function renderTask() {
+        const task = get('focus-current-task');
+        task.textContent = state.task.trim();
+        task.hidden = !task.textContent;
+    }
+
+    function setZen(active) {
+        document.body.toggleAttribute('data-focus-zen', active);
+        get('focus-zen').setAttribute('aria-pressed', String(active));
+        get('focus-zen').textContent = active ? '退出沉浸' : '沉浸计时';
+        if (!active) get('focus-zen').focus();
+    }
+
+    get('focus-zen').addEventListener('click', () => setZen(!document.body.hasAttribute('data-focus-zen')));
+    document.addEventListener('keydown', event => {
+        if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.key === 'Escape' && document.body.hasAttribute('data-focus-zen')) setZen(false);
+        if (event.code === 'Space' && !event.target.closest?.('input, textarea, select, button, a, summary, [contenteditable]')) {
+            event.preventDefault();
+            (state.deadline === null ? start : stop).click();
+        }
+    });
+
     get('focus-task').addEventListener('input', (event) => {
         state.task = event.target.value;
+        renderTask();
         save();
     });
     get('focus-note').addEventListener('input', (event) => {

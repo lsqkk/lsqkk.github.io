@@ -20,6 +20,7 @@
     "test:oj": "node scripts/generate-oj-general.mjs --check && node scripts/generate-oj-cs61b.mjs --check && node --test tests/quark-oj-account.test.mjs tests/quark-oj-catalog.test.mjs",
     "test:ui:oj": "node tests/ui/quark-oj.cjs",
     "test:ui": "node tests/ui/site-smoke.cjs",
+    "test:ui:tool-studio": "node tests/ui/tool-studio.cjs",
     "test:ui:polish": "node tests/ui/site-polish.cjs",
     "test:desk": "node --test tests/reading-desk.test.mjs",
     "test:ui:desk": "node tests/ui/reading-desk.cjs",

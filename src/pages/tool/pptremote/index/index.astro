@@ -1,119 +1,127 @@
 ---
 import LuxuryBackground from "../../../../components/LuxuryBackground.astro";
+import InterfaceIcon from "../../../../components/InterfaceIcon.astro";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
+
+const commands = [
+    { title: "跳转", items: [["first","首页"],["last","尾页"]] },
+    { title: "屏幕", items: [["blank","黑屏"],["white","白屏"],["endshow","退出放映"]] },
+    { title: "指针", items: [["pointer","激光笔"],["pen","笔模式"],["arrow","箭头"],["eraser","橡皮擦"],["hideptr","隐藏指针"],["showptr","显示指针"]] },
+    { title: "缩放", items: [["zoomin","放大"],["zoomout","缩小"]] },
+];
 ---
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>夸克PPT遥控 | 手机遥控电脑PPT - {SITE_TITLE}</title>
-    <link rel="icon" href={SITE_LOGO_URL} type="image/png">
-    <meta name="keywords" content={`PPT, 遥控, 手机, 前端, firebase, 电脑, 放映, ${SITE_TITLE}`}>
-    <meta name="description" content="夸克PPT遥控，基于Firebase RTDB的免费、快捷、超轻量级的电脑PPT遥控工具。">
-    <script is:inline src="/assets/js/nav.js"></script>
-    <script is:inline src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script is:inline src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
-    <link rel="stylesheet" href="/assets/pages/tool/pptremote/style.css">
-    <link rel="stylesheet" href="/assets/css/basic.css">
-
-
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="用手机无线遥控电脑上的 PowerPoint 放映，支持翻页、激光笔、屏幕和缩放控制。" />
+    <title>PPT 遥控 - {SITE_TITLE}</title>
+    <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
+    <link rel="stylesheet" href="/assets/css/basic.css" />
+    <link rel="stylesheet" href="/assets/css/tool-studio.css" />
+    <link rel="stylesheet" href="/assets/pages/tool/pptremote/style.css" />
+    <script is:inline defer src="/assets/js/nav.js"></script>
+    <script is:inline defer src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script is:inline defer src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script is:inline defer src="__API_BASE__/api/firebase-config?v=1"></script>
+    <script is:inline defer src="/assets/pages/tool/pptremote/app.js"></script>
 </head>
-
-<body class="luxury-body">
+<body class="luxury-body tool-studio remote-app">
     <LuxuryBackground />
-    <div class="main-content-wrapper-remote">
-        <h1 class="page-title">PPT 无线遥控</h1>
+    <main class="studio-shell">
+        <a class="studio-back" href="/tool/">‹ 工具箱</a>
+        <header class="studio-heading">
+            <h1 id="remote-title" tabindex="-1">PPT 遥控</h1>
+            <button type="button" class="studio-quiet" id="remote-back" hidden>返回配对</button>
+        </header>
 
-        <div class="container-remote">
-
-            <div class="card-remote" id="join-section-remote">
-                <h2>手机也可以是 PPT 遥控器</h2>
-                <button id="start-projector-btn" class="remote-button-primary">我是电脑/放映端</button>
-
-
-                <button id="join-controller-btn" class="remote-button-primary remote-button-secondary">我是手机/遥控器</button>
-                <input type="text" id="room-code-input-remote" class="remote-input" placeholder="遥控器端于此键入连接码后 再点击上方按钮"
-                    maxlength="3">
-            </div>
-
-            <div class="card-remote" id="projector-view" style="display: none;">
-                <h2>放映端：等待本地桥接</h2>
-                <div id="projector-status-box">
-                    <p>🚨 重要：请先在电脑上<br><strong style="color:var(--main-red);font-size:1.1em;">右键以管理员身份运行</strong><br><a href="/assets/exe/quark-ppt-bridge-lite.exe">Quark PPT 桥接组件</a> (点击下载)<br>运行后再刷新此页</p>
-                    <p>请在遥控端输入当前连接码：<br><span id="projector-code-display"
-                            style="font-size: 1.5em; color: var(--main-red); font-weight: bold;">---</span></p>
-                    <p>本地连接状态：<span id="local-bridge-status" class="alert-error">断开中 (ws://localhost:8080)</span></p>
-                    <p>Firebase 监听状态：<span id="firebase-listen-status">未启动</span></p>
-                </div>
-                <p style="margin-top: 15px;">连接成功后请切换到 PowerPoint 演示模式</p>
-            </div>
-
-            <div class="card-remote" id="controller-view" style="display: none;">
-                <h2>遥控端：控制面板</h2>
-                <p>当前房间：<span id="controller-code-display"
-                        style="font-size: 1.2em; color: var(--main-blue); font-weight: bold;">---</span></p>
-                <p id="command-status" style="margin: 0 0 15px 0; color: #666; font-weight: 500;">状态: 已连接</p>
-
-                <div class="control-section">
-                    <div class="control-section-header">导航</div>
-                    <div class="control-grid">
-                        <button class="control-btn nav-prev" onclick="sendCommand('prev')">◀ 上一页</button>
-                        <button class="control-btn nav-next" onclick="sendCommand('next')">下一页 ▶</button>
-                        <button class="control-btn nav-edge" onclick="sendCommand('first')">⏮ 首页</button>
-                        <button class="control-btn nav-edge" onclick="sendCommand('last')">尾页 ⏭</button>
+        <section id="join-section-remote" class="remote-deck" aria-label="选择使用方式">
+            <div class="remote-stage">
+                <div class="remote-stage-caption"><InterfaceIcon name="screen" /> 放映工作台</div>
+                <div>
+                    <h2>设备配对</h2>
+                    <div class="remote-device-map" aria-label="电脑放映与手机遥控通过连接码配对">
+                        <div class="remote-device remote-device-desktop"><span class="remote-device-shape" aria-hidden="true"><InterfaceIcon name="screen" /></span><span>电脑放映</span></div>
+                        <span class="remote-device-link" aria-hidden="true"><InterfaceIcon name="share" /></span>
+                        <div class="remote-device remote-device-mobile"><span class="remote-device-shape" aria-hidden="true"><i></i></span><span>手机遥控</span></div>
                     </div>
                 </div>
-
-                <div class="control-section">
-                    <div class="control-section-header">屏幕</div>
-                    <div class="control-grid three-col">
-                        <button class="control-btn screen-black" onclick="sendCommand('blank')">⬛ 黑屏</button>
-                        <button class="control-btn screen-white" onclick="sendCommand('white')">⬜ 白屏</button>
-                        <button class="control-btn screen-end" onclick="sendCommand('endshow')">⏹ 退出</button>
-                    </div>
+                <div class="remote-stage-footer">PowerPoint <span></span> 无线翻页 · 指针 · 屏幕</div>
+            </div>
+            <div class="remote-pair">
+                <div class="segmented-control remote-modes" role="group" aria-label="设备角色">
+                    <button type="button" data-role="projector" aria-pressed="true"><InterfaceIcon name="screen" /> 电脑放映</button>
+                    <button type="button" data-role="controller" aria-pressed="false"><InterfaceIcon name="phone" /> 手机遥控</button>
                 </div>
+                <section id="remote-start">
+                    <h2>创建放映房间</h2>
+                    <p>在 Windows 电脑运行桥接组件，然后创建房间，拿连接码与手机配对。</p>
+                    <details class="remote-custom"><summary>使用指定连接码</summary><label for="projector-code-input">3 位英文字母</label><input id="projector-code-input" maxlength="3" pattern="[A-Za-z]{3}" autocomplete="off" placeholder="ABC" /></details>
+                    <button type="button" id="start-projector-btn" class="studio-primary">创建放映房间 <span aria-hidden="true">›</span></button>
+                    <a class="remote-download" href="/assets/exe/quark-ppt-bridge-lite.exe">下载 Windows 桥接组件 ↓</a>
+                </section>
+                <form id="remote-join" hidden>
+                    <h2>连接到放映端</h2>
+                    <label for="room-code-input-remote">输入电脑上显示的 3 位连接码</label>
+                    <input id="room-code-input-remote" type="text" maxlength="3" pattern="[A-Za-z]{3}" autocapitalize="characters" autocomplete="off" placeholder="ABC" required />
+                    <button id="join-controller-btn" class="studio-primary" type="submit">打开遥控器 <span aria-hidden="true">›</span></button>
+                </form>
+                <p id="remote-lobby-status" class="studio-status" role="status"></p>
+            </div>
+        </section>
 
-                <div class="control-section">
-                    <div class="control-section-header">指针模式</div>
-                    <div class="control-grid three-col">
-                        <button class="control-btn ptr-laser" onclick="sendCommand('pointer')">🖱 激光笔</button>
-                        <button class="control-btn ptr-pen" onclick="sendCommand('pen')">🖊 笔模式</button>
-                        <button class="control-btn ptr-arrow" onclick="sendCommand('arrow')">➤ 箭头</button>
-                        <button class="control-btn ptr-eraser" onclick="sendCommand('eraser')">🧹 橡皮擦</button>
-                        <button class="control-btn ptr-hide" onclick="sendCommand('hideptr')">🙈 隐藏</button>
-                        <button class="control-btn ptr-show" onclick="sendCommand('showptr')">👁 显示</button>
-                    </div>
+        <section id="projector-view" class="remote-deck" aria-label="放映端" hidden>
+            <div class="remote-stage remote-code-stage">
+                <div class="remote-stage-caption"><InterfaceIcon name="screen" /> 放映连接码</div>
+                <strong id="projector-code-display">---</strong>
+                <div class="studio-actions">
+                    <button type="button" class="remote-stage-button" id="remote-copy-code">复制连接码</button>
+                    <button type="button" class="remote-stage-button" id="remote-copy-link">复制手机连接链接</button>
                 </div>
-
-                <div class="control-section">
-                    <div class="control-section-header">缩放</div>
-                    <div class="control-grid three-col" style="grid-template-columns: 1fr 1fr 1fr; max-width: 70%; margin: 0 auto;">
-                        <button class="control-btn zoom-in" onclick="sendCommand('zoomin')">🔍+ 放大</button>
-                        <button class="control-btn zoom-out" onclick="sendCommand('zoomout')">🔍− 缩小</button>
-                    </div>
+                <p id="remote-copy-status" role="status"></p>
+            </div>
+            <div class="remote-pair remote-projector">
+                <h2>放映设备</h2>
+                <dl>
+                    <div><dt>本机桥接</dt><dd id="local-bridge-status">正在连接</dd></div>
+                    <div><dt>指令通道</dt><dd id="firebase-listen-status">等待桥接</dd></div>
+                </dl>
+                <ol>
+                    <li>下载桥接组件，在电脑上以管理员身份运行。</li>
+                    <li>把连接码或链接发到手机，打开遥控器。</li>
+                    <li>在 PowerPoint 进入放映，再用手机操作。</li>
+                </ol>
+                <div class="studio-actions">
+                    <button type="button" class="studio-button" id="remote-retry" hidden>重新连接桥接</button>
+                    <a class="studio-quiet" href="/assets/exe/quark-ppt-bridge-lite.exe">下载组件 ↓</a>
                 </div>
             </div>
+        </section>
 
-            <div class="card-remote">
-                <h2>实时日志</h2>
-                <div id="status-remote">应用状态：未启动</div>
+        <section id="controller-view" class="remote-controller" aria-labelledby="remote-control-title" hidden>
+            <div class="remote-stage remote-handset">
+                <header>
+                    <div><h2 id="remote-control-title">放映控制</h2><p>房间 <strong id="controller-code-display">---</strong></p></div>
+                    <div class="remote-clock"><button type="button" class="remote-stage-button" id="remote-clock-toggle">开始计时</button><span id="remote-clock">00:00</span></div>
+                </header>
+                <p id="command-status" role="status">正在检查指令通道…</p>
+                <div class="remote-page-controls">
+                    <button type="button" data-command="prev"><span aria-hidden="true">‹</span>上一页</button>
+                    <button type="button" data-command="next"><span aria-hidden="true">›</span>下一页</button>
+                </div>
+                <div class="remote-keys" aria-hidden="true">也可用键盘 ← / → 翻页</div>
             </div>
-
-        </div>
-    </div>
-
-    <script is:inline src="__API_BASE__/api/firebase-config?v=1"></script>
-    <script is:inline src="/assets/pages/tool/pptremote/app.js"></script>
+            <aside class="studio-panel remote-command-panel" aria-label="放映工具">
+                {commands.map(group => <section><h3>{group.title}</h3><div class="remote-mini-grid">{group.items.map(([action,label]) =>
+                    <button type="button" class="studio-button" data-command={action}>{label}</button>
+                )}</div></section>)}
+            </aside>
+        </section>
+        <details id="remote-diagnostics" class="remote-diagnostics" hidden>
+            <summary>连接记录</summary>
+            <div id="status-remote"></div>
+        </details>
+    </main>
 </body>
-
 </html>
-
-
-
-
-
-
-

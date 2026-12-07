@@ -1,263 +1,129 @@
 ---
+import LuxuryBackground from "../../../../components/LuxuryBackground.astro";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 ---
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>随机转盘抽取器 - {SITE_TITLE}</title>
-    <link rel="icon" href={SITE_LOGO_URL} type="image/png">
-    <link rel="stylesheet" href="/assets/css/basic.css">
-    <link rel="stylesheet" href="/assets/css/cursor.css">
-    <script is:inline defer src="/assets/js/cursor-trail.js"></script>
-    <script is:inline defer src="/assets/js/nav.js"></script>
-    <!-- 注意：根据模板说明，这里保留了右键禁用脚本 -->
-
-    <!-- 自定义样式和脚本 -->
-    <link rel="stylesheet" href="/assets/pages/tool/random-wheel/style.css">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="按权重抽签，支持批量录入、有序候补和现场抽取模式。" />
+    <title>随机转盘 - {SITE_TITLE}</title>
+    <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
+    <link rel="stylesheet" href="/assets/css/basic.css" />
     <link rel="stylesheet" href="/assets/css/fa-local.css" />
-    <link rel="stylesheet" href="/assets/css/feature-pages.css">
+    <link rel="stylesheet" href="/assets/css/tool-studio.css" />
+    <link rel="stylesheet" href="/assets/pages/tool/random-wheel/style.css" />
+    <script is:inline defer src="/assets/js/nav.js"></script>
+    <script is:inline defer src="/assets/js/app-dialog.js"></script>
+    <script is:inline defer src="/assets/pages/tool/random-wheel/app.js"></script>
 </head>
+<body class="luxury-body tool-studio wheel-app">
+    <LuxuryBackground />
+    <main class="studio-shell">
+        <a class="studio-back" href="/tool/">‹ 工具箱</a>
+        <header class="studio-heading"><h1>随机转盘</h1>
+            <button id="present-draw" class="studio-button" type="button" aria-pressed="false">现场抽取模式</button>
+        </header>
 
-<body class=" feature-page feature-random-wheel">
-    <nav class="feature-breadcrumb" aria-label="当前位置"><a href="/">首页</a><span aria-hidden="true">/</span><a href="/tool/">工具箱</a><span aria-hidden="true">↗</span></nav>
-    <main class="container">
-        <header class="draw-heading"><h1>随机转盘</h1><p>自定义签池和权重。抽活动名额时，可同时排好候补顺序。</p></header>
-
-        <div class="main-content">
-            <!-- 左侧：转盘控制和显示区域 -->
+        <div class="studio-columns wheel-workspace">
             <div class="left-panel">
-                <div class="wheel-container glass-card">
-                    <div class="wheel-header">
+                <section class="studio-panel wheel-container" aria-labelledby="current-wheel-title">
+                    <header class="wheel-header">
                         <h2 id="current-wheel-title">午饭吃什么</h2>
-                        <div class="wheel-controls">
-                            <button id="spin-btn" class="btn-primary">
-                                <i class="fas fa-play"></i> 开始抽取
-                            </button>
-                            <button id="reset-btn" class="btn-secondary">
-                                <i class="fas fa-redo"></i> 开启新一轮
-                            </button>
+                        <span><span id="option-count">—</span> 签 · <span id="draw-mode">不放回</span></span>
+                    </header>
+                    <div class="wheel-visual">
+                        <div class="wheel-wrapper">
+                            <canvas aria-hidden="true" id="wheel-canvas" width="500" height="500"></canvas>
+                            <span class="wheel-pointer" aria-hidden="true"></span>
                         </div>
                     </div>
-
-                    <div class="wheel-wrapper">
-                        <canvas aria-hidden="true" id="wheel-canvas" width="500" height="500"></canvas>
-                        <div class="wheel-pointer"></div>
+                    <div class="draw-reveal" id="draw-reveal"><span>抽取结果</span><p id="draw-announcement" role="status">等待抽取</p></div>
+                    <div class="studio-actions wheel-actions">
+                        <button id="spin-btn" type="button" class="studio-primary" disabled>开始抽取 <span aria-hidden="true">›</span></button>
+                        <button id="reset-btn" type="button" class="studio-quiet">开启新一轮</button>
                     </div>
-
-                    <div class="draw-reveal"><span>本次抽取</span><p id="draw-announcement" role="status">等待抽取</p></div>
-                    <div class="wheel-stats">
-                        <div class="stat-item">
-                            <span class="stat-label">剩余签数</span>
-                            <span id="option-count" class="stat-value">8</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">抽取模式</span>
-                            <span id="draw-mode" class="stat-value">不放回</span>
-                        </div>
-                    </div>
-                </div>
-
-                <section id="roster-panel" class="glass-card roster-panel" hidden>
-                    <div class="roster-heading">
-                        <h3>递补名册</h3>
-                        <button id="copy-roster" type="button" class="btn-secondary btn-small">复制名册</button>
-                    </div>
+                </section>
+                <section id="roster-panel" class="studio-panel roster-panel" aria-labelledby="roster-title" hidden>
+                    <header><h2 id="roster-title">正选与候补</h2><button id="copy-roster" type="button" class="studio-button">复制名册</button></header>
                     <ol id="roster-seats"></ol>
                     <p id="roster-reserve"></p>
                     <p id="roster-log"></p>
                 </section>
-                <div class="results-container glass-card">
-                    <h3><i class="fas fa-list"></i> 抽取结果</h3>
-                    <div id="results-list" class="results-list">
-                        <p class="empty-results">暂无抽取结果</p>
+                <details class="studio-panel results-container">
+                    <summary>抽取记录</summary>
+                    <div id="results-list" class="results-list"><p class="empty-results">暂无抽取结果</p></div>
+                    <div class="studio-actions">
+                        <button id="export-results" type="button" class="studio-button">导出结果</button>
+                        <button id="clear-results" type="button" class="studio-quiet">清空结果</button>
                     </div>
-                    <div class="results-actions">
-                        <button id="clear-results" class="btn-secondary">
-                            <i class="fas fa-trash"></i> 清空结果
-                        </button>
-                        <button id="export-results" class="btn-secondary">
-                            <i class="fas fa-download"></i> 导出结果
-                        </button>
-                    </div>
-                </div>
+                </details>
             </div>
 
-            <!-- 右侧：转盘管理和设置区域 -->
-            <div class="right-panel">
-                <!-- 转盘管理 -->
-                <div class="wheel-manager glass-card">
-                    <h3><i class="fas fa-cog"></i> 转盘管理</h3>
-
-                    <div class="wheel-list-container">
-                        <div class="wheel-list-header">
-                            <h4>我的转盘</h4>
-                            <button id="create-wheel" class="btn-primary btn-small">
-                                <i class="fas fa-plus"></i> 新建转盘
-                            </button>
+            <aside class="studio-panel right-panel" aria-label="签池设置">
+                <section class="wheel-manager">
+                    <header><h2>我的转盘</h2><button id="create-wheel" type="button" class="studio-button">＋ 新建</button></header>
+                    <div id="wheel-list" class="wheel-list"></div>
+                    <details class="current-wheel-info">
+                        <summary>抽取设置</summary>
+                        <label for="wheel-name">转盘名称</label>
+                        <input type="text" id="wheel-name" value="午饭吃什么" />
+                        <label for="draw-mode-select">抽取模式</label>
+                        <select id="draw-mode-select"><option value="with-replacement">放回抽取</option><option value="without-replacement" selected>不放回抽取</option></select>
+                        <div class="wheel-seats">
+                            <label>正选人数<input type="number" id="draw-count" min="1" max="10" value="1" required /></label>
+                            <label>候补人数<input type="number" id="reserve-count" min="0" max="20" value="0" required aria-describedby="reserve-help" /></label>
                         </div>
-                        <div id="wheel-list" class="wheel-list">
-                            <!-- 转盘列表将通过JS动态生成 -->
+                        <p id="reserve-help">不放回抽取时可排出候补，正选缺席后按顺序递补。</p>
+                    </details>
+                </section>
+                <section class="options-manager">
+                    <header><h2>签池</h2><button id="add-option" type="button" class="studio-button">＋ 添加</button></header>
+                    <p class="wheel-odds-label">显示每项在下一抽中的概率</p>
+                    <div id="options-list" class="options-list"></div>
+                    <details class="bulk-options">
+                        <summary>批量录入</summary>
+                        <label for="bulk-options">每行一项</label>
+                        <textarea id="bulk-options" rows="4" placeholder="粘贴名单"></textarea>
+                        <button id="append-options" type="button" class="studio-button">追加到签池</button>
+                    </details>
+                    <details class="wheel-tools">
+                        <summary>权重与数据</summary>
+                        <div class="studio-actions">
+                            <button id="normalize-weights" type="button" class="studio-quiet">归一化权重</button>
+                            <button id="equal-weights" type="button" class="studio-quiet">均分权重</button>
+                            <button id="clear-options" type="button" class="studio-quiet">清空签池</button>
+                            <button id="import-json" type="button" class="studio-quiet">导入 JSON</button>
+                            <button id="export-json" type="button" class="studio-quiet">导出 JSON</button>
+                            <button id="save-wheel" type="button" class="studio-quiet">保存设置</button>
+                            <button id="delete-wheel" type="button" class="studio-quiet">删除转盘</button>
                         </div>
-                    </div>
-
-                    <div class="current-wheel-info">
-                        <h4>当前转盘设置</h4>
-                        <div class="form-group">
-                            <label for="wheel-name">转盘名称:</label>
-                            <input type="text" id="wheel-name" value="午饭吃什么">
-                        </div>
-
-                        <div class="form-group">
-                            <label for="draw-count">正选人数</label>
-                            <input type="number" id="draw-count" min="1" max="10" value="1" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="reserve-count">候补人数</label>
-                            <input type="number" id="reserve-count" min="0" max="20" value="0" required aria-describedby="reserve-help">
-                            <small id="reserve-help">不放回时可同时抽出有序候补。正选缺席时，按顺序递补。</small>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="draw-mode-select">抽取模式:</label>
-                            <select id="draw-mode-select">
-                                <option value="with-replacement">放回抽取</option>
-                                <option value="without-replacement" selected>不放回抽取</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 选项管理 -->
-                <div class="options-manager glass-card">
-                    <h3><i class="fas fa-list-ul"></i> 选项管理</h3>
-
-                    <div class="options-list-container">
-                        <div class="options-list-header">
-                            <h4>当前选项</h4>
-                            <button id="add-option" class="btn-primary btn-small">
-                                <i class="fas fa-plus"></i> 添加选项
-                            </button>
-                        </div>
-                        <div id="options-list" class="options-list">
-                            <!-- 选项列表将通过JS动态生成 -->
-                        </div>
-                    </div>
-
-                    <details class="bulk-options"><summary>批量录入签名</summary><label for="bulk-options">每行一项</label><textarea id="bulk-options" rows="4" placeholder="直接粘贴名单"></textarea><button id="append-options" class="btn-secondary">追加到签池</button></details>
-                    <div class="quick-actions">
-                        <button id="normalize-weights" class="btn-secondary">
-                            <i class="fas fa-balance-scale"></i> 归一化权重
-                        </button>
-                        <button id="equal-weights" class="btn-secondary">
-                            <i class="fas fa-equals"></i> 平均权重
-                        </button>
-                        <button id="clear-options" class="btn-secondary">
-                            <i class="fas fa-trash"></i> 清空选项
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 数据管理 -->
-                <div class="data-manager glass-card">
-                    <h3><i class="fas fa-database"></i> 数据管理</h3>
-
-                    <div class="data-actions">
-                        <button id="save-wheel" class="btn-primary">
-                            <i class="fas fa-save"></i> 保存转盘
-                        </button>
-                        <button id="delete-wheel" class="btn-danger">
-                            <i class="fas fa-trash"></i> 删除转盘
-                        </button>
-                        <button id="import-json" class="btn-secondary">
-                            <i class="fas fa-file-import"></i> 导入JSON
-                        </button>
-                        <button id="export-json" class="btn-secondary">
-                            <i class="fas fa-file-export"></i> 导出JSON
-                        </button>
-                    </div>
-
-                    <div class="data-info">
-                        <p>数据自动保存到浏览器本地存储中</p>
-                        <p id="last-saved">上次保存: 从未保存</p>
-                    </div>
-                </div>
-            </div>
+                        <p id="last-saved">保存在当前浏览器</p>
+                    </details>
+                </section>
+            </aside>
         </div>
 
-        <!-- 选项编辑模态框 -->
-        <div id="option-modal" class="modal">
-            <div class="modal-content glass-card">
-                <div class="modal-header">
-                    <h3>编辑选项</h3>
-                    <button class="modal-close">&times;</button>
-                </div>
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label for="option-text">选项名称:</label>
-                        <input type="text" id="option-text" placeholder="请输入选项名称">
-                    </div>
-                    <div class="form-group">
-                        <label for="option-weight">权重:</label>
-                        <input type="number" id="option-weight" step="0.1" value="1" min="0.1">
-                        <small>权重越高，被抽中的概率越大</small>
-                    </div>
-                    <div class="form-group">
-                        <label for="option-color">颜色:</label>
-                        <input type="color" id="option-color" value="#3498db">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button id="cancel-option" class="btn-secondary">取消</button>
-                    <button id="save-option" class="btn-primary">保存</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- 转盘创建/编辑模态框 -->
-        <div id="wheel-modal" class="modal">
-            <div class="modal-content glass-card">
-                <div class="modal-header">
-                    <h3 id="modal-wheel-title">新建转盘</h3>
-                    <button class="modal-close">&times;</button>
-                </div>
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label for="new-wheel-name">转盘名称:</label>
-                        <input type="text" id="new-wheel-name" placeholder="请输入转盘名称">
-                    </div>
-                    <div class="form-group">
-                        <label for="new-wheel-description">描述 (可选):</label>
-                        <textarea id="new-wheel-description" rows="3" placeholder="请输入转盘描述"></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label>导入预设选项:</label>
-                        <select id="preset-options">
-                            <option value="">-- 选择预设 --</option>
-                            <option value="lunch">午饭选项</option>
-                            <option value="dinner">晚饭选项</option>
-                            <option value="games">游戏选择</option>
-                            <option value="movies">电影选择</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button id="cancel-wheel" class="btn-secondary">取消</button>
-                    <button id="save-wheel-modal" class="btn-primary">创建</button>
-                </div>
-            </div>
-        </div>
-
-        <footer class="footer">
-            <p>© 2024 - <span id="current-year"></span> 随机转盘抽取器 / <a href="/posts/copyright">{SITE_TITLE}</a> All rights
-                reserved.</p>
-        </footer>
+        <dialog id="option-modal" class="app-dialog wheel-dialog" aria-labelledby="option-dialog-title">
+            <form id="option-form">
+                <h2 id="option-dialog-title">编辑选项</h2>
+                <label for="option-text">名称</label><input id="option-text" required maxlength="120" />
+                <label for="option-weight">权重</label><input id="option-weight" type="number" step="any" min="0" max="1000000000" required value="1" />
+                <label for="option-color">颜色</label><input id="option-color" type="color" value="#3498db" />
+                <div class="studio-actions"><button id="save-option" type="submit" class="studio-primary">保存</button><button id="cancel-option" type="button" class="studio-quiet">取消</button></div>
+            </form>
+        </dialog>
+        <dialog id="wheel-modal" class="app-dialog wheel-dialog" aria-labelledby="modal-wheel-title">
+            <form id="wheel-form">
+                <h2 id="modal-wheel-title">新建转盘</h2>
+                <label for="new-wheel-name">转盘名称</label><input id="new-wheel-name" required maxlength="80" />
+                <label for="new-wheel-description">备注（可选）</label><textarea id="new-wheel-description" rows="2" maxlength="200"></textarea>
+                <label for="preset-options">初始签池</label>
+                <select id="preset-options"><option value="">空签池</option><option value="lunch">午饭选项</option><option value="dinner">晚饭选项</option><option value="games">游戏选择</option><option value="movies">电影选择</option></select>
+                <div class="studio-actions"><button id="save-wheel-modal" type="submit" class="studio-primary">创建</button><button id="cancel-wheel" type="button" class="studio-quiet">取消</button></div>
+            </form>
+        </dialog>
     </main>
-
-    <script is:inline src="/assets/pages/tool/random-wheel/app.js"></script>
 </body>
-
 </html>

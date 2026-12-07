@@ -1,185 +1,221 @@
-document.addEventListener('DOMContentLoaded', function () {
-    // 设置当前年份
-    document.getElementById('current-year').textContent = new Date().getFullYear();
+(() => {
+    function formatReference(referenceType, fields) {
+        const field = key => String(fields[key] ?? '').trim();
+        let reference = '';
+        switch (referenceType) {
+            case 'monograph':
+                reference = `${field('monograph-author')}.${field('monograph-title')}[M]. ${field('monograph-place')}：${field('monograph-publisher')}，${field('monograph-year')}${field('monograph-pages') ? `：${field('monograph-pages')}` : ''}.`;
+                break;
+            case 'anthology':
+                reference = `${field('anthology-author')}.${field('anthology-title')}[C]. ${field('anthology-place')}：${field('anthology-publisher')}，${field('anthology-year')}${field('anthology-pages') ? `：${field('anthology-pages')}` : ''}.`;
+                break;
+            case 'newspaper':
+                reference = `${field('newspaper-author')}.${field('newspaper-title')}[N]. ${field('newspaper-name')}，${field('newspaper-date')}(${field('newspaper-edition')}).`;
+                break;
+            case 'journal':
+                reference = `${field('journal-author')}.${field('journal-title')}[J]. ${field('journal-name')}，${field('journal-year')}，${field('journal-volume')}(${field('journal-issue')})${field('journal-pages') ? `：${field('journal-pages')}` : ''}.`;
+                break;
+            case 'thesis':
+                reference = `${field('thesis-author')}.${field('thesis-title')}[D]. ${field('thesis-place')}：${field('thesis-publisher')}，${field('thesis-year')}${field('thesis-pages') ? `：${field('thesis-pages')}` : ''}.`;
+                break;
+            case 'report':
+                reference = `${field('report-author')}.${field('report-title')}[R]. ${field('report-place')}：${field('report-publisher')}，${field('report-year')}${field('report-pages') ? `：${field('report-pages')}` : ''}.`;
+                break;
+            case 'standard':
+                reference = `${field('standard-number')},${field('standard-name')}[S].`;
+                break;
+            case 'patent':
+                reference = `${field('patent-owner')}.${field('patent-title')}[P]. ${field('patent-country')}专利:${field('patent-number')},${field('patent-date').replace(/-/g, '.')}.`;
+                break;
+            case 'regulation':
+                reference = `${field('regulation-issuer')}.${field('regulation-name')}[Z].${field('regulation-date')}`;
+                break;
+            case 'translation':
+                reference = `${field('translation-author')}.${field('translation-title')}[M].${field('translation-translator')}，译.${field('translation-place')}：${field('translation-publisher')}，${field('translation-year')}${field('translation-pages') ? `：${field('translation-pages')}` : ''}.`;
+                break;
+            case 'electronic':
+                reference = `${field('electronic-author')}.${field('electronic-title')}[EB/OL].${field('electronic-url')},${field('electronic-date')}.`;
+                break;
+        }
+        return reference;
+    }
 
-    // 文献类型切换
-    const typeButtons = document.querySelectorAll('.type-btn');
-    const forms = document.querySelectorAll('.card div[id$="-form"]');
-
-    typeButtons.forEach(button => {
-        button.addEventListener('click', function () {
-            const type = this.getAttribute('data-type');
-
-            // 更新活动按钮
-            typeButtons.forEach(btn => btn.classList.remove('active'));
-            this.classList.add('active');
-
-            // 显示对应的表单
-            forms.forEach(form => {
-                form.style.display = 'none';
-            });
-
-            document.getElementById(`${type}-form`).style.display = 'block';
-
-            // 隐藏结果区域
-            document.getElementById('result-container').style.display = 'none';
-        });
-    });
-
-    const sample = document.getElementById('ref-sample');
-    sample.addEventListener('click', () => {
-        const fields = [...document.querySelectorAll('#monograph-form input')];
-        if (fields.some(input => input.value.trim()) && !confirm('用示例替换当前专著表单？')) return;
-        const values = ['张三', '示例书名', '北京', '示例出版社', '2024', '12-15'];
-        fields.forEach((input, i) => { input.value = values[i] || ''; });
-        document.querySelector('#monograph-form .generate-btn').click();
-    });
-
-    // 生成参考文献逻辑
-    const generateButtons = document.querySelectorAll('.generate-btn');
-
-    // 存储生成的文献
+    const get = id => document.getElementById(id);
+    const storageKey = 'quark:references:v1';
+    const type = get('ref-type');
+    const forms = [...document.querySelectorAll('[data-ref-kind]')];
+    const numbering = get('unordered-mode');
+    const status = get('ref-library-status');
     let references = [];
-    let isUnorderedMode = document.getElementById('unordered-mode').checked;
+    let editing = null;
+    try {
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        if (Array.isArray(saved?.references)) {
+            references = saved.references.filter(row => typeof row?.id === 'string' && typeof row.fields === 'object' &&
+                row.fields && [...type.options].some(option => option.value === row.type));
+        }
+        numbering.checked = saved?.unordered === true;
+    } catch {}
 
-    generateButtons.forEach(button => {
-        button.addEventListener('click', function () {
-            const formId = this.closest('div').id;
-            const referenceType = formId.replace('-form', '');
-            const form = document.getElementById(formId);
-            const inputs = form.querySelectorAll('input');
-            const output = document.getElementById('reference-output');
+    function persist() {
+        try { localStorage.setItem(storageKey, JSON.stringify({ references, unordered: numbering.checked })); }
+        catch { status.textContent = '本机存储不可用，建议下载本次清单。'; }
+    }
 
-            // 必填项验证
-            let isValid = true;
-            form.querySelectorAll('input').forEach(input => {
-                const label = input.previousElementSibling;
-                const hasRequired = label.classList.contains('required');
+    function selectType() {
+        const active = get(type.value + '-form');
+        forms.forEach(form => { form.hidden = form !== active; });
+        return active;
+    }
 
-                if (hasRequired && !input.value.trim()) {
-                    isValid = false;
-                    input.style.borderColor = 'var(--accent-color)';
-                } else {
-                    input.style.borderColor = 'var(--border-color)';
-                }
+    function endEdit() {
+        editing = null;
+        get('ref-editor-title').textContent = '添加文献';
+        get('ref-cancel').hidden = true;
+        type.disabled = false;
+        forms.forEach(form => { form.querySelector('.generate-btn').textContent = '加入文献清单'; });
+    }
+
+    function editRow(row) {
+        if (editing === row.id) { selectType().querySelector('input').focus(); return; }
+        if (editing && !confirm('放弃当前未保存的修改？')) return;
+        if (editing) selectType().reset();
+        editing = row.id;
+        type.value = row.type;
+        const form = selectType();
+        form.querySelectorAll('input').forEach(input => { input.value = row.fields[input.id] || ''; });
+        type.disabled = true;
+        get('ref-editor-title').textContent = '编辑文献';
+        get('ref-cancel').hidden = false;
+        get('ref-editor-status').textContent = '';
+        form.querySelector('.generate-btn').textContent = '保存修改';
+        form.querySelector('input').focus();
+    }
+
+    function button(label, accessible, activate) {
+        const element = document.createElement('button');
+        element.type = 'button';
+        element.className = 'studio-quiet';
+        element.textContent = label;
+        element.setAttribute('aria-label', accessible);
+        element.addEventListener('click', activate);
+        return element;
+    }
+
+    function move(index, offset) {
+        const [row] = references.splice(index, 1);
+        references.splice(index + offset, 0, row);
+        status.textContent = '条目已移至第 ' + (index + offset + 1) + ' 项';
+        persist();
+        render(row.id, offset < 0 ? 1 : 2);
+    }
+
+    function render(focusId, focusButton) {
+        const output = get('reference-output');
+        output.replaceChildren();
+        references.forEach((row, index) => {
+            const line = document.createElement('li');
+            const text = document.createElement('p');
+            text.textContent = (numbering.checked ? '' : '[' + (index + 1) + '] ') + formatReference(row.type, row.fields);
+            const actions = document.createElement('div');
+            actions.className = 'studio-actions';
+            const entry = '第 ' + (index + 1) + ' 条文献';
+            const edit = button('编辑', '编辑' + entry, () => editRow(row));
+            const up = button('↑', '上移' + entry, () => move(index, -1));
+            const down = button('↓', '下移' + entry, () => move(index, 1));
+            up.disabled = index === 0;
+            down.disabled = index === references.length - 1;
+            const remove = button('删除', '删除' + entry, () => {
+                if (editing === row.id) { selectType().reset(); endEdit(); }
+                references.splice(index, 1);
+                status.textContent = '已删除' + entry;
+                persist();
+                render(references[Math.min(index, references.length - 1)]?.id, 3);
+                if (!references.length) type.focus();
             });
-
-            if (!isValid) {
-                alert('请填写所有必填项！');
-                return;
+            actions.append(edit, up, down, remove);
+            line.append(text, actions);
+            output.append(line);
+            if (row.id === focusId) {
+                const target = actions.children[focusButton];
+                (target.disabled ? edit : target).focus();
             }
-
-            // 生成参考文献
-            let reference = '';
-
-            switch (referenceType) {
-                case 'monograph':
-                    reference = `[1] ${document.getElementById('monograph-author').value}.${document.getElementById('monograph-title').value}[M]. ${document.getElementById('monograph-place').value}：${document.getElementById('monograph-publisher').value}，${document.getElementById('monograph-year').value}${document.getElementById('monograph-pages').value ? `：${document.getElementById('monograph-pages').value}` : ''}.`;
-                    break;
-                case 'anthology':
-                    reference = `[1] ${document.getElementById('anthology-author').value}.${document.getElementById('anthology-title').value}[C]. ${document.getElementById('anthology-place').value}：${document.getElementById('anthology-publisher').value}，${document.getElementById('anthology-year').value}${document.getElementById('anthology-pages').value ? `：${document.getElementById('anthology-pages').value}` : ''}.`;
-                    break;
-                case 'newspaper':
-                    reference = `[1] ${document.getElementById('newspaper-author').value}.${document.getElementById('newspaper-title').value}[N]. ${document.getElementById('newspaper-name').value}，${document.getElementById('newspaper-date').value}(${document.getElementById('newspaper-edition').value}).`;
-                    break;
-                case 'journal':
-                    reference = `[1] ${document.getElementById('journal-author').value}.${document.getElementById('journal-title').value}[J]. ${document.getElementById('journal-name').value}，${document.getElementById('journal-year').value}，${document.getElementById('journal-volume').value}(${document.getElementById('journal-issue').value})${document.getElementById('journal-pages').value ? `：${document.getElementById('journal-pages').value}` : ''}.`;
-                    break;
-                case 'thesis':
-                    reference = `[1] ${document.getElementById('thesis-author').value}.${document.getElementById('thesis-title').value}[D]. ${document.getElementById('thesis-place').value}：${document.getElementById('thesis-publisher').value}，${document.getElementById('thesis-year').value}${document.getElementById('thesis-pages').value ? `：${document.getElementById('thesis-pages').value}` : ''}.`;
-                    break;
-                case 'report':
-                    reference = `[1] ${document.getElementById('report-author').value}.${document.getElementById('report-title').value}[R]. ${document.getElementById('report-place').value}：${document.getElementById('report-publisher').value}，${document.getElementById('report-year').value}${document.getElementById('report-pages').value ? `：${document.getElementById('report-pages').value}` : ''}.`;
-                    break;
-                case 'standard':
-                    reference = `[1] ${document.getElementById('standard-number').value},${document.getElementById('standard-name').value}[S].`;
-                    break;
-                case 'patent':
-                    reference = `[1] ${document.getElementById('patent-owner').value}.${document.getElementById('patent-title').value}[P]. ${document.getElementById('patent-country').value}专利:${document.getElementById('patent-number').value},${document.getElementById('patent-date').value.replace(/-/g, '.')}.`;
-                    break;
-                case 'regulation':
-                    reference = `[1] ${document.getElementById('regulation-issuer').value}.${document.getElementById('regulation-name').value}[Z].${document.getElementById('regulation-date').value.replace(/-/g, '-')}`;
-                    break;
-                case 'translation':
-                    reference = `[1] ${document.getElementById('translation-author').value}.${document.getElementById('translation-title').value}[M].${document.getElementById('translation-translator').value}，译.${document.getElementById('translation-place').value}：${document.getElementById('translation-publisher').value}，${document.getElementById('translation-year').value}${document.getElementById('translation-pages').value ? `：${document.getElementById('translation-pages').value}` : ''}.`;
-                    break;
-                case 'electronic':
-                    reference = `[1] ${document.getElementById('electronic-author').value}.${document.getElementById('electronic-title').value}[EB/OL].${document.getElementById('electronic-url').value},${document.getElementById('electronic-date').value.replace(/-/g, '-')}.`;
-                    break;
-            }
-
-            // 添加或更新参考文献
-            if (isUnorderedMode) {
-                references.push(reference.replace('[1] ', ''));
-            } else {
-                references.push(reference);
-            }
-
-            // 显示参考文献
-            output.textContent = references.join('\n\n');
-
-            // 显示结果区域
-            document.getElementById('result-container').style.display = 'block';
-
-            // 滚动到结果区域
-            output.scrollIntoView({ behavior: 'smooth' });
         });
-    });
+        get('ref-count').textContent = references.length + ' 条';
+        get('ref-empty').hidden = references.length > 0;
+        ['ref-copy', 'ref-export', 'clear-all'].forEach(id => { get(id).disabled = !references.length; });
+    }
 
-    // 继续添加按钮
-    document.getElementById('continue-adding').addEventListener('click', function () {
-        document.getElementById('result-container').style.display = 'none';
-        document.querySelector('.type-btn.active').click();
-    });
-
-    // 清空按钮
-    document.getElementById('clear-all').addEventListener('click', function () {
-        if (confirm('确定要清空所有生成的参考文献吗？')) {
-            references = [];
-            document.getElementById('reference-output').textContent = '';
-            document.getElementById('result-container').style.display = 'none';
+    const formatList = (markdown = false) => references.map((row, i) => {
+        const text = formatReference(row.type, row.fields);
+        if (markdown) {
+            const escaped = text.replace(/[\\&<>*_~\[\]\x60]/g, character =>
+                ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[character] || '\\' + character);
+            return (numbering.checked ? '- ' : (i + 1) + '. ') + escaped;
         }
-    });
+        return (numbering.checked ? '' : '[' + (i + 1) + '] ') + text;
+    }).join(markdown ? '\n' : '\n\n');
 
-    // 无序号模式切换
-    document.getElementById('unordered-mode').addEventListener('change', function () {
-        isUnorderedMode = this.checked;
-        if (isUnorderedMode) {
-            // 转换为无序号模式
-            const numberedReferences = references.slice();
-            references = [];
-            numberedReferences.forEach(ref => {
-                if (ref.startsWith('[1] ')) {
-                    references.push(ref.replace('[1] ', ''));
-                } else {
-                    references.push(ref);
-                }
-            });
-        } else {
-            // 转换为有序号模式
-            const unorderedReferences = references.slice();
-            references = [];
-            unorderedReferences.forEach((ref, index) => {
-                if (ref.startsWith('[1] ')) {
-                    references.push(ref);
-                } else {
-                    references.push(`[1] ${ref}`);
-                }
-            });
+    forms.forEach(form => form.addEventListener('submit', event => {
+        event.preventDefault();
+        const fields = Object.fromEntries([...form.querySelectorAll('input')].map(input => [input.id, input.value.trim()]));
+        const missing = [...form.querySelectorAll('[required]')].find(input => !fields[input.id]);
+        if (missing) {
+            get('ref-editor-status').textContent = '请填写' + missing.labels[0].textContent.replace(/\s*\*$/, '') + '。';
+            missing.focus();
+            return;
         }
-
-        if (references.length > 0) {
-            document.getElementById('reference-output').textContent = references.join('\n\n');
-        }
+        const row = { id: editing ?? crypto.randomUUID(), type: form.dataset.refKind, fields };
+        const index = references.findIndex(reference => reference.id === row.id);
+        if (index === -1) references.push(row);
+        else references[index] = row;
+        get('ref-editor-status').textContent = index === -1 ? '已加入清单' : '修改已保存';
+        status.textContent = '';
+        form.reset();
+        endEdit();
+        persist();
+        render();
+        form.querySelector('input').focus();
+    }));
+    type.addEventListener('change', () => { selectType(); get('ref-editor-status').textContent = ''; });
+    numbering.addEventListener('change', () => { persist(); render(); });
+    get('ref-cancel').addEventListener('click', () => {
+        selectType().reset();
+        endEdit();
+        type.focus();
     });
-
-    // 复制功能
-    document.getElementById('reference-output').addEventListener('click', function () {
-        const textToCopy = this.textContent;
-        navigator.clipboard.writeText(textToCopy).then(function () {
-            alert('已复制到剪贴板！');
-        }, function () {
-            alert('复制失败，请手动选择并复制文本！');
-        });
+    get('ref-sample').addEventListener('click', () => {
+        const fields = [...get('monograph-form').querySelectorAll('input')];
+        if (fields.some(input => input.value.trim()) && !confirm('用示例替换当前表单？')) return;
+        const example = ['张三', '示例书名', '北京', '示例出版社', '2024', '12–15'];
+        fields.forEach((input, index) => { input.value = example[index]; });
+        fields[0].focus();
     });
-});
+    get('ref-copy').addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(formatList());
+            status.textContent = '已复制 ' + references.length + ' 条文献';
+        } catch { status.textContent = '无法访问剪贴板，可使用下载。'; }
+    });
+    get('ref-export').addEventListener('click', () => {
+        const format = get('ref-format').value;
+        const url = URL.createObjectURL(new Blob([formatList(format === 'md') + '\n'], { type: 'text/plain;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = '参考文献.' + format;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    get('clear-all').addEventListener('click', () => {
+        if (!confirm('清空本机的文献清单？')) return;
+        references = [];
+        selectType().reset();
+        endEdit();
+        status.textContent = '清单已清空';
+        persist();
+        render();
+        type.focus();
+    });
+    selectType();
+    render();
+})();

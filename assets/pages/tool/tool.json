@@ -13,13 +13,13 @@
           "name": "智能番茄钟",
           "url": "/tool/pomodoro",
           "target": "_self",
-          "description": "设定专注时段，开始、暂停和重置你的工作节奏。"
+          "description": "沉浸计时、暂存打断事项，查看近七天的专注记录。"
         },
         {
           "name": "随机转盘",
           "url": "/tool/random-wheel",
           "target": "_self",
-          "description": "输入候选项，让转盘帮你随机做个决定。"
+          "description": "查看加权概率，现场抽取正选和有序候补。"
         }
       ]
     },
@@ -48,7 +48,7 @@
           "name": "论文参考文献生成",
           "url": "/tool/ref",
           "target": "_self",
-          "description": "按文献类型填写信息，生成论文参考文献。"
+          "description": "编辑、排序和批量导出中文参考文献清单。"
         },
         {
           "name": "Quark OJ 在线判题",
@@ -103,7 +103,7 @@
           "name": "PPT遥控器",
           "url": "/tool/pptremote",
           "target": "_self",
-          "description": "用手机遥控演示文稿，辅助现场展示。"
+          "description": "手机配对控制 PowerPoint 翻页、指针与屏幕，并记录演示时长。"
         }
       ]
     },
