@@ -266,7 +266,6 @@ function initPostUI() {
     if (!(tagsContainer instanceof HTMLElement)) return;
     const date = tagsContainer.getAttribute('data-date');
     const wordCount = parseInt(tagsContainer.getAttribute('data-word-count') || '0', 10);
-    const tagsJson = tagsContainer.getAttribute('data-tags');
 
     // 显示日期
     if (date) {
@@ -283,19 +282,6 @@ function initPostUI() {
         postWordcount.textContent = `${wordCount}字 · ${readTime}min`;
     }
 
-    // 显示标签
-    if (tagsJson) {
-        try {
-            /** @type {string[]} */
-            const tags = JSON.parse(tagsJson);
-            if (tags && tags.length > 0) {
-                tagsContainer.innerHTML = tags.map((tag) => {
-                    const href = `/posts?tag=${encodeURIComponent(tag)}`;
-                    return `<a class="post-tag post-tag-link" href="${href}">${tag}</a>`;
-                }).join('');
-            }
-        } catch (e) { console.error("解析标签 JSON 失败", e); }
-    }
 }
 
 // 3. 渲染数学公式 (KaTeX)

@@ -224,7 +224,7 @@ h1 { font-size: clamp(1rem, 2vw, 1.34rem); font-weight: 720; white-space: nowrap
 .example-buttons.prompt-buttons button { font: inherit; }
 .terminal-markdown > :last-child { margin-bottom: 0; }
 .terminal-markdown :is(p, ul, ol, blockquote, pre) { margin-block: .6rem; }
-.terminal-markdown blockquote { margin-inline: 0; padding-inline-start: .7rem; border-left: 3px solid var(--terminal-accent); }
+.terminal-markdown blockquote { margin-inline: 0; padding-inline-start: .7rem; border: 1px solid var(--terminal-accent); }
 .terminal-markdown pre { padding: .65rem; border: 1px solid var(--terminal-border); background: var(--terminal-console); overflow: auto; }
 .terminal-markdown :is(th, td) { padding: .25rem .5rem; border: 1px solid var(--terminal-border); }
 .terminal-markdown table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }

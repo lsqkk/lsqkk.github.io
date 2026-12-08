@@ -51,7 +51,7 @@ function saveLabel(message, failed = false) {
 }
 try {
   lastRaw = localStorage.getItem(DECISION_KEY);
-  if (lastRaw) { state = validateDecision(JSON.parse(lastRaw)); saveLabel('已恢复本地草稿'); $('[data-preset-hint]').textContent = '接着上次的思考。草稿保存在此浏览器。'; }
+  if (lastRaw) { state = validateDecision(JSON.parse(lastRaw)); saveLabel('已恢复本地草稿'); $('[data-preset-hint]').textContent = ''; }
   else saveLabel('正在体验示例 · 修改后保存');
 } catch {
   blocked = true;
@@ -166,13 +166,13 @@ function renderResults() {
   $('[data-scenario-body]').hidden = invalid || !result.ready || state.criteria.length < 2;
   $('[data-scenario-empty]').hidden = !$('[data-scenario-body]').hidden;
   if (invalid || !result.ready) {
-    verdict.append(node('span', '', '先留一点空白'), node('h3', '', invalid ? '先检查输入' : result.missing ? `还有 ${result.missing} 项未评分` : '给因素一点分量'), node('p', '', invalid ? '修正评分后，比较会自动恢复。' : result.missing ? '没有把握时可以先留空。填完之后，再一起看取舍。' : '目前所有重要程度都是 0。至少给一个因素分配重要程度。'));
+    verdict.append(node('h3', '', invalid ? '请检查评分范围' : result.missing ? `还有 ${result.missing} 项未评分` : '请至少为一个因素设置权重'));
     return;
   }
   const leader = result.ranking[0];
   const gap = leader.score - result.ranking[1].score;
   const tied = result.tied.length > 1;
-  verdict.append(node('span', '', tied ? '按当前偏好 · 并列领先' : '按当前偏好 · 暂时领先'), node('h3', '', tied ? result.ranking.filter(item => result.tied.includes(item.id)).map(item => item.name).join(' / ') : leader.name), node('p', '', tied ? '这些方案的加权得分相同。试着改变一个因素的分量，看看差异在哪里。' : `比下一方案高 ${gap < .005 ? '不足 0.01' : gap.toFixed(2)} 分。${gap < .5 ? '差距不大，值得到下面的沙盘再试一试。' : '到下面的沙盘，看看改变偏好后是否依然领先。'}`));
+  verdict.append(node('span', '', tied ? '并列第一' : '当前第一'), node('h3', '', tied ? result.ranking.filter(item => result.tied.includes(item.id)).map(item => item.name).join(' / ') : leader.name), node('p', '', tied ? `加权得分 ${leader.score.toFixed(2)}` : `领先第二名 ${gap < .005 ? '不足 0.01' : gap.toFixed(2)} 分`));
   ranking.replaceChildren(...result.ranking.map((option, index) => {
     const row = node('div', 'decision-rank');
     const label = node('div', 'decision-rank-label'); const score = node('output', '', option.score.toFixed(2));

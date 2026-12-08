@@ -257,8 +257,8 @@ body.dark-mode .ss-app {
 .ss-notice {
   padding: 10px 14px;
   margin: 0 0 14px;
-  border-left: 3px solid var(--accent);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   background: var(--accent-soft);
   font-size: 0.84rem;
   color: var(--text-main);
@@ -1751,7 +1751,7 @@ body.ss-modal-open * {
 }
 
 .ss-log-row.is-current {
-  box-shadow: inset 3px 0 0 var(--accent);
+  background: var(--accent-soft);
   padding-left: 14px;
 }
 

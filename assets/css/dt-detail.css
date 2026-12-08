@@ -112,7 +112,7 @@
 
 .dynamic-reply-list {
     margin-top: 10px;
-    border-left: 2px solid var(--accent-soft);
+    border: 1px solid var(--line);
     padding-left: 10px;
     display: flex;
     flex-direction: column;

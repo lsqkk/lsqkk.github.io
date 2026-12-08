@@ -1,24 +1,27 @@
 ---
 import RealtimeRoomLayout from "../../../../layouts/RealtimeRoomLayout.astro";
+import InterfaceIcon from "../../../../components/InterfaceIcon.astro";
 import { SITE_TITLE } from "@siteConfig";
 ---
 <RealtimeRoomLayout
-    pageTitle={`在线五子棋 - ${SITE_TITLE}`}
+    pageTitle={`五子棋 - ${SITE_TITLE}`}
     bodyClass="gomoku-page"
     pageStyles={["/assets/pages/games/5ziqi/5ziqi.css"]}
-    headScripts={[
-        "https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js",
-        "https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js",
-    ]}
+    systemTheme
 >
     <main id="gomoku">
         <header class="gm-header">
-            <div><a href="/games/">‹ 游戏</a><h1>在线五子棋</h1></div>
-            <p id="gm-connection" role="status">连接中…</p>
+            <div class="gm-heading"><a href="/games/" aria-label="返回游戏目录">‹ 游戏</a><h1>五子棋</h1></div>
+            <div class="gm-modes segmented-control" role="group" aria-label="对局模式">
+                <button type="button" data-gm-mode="computer" aria-pressed="true"><InterfaceIcon name="bot" />人机</button>
+                <button type="button" data-gm-mode="local" aria-pressed="false"><InterfaceIcon name="game" />双人</button>
+                <button type="button" data-gm-mode="online" aria-pressed="false"><InterfaceIcon name="globe" />联机</button>
+            </div>
         </header>
         <div class="gm-layout">
-            <aside class="gm-lobby" aria-labelledby="gm-lobby-title">
+            <aside class="gm-lobby" id="gm-lobby" aria-labelledby="gm-lobby-title" hidden>
                 <h2 id="gm-lobby-title">对局大厅</h2>
+                <p id="gm-connection" role="status">连接中…</p>
                 <form id="gm-join">
                     <label for="gm-room">房间号</label>
                     <div class="gm-field">
@@ -26,23 +29,29 @@ import { SITE_TITLE } from "@siteConfig";
                         <button type="submit">进入</button>
                     </div>
                 </form>
-                <button id="gm-create" class="gm-primary" type="button">创建房间</button>
+                <button id="gm-create" class="gm-primary" type="button" disabled>创建房间</button>
                 <h3>最近对局</h3>
                 <ul id="gm-history"></ul>
             </aside>
             <section class="gm-table" aria-labelledby="gm-title">
                 <header class="gm-table-header">
-                    <h2 id="gm-title">等待入座</h2>
+                    <h2 id="gm-title">人机对弈</h2>
                     <div class="gm-actions" id="gm-room-actions" hidden>
                         <button id="gm-invite" type="button">复制邀请</button>
                         <button id="gm-leave" type="button">退出</button>
                     </div>
                 </header>
-                <p id="gm-status" class="gm-status" role="status">创建房间，或输入好友分享的房间号。</p>
+                <p id="gm-status" class="gm-status" role="status">你执黑先行。</p>
                 <div class="gm-game">
                     <div class="gm-board-wrap">
                         <div id="gm-board" class="gm-board" role="group" aria-label="15 × 15 五子棋棋盘"></div>
                     </div>
+                    <aside id="gm-offline" class="gm-match gm-offline" aria-label="本地对局">
+                        <div class="gm-seat" id="gm-offline-black" data-active><span class="gm-stone black"></span><div><strong>黑棋</strong><span>先手</span></div></div>
+                        <div class="gm-seat" id="gm-offline-white"><span class="gm-stone white"></span><div><strong>白棋</strong><span id="gm-opponent">电脑</span></div></div>
+                        <p id="gm-offline-moves" class="gm-move-count"></p>
+                        <div class="gm-actions"><button id="gm-undo" type="button">悔棋</button><button id="gm-reset" type="button">新一局</button></div>
+                    </aside>
                     <div id="gm-match" class="gm-match" hidden>
                         <label for="gm-nickname">对局昵称</label>
                         <input id="gm-nickname" placeholder="输入昵称后入座" maxlength="20" />
@@ -59,6 +68,6 @@ import { SITE_TITLE } from "@siteConfig";
             </section>
         </div>
     </main>
-    <script is:inline src="__API_BASE__/api/firebase-config?v=1"></script>
-    <script is:inline src="/assets/pages/games/5ziqi/room.js?v=2"></script>
+    <script is:inline defer src="/assets/js/firebase-ready.js"></script>
+    <script is:inline type="module" src="/assets/pages/games/5ziqi/room.js?v=3"></script>
 </RealtimeRoomLayout>

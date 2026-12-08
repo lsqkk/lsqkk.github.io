@@ -959,7 +959,7 @@ body.dark-mode .sidebar-backdrop {
 .tip {
     font-style: italic;
     color: var(--text-subtle);
-    border-left: 3px solid var(--accent-soft);
+    border: 1px solid var(--line);
     padding-left: 10px;
 }
 

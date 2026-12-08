@@ -109,8 +109,16 @@ function initDraft() {
             void submitMessage();
         }
     });
-    for (const filterId of ['categoryFilter', 'savedOnly']) {
-        byId(filterId).addEventListener('change', () => {
+    byId('categoryFilter').addEventListener('change', () => {
+        currentPage = 1;
+        applyFiltersAndRender();
+    });
+    const scopeButtons = document.querySelectorAll('[data-board-scope]');
+    for (const button of scopeButtons) {
+        button.addEventListener('click', () => {
+            onlySaved = button.getAttribute('data-board-scope') === 'saved';
+            for (const option of scopeButtons) option.setAttribute('aria-pressed', String(option === button));
+            byId('messageScopeLabel').textContent = onlySaved ? '我的收藏' : '全部留言';
             currentPage = 1;
             applyFiltersAndRender();
         });
@@ -201,13 +209,13 @@ function setupRealtimeListener() {
 }
 
 // 从缓存中过滤、排序、渲染
+let onlySaved = false;
 function applyFiltersAndRender() {
     const searchInput = byId('searchInput');
     const term = searchInput instanceof HTMLInputElement ? searchInput.value.trim().toLowerCase() : '';
     if (!boardLoaded) return;
 
     const category = /** @type {HTMLSelectElement} */ (byId('categoryFilter')).value;
-    const onlySaved = /** @type {HTMLInputElement} */ (byId('savedOnly')).checked;
     let filtered = messagesCache.filter((message) =>
         (!category || (categories.has(message.category) ? message.category : 'general') === category)
         && (!onlySaved || savedMessages.has(message.id)));
@@ -486,7 +494,9 @@ function renderMessages(messages) {
     container.innerHTML = '';
 
     if (pageMessages.length === 0) {
-        var emptyMsg = messagesCache.length === 0
+        var emptyMsg = onlySaved && !savedMessages.size
+            ? '<i class="fa-regular fa-bookmark" aria-hidden="true"></i><p>收藏过的留言会显示在这里</p>'
+            : messagesCache.length === 0
             ? '<i class="fas fa-comments"></i><p>暂无留言</p>'
             : '<i class="fas fa-search"></i><p>没有匹配的留言</p>';
         container.innerHTML = '<div class="empty-state">' + emptyMsg + '</div>';
@@ -522,8 +532,8 @@ function createMessageElement(message) {
         '<div class="message-content">' + safeContent(message.text, message.isMarkdown) + '</div>' +
         '<div class="message-actions lyb-message-toolbar">' +
             '<button class="action-btn" data-lyb-action="like"><i class="fas fa-heart" aria-hidden="true"></i> 赞 <span>' + (Number(message.likes) || 0) + '</span></button>' +
-            '<button class="action-btn" data-lyb-action="reply" aria-expanded="' + isReplying + '">回复</button>' +
-            '<button class="action-btn" data-lyb-action="save" aria-pressed="' + markedSaved + '">' + (markedSaved ? '已收藏' : '收藏') + '</button>' +
+            '<button class="action-btn" data-lyb-action="reply" aria-expanded="' + isReplying + '"><i class="fa-regular fa-comment" aria-hidden="true"></i>回复</button>' +
+            '<button class="action-btn" data-lyb-action="save" aria-pressed="' + markedSaved + '"><i class="fa-' + (markedSaved ? 'solid' : 'regular') + ' fa-bookmark" aria-hidden="true"></i>' + (markedSaved ? '已收藏' : '收藏') + '</button>' +
             (isAdmin ? '<button class="delete-btn" data-lyb-action="delete">删除</button>' : '') +
         '</div>';
 
@@ -534,6 +544,10 @@ function createMessageElement(message) {
     if (replies.length) {
         const thread = document.createElement('div');
         thread.className = 'replies';
+        const heading = document.createElement('p');
+        heading.className = 'lyb-thread-title';
+        heading.textContent = `${replies.length} 条回复`;
+        thread.append(heading);
         replies.sort(([, a], [, b]) => Number(a.timestamp) - Number(b.timestamp));
         for (const [key, reply] of replies) {
             const replyRow = document.createElement('div');
@@ -555,7 +569,8 @@ function createMessageElement(message) {
             else savedMessages.add(message.id);
             localStorage.setItem('lyb-saved', JSON.stringify([...savedMessages]));
             applyFiltersAndRender();
-            byId(row.id)?.querySelector('button[data-lyb-action="save"]')?.focus({ preventScroll: true });
+            const focus = byId(row.id)?.querySelector('button[data-lyb-action="save"]') || byId('messagesTitle');
+            focus?.focus({ preventScroll: true });
         },
         delete: () => void deleteMessage(message.id)
     };

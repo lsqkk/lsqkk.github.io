@@ -59,12 +59,12 @@ for(const theme of ['light','dark'])for(const width of [320,390,768,1100,1440]){
     if(route==='/blog/friends/'){
       await p.waitForSelector('.friend-card');
       check('friend cards start on first screen',(await p.locator('.friend-card').first().boundingBox()).y<350);
-      check('copy info is keyboard accessible',await p.locator('.my-info-item').first().getAttribute('role')==='button');
+      check('copy info is keyboard accessible',await p.locator('.my-info-item').first().evaluate(button=>button instanceof HTMLButtonElement&&button.tabIndex===0));
       if(width===1440&&theme==='light') {
         await p.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw new Error('denied')}},configurable:true});document.execCommand=()=>false;});
         await p.locator('.my-info-item').first().focus();await p.keyboard.press('Enter');
-        await p.waitForFunction(()=>document.querySelector('#copyToastText').textContent.includes('未成功'));
-        check('clipboard failure reports an honest result',await p.locator('#copyToastText').innerText().then(t=>t.includes('未成功')));
+        await p.waitForFunction(()=>document.querySelector('#exchange-status').textContent.includes('未成功'));
+        check('clipboard failure reports an honest result',await p.locator('#exchange-status').innerText().then(t=>t.includes('未成功')));
       }
       await capture(p,'friends',width,theme);
     }

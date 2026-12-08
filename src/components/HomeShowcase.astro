@@ -1,0 +1,223 @@
+---
+import HomeModuleClose from './HomeModuleClose.astro';
+import InterfaceIcon from './InterfaceIcon.astro';
+import toolCatalog from '../../assets/pages/tool/tool.json';
+
+const modes = [
+  { id: 'decision', label: '工具', icon: 'tool' },
+  { id: 'game', label: '游戏', icon: 'game' },
+  { id: 'refraction', label: '实验', icon: 'lab' },
+];
+const black = [5, 6, 7, 9];
+const white = [1, 2, 12, 13];
+const biliCard = toolCatalog.categories.flatMap(category => category.tools).find(tool => tool.name === 'B 站卡片生成器')!;
+const features = [
+  { title: 'PPT 遥控', href: '/tool/pptremote/', icon: 'screen', flow: ['电脑播放', '手机扫码', '无线翻页'], detail: '手机控制电脑上的演示，讲台上也能翻页。' },
+  { title: '图床', href: '/a/pic/', icon: 'image', flow: ['选择图片', '上传', '复制链接'], detail: '上传图片后获取链接，可直接插入 Markdown。' },
+  { title: '闪传', href: '/a/share/', icon: 'share', flow: ['创建房间', '连接设备', '发送文件'], detail: '通过房间连接不同设备，在浏览器里收发文件。' },
+  { title: 'B 站卡片', href: biliCard.url, icon: 'file', flow: ['视频链接', '生成预览', '导出卡片'], detail: '把 B 站视频信息排成一张可分享的卡片。' },
+];
+---
+<section class="home-showcase" data-home-module="homeShowcase" aria-labelledby="showcase-title">
+  <header class="showcase-header">
+    <h2 id="showcase-title">推荐功能</h2>
+    <button type="button" class="showcase-next" data-feature-next>换一个 <InterfaceIcon name="chevron-right" /></button>
+    <HomeModuleClose name="homeShowcase" />
+  </header>
+
+  {features.map((feature, index) => <div class="showcase-panel" data-home-feature={index} hidden={index !== 0}>
+    <div class="showcase-copy">
+      <h3>{feature.title}</h3>
+      <p>{feature.detail}</p>
+      <a href={feature.href}>打开{feature.title}<InterfaceIcon name="chevron-right" /></a>
+    </div>
+    <ol class="showcase-flow" aria-label={`${feature.title}操作流程`}>
+      {feature.flow.map((step, index) => <li><InterfaceIcon name={index === 1 ? feature.icon : index === 0 ? 'grid' : 'chevron-right'} />{step}</li>)}
+    </ol>
+  </div>)}
+
+  <details class="showcase-extras" data-disclosure-motion>
+    <summary>动手试玩</summary>
+    <div class="segmented-control showcase-modes" role="group" aria-label="试玩类别">
+      {modes.map(({ id, label, icon }, index) => <button type="button" data-showcase-mode={id} aria-controls={`showcase-${id}`} aria-pressed={String(index === 0)}><InterfaceIcon name={icon} />{label}</button>)}
+    </div>
+
+  <div class="showcase-panel" id="showcase-decision">
+    <div class="showcase-copy">
+      <h3>权衡 <span>决策实验室</span></h3>
+      <p>赶时间，还是省预算？拖动滑块，看看哪个方案更适合你。</p>
+      <a href="/tool/decision/">比较自己的方案 <InterfaceIcon name="chevron-right" /></a>
+    </div>
+    <div class="showcase-stage showcase-decision">
+      <div class="showcase-scores" aria-hidden="true">
+        <span>高铁<i><b data-score="train"></b></i></span>
+        <span>大巴<i><b data-score="bus"></b></i></span>
+      </div>
+      <label class="showcase-range"><span>省预算</span><input type="range" min="0" max="100" value="40" data-decision-weight aria-label="时间优先的权重" /><span>省时间</span></label>
+      <output data-decision-result>大巴更合适</output>
+    </div>
+  </div>
+
+  <div class="showcase-panel" id="showcase-game" hidden>
+    <div class="showcase-copy">
+      <h3>五子棋</h3>
+      <p>轮到黑棋。选一个交叉点，一手连成五子。</p>
+      <a href="/games/5ziqi/">进入五子棋 <InterfaceIcon name="chevron-right" /></a>
+    </div>
+    <div class="showcase-stage showcase-game">
+      <div class="showcase-board" role="group" aria-label="五子棋残局">
+        {Array.from({ length: 15 }, (_, i) => black.includes(i) || white.includes(i)
+          ? <span class:list={['showcase-point', black.includes(i) ? 'black' : 'white']} aria-label={`第 ${Math.floor(i / 5) + 1} 行第 ${i % 5 + 1} 列，${black.includes(i) ? '黑子' : '白子'}`} role="img"></span>
+          : <button type="button" class="showcase-point" data-point={i} aria-label={`落子，第 ${Math.floor(i / 5) + 1} 行第 ${i % 5 + 1} 列`}></button>)}
+      </div>
+      <div class="showcase-game-footer"><span role="status" data-game-result>黑棋先手</span><button type="button" data-game-reset>重来</button></div>
+    </div>
+  </div>
+
+  <div class="showcase-panel" id="showcase-refraction" hidden>
+    <div class="showcase-copy">
+      <h3>光从空气进入水</h3>
+      <p>改变入射角，观察光线穿过水面时偏转多少。</p>
+      <a href="/a/physics/optics/refraction/">打开折射实验 <InterfaceIcon name="chevron-right" /></a>
+    </div>
+    <div class="showcase-stage showcase-optics">
+      <div class="showcase-rays" aria-hidden="true"><span>空气</span><span>水</span><i></i><b></b></div>
+      <label class="showcase-range"><span>入射角</span><input type="range" min="0" max="65" value="35" data-incidence aria-label="入射角（度）" /></label>
+      <output data-refraction-result>入射 35° · 折射 26°</output>
+    </div>
+  </div>
+  </details>
+</section>
+
+<script>
+  const features = Array.from(document.querySelectorAll<HTMLElement>('[data-home-feature]'));
+  let currentFeature = 0;
+  document.querySelector('[data-feature-next]')!.addEventListener('click', () => {
+    features[currentFeature].hidden = true;
+    currentFeature = (currentFeature + 1) % features.length;
+    features[currentFeature].hidden = false;
+    document.querySelector('[data-feature-next]')!.setAttribute('aria-label', `换一个推荐，当前是${features[currentFeature].querySelector('h3')!.textContent}`);
+  });
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-showcase-mode]'));
+  for (const button of buttons) button.addEventListener('click', () => {
+    for (const option of buttons) {
+      const active = option === button;
+      option.setAttribute('aria-pressed', String(active));
+      document.getElementById(option.getAttribute('aria-controls')!)!.hidden = !active;
+    }
+  });
+
+  const weight = document.querySelector<HTMLInputElement>('[data-decision-weight]')!;
+  const decisionResult = document.querySelector<HTMLOutputElement>('[data-decision-result]')!;
+  const trainBar = document.querySelector<HTMLElement>('[data-score="train"]')!;
+  const busBar = document.querySelector<HTMLElement>('[data-score="bus"]')!;
+  function updateDecision() {
+    const time = Number(weight.value);
+    const train = 45 + time * .5;
+    const bus = 95 - time * .5;
+    trainBar.style.width = `${train}%`;
+    busBar.style.width = `${bus}%`;
+    decisionResult.textContent = train === bus ? '两种方案得分相同' : train > bus ? '高铁更合适' : '大巴更合适';
+  }
+  weight.addEventListener('input', updateDecision);
+  updateDecision();
+
+  const points = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-point]'));
+  const gameResult = document.querySelector<HTMLElement>('[data-game-result]')!;
+  let won = false;
+  for (const point of points) point.addEventListener('click', () => {
+    if (won) return;
+    won = point.dataset.point === '8';
+    for (const choice of points) {
+      choice.classList.toggle('black', won && choice === point);
+      choice.classList.toggle('miss', !won && choice === point);
+      choice.setAttribute('aria-disabled', String(won));
+    }
+    gameResult.textContent = won ? '五子连成，黑棋胜' : '这手还没连成五子';
+  });
+  document.querySelector('[data-game-reset]')!.addEventListener('click', () => {
+    won = false;
+    for (const point of points) {
+      point.classList.remove('black', 'miss');
+      point.removeAttribute('aria-disabled');
+    }
+    gameResult.textContent = '黑棋先手';
+  });
+
+  const incidence = document.querySelector<HTMLInputElement>('[data-incidence]')!;
+  const refractionResult = document.querySelector<HTMLOutputElement>('[data-refraction-result]')!;
+  const rays = document.querySelector<HTMLElement>('.showcase-rays')!;
+  function updateRefraction() {
+    const angle = Number(incidence.value);
+    const refracted = Math.asin(Math.sin(angle * Math.PI / 180) / 1.333) * 180 / Math.PI;
+    rays.style.setProperty('--incidence', `${-angle}deg`);
+    rays.style.setProperty('--refraction', `${-refracted}deg`);
+    refractionResult.textContent = `入射 ${angle}° · 折射 ${Math.round(refracted)}°`;
+  }
+  incidence.addEventListener('input', updateRefraction);
+  updateRefraction();
+</script>
+
+<style>
+  .home-showcase { min-width:0; border:1px solid var(--line); border-radius:14px; background:var(--surface-strong); color:var(--text-main); font-family:var(--interface-font); container-type:inline-size; }
+  .showcase-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; min-height:46px; padding:4px 43px 4px 12px; border-bottom:1px solid var(--line); }
+  .showcase-header h2 { margin:0; font:680 .93rem/1.25 var(--interface-font); }
+  .showcase-next { display:inline-flex; align-items:center; gap:2px; min-height:32px; padding:0 5px; border:0; border-radius:7px; background:transparent; color:var(--text-subtle); cursor:pointer; font:600 .77rem var(--interface-font); }
+  .showcase-next:hover { background:var(--surface-soft); color:var(--text-main); }
+  .showcase-next svg { width:13px; height:13px; }
+  .showcase-flow { display:flex; justify-content:space-evenly; align-items:center; gap:4px; min-width:0; margin:0; padding:10px 6px; list-style:none; border:1px solid var(--line); border-radius:9px; background:var(--surface-soft); }
+  .showcase-flow li { display:grid; place-items:center; gap:6px; color:var(--text-subtle); text-align:center; font:570 .72rem/1.35 var(--interface-font); }
+  .showcase-flow li svg { width:19px; height:19px; color:var(--accent); }
+  .showcase-extras { border-top:1px solid var(--line); }
+  .showcase-extras > summary { min-height:34px; padding:5px 12px; box-sizing:border-box; color:var(--text-subtle); cursor:pointer; font:620 .75rem/1.9 var(--interface-font); }
+  .showcase-extras > .showcase-modes { margin:0 10px; }
+  .showcase-modes { border:1px solid var(--line); border-radius:8px; background:var(--surface-soft); }
+  .showcase-modes button { display:flex; align-items:center; justify-content:center; gap:4px; min-height:30px; padding:0 7px; border:0; border-radius:6px; background:transparent; color:var(--text-subtle); cursor:pointer; white-space:nowrap; font:630 .76rem/1.2 var(--interface-font); }
+  .showcase-modes button[aria-pressed="true"] { color:var(--accent); }
+  .showcase-modes svg, .showcase-copy a svg { width:14px; height:14px; }
+  .showcase-panel:not([hidden]) { display:grid; align-items:stretch; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:11px; padding:10px; }
+  .showcase-copy { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:5px; min-width:0; padding:3px 4px; }
+  .showcase-copy h3 { margin:0; font:690 clamp(1.04rem, 3.6cqi, 1.36rem)/1.22 var(--interface-font); }
+  .showcase-copy h3 span { margin-inline-start:3px; font-size:.66em; font-weight:580; color:var(--text-subtle); }
+  .showcase-copy p { margin:0; color:var(--text-subtle); font:.79rem/1.53 var(--interface-font); }
+  .showcase-copy a { display:inline-flex; align-items:center; gap:2px; min-height:36px; color:var(--accent); font:640 .78rem/1.3 var(--interface-font); text-decoration:none; }
+  .showcase-copy a:hover { color:var(--text-main); }
+  .showcase-stage { box-sizing:border-box; display:grid; align-content:center; min-height:147px; gap:6px; min-width:0; padding:8px 12px; border:1px solid var(--line); border-radius:9px; background:var(--surface-soft); color:var(--text-subtle); font:.74rem/1.3 var(--interface-font); }
+  .showcase-stage output { color:var(--text-main); font-variant-numeric:tabular-nums; }
+  .showcase-range { display:flex; align-items:center; min-width:0; gap:7px; min-height:30px; }
+  .showcase-range span { flex:none; }
+  .showcase-range input { min-width:0; width:100%; margin:0; cursor:ew-resize; }
+  .showcase-scores { display:grid; gap:7px; }
+  .showcase-scores span { display:flex; align-items:center; gap:8px; }
+  .showcase-scores i { flex:1; height:7px; border-radius:3px; background:var(--line); }
+  .showcase-scores b { display:block; width:65%; height:100%; border-radius:3px; background:var(--accent); }
+  .showcase-scores [data-score="bus"] { width:75%; background:var(--ok); }
+  .showcase-board { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); width:min(215px,100%); margin-inline:auto; }
+  .showcase-point { display:grid; place-items:center; position:relative; min-width:0; min-height:26px; padding:0; border:0; background:linear-gradient(var(--line-strong),var(--line-strong)) center/100% 1px no-repeat,linear-gradient(var(--line-strong),var(--line-strong)) center/1px 100% no-repeat; }
+  button.showcase-point { cursor:pointer; }
+  button.showcase-point:focus-visible { z-index:1; outline-offset:-2px; }
+  button.showcase-point[aria-disabled="true"] { cursor:default; }
+  .showcase-point::before { content:''; width:15px; height:15px; box-sizing:border-box; border-radius:50%; }
+  .showcase-point.black::before { background:#222732; border:1px solid #626b7c; }
+  .showcase-point.white::before { background:#eef0f4; border:1px solid #a6aebe; }
+  .showcase-point.miss::before { border:1px dashed var(--danger); }
+  button.showcase-point:hover:not([aria-disabled="true"]):not(.miss)::before { border:1px solid var(--accent); background:var(--surface-strong); }
+  .showcase-game-footer { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+  .showcase-game-footer button { border:0; background:transparent; min-height:28px; color:var(--accent); cursor:pointer; }
+  .showcase-optics { gap:2px; }
+  .showcase-rays { position:relative; overflow:hidden; min-height:82px; border-radius:5px; background:linear-gradient(to bottom, var(--surface-strong) 50%, var(--accent-soft) 50%); }
+  .showcase-rays::after { content:''; position:absolute; inset:0 50%; border-inline-start:1px dashed var(--line-strong); }
+  .showcase-rays span { position:absolute; inset-inline-start:7px; inset-block-start:6px; }
+  .showcase-rays span + span { inset-block-start:auto; inset-block-end:6px; }
+  .showcase-rays :is(i,b) { position:absolute; inset-inline-start:50%; width:2px; height:48px; z-index:1; background:var(--accent); border-radius:2px; }
+  .showcase-rays i { inset-block-end:50%; transform-origin:bottom; transform:rotate(var(--incidence, -35deg)); }
+  .showcase-rays b { inset-block-start:50%; transform-origin:top; transform:rotate(var(--refraction, -26deg)); }
+  @container (max-width:425px) {
+    .showcase-panel:not([hidden]) { grid-template-columns:minmax(0,1fr); gap:5px; }
+    .showcase-copy { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:3px 6px; }
+    .showcase-copy p { grid-row:2; grid-column:1/-1; }
+    .showcase-copy a { min-height:31px; }
+    .showcase-stage { min-height:112px; }
+    .showcase-modes button svg { display:none; }
+  }
+</style>

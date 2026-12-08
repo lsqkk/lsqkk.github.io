@@ -31,8 +31,7 @@ const illustrations = {
     </nav>
     <section class="physics-featured" aria-labelledby="physics-featured-title">
         <div class="physics-featured-copy">
-            <p>大学物理 · 波动光学</p>
-            <h2 id="physics-featured-title">从一圈暗纹，<br />测出透镜的曲率</h2>
+            <h2 id="physics-featured-title">牛顿环测曲率</h2>
             <p>旋转平凸透镜装置，沿显微镜视野的半径寻找暗环，用两次读数反推曲率半径。</p>
             <a href="/a/physics/optics/newton-rings/">进入牛顿环实验 <span aria-hidden="true">↗</span></a>
         </div>
@@ -41,7 +40,7 @@ const illustrations = {
     <div class="physics-search">
         <label for="lab-search">查找实验</label>
         <input id="lab-search" type="search" placeholder="例如：光栅、霍尔、共振">
-        <label class="physics-filter"><input id="university-only" type="checkbox"> 大学物理 · {universityCount}</label>
+        <label class="physics-filter"><input id="university-only" class="app-switch" type="checkbox" role="switch"> 大学物理 · {universityCount}</label>
         <span id="lab-count" role="status">{count} 个实验 · {sections.length} 个类别</span>
     </div>
     {sections.map(section => (
@@ -54,7 +53,7 @@ const illustrations = {
                             <svg aria-hidden="true" viewBox="0 0 160 96"><path d={project.curve || illustrations[project.symbol as keyof typeof illustrations]} /></svg>
                         </div>
                         <div class="physics-card-body">
-                            <p class="physics-card-topic">{project.topics}</p>
+                            <p class="physics-card-topic">{"level" in project && project.level === "university" ? "大学物理 · " : ""}{project.topics}</p>
                             <h3>{project.name}<span aria-hidden="true">↗</span></h3>
                             <p>{project.description}</p>
                         </div>

@@ -90,7 +90,7 @@ body.markdown-workspace {
 #preview pre { padding: 12px; border-radius: 6px; background: var(--surface-soft); }
 #preview table { display: block; border-collapse: collapse; }
 #preview th, #preview td { padding: 5px 9px; border: 1px solid var(--workspace-line); }
-#preview blockquote { margin-inline: 0; padding-inline: 12px; border-inline-start: 2px solid var(--workspace-line); color: var(--workspace-muted); }
+#preview blockquote { margin-inline: 0; padding-inline: 12px; border: 1px solid var(--workspace-line); color: var(--workspace-muted); }
 .workspace-main[data-view="preview"] #preview { padding-inline: max(16px, calc((100% - 74ch) / 2)); }
 .notes-list, #docsList, #versions-list { list-style: none; margin: 4px 0; padding: 0; }
 .note-item, #docsList li, #versions-list li { display: flex; align-items: center; gap: 4px; padding: 2px 0; overflow-wrap: anywhere; min-width: 0; }

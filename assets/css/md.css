@@ -331,7 +331,7 @@
             margin: 1em 0;
             padding: 0 1em;
             color: #6b7280;
-            border-left: 4px solid var(--border-color);
+            border: 1px solid var(--border-color);
         }
         .preview code {
             background-color: var(--code-bg);

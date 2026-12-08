@@ -2,28 +2,32 @@
 import PhysicsLayout from "../../../../../components/physics/PhysicsLayout.astro";
 import ExperimentWorkbench from "../../../../../components/physics/ExperimentWorkbench.astro";
 ---
-<PhysicsLayout title="折射与全反射" category="optics" description="让光束穿过不同介质。调大入射角，观察折射光何时从界面消失。">
+<PhysicsLayout title="折射与全反射" category="optics" description="比较两种偏振的反射率，测量布儒斯特角和全反射临界角。">
     <ExperimentWorkbench
         canvasLabel="光线跨越两介质界面的折射、反射和法线示意"
-        caption="浅青线是折射光，蓝线是反射光，虚线是法线。角度从法线量起。"
-        parameters={[{ id: "angle", label: "入射角", min: 0, max: 89, step: 1, value: 35, initial: "35°" }]}
-        measurements={[{ id: "transmitted", label: "折射角" }, { id: "critical", label: "临界角" }, { id: "speed-ratio", label: "折射前后光速比 v₂ / v₁" }]}
+        caption="浅青线表示折射，蓝线表示反射。线宽随当前偏振下的相对功率变化。"
+        parameters={[{ id: "angle", label: "入射角", min: 0, max: 89, step: 0.1, value: 35, initial: "35°" }]}
+        measurements={[{ id: "transmitted", label: "折射角" }, { id: "critical", label: "临界角" }, { id: "reflectance", label: "反射率 R" }, { id: "transmittance", label: "透射率 T" }, { id: "speed-ratio", label: "光速比 v₂ / v₁" }]}
         script="refraction"
     >
         <Fragment slot="before-parameters">
             <label class="physics-parameter">入射介质<select id="source"><option value="1.00">空气 n = 1.00</option><option value="1.33">水 n = 1.33</option><option value="1.50" selected>玻璃 n = 1.50</option></select></label>
             <label class="physics-parameter">透射介质<select id="target"><option value="1.00" selected>空气 n = 1.00</option><option value="1.33">水 n = 1.33</option><option value="1.50">玻璃 n = 1.50</option></select></label>
+            <label class="physics-parameter">入射偏振<select id="polarization"><option value="average">非偏振光</option><option value="s">s 偏振（垂直入射面）</option><option value="p">p 偏振（平行入射面）</option></select></label>
         </Fragment>
         <div class="physics-actions">
             <button type="button" id="toggle-animation">暂停</button>
             <button type="button" id="swap">交换介质</button>
             <button type="button" id="threshold">跨过临界角</button>
+            <button type="button" id="brewster">布儒斯特角</button>
             <button type="reset">重置</button>
         </div>
         <section class="physics-notes" slot="notes">
-            <h2>验证斯涅尔定律</h2>
-            <p><code>n₁ sin θ₁ = n₂ sin θ₂</code>。从玻璃射向空气时，先预测 40° 和 50° 的光路，再拖动滑块核对。只有光从高折射率介质射向低折射率介质时才会出现临界角。</p>
-            <p>亮点用相同的发射间隔示意传播速度，因此进入高折射率介质后，亮点移动更慢、间距更小。图中的光线宽度与实际光强无关。</p>
+            <h2>反射率曲线</h2>
+            <div class="physics-series"><span>s 偏振</span><span>p 偏振</span><span class="physics-series-reference">当前入射角</span></div>
+            <canvas class="refraction-plot" id="refractionPlot" width="720" height="225" role="img" aria-label="两种偏振的反射率随入射角变化的曲线。可用入射角滑块读取当前数值。"></canvas>
+            <p>在无吸收介质的模型中，反射率与透射率之和为 100%。布儒斯特角处 p 偏振的反射率为零。光从折射率较高的介质射向较低的介质时，超过临界角会发生全反射。</p>
+            <p><code>n₁ sin θ₁ = n₂ sin θ₂</code>。选水和空气试一次，再交换两侧介质，看临界角如何变化。</p>
         </section>
     </ExperimentWorkbench>
 </PhysicsLayout>

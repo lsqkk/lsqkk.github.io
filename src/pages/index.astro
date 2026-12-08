@@ -3,6 +3,8 @@ import ReadingDeskEntry from "../components/ReadingDeskEntry.astro";
 import PocketShelf from "../components/PocketShelf.astro";
 import LuxuryBackground from "../components/LuxuryBackground.astro";
 import InterfaceIcon from "../components/InterfaceIcon.astro";
+import HomeModuleClose from "../components/HomeModuleClose.astro";
+import HomeShowcase from "../components/HomeShowcase.astro";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { SITE_TITLE, SITE_LOGO_URL, SITE_URL, AUTHOR_NAME, AUTHOR_URL } from "@siteConfig";
@@ -80,7 +82,7 @@ const contactItems = [
 ].filter((item) => item.href);
 
 const logCount = typeof homeConfig?.showLogNum === "number" ? homeConfig.showLogNum : 6;
-const recentLogs = parseRecentLogsFromJson(logData, Math.max(1, logCount));
+const recentLogs = parseRecentLogsFromJson(logData, Math.min(3, Math.max(1, logCount)));
 
 const mainSectionKeys = Object.keys(indexConfig.main_content || {}).filter(
   (key) => indexConfig.main_content?.[key]
@@ -236,42 +238,11 @@ const homePreloaded = {
             </a>
           ))}
         </nav>
-        <section class="home-workbench" data-home-workbench aria-label="拾页与收藏">
-          <button class="home-workbench-close" type="button" data-home-workbench-close aria-label="隐藏首页的拾页与收藏" title="隐藏拾页与收藏">
-            <InterfaceIcon name="close" />
-          </button>
+        <section class="home-workbench" data-home-module="homeWorkbench" aria-label="拾页与收藏">
+          <HomeModuleClose name="homeWorkbench" />
           <ReadingDeskEntry />
           <PocketShelf compact embedded />
         </section>
-        <div class="home-workbench-feedback" data-home-workbench-feedback hidden>
-          <span role="status">已隐藏拾页与收藏。可在设置中重新显示。</span>
-          <a href="/settings/#home-display">打开设置</a>
-          <button type="button" data-home-workbench-undo>撤销</button>
-        </div>
-        <script>
-          const preferences = window.QuarkUserPreferences;
-          const workbench = document.querySelector<HTMLElement>('[data-home-workbench]')!;
-          const close = workbench.querySelector<HTMLButtonElement>('[data-home-workbench-close]')!;
-          const feedback = document.querySelector<HTMLElement>('[data-home-workbench-feedback]')!;
-          const undo = feedback.querySelector<HTMLButtonElement>('[data-home-workbench-undo]')!;
-
-          function showWorkbench(visible: boolean) {
-            document.documentElement.dataset.homeWorkbench = visible ? 'on' : 'off';
-            if (visible) feedback.hidden = true;
-          }
-
-          showWorkbench(preferences.get().homeWorkbench);
-          window.addEventListener(preferences.eventName, () => showWorkbench(preferences.get().homeWorkbench));
-          close.addEventListener('click', () => {
-            void preferences.update({ homeWorkbench: false });
-            feedback.hidden = false;
-            undo.focus({ preventScroll: true });
-          });
-          undo.addEventListener('click', () => {
-            void preferences.update({ homeWorkbench: true });
-            close.focus({ preventScroll: true });
-          });
-        </script>
         {hasMainSection("recent_articles") && (
             <section class="home-stories" aria-labelledby="home-stories-title">
               <div class="home-stories-heading">
@@ -309,6 +280,7 @@ const homePreloaded = {
               </div>
             </section>
         )}
+        <HomeShowcase />
         {hasMainSection("dynamic_feed") && (
             <section class="dynamic-feed home-dispatches" aria-labelledby="home-dispatches-title">
               <div class="home-stories-heading">
@@ -359,7 +331,8 @@ const homePreloaded = {
         {(hasSidebarSection("datetime_display") ||
           hasSidebarSection("greeting_tip") ||
           hasSidebarSection("ip_greeting")) && (
-            <section class="index-sidebar-section sidebar-panel sidebar-welcome-panel">
+            <section class="index-sidebar-section sidebar-panel sidebar-welcome-panel" data-home-module="homeWelcome">
+              <HomeModuleClose name="homeWelcome" />
               {hasSidebarSection("datetime_display") && (
                 <div class="sidebar-welcome-block sidebar-time-panel">
                   <div class="time"> <span id="hours">00</span>:<span id="minutes">00</span>:<span id="seconds">00</span></div>
@@ -384,7 +357,8 @@ const homePreloaded = {
             </section>
         )}
         {hasSidebarSection("online_preview") && (
-            <section class="index-sidebar-section sidebar-panel">
+            <section class="index-sidebar-section sidebar-panel" data-home-module="homeOnline">
+              <HomeModuleClose name="homeOnline" />
               <h3 class="sidebar-title online-preview-title">在线 Online <span class="online-preview-count" id="online-preview-count">0</span></h3>
               <div id="online-preview">
                 <div class="index-announcement"><p class="index-announcement-text"></p></div>
@@ -393,7 +367,8 @@ const homePreloaded = {
             </section>
         )}
         {hasSidebarSection("github_promo") && (
-            <section class="index-sidebar-section sidebar-panel home-repository">
+            <section class="index-sidebar-section sidebar-panel home-repository" data-home-module="homeRepository">
+              <HomeModuleClose name="homeRepository" />
               <div class="github-promo" id="github-promo-card">
                 <div class="home-repo-head">
                   <span class="home-repo-icon"><InterfaceIcon name="github" /></span>
@@ -416,7 +391,8 @@ const homePreloaded = {
             </section>
         )}
         {hasSidebarSection("latest_updates") && (
-            <section class="index-sidebar-section sidebar-panel">
+            <section class="index-sidebar-section sidebar-panel home-updates" data-home-module="homeUpdates">
+              <HomeModuleClose name="homeUpdates" />
               <h3 class="sidebar-title"><InterfaceIcon name="clock" />最近更新</h3>
               {recentLogs.length === 0 ? (
                 <div class="index-announcement"><p class="index-announcement-text">暂无更新内容</p></div>
@@ -431,13 +407,14 @@ const homePreloaded = {
                       </a>
                     ))}
                   </div>
-                  <div class="sidebar-more-wrap"><a href="/blog/log" class="sidebar-more-link">查看更多</a></div>
+                  <div class="sidebar-more-wrap"><a href="/blog/log" class="sidebar-more-link">全部更新 <InterfaceIcon name="chevron-right" /></a></div>
                 </>
               )}
             </section>
         )}
         {hasSidebarSection("announcement") && (
-            <section class="index-sidebar-section sidebar-panel">
+            <section class="index-sidebar-section sidebar-panel" data-home-module="homeNotices">
+              <HomeModuleClose name="homeNotices" />
               <button class="home-notice-row" id="announcement-container" type="button" data-quark-notice-open aria-haspopup="dialog">
                 <span class="home-notice-icon"><InterfaceIcon name="bell" /><span class="quark-notice-dot" hidden></span></span>
                 <span class="home-notice-copy"><strong>通知中心</strong><span data-quark-notice-label>站点通知与节日日程</span></span>
@@ -446,7 +423,8 @@ const homePreloaded = {
             </section>
         )}
         {hasSidebarSection("comments") && (
-            <section class="index-sidebar-section sidebar-panel home-guestbook">
+            <section class="index-sidebar-section sidebar-panel home-guestbook" data-home-module="homeGuestbook">
+              <HomeModuleClose name="homeGuestbook" />
               <div class="home-guestbook-heading">
                 <h3 class="sidebar-title"><a href="/blog/lyb/">留言板</a></h3>
                 <a class="home-guestbook-action" href="/blog/lyb/">写留言</a>
@@ -457,7 +435,8 @@ const homePreloaded = {
             </section>
         )}
         {hasSidebarSection("friend_links") && (
-            <section class="index-sidebar-section sidebar-panel">
+            <section class="index-sidebar-section sidebar-panel" data-home-module="homeFriends">
+              <HomeModuleClose name="homeFriends" />
               <h3 class="sidebar-title">友链 Friends</h3>
               <div id="friend-links" data-preloaded="true">
                 {Array.isArray(friends) && friends.length > 0 ? (
@@ -484,6 +463,13 @@ const homePreloaded = {
         )}
       </aside>
     </div>
+    <div class="home-module-toast" data-home-module-toast inert>
+      <span role="status" data-home-module-status></span>
+      <a href="/settings/#home-display" aria-label="在首页设置中重新显示此模块">首页设置</a>
+      <button type="button" data-home-module-undo>撤销</button>
+      <button type="button" data-home-module-dismiss aria-label="关闭提示"><InterfaceIcon name="close" /></button>
+    </div>
+    <script is:inline defer src="/assets/js/home-modules.js"></script>
     <div class="footer-container">
       <footer class="footer-card">
         <div class="footer-head">

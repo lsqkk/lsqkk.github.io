@@ -375,10 +375,10 @@
 
 .reply-card {
     background: var(--surface-soft);
-    border-left: 4px solid var(--oj-accent);
+    border: 1px solid var(--line);
     padding: 15px;
     margin-bottom: 15px;
-    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    border-radius: var(--radius-md);
 }
 
 .reply-header {

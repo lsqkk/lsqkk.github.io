@@ -114,7 +114,7 @@ async function checkLayout(browser, width, colorScheme) {
         const first = await page.locator('#message-one').boundingBox();
         const second = await page.locator('#message-two').boundingBox();
         const thread = await page.locator('#message-thread').boundingBox();
-        assert(desktop ? first.y === second.y && thread.width > first.width * 1.9 : second.y >= first.y + first.height);
+        assert(desktop ? first.y === second.y && thread.width >= first.width + second.width : second.y >= first.y + first.height);
         const search = page.getByRole('searchbox', { name: '搜索留言' });
         assert(await search.evaluate(input => input.getBoundingClientRect().left >
             input.previousElementSibling.getBoundingClientRect().right), 'The search icon has its own space beside the input');

@@ -70,14 +70,14 @@ async function chooseBlank(page) {
     check('blank scores do not rank', (await page.locator('[data-verdict]').innerText()).includes('4 项未评分'));
     const scores = page.locator('[data-score-option]');
     for (let i = 0; i < 4; i++) await scores.nth(i).fill(String([10, 0, 0, 10][i]));
-    check('equal weighting creates honest tie', (await page.locator('[data-verdict]').innerText()).includes('并列领先'));
+    check('equal weighting creates honest tie', (await page.locator('[data-verdict]').innerText()).includes('并列第一'));
     await page.locator('#scenario-share').fill('90');
     check('scenario changes leader', (await page.locator('[data-scenario-verdict]').innerText()).includes('方案 A领先'));
     check('scenario leaves actual weights intact', await page.locator('[data-weight]').first().inputValue() === '5');
     await scores.first().fill(''); check('clearing means missing', (await page.locator('[data-verdict]').innerText()).includes('1 项未评分'));
     await scores.first().fill('10');
     for (const input of await page.locator('[data-weight]').all()) await input.fill('0');
-    check('all zero does not rank', (await page.locator('[data-verdict]').innerText()).includes('给因素一点分量'));
+    check('all zero does not rank', (await page.locator('[data-verdict]').innerText()).includes('至少为一个因素设置权重'));
     await page.locator('[data-weight]').first().fill('5');
     await scores.first().fill('11'); check('invalid score hides ranking', await page.locator('[data-ranking] .decision-rank').count() === 0);
     await scores.first().fill('10');

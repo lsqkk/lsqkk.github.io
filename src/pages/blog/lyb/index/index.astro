@@ -54,8 +54,15 @@ import InterfaceIcon from "../../../../components/InterfaceIcon.astro";
 
             <!-- Messages area -->
             <section class="messages-area" aria-label="留言列表">
-                <div class="messages-header">
-                    <h2 class="messages-title" id="messagesTitle" tabindex="-1">全部留言 <span class="messages-count" id="messageCount"></span></h2>
+                <div class="lyb-command-bar">
+                    <div class="lyb-board-scope">
+                        <div class="segmented-control sort-group" role="group" aria-label="留言范围">
+                            <button type="button" class="lyb-sort" data-board-scope="all" aria-pressed="true">全部留言</button>
+                            <button type="button" class="lyb-sort" data-board-scope="saved" aria-pressed="false"><InterfaceIcon name="bookmark" />我的收藏</button>
+                        </div>
+                        <label for="categoryFilter" class="lyb-sr">按话题筛选</label>
+                        <select id="categoryFilter"><option value="">全部话题</option><option value="general">随手留言</option><option value="idea">建议</option><option value="issue">问题反馈</option></select>
+                    </div>
                     <div class="messages-controls">
                         <div class="sort-group segmented-control" id="sortGroup" role="group" aria-label="留言排序">
                             <button class="lyb-sort active" aria-pressed="true" data-sort="newest" onclick="setSort('newest')">最新</button>
@@ -68,12 +75,7 @@ import InterfaceIcon from "../../../../components/InterfaceIcon.astro";
                         </div>
                     </div>
                 </div>
-
-                <div class="lyb-feed-tools">
-                    <label for="categoryFilter" class="lyb-sr">按话题筛选</label>
-                    <select id="categoryFilter"><option value="">全部话题</option><option value="general">随手留言</option><option value="idea">建议</option><option value="issue">问题反馈</option></select>
-                    <label class="markdown-toggle"><input type="checkbox" id="savedOnly" /> 只看收藏</label>
-                </div>
+                <h2 class="messages-title" id="messagesTitle" tabindex="-1"><span id="messageScopeLabel">全部留言</span> <span class="messages-count" id="messageCount"></span></h2>
                 <p id="feedStatus" class="lyb-feed-status" role="status">正在连接留言板…</p>
                 <button type="button" id="feedRetry" class="lyb-secondary" hidden>重新加载</button>
                 <p id="publishStatus" class="lyb-feed-status" role="status"></p>

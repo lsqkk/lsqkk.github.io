@@ -75,8 +75,8 @@ export function lightPulse(ctx, x1, y1, x2, y2, offset, ink, spacing = 48) {
     ctx.restore();
 }
 
-export function experimentCanvas(draw) {
-    const canvas = get('simulation');
+export function experimentCanvas(draw, id = 'simulation') {
+    const canvas = get(id);
     const width = canvas.width;
     const height = canvas.height;
     const ctx = canvas.getContext('2d');

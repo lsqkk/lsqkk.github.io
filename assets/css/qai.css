@@ -419,7 +419,7 @@ a:hover { text-decoration: underline; }
 }
 
 .markdown-content blockquote {
-  border-left: 3px solid var(--accent);
+  outline: 1px solid var(--line); outline-offset: -1px;
   padding: 4px 16px;
   margin: 12px 0;
   color: var(--text-muted);
@@ -451,7 +451,7 @@ a:hover { text-decoration: underline; }
 /* 思维链盒子 */
 .reasoning-box {
   background: rgba(0, 0, 0, 0.02);
-  border-left: 3px solid var(--accent);
+  outline: 1px solid var(--line); outline-offset: -1px;
   padding: 12px 16px;
   margin-bottom: 16px;
   font-size: 13px;
@@ -1740,7 +1740,7 @@ label.toggle-label {
 }
 
 .history-item.drag-over {
-  border-left: 3px solid var(--accent);
+  outline: 1px solid var(--line); outline-offset: -1px;
   background: rgba(16, 163, 127, 0.08);
 }
 
@@ -2279,7 +2279,7 @@ label.toggle-label {
   background: rgba(231, 76, 60, 0.1);
   border-radius: var(--radius-sm);
   margin: 4px 0;
-  border-left: 3px solid var(--danger);
+  outline: 1px solid var(--danger); outline-offset: -1px;
 }
 
 /* ===== Selection Mode ===== */

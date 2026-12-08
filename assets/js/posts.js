@@ -10,6 +10,7 @@ let currentPage = 1;
 let resultCount = 0;
 let searchTerm = '';
 let showAllTags = false;
+let view = 'board';
 
 function countValues(posts, field) {
     const counts = new Map();
@@ -46,7 +47,7 @@ function initFilter(key, drawer, wide) {
         button.className = 'tag-btn';
         button.dataset[key] = value;
         const label = document.createElement('span');
-        label.textContent = value && key === 'tag' ? '#' + value : value || '全部';
+        label.textContent = value || (key === 'tag' ? '全部主题' : '全部专栏');
         const count = document.createElement('span');
         count.className = 'posts-option-count';
         count.setAttribute('aria-hidden', 'true');
@@ -67,24 +68,32 @@ function initFilter(key, drawer, wide) {
 function updateFilter(key, eligiblePosts) {
     const filter = filters[key];
     const counts = countValues(eligiblePosts, filter.field);
-    for (const [value, { button, count, index }] of filter.buttons) {
+    for (const [value, { button, count }] of filter.buttons) {
         const selected = value === filter.value;
         const total = value ? counts.get(value) || 0 : eligiblePosts.length;
         button.classList.toggle('active', selected);
         button.classList.toggle('no-matches', total === 0);
         button.setAttribute('aria-pressed', String(selected));
-        button.setAttribute('aria-label', (value || '全部') + '，' + total + ' 篇文章');
+        button.setAttribute('aria-label', (value || button.firstElementChild.textContent) + '，' + total + ' 篇文章');
         count.textContent = total;
-        button.hidden = key === 'tag' && !showAllTags && index > visibleTagLimit && !selected;
+        if (key !== 'tag') button.hidden = false;
     }
 }
 
 function updateMoreTags() {
     const more = document.getElementById('postsMoreTags');
+    const query = document.getElementById('postsTagSearch').value.trim().toLowerCase();
+    let visibleCount = 0;
+    for (const [value, { button, index }] of filters.tag.buttons) {
+        button.hidden = query ? !value.toLowerCase().includes(query) :
+            !showAllTags && index > visibleTagLimit && value !== filters.tag.value;
+        if (!button.hidden) visibleCount++;
+    }
     const tagCount = filters.tag.buttons.size - 1;
-    more.hidden = tagCount <= visibleTagLimit;
-    more.textContent = showAllTags ? '收起标签' : '显示全部 ' + tagCount + ' 个标签';
+    more.hidden = Boolean(query) || tagCount <= visibleTagLimit;
+    more.textContent = showAllTags ? '收起标签' : '全部 ' + tagCount + ' 个标签';
     more.setAttribute('aria-expanded', String(showAllTags));
+    document.getElementById('postsTagEmpty').hidden = visibleCount > 0;
 }
 
 function matchesSearch(post, query) {
@@ -110,7 +119,7 @@ function renderResults() {
     updateFilter('column', byTag);
     updateMoreTags();
 
-    const context = [searchTerm && '“' + searchTerm + '”', tag.value && '#' + tag.value, column.value].filter(Boolean);
+    const context = [searchTerm && '“' + searchTerm + '”', tag.value, column.value].filter(Boolean);
     const status = document.getElementById('postsListStatus');
     status.textContent = [...context, '共 ' + resultCount + ' 篇文章'].join(' · ');
     document.getElementById('postsResetFilters').hidden = !context.length;
@@ -156,6 +165,20 @@ async function loadPosts() {
         await fetch('/json/posts.json').then(response => response.json());
 
     const params = new URLSearchParams(window.location.search);
+    const viewButtons = Array.from(document.querySelectorAll('[data-post-view]'));
+    function setView(next) {
+        view = next === 'list' ? 'list' : 'board';
+        document.getElementById('posts').dataset.view = view;
+        viewButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.postView === view)));
+    }
+    setView(params.get('view'));
+    viewButtons.forEach(button => button.addEventListener('click', () => {
+        setView(button.dataset.postView);
+        const url = new URL(location.href);
+        if (view === 'list') url.searchParams.set('view', view);
+        else url.searchParams.delete('view');
+        history.replaceState(history.state, '', url);
+    }));
     const tag = params.get('tag');
     const column = params.get('columns');
     filters.tag.value = tag && tag !== '全部' ? canonicalTag(tag) : '';
@@ -191,8 +214,9 @@ async function loadPosts() {
     });
     document.getElementById('postsMoreTags').addEventListener('click', () => {
         showAllTags = !showAllTags;
-        renderResults();
+        updateMoreTags();
     });
+    document.getElementById('postsTagSearch').addEventListener('input', updateMoreTags);
     document.getElementById('postsResetFilters').addEventListener('click', () => {
         filters.tag.value = '';
         filters.column.value = '';
@@ -209,7 +233,7 @@ function renderPostRows(container, posts) {
     container.replaceChildren(...posts.map(post => {
         const row = document.createElement('article');
         row.className = 'post-item post-item-link';
-        row.innerHTML = '<div class="post-item-body"><h2 class="post-title"><a></a></h2><div class="post-date"><time></time><span></span></div><div class="post-tags"></div></div>';
+        row.innerHTML = '<div class="post-item-body"><div class="post-topics"></div><h2 class="post-title"><a></a></h2><p class="post-board-summary"></p><div class="post-date"><time></time><span></span></div></div>';
         const title = row.querySelector('.post-title a');
         title.href = `/posts/${post.file.replace(/\.md$/, '')}`;
         title.textContent = post.title;
@@ -217,16 +241,17 @@ function renderPostRows(container, posts) {
         date.dateTime = post.date;
         date.textContent = post.date;
         row.querySelector('.post-date span').textContent = ` · ${Math.max(1, Math.ceil((post.wordCount || 0) / 400))} 分钟`;
-        const tags = row.querySelector('.post-tags');
-        const addTag = (label, prefix, className) => {
+        const summary = row.querySelector('.post-board-summary');
+        summary.textContent = post.description || '';
+        const topics = row.querySelector('.post-topics');
+        const addTopic = (label, prefix) => {
             const link = document.createElement('a');
-            link.className = className;
             link.href = prefix + encodeURIComponent(label);
-            link.textContent = prefix.includes('?tag=') ? '#' + label : label;
-            tags.append(link);
+            link.textContent = label;
+            topics.append(link);
         };
-        (post.columns || []).forEach(column => addTag(column, '/posts/', 'post-tag post-tag-column tag-link'));
-        (post.tags || []).forEach(tag => addTag(tag, '/posts/?tag=', 'post-tag tag-link'));
+        if (post.columns?.length) addTopic(post.columns[0], '/posts/');
+        else if (post.tags?.length) addTopic(post.tags[0], '/posts/?tag=');
         if (post.cover) {
             const cover = document.createElement('div');
             cover.className = 'post-cover-wrap';
@@ -238,7 +263,7 @@ function renderPostRows(container, posts) {
             image.referrerPolicy = 'no-referrer';
             image.src = post.cover;
             cover.append(image);
-            row.append(cover);
+            row.prepend(cover);
         }
         return row;
     }));

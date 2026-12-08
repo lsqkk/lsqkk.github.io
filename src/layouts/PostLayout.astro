@@ -39,6 +39,7 @@ const readTime = Math.ceil(wordCount / 400);
 import { SITE_TITLE, SITE_LOGO_URL, SITE_URL, AUTHOR_NAME, AUTHOR_URL } from "@siteConfig";
 import ReadingPathContext from "../components/ReadingPathContext.astro";
 import LuxuryBackground from "../components/LuxuryBackground.astro";
+import InterfaceIcon from "../components/InterfaceIcon.astro";
 const currentYear = new Date().getFullYear();
 const canonicalUrl = new URL("/posts/" + currentPostPath.replace(/^\/?posts\//, "").replace(/^\//, "").replace(/\/?$/, "/"), SITE_URL).href;
 const structuredData = {
@@ -168,22 +169,10 @@ try {
         </div>
       </div>
 
-      {columns.length > 0 && (
-        <div class="post-column-note">
-          被
-          {columns.map((column, index) => (
-            <>
-              <a href={buildColumnHref(column)} class="post-column-link">{column}</a>
-              {index < columns.length - 1 ? "、" : ""}
-            </>
-          ))}
-          专栏收录
-        </div>
-      )}
-
       <div
         id="post-tags-container"
-        class="post-tags"
+        class="article-topics"
+        hidden={!tags.length && !columns.length}
         data-md-file={mdFile}
         data-post-path={currentPostPath}
         data-date={date}
@@ -197,9 +186,16 @@ try {
         data-next-title={nextPostTitle}
         data-next-url={nextPostUrl}
       >
-        {tags.map((tag) => (
-          <a class="post-tag post-tag-link" href={buildTagHref(tag)}>#{tag}</a>
-        ))}
+        {columns.length > 0 && <div class="article-columns" aria-label="所属专栏">
+          <InterfaceIcon name="book" />
+          {columns.map(column => <a href={buildColumnHref(column)}>{column}<InterfaceIcon name="chevron-right" /></a>)}
+        </div>}
+        {tags.length > 0 && <details class="article-topic-menu" data-disclosure-motion>
+          <summary><InterfaceIcon name="tag" />文章主题 <span>{tags.length}</span></summary>
+          <ul aria-label="按主题浏览文章">
+            {tags.map(tag => <li><a href={buildTagHref(tag)}>{tag}<InterfaceIcon name="chevron-right" /></a></li>)}
+          </ul>
+        </details>}
       </div>
 
       <div class="post-reading-tools" data-post-reading-tools aria-label="阅读操作"></div>

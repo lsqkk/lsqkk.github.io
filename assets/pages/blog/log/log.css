@@ -345,7 +345,7 @@ h1.title {
 }
 
 .update-card blockquote {
-    border-left: 3px solid rgba(255, 255, 255, 0.3);
+    border: 1px solid var(--line);
     padding-left: 1rem;
     margin: 1rem 0;
     color: rgba(255, 255, 255, 0.7);
@@ -539,7 +539,7 @@ body:not(.dark-mode) .update-card a[href*="/commit/"]:hover {
 
 body:not(.dark-mode) .update-card blockquote {
     color: var(--text-subtle);
-    border-left-color: var(--line-strong);
+    border-color: var(--line-strong);
 }
 
 body:not(.dark-mode) .update-card a[href*=".md"],

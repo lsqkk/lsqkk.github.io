@@ -52,7 +52,7 @@ const currentYear = new Date().getFullYear();
       <div class="posts-index-layout">
       <main class="posts-index-main" aria-label="文章列表">
       <form class="posts-local-search" role="search" onsubmit="event.preventDefault(); searchBlog();">
-        <div class="posts-search-field"><InterfaceIcon name="search" /><input type="search" id="searchInput" aria-label="搜索文章" placeholder="搜索标题、简介、标签或专栏" /></div>
+        <div class="posts-search-field"><InterfaceIcon name="search" /><input type="search" id="searchInput" aria-label="搜索文章标题、简介、标签或专栏" placeholder="搜索文章或主题" /></div>
         <button type="submit">搜索</button>
       </form>
       <div class="posts-list-status">
@@ -60,6 +60,10 @@ const currentYear = new Date().getFullYear();
         <div class="posts-list-actions">
           <a id="postsColumnLink" hidden>查看专栏</a>
           <button type="button" id="postsResetFilters" hidden>清除筛选</button>
+          <div class="posts-view segmented-control" role="group" aria-label="文章排布">
+            <button type="button" data-post-view="board" aria-label="封面视图" title="封面视图" aria-pressed="true"><InterfaceIcon name="grid" /></button>
+            <button type="button" data-post-view="list" aria-label="紧凑视图" title="紧凑视图" aria-pressed="false"><InterfaceIcon name="list" /></button>
+          </div>
         </div>
       </div>
       <div id="posts"></div>
@@ -78,7 +82,9 @@ const currentYear = new Date().getFullYear();
           <InterfaceIcon name="tag" />标签 <span class="posts-fold-count" id="tagCount"></span>
         </button>
         <div class="posts-fold-content" id="tagFilterWrap" hidden>
+          <input id="postsTagSearch" type="search" aria-label="查找标签" placeholder="查找标签" />
           <div id="tagFilter" class="tag-filter" role="group" aria-label="按标签筛选"></div>
+          <p id="postsTagEmpty" role="status" hidden>没有匹配的标签</p>
           <button type="button" class="posts-more-tags" id="postsMoreTags" aria-controls="tagFilter" aria-expanded="false" hidden></button>
         </div>
       </div>

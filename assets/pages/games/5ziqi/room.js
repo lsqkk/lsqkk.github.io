@@ -1,5 +1,6 @@
+import { computerMove, emptyBoard, placeStone, size } from './model.mjs';
+
 (() => {
-    const size = 15;
     const roles = ['black', 'white'];
     const roleLabel = { black: '黑方', white: '白方' };
     const historyKey = 'quark.gomoku.recentRooms';
@@ -7,7 +8,11 @@
     const roomPattern = /^[\p{L}\p{N}_-]{1,24}$/u;
     const playerId = Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(36)).join('-');
     const $ = id => document.getElementById('gm-' + id);
-    const emptyBoard = () => ({ state: Array.from({ length: size }, () => Array(size).fill(0)), currentPlayer: 'black' });
+    const quietBoard = emptyBoard();
+    const localGames = { computer: [], local: [] };
+    const modeButtons = document.querySelectorAll('[data-gm-mode]');
+    const initialParams = new URLSearchParams(location.search);
+    const invitedRoom = initialParams.get('room');
     let history = [];
     try {
         const stored = JSON.parse(localStorage.getItem(historyKey));
@@ -24,6 +29,9 @@
     let record;
     let pending = false;
     let cursor = 7 * size + 7;
+    let mode = 'computer';
+    let onlineReady;
+    let replyTimer;
 
     function seat(value, side) {
         const player = value?.players?.[side];
@@ -56,17 +64,58 @@
         }
     }
 
+    function renderBoard(game, canMove) {
+        const matchPieces = new Set((game.line || []).map(({ x, y }) => y * size + x));
+        let moves = 0;
+        cells.forEach((cell, index) => {
+            const x = index % size;
+            const y = Math.floor(index / size);
+            const stone = game.state[y]?.[x];
+            if (stone === 1 || stone === 2) {
+                cell.dataset.piece = stone;
+                moves++;
+            } else delete cell.dataset.piece;
+            cell.toggleAttribute('data-last', game.lastMove?.x === x && game.lastMove?.y === y);
+            cell.toggleAttribute('data-winning', matchPieces.has(index));
+            cell.setAttribute('aria-label', position(index) + (stone === 1 ? ' 黑棋' : stone === 2 ? ' 白棋' : ' 空位'));
+            cell.setAttribute('aria-disabled', String(!canMove || Boolean(stone)));
+        });
+        return moves + ' 手' + (game.lastMove ? ' · 上一手 ' + position(game.lastMove.y * size + game.lastMove.x) : '');
+    }
+
+    function localBoard() {
+        const game = emptyBoard();
+        for (const index of localGames[mode]) placeStone(game, index);
+        return game;
+    }
+
     function render() {
-        const game = record?.board || emptyBoard();
+        const online = mode === 'online';
+        $('lobby').hidden = !online;
+        $('offline').hidden = online;
+        $('room-actions').hidden = $('match').hidden = !online || !room;
+        if (!online) {
+            const game = localBoard();
+            const computer = mode === 'computer';
+            const thinking = computer && game.currentPlayer === 'white' && !game.winner;
+            $('title').textContent = computer ? '人机对弈' : '本地双人';
+            $('opponent').textContent = computer ? '电脑' : '后手';
+            $('offline-black').toggleAttribute('data-active', !game.winner && game.currentPlayer === 'black');
+            $('offline-white').toggleAttribute('data-active', !game.winner && game.currentPlayer === 'white');
+            $('undo').disabled = !localGames[mode].length;
+            $('reset').disabled = !localGames[mode].length;
+            $('offline-moves').textContent = renderBoard(game, !game.winner && !thinking);
+            $('status').textContent = game.winner === 'draw' ? '本局和棋' : game.winner ? roleLabel[game.winner] + '获胜' :
+                thinking ? '电脑走棋中…' : computer ? '你执黑，轮到你落子' : `轮到${roleLabel[game.currentPlayer]}落子`;
+            return;
+        }
+        const game = record?.board || quietBoard;
         const side = mySide();
         const ready = roles.every(role => seat(record, role));
         const playing = Boolean(room && ready && !game.winner);
         const canMove = connected && !pending && playing && side === game.currentPlayer;
-        const matchPieces = new Set((game.line || []).map(({ x, y }) => y * size + x));
-        let moves = 0;
-
         $('title').textContent = room ? '房间 ' + room : '等待入座';
-        $('room-actions').hidden = $('match').hidden = !room;
+        $('create').disabled = !db;
         $('stand').hidden = !side;
         $('stand').disabled = pending || !connected;
         $('rematch').hidden = !side || !game.winner;
@@ -82,23 +131,7 @@
             $('join-' + role).textContent = player ? '已入座' : '入座';
         }
 
-        cells.forEach((cell, index) => {
-            const x = index % size;
-            const y = Math.floor(index / size);
-            const stone = game.state?.[y]?.[x];
-            if (stone === 1 || stone === 2) {
-                cell.dataset.piece = stone;
-                moves++;
-            } else {
-                delete cell.dataset.piece;
-            }
-            cell.toggleAttribute('data-last', game.lastMove?.x === x && game.lastMove?.y === y);
-            cell.toggleAttribute('data-winning', matchPieces.has(index));
-            cell.setAttribute('aria-label', position(index) + (stone === 1 ? ' 黑棋' : stone === 2 ? ' 白棋' : ' 空位'));
-            cell.setAttribute('aria-disabled', String(!canMove || Boolean(stone)));
-        });
-
-        $('moves').textContent = moves + ' 手' + (game.lastMove ? ' · 上一手 ' + position(game.lastMove.y * size + game.lastMove.x) : '');
+        $('moves').textContent = renderBoard(game, canMove);
         let status = '创建房间，或输入好友分享的房间号。';
         if (room) {
             status = '观战中 · 等待黑白双方入座';
@@ -129,16 +162,14 @@
         record = null;
     }
 
-    function enter(name) {
+    async function enter(name) {
         name = name.trim();
         if (!roomPattern.test(name)) {
             showMessage('房间号须为 1–24 位字母、汉字、数字、下划线或短横线。');
             return;
         }
-        if (!db) {
-            showMessage('对战服务未加载，请刷新后重试。');
-            return;
-        }
+        if (!db && !await connectOnline()) return;
+        if (mode !== 'online') return;
         if (pending || room === name) return;
         detach();
         showMessage();
@@ -195,37 +226,31 @@
         }, '棋位已被占用或连接未就绪，请重试。');
     }
 
-    function winningLine(board, x, y) {
-        const stone = board[y][x];
-        for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
-            const line = [{ x, y }];
-            for (const sign of [-1, 1]) {
-                let nx = x + sign * dx;
-                let ny = y + sign * dy;
-                while (board[ny]?.[nx] === stone) {
-                    line.push({ x: nx, y: ny });
-                    nx += sign * dx;
-                    ny += sign * dy;
-                }
-            }
-            if (line.length >= 5) return line;
-        }
-        return null;
+    function queueComputer() {
+        clearTimeout(replyTimer);
+        if (mode !== 'computer') return;
+        const game = localBoard();
+        if (game.winner || game.currentPlayer !== 'white') return;
+        replyTimer = setTimeout(() => {
+            const index = computerMove(game);
+            if (index !== null) localGames.computer.push(index);
+            render();
+        }, 220);
     }
 
     function place(index) {
         if (cells[index].getAttribute('aria-disabled') === 'true') return;
+        if (mode !== 'online') {
+            if (!placeStone(localBoard(), index)) return;
+            localGames[mode].push(index);
+            render();
+            queueComputer();
+            return;
+        }
         change(value => {
             const side = mySide(value);
             const game = value.board || emptyBoard();
-            const x = index % size;
-            const y = Math.floor(index / size);
-            if (!side || !roles.every(role => seat(value, role)) || game.winner || game.currentPlayer !== side || game.state[y][x] !== 0) return;
-            game.state[y][x] = side === 'black' ? 1 : 2;
-            game.lastMove = { x, y };
-            game.currentPlayer = side === 'black' ? 'white' : 'black';
-            game.line = winningLine(game.state, x, y);
-            game.winner = game.line ? side : game.state.every(row => row.every(Boolean)) ? 'draw' : null;
+            if (!side || !roles.every(role => seat(value, role)) || game.currentPlayer !== side || !placeStone(game, index)) return;
             value.board = game;
             return value;
         }, '棋盘已更新，请确认当前回合后再落子。');
@@ -301,22 +326,78 @@
         return value;
     }, '对手已离开房间。'));
 
-    renderHistory();
-    render();
-    try {
-        db = (firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig)).database();
-        db.ref('.info/connected').on('value', snapshot => {
-            const online = snapshot.val() === true;
-            const reconnected = online && !connected;
-            connected = online;
-            $('connection').textContent = connected ? '在线' : '尚未连接 · 正在重试';
-            if (reconnected) openPresence(presenceRef);
-            render();
+    function loadSdk(path) {
+        return new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = `https://www.gstatic.com/firebasejs/8.10.0/firebase-${path}.js`;
+            const timeout = setTimeout(() => { script.remove(); reject(new Error('Firebase timeout')); }, 12000);
+            script.onload = () => { clearTimeout(timeout); resolve(); };
+            script.onerror = () => { clearTimeout(timeout); script.remove(); reject(new Error('Firebase unavailable')); };
+            document.head.append(script);
         });
-        const invited = new URLSearchParams(location.search).get('room');
-        if (invited) enter(invited);
-    } catch {
-        $('connection').textContent = '对战服务暂不可用';
-        showMessage('请检查网络后刷新页面。');
     }
+
+    function connectOnline() {
+        if (db) return Promise.resolve(true);
+        if (onlineReady) return onlineReady;
+        $('connection').textContent = '连接中…';
+        onlineReady = (async () => {
+            if (!window.firebase?.apps) await loadSdk('app');
+            if (!window.firebase.database) await loadSdk('database');
+            const config = await window.QuarkFirebaseReady.loadConfigScript({ id:'gomoku-firebase-config', force:true, timeout:10000 });
+            db = (firebase.apps.length ? firebase.app() : firebase.initializeApp(config)).database();
+            db.ref('.info/connected').on('value', snapshot => {
+                const online = snapshot.val() === true;
+                const reconnected = online && !connected;
+                connected = online;
+                $('connection').textContent = connected ? '在线' : '尚未连接 · 正在重试';
+                if (reconnected) openPresence(presenceRef);
+                render();
+            });
+            render();
+            return true;
+        })().catch(() => {
+            $('connection').textContent = '联机暂不可用 · 提交房间号可重试';
+            if (mode === 'online') showMessage('无法连接对战服务。');
+            onlineReady = null;
+            return false;
+        });
+        return onlineReady;
+    }
+
+    function switchMode(next, invite) {
+        mode = next;
+        const url = new URL(location.href);
+        if (mode === 'computer') url.searchParams.delete('mode');
+        else url.searchParams.set('mode', mode);
+        const activeRoom = mode === 'online' && (invite || room);
+        if (activeRoom) url.searchParams.set('room', activeRoom);
+        else url.searchParams.delete('room');
+        window.history.replaceState(null, '', url);
+        for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.gmMode === mode));
+        showMessage();
+        render();
+        queueComputer();
+        if (mode === 'online') {
+            if (invite) void enter(invite);
+            else void connectOnline();
+        }
+    }
+
+    for (const button of modeButtons) button.addEventListener('click', () => switchMode(button.dataset.gmMode));
+    $('undo').addEventListener('click', () => {
+        clearTimeout(replyTimer);
+        const moves = localGames[mode];
+        const count = mode === 'computer' && moves.length % 2 === 0 ? 2 : 1;
+        moves.splice(Math.max(0, moves.length - count), count);
+        render();
+    });
+    $('reset').addEventListener('click', () => {
+        clearTimeout(replyTimer);
+        localGames[mode] = [];
+        render();
+    });
+    renderHistory();
+    const initialMode = initialParams.get('mode');
+    switchMode(invitedRoom || initialMode === 'online' ? 'online' : initialMode === 'local' ? 'local' : 'computer', invitedRoom);
 })();

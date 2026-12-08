@@ -995,7 +995,7 @@
 .action-desc { font-size:12px; line-height:1.7; }
 .scene-info { min-width:0; overflow-wrap:anywhere; }
 .scene-thumb { flex-shrink:0; }
-.scene-item.active { background:var(--accent-soft); box-shadow:inset 2px 0 var(--accent); padding-inline:10px; }
+.scene-item.active { background:var(--accent-soft); outline:1px solid var(--accent); outline-offset:-1px; padding-inline:10px; }
 .scene-item:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .map-header,.preview-header { background:var(--surface-soft); border-bottom:1px solid var(--line); }
 .map-header { flex-wrap:wrap; gap:8px; font-size:12px; }

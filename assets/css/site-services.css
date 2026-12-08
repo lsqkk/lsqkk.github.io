@@ -137,7 +137,7 @@ quark-bot-trigger[hidden], .quark-site-dialog [hidden] { display: none !importan
 .quark-bot-content :is(h1, h2, h3, h4, h5, h6) { margin: .65em 0 .25em; font-size: 1em; line-height: 1.4; }
 .quark-bot-content :is(h1, h2) { font-size: 1.12em; }
 .quark-bot-content :is(ul, ol) { margin: .35em 0; padding-inline-start: 1.5em; }
-.quark-bot-content blockquote { margin: .45em 0; padding-inline-start: 10px; border-inline-start: 3px solid var(--line-strong); }
+.quark-bot-content blockquote { margin: .45em 0; padding-inline-start: 10px; border: 1px solid var(--line); border-radius: 7px; }
 .quark-bot-content code { font: .9em ui-monospace, Consolas, monospace; }
 .quark-bot-content :not(pre) > code { padding: 1px 4px; border-radius: 4px; background: var(--surface); }
 .quark-bot-content pre { max-width: 100%; overflow-x: auto; margin: .5em 0; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }

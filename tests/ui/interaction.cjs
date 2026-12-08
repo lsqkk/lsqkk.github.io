@@ -146,7 +146,8 @@ async function verifyReducedMotion(browser, settings) {
         await page.goto(base + '/settings/', { waitUntil: 'domcontentloaded' });
         const details = page.locator('details[data-disclosure-motion]').first();
         await details.locator('summary').tap();
-        assert.equal(await details.evaluate(el => el.open && el.getAnimations({ subtree: true }).length === 0), true);
+        assert.equal(await details.evaluate(el => el.open && el.getAnimations({ subtree: true })
+            .every(animation => animation.effect.getComputedTiming().duration <= 1)), true);
         await page.goto(base + '/a/share/', { waitUntil: 'domcontentloaded' });
         const lastMode = page.locator('.share-modes button').last();
         await lastMode.tap();
@@ -158,13 +159,60 @@ async function verifyReducedMotion(browser, settings) {
     }
 }
 
+async function verifyHomepageModules(browser) {
+    const context = await contextFor(browser, { viewport: { width: 1440, height: 900 } });
+    try {
+        const page = await context.newPage();
+        await page.goto(base + '/', { waitUntil: 'load' });
+        const toast = page.locator('[data-home-module-toast]');
+        const undo = toast.locator('[data-home-module-undo]');
+        const workbench = page.locator('[data-home-module="homeWorkbench"]');
+        await workbench.locator('[data-home-module-close]').click();
+        assert.equal(await workbench.isVisible(), false);
+        await toast.waitFor({ state:'visible' });
+        await toast.waitFor({ state:'hidden', timeout:8000 });
+
+        const source = page.locator('[data-home-module="homeRepository"]');
+        const sourceClose = source.locator('[data-home-module-close]');
+        await sourceClose.press('Enter');
+        assert(await undo.evaluate(button => button === document.activeElement));
+        await undo.press('Enter');
+        assert(await sourceClose.evaluate(button => button === document.activeElement));
+
+        await page.reload({ waitUntil:'load' });
+        assert.equal(await workbench.isVisible(), false);
+        await page.goto(base + '/settings/#module-homeWorkbench', { waitUntil:'load' });
+        const switchControl = page.locator('[data-preference="homeWorkbench"]');
+        assert.equal(await switchControl.isChecked(), false);
+        await switchControl.check();
+        await page.goto(base + '/', { waitUntil:'load' });
+        await workbench.waitFor();
+
+        const showcase = page.locator('[data-home-module="homeShowcase"]');
+        await showcase.locator('[data-feature-next]').click();
+        assert.match(await showcase.locator('[data-home-feature]:visible h3').textContent(), /图床/);
+        await showcase.locator('summary').click();
+        await showcase.locator('[data-decision-weight]').fill('90');
+        assert.match(await showcase.locator('[data-decision-result]').textContent(), /高铁/);
+        await showcase.locator('[data-showcase-mode="decision"]').press('ArrowRight');
+        await showcase.locator('[data-point="8"]').click();
+        assert.match(await showcase.locator('[data-game-result]').textContent(), /黑棋胜/);
+        await showcase.locator('[data-showcase-mode="refraction"]').click();
+        await showcase.locator('[data-incidence]').fill('60');
+        assert.match(await showcase.locator('[data-refraction-result]').textContent(), /60° · 折射 41°/);
+    } finally {
+        await context.close();
+    }
+}
+
 (async () => {
     const browser = await playwright.chromium.launch();
     try {
         await verifyMotion(browser);
         await verifyReducedMotion(browser, false);
         await verifyReducedMotion(browser, true);
-        console.log('Interaction tests passed: desktop motion, touch, keyboard and both motion preferences');
+        await verifyHomepageModules(browser);
+        console.log('Interaction tests passed: motion, touch, keyboard, homepage modules and feature previews');
     } finally {
         await browser.close();
     }

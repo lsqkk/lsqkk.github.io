@@ -13,6 +13,14 @@
         cursorTrail: false,
         readingSize: 'normal',
         homeWorkbench: true,
+        homeShowcase: true,
+        homeWelcome: true,
+        homeOnline: true,
+        homeRepository: true,
+        homeUpdates: true,
+        homeNotices: true,
+        homeGuestbook: true,
+        homeFriends: true,
         noticePopups: true,
         noticeCelebrations: true,
         botEnabled: true,
@@ -111,6 +119,9 @@
         const font = FONT_MAP.get(next.font) || FONT_MAP.get(DEFAULTS.font);
         if (font) document.documentElement.style.setProperty('--site-font-family', font.family);
         if (fontOnly) return;
+
+        document.documentElement.dataset.homeHidden = Object.keys(DEFAULTS)
+            .filter(key => key.startsWith('home') && next[key] === false).join(' ');
 
         // data 属性
         const reduceMotion = next.motion === 'reduce' || (next.motion === 'system' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);

@@ -82,29 +82,29 @@
     border-radius: var(--border-radius);
     margin-bottom: 15px;
     transition: all 0.3s;
-    border-left: 4px solid transparent;
+    border: 1px solid transparent;
 }
 .task-item:hover, .flag-item:hover, .timer-item:hover, .time-log-item:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 .task-item.priority-high {
-    border-left-color: var(--accent-color);
+    border-color: var(--accent-color);
 }
 .task-item.priority-medium {
-    border-left-color: #fbbc05;
+    border-color: #fbbc05;
 }
 .task-item.priority-low {
-    border-left-color: var(--secondary-color);
+    border-color: var(--secondary-color);
 }
 .flag-item.status-ongoing {
-    border-left-color: var(--primary-color);
+    border-color: var(--primary-color);
 }
 .flag-item.status-completed {
-    border-left-color: var(--secondary-color);
+    border-color: var(--secondary-color);
 }
 .flag-item.status-failed {
-    border-left-color: var(--accent-color);
+    border-color: var(--accent-color);
 }
 .task-info, .flag-info, .timer-info, .time-log-info {
     display: flex;

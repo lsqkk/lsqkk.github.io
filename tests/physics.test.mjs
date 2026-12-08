@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
     cubicImageSources,
     doubleSlitIntensity,
+    fresnelReflectance,
     mirrorIntersection,
     pendulumMeasurementsCsv,
     pendulumStep,
@@ -22,6 +23,16 @@ test('refraction transitions through grazing incidence to total internal reflect
     assert(Math.abs(refraction(critical, 1.5, 1).transmittedAngle - Math.PI / 2) < 1e-7);
     assert.equal(refraction(radians(50), 1.5, 1).transmittedAngle, null);
     assert.equal(refraction(radians(50), 1, 1.5).criticalAngle, null);
+});
+
+test('Fresnel reflection agrees at normal incidence, Brewster angle and total reflection', () => {
+    const normal = fresnelReflectance(0, 1, 1.5);
+    assert(Math.abs(normal.s - .04) < 1e-12);
+    assert.equal(normal.s, normal.p);
+    const brewster = fresnelReflectance(Math.atan(1.5), 1, 1.5);
+    assert(brewster.p < 1e-12 && brewster.s > .14);
+    assert.deepEqual(fresnelReflectance(radians(50), 1.5, 1), { s:1, p:1 });
+    assert.deepEqual(fresnelReflectance(radians(65), 1.33, 1.33), { s:0, p:0 });
 });
 
 test('double-slit peaks and minima follow the phase difference and envelope', () => {

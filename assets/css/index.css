@@ -842,7 +842,7 @@ body.home-page .sidebar-welcome-panel {
 
 .index-announcement {
     padding-left: 14px;
-    border-left: 2px solid rgba(35, 103, 215, 0.2);
+    border: 1px solid var(--line);
 }
 
 .index-announcement-text {
@@ -1994,7 +1994,7 @@ body.dark-mode .skeleton {
     display: grid;
     gap: 8px;
     padding-left: 14px;
-    border-left: 2px solid rgba(35, 103, 215, 0.2);
+    border: 1px solid var(--line);
 }
 
 .announcement-skeleton .skeleton-title {

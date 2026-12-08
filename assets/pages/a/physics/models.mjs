@@ -10,6 +10,19 @@ export function refraction(incidentAngle, sourceIndex, targetIndex) {
     };
 }
 
+export function fresnelReflectance(incidentAngle, sourceIndex, targetIndex) {
+    if (sourceIndex === targetIndex) return { s: 0, p: 0 };
+    const { transmittedAngle } = refraction(incidentAngle, sourceIndex, targetIndex);
+    if (transmittedAngle === null) return { s: 1, p: 1 };
+    const incidentCos = Math.cos(incidentAngle);
+    const transmittedCos = Math.cos(transmittedAngle);
+    const ratio = (a, b) => ((a - b) / (a + b)) ** 2;
+    return {
+        s: ratio(sourceIndex * incidentCos, targetIndex * transmittedCos),
+        p: ratio(targetIndex * incidentCos, sourceIndex * transmittedCos),
+    };
+}
+
 export function doubleSlitIntensity(y, wavelength, slitSpacing, slitWidth, distance) {
     const sine = y / Math.hypot(y, distance);
     const beta = Math.PI * slitWidth * sine / wavelength;

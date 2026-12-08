@@ -71,6 +71,10 @@
 .settings-home-display { scroll-margin-top: 85px; margin-top: 15px; padding-top: 10px; border-top: 1px solid var(--line); }
 .settings-home-display h3 { margin: 0; font-size: .85rem; color: var(--text-subtle); }
 .settings-home-display:target { border-top-color: var(--accent); }
+.settings-home-display > p { margin-top:3px; }
+.settings-home-modules { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,168px),1fr)); gap:6px; margin-top:9px; }
+.settings-home-modules .toggle-card { min-height:44px; padding:6px 9px; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
+.settings-home-modules .toggle-card:target { border-color:var(--accent); }
 .settings-shell input[type="checkbox"] { accent-color: var(--accent); }
 .settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .settings-inline { display: inline-flex; align-items: center; gap: 5px; font-size: .82rem; }

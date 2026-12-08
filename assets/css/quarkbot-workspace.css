@@ -109,14 +109,13 @@
     text-align: left;
     color: inherit;
     background: transparent;
-    border: 0;
-    border-inline-start: 2px solid transparent;
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
     cursor: pointer;
 }
 .quark-bot-library li button:focus-visible { outline-offset: -2px; }
 .quark-bot-library li button:hover, .quark-bot-library li button[aria-current] { background: var(--ok-soft); }
-.quark-bot-library li button[aria-current] { border-inline-start-color: var(--ok); }
+.quark-bot-library li button[aria-current] { border-color: var(--line-strong); }
 .quark-bot-library li button[aria-current] strong { color: var(--ok); }
 .quark-bot-library :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quark-bot-library :is(small, p, .quark-bot-empty-list) { color: var(--text-subtle); font-size: .82rem; }

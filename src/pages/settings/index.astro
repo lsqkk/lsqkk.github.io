@@ -4,9 +4,13 @@ import path from "node:path";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 import LuxuryBackground from "../../components/LuxuryBackground.astro";
 import InterfaceIcon from "../../components/InterfaceIcon.astro";
+import { homeModules } from "../../config/home-modules";
+import homeConfig from "../../config/json/index_config.json";
 
 const navConfigPath = path.join(process.cwd(), "src", "config", "json", "nav.json");
 const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
+const availableModules = homeModules.filter(module => !('sidebar' in module) ||
+  module.sidebar.some(key => homeConfig.sidebar[key]));
 ---
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -81,10 +85,13 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
           </div>
           <div class="settings-home-display" id="home-display">
             <h3>首页模块</h3>
-            <label class="toggle-card">
-              <input class="app-switch" type="checkbox" role="switch" data-preference="homeWorkbench" checked />
-              <span><strong>拾页与收藏</strong><small>在首页显示阅读快捷入口和收藏</small></span>
-            </label>
+            <p>控制各模块是否显示在首页。</p>
+            <div class="settings-home-modules">
+              {availableModules.map(({ key, label }) => <label class="toggle-card" id={`module-${key}`}>
+                <input class="app-switch" type="checkbox" role="switch" data-preference={key} checked />
+                <span><strong>{label}</strong></span>
+              </label>)}
+            </div>
           </div>
         </section>
 

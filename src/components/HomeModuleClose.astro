@@ -1,0 +1,10 @@
+---
+import InterfaceIcon from './InterfaceIcon.astro';
+import { homeModules } from '../config/home-modules';
+
+const { name } = Astro.props;
+const { label } = homeModules.find(module => module.key === name)!;
+---
+<button class="home-module-close" type="button" data-home-module-close={label} aria-label={`隐藏首页的${label}`} title={`隐藏${label}`}>
+  <InterfaceIcon name="close" />
+</button>
