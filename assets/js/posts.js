@@ -30,7 +30,7 @@ function canonicalTag(value) {
 function setPanelOpen(button, open) {
     button.setAttribute('aria-expanded', String(open));
     button.closest('.posts-fold-panel').classList.toggle('open', open);
-    document.getElementById(button.dataset.target).hidden = !open;
+    document.getElementById(button.dataset.target).inert = !open;
 }
 
 function initFilter(key, drawer, wide) {
@@ -213,8 +213,19 @@ async function loadPosts() {
         button.addEventListener('click', () => setPanelOpen(button, button.getAttribute('aria-expanded') === 'false'));
     });
     document.getElementById('postsMoreTags').addEventListener('click', () => {
+        const list = document.getElementById('tagFilter');
+        const previousHeight = list.getBoundingClientRect().height;
+        list.getAnimations().find(animation => animation.id === 'post-tag-list')?.cancel();
         showAllTags = !showAllTags;
         updateMoreTags();
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduce') return;
+        const height = list.getBoundingClientRect().height;
+        if (height === previousHeight) return;
+        const animation = list.animate([
+            { height: previousHeight + 'px', overflow: 'clip' },
+            { height: height + 'px', overflow: 'clip' }
+        ], { duration: 235, easing: 'ease-out' });
+        animation.id = 'post-tag-list';
     });
     document.getElementById('postsTagSearch').addEventListener('input', updateMoreTags);
     document.getElementById('postsResetFilters').addEventListener('click', () => {

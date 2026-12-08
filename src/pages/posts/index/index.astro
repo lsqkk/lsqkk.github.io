@@ -81,19 +81,23 @@ const currentYear = new Date().getFullYear();
         <button class="posts-fold-toggle" type="button" data-target="tagFilterWrap" aria-controls="tagFilterWrap" aria-expanded="false">
           <InterfaceIcon name="tag" />标签 <span class="posts-fold-count" id="tagCount"></span>
         </button>
-        <div class="posts-fold-content" id="tagFilterWrap" hidden>
-          <input id="postsTagSearch" type="search" aria-label="查找标签" placeholder="查找标签" />
-          <div id="tagFilter" class="tag-filter" role="group" aria-label="按标签筛选"></div>
-          <p id="postsTagEmpty" role="status" hidden>没有匹配的标签</p>
-          <button type="button" class="posts-more-tags" id="postsMoreTags" aria-controls="tagFilter" aria-expanded="false" hidden></button>
+        <div class="posts-fold-content" id="tagFilterWrap" inert>
+          <div class="posts-fold-clip"><div class="posts-fold-body">
+            <input id="postsTagSearch" type="search" aria-label="查找标签" placeholder="查找标签" />
+            <div id="tagFilter" class="tag-filter" role="group" aria-label="按标签筛选"></div>
+            <p id="postsTagEmpty" role="status" hidden>没有匹配的标签</p>
+            <button type="button" class="posts-more-tags" id="postsMoreTags" aria-controls="tagFilter" aria-expanded="false" hidden></button>
+          </div></div>
         </div>
       </div>
       <div class="posts-fold-panel" id="columnFilterPanel">
         <button class="posts-fold-toggle" type="button" data-target="columnFilterWrap" aria-controls="columnFilterWrap" aria-expanded="false">
           <i class="fa-solid fa-folder-open" aria-hidden="true"></i>专栏 <span class="posts-fold-count" id="columnCount"></span>
         </button>
-        <div class="posts-fold-content" id="columnFilterWrap" hidden>
-          <div id="columnFilter" class="tag-filter" role="group" aria-label="按专栏筛选"></div>
+        <div class="posts-fold-content" id="columnFilterWrap" inert>
+          <div class="posts-fold-clip"><div class="posts-fold-body">
+            <div id="columnFilter" class="tag-filter" role="group" aria-label="按专栏筛选"></div>
+          </div></div>
         </div>
       </div>
       </details>

@@ -189,8 +189,19 @@ async function verifyHomepageModules(browser) {
         await workbench.waitFor();
 
         const showcase = page.locator('[data-home-module="homeShowcase"]');
-        await showcase.locator('[data-feature-next]').click();
-        assert.match(await showcase.locator('[data-home-feature]:visible h3').textContent(), /图床/);
+        const panels = showcase.locator('[data-home-feature]');
+        const shown = showcase.locator('[data-home-feature]:visible');
+        const visited = new Set();
+        const size = await panels.count();
+        for (let index = 0; index < size; index++) {
+            assert.equal(await shown.count(), 1);
+            const current = await shown.getAttribute('data-home-feature');
+            assert(!visited.has(current), 'Recommendations do not repeat within a round');
+            visited.add(current);
+            await showcase.locator('[data-feature-next]').click();
+            assert.notEqual(await shown.getAttribute('data-home-feature'), current, 'Next changes the recommendation');
+        }
+        assert(size >= 12, 'The pool spans tools, games and experiments');
         await showcase.locator('summary').click();
         await showcase.locator('[data-decision-weight]').fill('90');
         assert.match(await showcase.locator('[data-decision-result]').textContent(), /高铁/);
@@ -205,6 +216,36 @@ async function verifyHomepageModules(browser) {
     }
 }
 
+async function verifyPostFilters(browser) {
+    const context = await contextFor(browser, { viewport: { width: 1100, height: 690 }, reducedMotion: 'no-preference' });
+    try {
+        const page = await context.newPage();
+        await page.goto(base + '/posts/', { waitUntil: 'load' });
+        const desk = page.locator('.posts-index-rail .desk-home');
+        const before = await desk.boundingBox();
+        const toggle = page.locator('[data-target="tagFilterWrap"]');
+        const fold = page.locator('#tagFilterWrap');
+        await toggle.click();
+        await fold.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+        assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+        assert.equal(await fold.getAttribute('inert'), null);
+        assert.equal((await desk.boundingBox()).width, before.width, 'Expanding tags does not narrow the reading desk');
+        assert.equal(await desk.evaluate(el => getComputedStyle(el.closest('.posts-index-rail')).overflowY), 'visible');
+        const closing = await toggle.evaluate(button => {
+            const panel = document.getElementById(button.dataset.target);
+            button.click();
+            panel.getBoundingClientRect();
+            return panel.inert && panel.getAnimations().some(animation => animation.transitionProperty === 'grid-template-rows');
+        });
+        assert.equal(closing, true);
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await toggle.click();
+        assert.equal(await fold.evaluate(el => el.getAnimations().length), 0);
+    } finally {
+        await context.close();
+    }
+}
+
 (async () => {
     const browser = await playwright.chromium.launch();
     try {
@@ -212,7 +253,8 @@ async function verifyHomepageModules(browser) {
         await verifyReducedMotion(browser, false);
         await verifyReducedMotion(browser, true);
         await verifyHomepageModules(browser);
-        console.log('Interaction tests passed: motion, touch, keyboard, homepage modules and feature previews');
+        await verifyPostFilters(browser);
+        console.log('Interaction tests passed: motion, touch, keyboard, homepage recommendations and article filters');
     } finally {
         await browser.close();
     }

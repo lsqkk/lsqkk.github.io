@@ -16,6 +16,20 @@ const features = [
   { title: '图床', href: '/a/pic/', icon: 'image', flow: ['选择图片', '上传', '复制链接'], detail: '上传图片后获取链接，可直接插入 Markdown。' },
   { title: '闪传', href: '/a/share/', icon: 'share', flow: ['创建房间', '连接设备', '发送文件'], detail: '通过房间连接不同设备，在浏览器里收发文件。' },
   { title: 'B 站卡片', href: biliCard.url, icon: 'file', flow: ['视频链接', '生成预览', '导出卡片'], detail: '把 B 站视频信息排成一张可分享的卡片。' },
+  { title: '权衡', href: '/tool/decision/', icon: 'target', flow: ['列出方案', '填写评分', '试算权重'], detail: '比较几个方案，试出哪项偏好会让排名反转。' },
+  { title: '图片文字识别', href: '/tool/ocr/', icon: 'scan', flow: ['导入截图', '批量识别', '对照原图'], detail: '从截图里提取文字，按置信度回到原图核对。' },
+  { title: 'Markdown 工作台', href: '/tool/markdown/', icon: 'text', flow: ['编辑文档', '协作预览', '排版导出'], detail: '边写边预览，可多人协作，支持导出 Word、PDF 和 HTML。' },
+  { title: '五子棋', href: '/games/5ziqi/', icon: 'game', flow: ['选择模式', '落子对弈', '复盘悔棋'], detail: '和电脑练手、同屏双人下棋，或建房邀请好友。' },
+  { title: '交大图寻', href: '/games/xjtx/', icon: 'globe', flow: ['观察照片', '地图标点', '核对距离'], detail: '从照片辨认西安交大兴庆校区，在地图上猜拍摄位置。' },
+  { title: '谍报风云', href: '/games/spy-signal/', icon: 'game', flow: ['邀请好友', '领取词牌', '描述与投票'], detail: '开房玩卧底推理，根据每轮发言和投票找出异阵营玩家。' },
+  { title: '每日答题', href: '/games/dati/', icon: 'clock', flow: ['开始今日挑战', '回答五题', '回看错题'], detail: '每天做五道题，也可单选题库练习并重做错题。' },
+  { title: '声音频谱实验室', href: '/a/music-visualizer/', icon: 'audio', flow: ['录音或导入', '测量频谱', '独听频带'], detail: '比较不同声音的频谱和基频，还能叠加曲线与导出数据。' },
+  { title: '360° 全景交大', href: '/a/360/', icon: 'globe', flow: ['挑选场景', '环顾四周', '沿地图换点'], detail: '在 WebGL 全景里逛交大，用场景地图切换观察位置。' },
+  { title: '夸克会议', href: '/a/meet/', icon: 'screen', flow: ['预览设备', '链接入会', '共享屏幕'], detail: '在浏览器里开最多六人的会议，可共享屏幕和记个人纪要。' },
+  { title: 'QuarkOJ', href: '/a/oj/', icon: 'code', flow: ['挑一道题', '提交代码', '查看评测'], detail: '从题库选题，用在线评测检查代码，再到讨论区看解法。' },
+  { title: '牛顿环测曲率', href: '/a/physics/optics/newton-rings/', icon: 'lab', flow: ['调节显微镜', '测量暗环', '计算曲率'], detail: '用两组暗环读数，反推平凸透镜的曲率半径。' },
+  { title: '折射与全反射', href: '/a/physics/optics/refraction/', icon: 'lab', flow: ['交换介质', '切换偏振', '读取反射率'], detail: '改变入射角，对照两种偏振的反射率曲线找临界角。' },
+  { title: '夸克地图', href: '/a/map/', icon: 'globe', flow: ['查找地点', '绘制线路', '导出 GeoJSON'], detail: '在地图上画点和路线，或导入 GeoJSON 查看已有数据。' },
 ];
 ---
 <section class="home-showcase" data-home-module="homeShowcase" aria-labelledby="showcase-title">
@@ -91,13 +105,27 @@ const features = [
 
 <script>
   const features = Array.from(document.querySelectorAll<HTMLElement>('[data-home-feature]'));
+  const nextFeature = document.querySelector<HTMLButtonElement>('[data-feature-next]')!;
   let currentFeature = 0;
-  document.querySelector('[data-feature-next]')!.addEventListener('click', () => {
+  const candidates = features.map((_, index) => index);
+  let remaining = candidates.slice();
+
+  function showFeature(index: number) {
     features[currentFeature].hidden = true;
-    currentFeature = (currentFeature + 1) % features.length;
+    currentFeature = index;
     features[currentFeature].hidden = false;
-    document.querySelector('[data-feature-next]')!.setAttribute('aria-label', `换一个推荐，当前是${features[currentFeature].querySelector('h3')!.textContent}`);
-  });
+    nextFeature.setAttribute('aria-label', `换一个推荐，当前是${features[currentFeature].querySelector('h3')!.textContent}`);
+  }
+
+  function drawFeature() {
+    const previous = remaining.length ? null : currentFeature;
+    if (previous !== null) remaining = candidates.filter(index => index !== previous);
+    showFeature(remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0]);
+    if (previous !== null) remaining.push(previous);
+  }
+
+  drawFeature();
+  nextFeature.addEventListener('click', drawFeature);
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-showcase-mode]'));
   for (const button of buttons) button.addEventListener('click', () => {
     for (const option of buttons) {
