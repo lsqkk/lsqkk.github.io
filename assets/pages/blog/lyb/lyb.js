@@ -52,6 +52,8 @@ let activeReply = '';
 let publishPending = false;
 let previewOpen = false;
 let boardLoaded = false;
+let selectedMessageId = '';
+const previewDate = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric' });
 
 function readDraft(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
@@ -203,6 +205,8 @@ function setupRealtimeListener() {
         applyFiltersAndRender();
     }, () => {
         byId('messagesContainer')?.replaceChildren();
+        byId('threadContent')?.replaceChildren();
+        byId('boardWorkspace').removeAttribute('data-thread-open');
         setStatus('feedStatus', '留言加载失败。');
         byId('feedRetry').hidden = false;
     });
@@ -252,6 +256,15 @@ function applyFiltersAndRender() {
 // DOM加载完成后初始化
 document.addEventListener('DOMContentLoaded', async function () {
     initDraft();
+    byId('sortGroup').addEventListener('change', event => setSort(event.target.value));
+    byId('threadBack').addEventListener('click', showThreadList);
+    byId('threadPanel').addEventListener('keydown', event => {
+        const back = byId('threadBack');
+        if (event.key === 'Escape' && back.getClientRects().length && !event.defaultPrevented) {
+            event.preventDefault();
+            showThreadList();
+        }
+    });
     const composer = byId('composer');
     openComposer = window.QuarkDialog.bind(composer);
     byId('openComposer').addEventListener('click', () => {
@@ -383,11 +396,6 @@ function updateAdminUI(reloadMessages) {
  */
 function setSort(mode) {
     sortMode = mode;
-    document.querySelectorAll('.lyb-sort').forEach(function (btn) {
-        const active = btn.getAttribute('data-sort') === mode;
-        btn.classList.toggle('active', active);
-        btn.setAttribute('aria-pressed', String(active));
-    });
     currentPage = 1;
     applyFiltersAndRender();
 }
@@ -445,7 +453,8 @@ async function submitMessage() {
     };
 
     try {
-        await messagesRef.push(message);
+        const entry = messagesRef.push();
+        await entry.set(message);
         if (contentInput.value === submittedValue) contentInput.value = '';
         if (previewOpen) byId('previewToggle').click();
         refreshDraft();
@@ -488,30 +497,103 @@ function renderMessages(messages) {
         ? sharedList.paginate(messages, currentPage, PAGE_SIZE)
         : messages.slice((currentPage - 1) * PAGE_SIZE, Math.min(currentPage * PAGE_SIZE, messages.length));
 
-    const activeElement = document.activeElement;
-    const focusedReply = activeElement instanceof HTMLTextAreaElement && activeElement.closest('.reply-inline') ? activeElement : null;
-    const selection = focusedReply ? [focusedReply.selectionStart, focusedReply.selectionEnd] : null;
-    container.innerHTML = '';
-
-    if (pageMessages.length === 0) {
-        var emptyMsg = onlySaved && !savedMessages.size
-            ? '<i class="fa-regular fa-bookmark" aria-hidden="true"></i><p>收藏过的留言会显示在这里</p>'
-            : messagesCache.length === 0
-            ? '<i class="fas fa-comments"></i><p>暂无留言</p>'
-            : '<i class="fas fa-search"></i><p>没有匹配的留言</p>';
-        container.innerHTML = '<div class="empty-state">' + emptyMsg + '</div>';
-        return;
+    const focused = document.activeElement;
+    const focusedId = focused?.getAttribute('data-thread-id');
+    const focusedAction = focused?.getAttribute('data-lyb-action');
+    const hadThreadFocus = byId('threadContent').contains(focused);
+    const selection = focused instanceof HTMLTextAreaElement && hadThreadFocus
+        ? [focused.selectionStart, focused.selectionEnd] : null;
+    const selected = pageMessages.find(message => message.id === selectedMessageId) || pageMessages[0];
+    const replacedSelection = selected?.id !== selectedMessageId;
+    selectedMessageId = selected?.id || '';
+    if (replacedSelection) {
+        activeReply = '';
+        byId('boardWorkspace').removeAttribute('data-thread-open');
+        byId('threadPanel').scrollTop = 0;
     }
 
-    pageMessages.forEach(function (message) {
-        var element = createMessageElement(message);
-        container.appendChild(element);
-    });
-    if (selection && activeReply) {
-        const replacement = byId('message-' + activeReply)?.querySelector('textarea');
+    const previews = pageMessages.map(createThreadPreview);
+    container.replaceChildren(...previews);
+    if (!previews.length) {
+        const empty = document.createElement('p');
+        empty.className = 'empty-state';
+        empty.textContent = onlySaved && !savedMessages.size ? '收藏过的留言会显示在这里' :
+            messagesCache.length ? '没有匹配的留言' : '暂无留言';
+        container.append(empty);
+    }
+    renderThread(selected);
+    if (focusedId) {
+        (previews.find(preview => preview.dataset.threadId === focusedId) || byId('messagesTitle')).focus({ preventScroll: true });
+    } else if (replacedSelection && hadThreadFocus) {
+        byId('messagesTitle').focus({ preventScroll: true });
+    } else if (selection && activeReply) {
+        const replacement = byId('threadContent').querySelector('.reply-inline textarea');
         replacement?.focus({ preventScroll: true });
         replacement?.setSelectionRange(selection[0], selection[1]);
+    } else if (focusedAction && hadThreadFocus) {
+        byId('threadContent').querySelector('[data-lyb-action="' + CSS.escape(focusedAction) + '"]')?.focus({ preventScroll: true });
     }
+}
+
+function showThreadList() {
+    byId('boardWorkspace').removeAttribute('data-thread-open');
+    (byId('messagesContainer').querySelector('[aria-current="true"]') || byId('messagesTitle')).focus();
+}
+
+function renderThread(message) {
+    const content = byId('threadContent');
+    if (message) {
+        content.replaceChildren(createMessageElement(message));
+    } else {
+        const empty = document.createElement('p');
+        empty.className = 'empty-state';
+        empty.textContent = '没有可显示的留言';
+        content.replaceChildren(empty);
+    }
+}
+
+function createThreadPreview(message) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'lyb-preview-row';
+    button.dataset.threadId = message.id;
+    button.setAttribute('aria-controls', 'threadPanel');
+    if (selectedMessageId === message.id) button.setAttribute('aria-current', 'true');
+    const timestamp = new Date(Number(message.timestamp));
+    const date = Number.isFinite(timestamp.getTime()) ? previewDate.format(timestamp) : '';
+    const excerpt = message.text.trim().replace(/\s+/g, ' ').slice(0, 160);
+    const replyCount = messageReplies(message).length;
+    button.innerHTML = renderAvatar(message, 'lyb-index-avatar') +
+        '<span class="lyb-preview-copy"><span class="lyb-preview-heading"><strong>' +
+        escapeHtml(message.nickname) + '</strong><span>' + escapeHtml(date) + '</span></span>' +
+        '<span class="lyb-preview-text">' + escapeHtml(excerpt) + '</span></span>' +
+        (replyCount ? '<span class="lyb-preview-replies">' + replyCount + '<i class="fa-regular fa-comment" aria-hidden="true"></i><span class="lyb-sr">条回复</span></span>' : '');
+    button.addEventListener('click', () => {
+        if (selectedMessageId !== message.id) {
+            selectedMessageId = message.id;
+            activeReply = '';
+            byId('messagesContainer').querySelector('[aria-current]')?.removeAttribute('aria-current');
+            button.setAttribute('aria-current', 'true');
+            renderThread(message);
+            byId('threadPanel').scrollTop = 0;
+        }
+        byId('boardWorkspace').setAttribute('data-thread-open', '');
+        if (byId('threadBack').getClientRects().length) {
+            byId('message-' + message.id).focus({ preventScroll: true });
+            byId('threadPanel').scrollIntoView({ block: 'nearest' });
+        }
+    });
+    button.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        event.preventDefault();
+        const next = event.key === 'ArrowDown' ? button.nextElementSibling : button.previousElementSibling;
+        if (next instanceof HTMLButtonElement) next.focus();
+    });
+    return button;
+}
+
+function messageReplies(message) {
+    return Object.entries(message.replies || {}).filter(([, value]) => value && typeof value.text === 'string');
 }
 
 /**
@@ -522,6 +604,8 @@ function createMessageElement(message) {
     const row = document.createElement('article');
     row.className = 'message-row';
     row.id = 'message-' + message.id;
+    row.tabIndex = -1;
+    row.setAttribute('aria-label', message.nickname + '的留言');
     const category = categories.get(message.category);
     const markedSaved = savedMessages.has(message.id);
     const isReplying = activeReply === message.id;
@@ -537,10 +621,7 @@ function createMessageElement(message) {
             (isAdmin ? '<button class="delete-btn" data-lyb-action="delete">删除</button>' : '') +
         '</div>';
 
-    const replies = Object.entries(message.replies || {}).filter(([, value]) => value && typeof value.text === 'string');
-    const hasLongBody = message.text.length > 220 || message.text.split('\n').length > 4 ||
-        row.querySelector('.message-content :is(pre, table, img, ul, ol, blockquote)');
-    row.classList.toggle('message-row--wide', replies.length > 0 || Boolean(hasLongBody));
+    const replies = messageReplies(message);
     if (replies.length) {
         const thread = document.createElement('div');
         thread.className = 'replies';
@@ -586,6 +667,13 @@ function renderIdentity(person, avatarClass) {
     const time = window.CommentRenderShared.formatTime(person.timestamp);
     const displayName = window.CommentListShared.getDisplayName(name, person.login, person.loginType, person.uid);
     const spaceUrl = window.CommentShared.getUserSpaceUrl(person.login, person.loginType);
+    let avatar = renderAvatar(person, avatarClass);
+    if (spaceUrl) avatar = '<a class="user-avatar-link" href="' + escapeHtml(spaceUrl) + '" aria-label="' + escapeHtml(name) + ' 的空间">' + avatar + '</a>';
+    return avatar + '<div class="message-info"><div class="message-author">' + displayName + '</div><div class="message-time">' + escapeHtml(time) + '</div></div>';
+}
+
+function renderAvatar(person, avatarClass) {
+    const name = String(person.nickname || '访客');
     let avatar = '<span>' + escapeHtml([...name][0]) + '</span>';
     let style = '';
     if (person.avatarType === 'image') {
@@ -596,9 +684,7 @@ function renderIdentity(person, avatarClass) {
     } else if (/^(#[0-9a-f]{3,8}|rgb\([\d ,]+\))$/i.test(person.avatar || person.color || '')) {
         style = ' style="background-color:' + (person.avatar || person.color) + '"';
     }
-    avatar = '<div class="' + avatarClass + '"' + style + '>' + avatar + '</div>';
-    if (spaceUrl) avatar = '<a class="user-avatar-link" href="' + escapeHtml(spaceUrl) + '" aria-label="' + escapeHtml(name) + ' 的空间">' + avatar + '</a>';
-    return avatar + '<div class="message-info"><div class="message-author">' + displayName + '</div><div class="message-time">' + escapeHtml(time) + '</div></div>';
+    return '<span class="' + avatarClass + '" aria-hidden="true"' + style + '>' + avatar + '</span>';
 }
 
 function createReplyForm(id) {
@@ -691,6 +777,7 @@ function renderPagination() {
         panel: byId('messagesContainer'),
         onChange: page => {
             currentPage = page;
+            byId('messagesContainer').scrollTop = 0;
             applyFiltersAndRender();
             const title = byId('messagesTitle');
             title.focus({ preventScroll: true });
@@ -702,7 +789,8 @@ function renderPagination() {
 // ---- Like ----
 
 async function likeMessage(messageId) {
-    var msgRef = firebase.database().ref('chatrooms/' + BOARD_NAME + '/messages/' + messageId);
+    if (!messagesRef) return;
+    const msgRef = messagesRef.child(messageId);
     const sharedList = window.CommentListShared;
     try {
         if (sharedList && typeof sharedList.incrementLike === 'function') {
@@ -724,10 +812,9 @@ async function likeMessage(messageId) {
 
 async function deleteMessage(messageId) {
     if (!isAdmin) { alert('无权限删除留言'); return; }
-    if (confirm('确定要删除这条留言吗？')) {
-        var ref = firebase.database().ref('chatrooms/' + BOARD_NAME + '/messages/' + messageId);
+    if (messagesRef && confirm('确定要删除这条留言吗？')) {
         try {
-            await ref.remove();
+            await messagesRef.child(messageId).remove();
         } catch (error) {
             console.error('删除留言失败:', error);
             setStatus('feedStatus', '删除留言失败，请重试。');

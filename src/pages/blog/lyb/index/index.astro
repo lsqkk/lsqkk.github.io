@@ -29,7 +29,7 @@ import InterfaceIcon from "../../../../components/InterfaceIcon.astro";
 
         <!-- Header -->
         <header class="lyb-header">
-            <div><a class="lyb-parent" href="/blog/">‹ 博客</a><h1>留言板</h1></div>
+            <div class="lyb-title"><a class="lyb-parent" href="/blog/">‹ 博客</a><h1>留言板</h1></div>
             <div class="header-toolbar">
                 <a href="/a/chat-room/" class="lyb-tool"><i class="fas fa-comments"></i> 聊天室</a>
                 <button type="button" class="admin-toggle" id="adminToggle" onclick="toggleAdminPanel()" aria-label="留言管理" aria-controls="adminPanel" aria-expanded="false" title="留言管理">
@@ -52,39 +52,42 @@ import InterfaceIcon from "../../../../components/InterfaceIcon.astro";
             </div>
         </div>
 
-            <!-- Messages area -->
-            <section class="messages-area" aria-label="留言列表">
-                <div class="lyb-command-bar">
-                    <div class="lyb-board-scope">
-                        <div class="segmented-control sort-group" role="group" aria-label="留言范围">
-                            <button type="button" class="lyb-sort" data-board-scope="all" aria-pressed="true">全部留言</button>
-                            <button type="button" class="lyb-sort" data-board-scope="saved" aria-pressed="false"><InterfaceIcon name="bookmark" />我的收藏</button>
-                        </div>
-                        <label for="categoryFilter" class="lyb-sr">按话题筛选</label>
-                        <select id="categoryFilter"><option value="">全部话题</option><option value="general">随手留言</option><option value="idea">建议</option><option value="issue">问题反馈</option></select>
+        <p id="feedStatus" class="lyb-feed-status" role="status">正在连接留言板…</p>
+        <button type="button" id="feedRetry" class="lyb-secondary" hidden>重新加载</button>
+        <p id="publishStatus" class="lyb-feed-status" role="status"></p>
+        <div class="lyb-workspace" id="boardWorkspace">
+            <nav class="lyb-views" aria-label="留言范围与话题">
+                <button type="button" data-board-scope="all" aria-pressed="true"><InterfaceIcon name="chat" />全部留言</button>
+                <button type="button" data-board-scope="saved" aria-pressed="false"><InterfaceIcon name="bookmark" />我的收藏</button>
+                <label for="categoryFilter" class="lyb-sr">按话题筛选</label>
+                <select id="categoryFilter"><option value="">全部话题</option><option value="general">随手留言</option><option value="idea">建议</option><option value="issue">问题反馈</option></select>
+            </nav>
+            <section class="lyb-index" aria-labelledby="messagesTitle">
+                <header class="lyb-index-header">
+                    <div class="lyb-index-title">
+                        <h2 id="messagesTitle" tabindex="-1"><span id="messageScopeLabel">全部留言</span> <span class="messages-count" id="messageCount"></span></h2>
+                        <label class="lyb-order">
+                            <span class="lyb-sr">留言排序</span>
+                            <select id="sortGroup">
+                                <option value="newest">最新</option>
+                                <option value="oldest">最早</option>
+                                <option value="hot">最热</option>
+                            </select>
+                        </label>
                     </div>
-                    <div class="messages-controls">
-                        <div class="sort-group segmented-control" id="sortGroup" role="group" aria-label="留言排序">
-                            <button class="lyb-sort active" aria-pressed="true" data-sort="newest" onclick="setSort('newest')">最新</button>
-                            <button class="lyb-sort" aria-pressed="false" data-sort="oldest" onclick="setSort('oldest')">最早</button>
-                            <button class="lyb-sort" aria-pressed="false" data-sort="hot" onclick="setSort('hot')">最热</button>
-                        </div>
                         <div class="search-wrapper">
                             <InterfaceIcon name="search" />
                             <input type="search" id="searchInput" aria-label="搜索留言" placeholder="搜索留言…" class="search-input-inline">
                         </div>
-                    </div>
-                </div>
-                <h2 class="messages-title" id="messagesTitle" tabindex="-1"><span id="messageScopeLabel">全部留言</span> <span class="messages-count" id="messageCount"></span></h2>
-                <p id="feedStatus" class="lyb-feed-status" role="status">正在连接留言板…</p>
-                <button type="button" id="feedRetry" class="lyb-secondary" hidden>重新加载</button>
-                <p id="publishStatus" class="lyb-feed-status" role="status"></p>
-                <div class="messages-list" id="messagesContainer">
-                    <!-- 留言将通过JavaScript动态加载 -->
-                </div>
-
+                </header>
+                <div class="messages-list" id="messagesContainer"></div>
                 <nav id="pagination" class="app-pagination" aria-label="列表分页" hidden></nav>
             </section>
+            <section class="lyb-thread" id="threadPanel" aria-label="留言详情">
+                <button type="button" class="lyb-thread-back" id="threadBack">‹ 返回留言</button>
+                <div id="threadContent"></div>
+            </section>
+        </div>
 
         <dialog id="composer" class="lyb-composer app-dialog" aria-labelledby="composeTitle">
                 <header class="lyb-composer-header"><h2 id="composeTitle">写留言</h2><button type="button" id="closeComposer" class="lyb-close" aria-label="关闭编辑器">×</button></header>

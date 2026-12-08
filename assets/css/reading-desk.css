@@ -51,7 +51,7 @@
 .desk-match-meta a:hover { color:var(--accent); }
 .desk-match button { padding:0; width:44px; font-size:22px; border:1px solid var(--line); }
 .desk-match button[aria-pressed=true] { background:var(--accent-soft); color:var(--accent); }
-.desk-text-link { display:inline-flex; align-items:center; min-height:44px; color:var(--text-subtle)!important; font-size:12px; border-bottom:1px solid var(--line-strong); }
+.desk-shell .desk-text-link { display:inline-flex; align-items:center; min-height:44px; color:var(--text-subtle); font-size:12px; text-decoration:underline; text-underline-offset:.18em; }
 #desk-queue-summary { color:var(--text-subtle); font-size:12px; line-height:1.8; margin:0 0 14px; }
 .desk-queue-empty { margin:0; border:1px dashed var(--line-strong); border-radius:8px; padding:14px; color:var(--text-subtle); font-size:13px; line-height:1.75; }
 .desk-queue-empty button { display:block; margin-top:8px; }
@@ -129,7 +129,7 @@
 .desk-home-mark { width:40px; height:46px; border:1px solid var(--line-strong); position:relative; background:var(--surface-soft); display:grid; place-items:center; color:var(--accent); font:21px ui-monospace,monospace; }
 .desk-home-mark:after { content:''; position:absolute; right:-1px; top:-1px; width:10px; height:10px; border-left:1px solid var(--line-strong); border-bottom:1px solid var(--line-strong); background:var(--surface); }
 .desk-home-links { display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; }
-.desk-home-links a { color:var(--text-main); font-size:12px; min-height:44px; display:inline-flex; gap:20px; align-items:center; text-decoration:none; border-bottom:1px solid var(--line); }
+.desk-home-links a { color:var(--text-main); font-size:12px; min-height:44px; display:inline-flex; gap:20px; align-items:center; text-decoration:none; }
 .desk-home-links a:first-child { color:var(--accent); }.desk-home-links a:hover { border-color:var(--accent); }
 .desk-post-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; padding:14px 0; margin:12px 0 4px; border-block:1px solid var(--line); }
 .desk-post-bar button { font:12px var(--site-font-family); color:var(--text-subtle); border:0; background:transparent; padding:8px 0; min-height:40px; cursor:pointer; }

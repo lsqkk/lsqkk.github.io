@@ -171,7 +171,7 @@ try {
 
       <div
         id="post-tags-container"
-        class="article-topics"
+        class="article-classification"
         hidden={!tags.length && !columns.length}
         data-md-file={mdFile}
         data-post-path={currentPostPath}
@@ -188,12 +188,12 @@ try {
       >
         {columns.length > 0 && <div class="article-columns" aria-label="所属专栏">
           <InterfaceIcon name="book" />
-          {columns.map(column => <a href={buildColumnHref(column)}>{column}<InterfaceIcon name="chevron-right" /></a>)}
+          {columns.map(column => <a href={buildColumnHref(column)}>{column}</a>)}
         </div>}
-        {tags.length > 0 && <details class="article-topic-menu" data-disclosure-motion>
-          <summary><InterfaceIcon name="tag" />文章主题 <span>{tags.length}</span></summary>
-          <ul aria-label="按主题浏览文章">
-            {tags.map(tag => <li><a href={buildTagHref(tag)}>{tag}<InterfaceIcon name="chevron-right" /></a></li>)}
+        {tags.length > 0 && <details class="article-tags" data-disclosure-motion>
+          <summary><InterfaceIcon name="tag" />标签 <span>{tags.length}</span></summary>
+          <ul aria-label="文章标签">
+            {tags.map(tag => <li><a href={buildTagHref(tag)}>{tag}</a></li>)}
           </ul>
         </details>}
       </div>

@@ -1082,7 +1082,6 @@ body.home-page .sidebar-welcome-panel {
     text-decoration: none;
     color: inherit;
     transition: transform 0.34s ease, background-color 0.36s ease, opacity 0.34s ease;
-    border-radius: var(--radius-md);
 }
 
 .friend-link-item:hover {

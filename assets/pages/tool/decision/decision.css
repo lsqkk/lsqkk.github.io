@@ -116,7 +116,7 @@
 .decision-import:focus-within { outline:2px solid var(--focus-ring); outline-offset:3px; }
 .decision-notice { position:sticky; bottom:16px; padding:12px 16px; border:1px solid var(--line-strong); border-radius:var(--radius-sm); background:var(--surface); color:var(--text-main); font-size:12px; z-index:2; }
 .decision-notice:empty { display:none; }
-.decision-notice button { border:0; border-bottom:1px solid var(--accent); padding:5px 0; margin-left:6px; color:var(--accent); background:transparent; min-height:36px; }
+.decision-notice button { border:0; padding:5px 0; margin-left:6px; color:var(--accent); background:transparent; min-height:36px; text-decoration:underline; text-underline-offset:.18em; }
 .decision-footer { display:flex; flex-wrap:wrap; gap:10px 24px; justify-content:space-between; padding:20px 0; border-top:1px solid var(--line); color:var(--text-subtle); font-size:11px; }
 .decision-footer a:hover { color:var(--accent); }
 .decision-confirm { max-width:min(460px,calc(100vw - 36px)); padding:28px; background:var(--surface-overlay); color:var(--text-main); border:1px solid var(--line-strong); border-radius:var(--radius-lg); }

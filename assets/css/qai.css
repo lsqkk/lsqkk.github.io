@@ -718,11 +718,9 @@ a:hover { text-decoration: underline; }
   font-weight: 500;
   background: none;
   border: none;
-  border-bottom: 2px solid transparent;
   color: var(--text-muted);
   cursor: pointer;
   transition: 0.15s;
-  margin-bottom: -1px;
 }
 
 .tab-btn:hover {
@@ -731,7 +729,7 @@ a:hover { text-decoration: underline; }
 
 .tab-btn.active {
   color: var(--accent);
-  border-bottom-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .tab-content {
@@ -2547,8 +2545,8 @@ body {
 .modal-header { border-bottom: 1px solid var(--line); }
 .modal-close { color: var(--text-subtle); }
 .tabs-nav { border-bottom: 1px solid var(--line); }
-.tab-btn { color: var(--text-subtle); border-radius: var(--radius) var(--radius) 0 0; font-size: 12px; }
-.tab-btn.active { color: var(--text-main); border-bottom-color: var(--text-main); }
+.tab-btn { color: var(--text-subtle); border-radius: var(--radius-sm); font-size: 12px; }
+.tab-btn.active { color: var(--text-main); }
 .input-group input, .input-group select, .input-group textarea,
 .param-group input, .param-group select, .raw-request-body textarea {
   color: var(--text-main);

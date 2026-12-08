@@ -90,9 +90,9 @@ button:disabled { opacity: .53; cursor: default; }
 }
 .oj-brand-end { color: var(--oj-accent); }
 .oj-header nav { display: flex; align-self: stretch; gap: 4px; }
-.oj-header nav a { padding: 0 12px; display: grid; place-items: center; border-bottom: 2px solid transparent; color: var(--text-soft); white-space: nowrap; }
+.oj-header nav a { padding: 0 12px; display: grid; place-items: center; color: var(--text-soft); white-space: nowrap; }
 .oj-header nav a[aria-current], .oj-header nav a:hover { color: var(--oj-accent); text-decoration: none; }
-.oj-header nav a[aria-current] { border-color: var(--oj-accent); font-weight: 650; }
+.oj-header nav a[aria-current] { background: var(--accent-soft); font-weight: 650; }
 .oj-site-link { margin-left: auto; font-size: 13px; white-space: nowrap; }
 .oj-shell { width: min(100% - 52px, 1140px); margin: 34px auto 52px; }
 .oj-workbench { width: min(100% - 52px, 1320px); margin-top: 20px; }

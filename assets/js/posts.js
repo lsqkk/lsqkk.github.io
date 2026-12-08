@@ -47,7 +47,7 @@ function initFilter(key, drawer, wide) {
         button.className = 'tag-btn';
         button.dataset[key] = value;
         const label = document.createElement('span');
-        label.textContent = value || (key === 'tag' ? '全部主题' : '全部专栏');
+        label.textContent = value || (key === 'tag' ? '全部标签' : '全部专栏');
         const count = document.createElement('span');
         count.className = 'posts-option-count';
         count.setAttribute('aria-hidden', 'true');

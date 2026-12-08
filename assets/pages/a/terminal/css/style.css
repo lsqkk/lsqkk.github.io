@@ -249,7 +249,7 @@ h1 { font-size: clamp(1rem, 2vw, 1.34rem); font-weight: 720; white-space: nowrap
     border-block: 1px solid var(--terminal-border);
     background: var(--terminal-surface);
 }
-#input-line:focus-within { box-shadow: inset 0 2px 0 var(--terminal-accent); }
+#input-line:focus-within { outline:1px solid var(--terminal-accent); outline-offset:-1px; }
 #prompt { max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--terminal-accent); font-weight: 650; }
 #command-input {
     min-width: 8ch;

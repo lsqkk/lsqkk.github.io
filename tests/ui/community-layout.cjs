@@ -41,10 +41,17 @@ async function guestbookFixture(page) {
             const snapshot = { forEach(callback) {
                 Object.entries(rows).forEach(([key, value]) => callback({ key, val: () => ({ ...value }) }));
             } };
+            let onValue;
             const ref = {
                 once: async () => snapshot,
-                on(event, callback) { queueMicrotask(() => callback(snapshot)); return callback; },
-                off() {}
+                on(event, callback) { onValue = callback; queueMicrotask(() => callback(snapshot)); return callback; },
+                off() { onValue = undefined; },
+                push() {
+                    return { key: 'posted', async set(message) {
+                        rows.posted = message;
+                        onValue?.(snapshot);
+                    } };
+                }
             };
             window.QuarkFirebaseReady = { ensureDatabase: async () => ({ ref: () => ref }) };
         })();`
@@ -111,22 +118,68 @@ async function checkLayout(browser, width, colorScheme) {
 
         await guestbookFixture(page);
         await open(page, '/blog/lyb/');
-        const first = await page.locator('#message-one').boundingBox();
-        const second = await page.locator('#message-two').boundingBox();
-        const thread = await page.locator('#message-thread').boundingBox();
-        assert(desktop ? first.y === second.y && thread.width >= first.width + second.width : second.y >= first.y + first.height);
+        const previews = page.locator('.lyb-preview-row');
+        await previews.first().waitFor();
+        assert.equal(await previews.count(), 6);
+        const first = await previews.first().boundingBox();
+        const second = await previews.nth(1).boundingBox();
+        assert(second.y >= first.y + first.height, 'The conversation index uses compact rows');
+        const detail = page.locator('#threadPanel');
+        if (desktop) {
+            assert((await detail.boundingBox()).x > first.x + first.width);
+            assert(await page.locator('#message-one').isVisible());
+        } else assert.equal(await detail.isVisible(), false);
+        await page.locator('[data-thread-id="thread"]').click();
+        assert.equal(await page.locator('#threadContent > article').count(), 1);
+        assert.match(await detail.locator('.replies').innerText(), /导出功能/);
+        assert.equal(await page.locator('[data-thread-id="thread"]').getAttribute('aria-current'), 'true');
+        await capture(page, `guestbook-${width}`, '.lyb-shell');
+        if (!desktop) {
+            assert.equal(await previews.first().isVisible(), false);
+            await page.getByRole('button', { name: /返回留言/ }).click();
+            assert(await page.locator('[data-thread-id="thread"]').evaluate(el => el === document.activeElement));
+        }
         const search = page.getByRole('searchbox', { name: '搜索留言' });
         assert(await search.evaluate(input => input.getBoundingClientRect().left >
             input.previousElementSibling.getBoundingClientRect().right), 'The search icon has its own space beside the input');
-        await capture(page, `guestbook-${width}`, '.lyb-shell');
         await search.fill('西安');
-        await page.waitForFunction(() => document.querySelectorAll('.message-row').length === 1);
+        await page.waitForFunction(() => document.querySelectorAll('.lyb-preview-row').length === 1);
+        await previews.first().click();
         const match = page.locator('#message-one');
         await match.getByRole('button', { name: '回复', exact: true }).click();
         assert(await match.getByRole('textbox', { name: '回复内容' }).evaluate(input => input === document.activeElement));
         await match.getByRole('button', { name: '取消' }).click();
         await match.getByRole('button', { name: '收藏', exact: true }).click();
         assert.equal(await match.getByRole('button', { name: '已收藏' }).getAttribute('aria-pressed'), 'true');
+        if (!desktop) await page.getByRole('button', { name: /返回留言/ }).click();
+        await search.fill('');
+        await page.locator('[data-board-scope="saved"]').click();
+        assert.equal(await previews.count(), 1);
+        await page.locator('[data-board-scope="all"]').click();
+        await page.locator('#categoryFilter').selectOption('idea');
+        assert.equal(await previews.first().getAttribute('data-thread-id'), 'two');
+        await page.locator('#categoryFilter').selectOption('');
+        await page.locator('#openComposer').click();
+        await page.locator('#nickname').fill('试用者');
+        await page.locator('#messageContent').fill('来自新留言界面的测试');
+        await page.locator('#publishMessage').click();
+        await page.locator('[data-thread-id="posted"]').waitFor();
+        assert.match(await page.locator('#publishStatus').innerText(), /留言已发布/);
+
+        await page.unroute(base + '/assets/js/firebase-ready.js');
+        await open(page, '/posts/2026/2631');
+        const tags = page.locator('.article-tags');
+        assert.match(await tags.locator('summary').innerText(), /^标签/);
+        await tags.locator('summary').click();
+        const tagLink = tags.locator('li a').first();
+        await tagLink.hover();
+        assert.match(await tagLink.getAttribute('href'), /[?]tag=/);
+        assert(await page.locator('.article-classification :is(a,summary,ul)').evaluateAll(elements =>
+            elements.every(element => {
+                const style = getComputedStyle(element);
+                return [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth]
+                    .every(width => width === '0px') && style.boxShadow === 'none' && style.backgroundColor === 'rgba(0, 0, 0, 0)';
+            })), 'Article tags and columns stay flat, including hovered links');
 
         await open(page, '/blog/daily/');
         const shelf = page.locator('details[open] .archive-shelf').first();
