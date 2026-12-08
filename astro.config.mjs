@@ -540,9 +540,10 @@ export default defineConfig({
           document.head.append(interactionStyle);
         `);
         injectScript("head-inline", `try {
-          const { theme, motion } = JSON.parse(localStorage.getItem('quark_site_preferences') || '{}');
+          const { theme, motion, homeWorkbench } = JSON.parse(localStorage.getItem('quark_site_preferences') || '{}');
           if (!document.documentElement.hasAttribute('data-system-theme') && (theme === 'light' || theme === 'dark')) document.documentElement.dataset.siteTheme = theme;
           if (motion === 'reduce') document.documentElement.dataset.motion = 'reduce';
+          if (homeWorkbench === false && location.pathname === '/') document.documentElement.dataset.homeWorkbench = 'off';
         } catch {}`);
         injectScript("page", `const entry = '/assets/js/site-services.mjs'; import(/* @vite-ignore */ entry);
           const controls = '/assets/js/interaction.mjs'; import(/* @vite-ignore */ controls);`);

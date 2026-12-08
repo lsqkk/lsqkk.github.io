@@ -48,7 +48,7 @@ function renderPage(pageNumber) {
         if (section.entries) {
             // New structured format: { date, entries: [{ type, description, commit }] }
             const date = escapeHtml(section.date);
-            let sectionHtml = `<article class="update-card"><h2><time datetime="${date}">${date}</time></h2><div class="content">`;
+            let sectionHtml = `<article class="update-card"><h2 tabindex="-1" data-log-date="${date}"><time datetime="${date}">${date}</time></h2><div class="content">`;
             section.entries.forEach(entry => {
                 const tagClass = TAG_COLORS[entry.type] || 'default';
                 // Fixed-width hash column — keeps tag at same position
@@ -239,7 +239,7 @@ function renderHeatmap() {
     const dates = Object.keys(dailyCounts).sort();
     if (dates.length === 0) return '';
 
-    const lastDate = new Date(dates[dates.length - 1]);
+    const lastDate = new Date(`${dates[dates.length - 1]}T00:00:00`);
     // Go back ~18 weeks from last data date, aligned to Monday
     const startDate = new Date(lastDate);
     startDate.setDate(startDate.getDate() - 18 * 7);
@@ -259,7 +259,7 @@ function renderHeatmap() {
     const cur = new Date(startDate);
     const end = new Date(endDate);
     // extend to end of week (Sunday)
-    end.setDate(end.getDate() + (6 - end.getDay()));
+    end.setDate(end.getDate() + (7 - end.getDay()) % 7);
 
     while (cur <= end) {
         for (let d = 0; d < 7; d++) {
@@ -267,7 +267,9 @@ function renderHeatmap() {
             const count = dailyCounts[ds] || 0;
             const level = count === 0 ? 0 : Math.min(Math.ceil(count / 4), 4);
             const title = count > 0 ? `${ds} · ${count} 条更新` : ds;
-            cells += `<div class="heatmap-cell level-${level}" data-date="${ds}" title="${title}"></div>`;
+            cells += count
+                ? `<button type="button" class="heatmap-cell level-${level}" data-date="${ds}" aria-label="${title}" title="${title}"></button>`
+                : '<span class="heatmap-cell level-0" aria-hidden="true"></span>';
             cur.setDate(cur.getDate() + 1);
         }
     }
@@ -336,67 +338,52 @@ function renderMonthList() {
 
     if (monthKeys.length === 0) return '';
 
-    let html = `
-        <div class="log-sidebar-widget">
-            <h3>月份索引</h3>
-            <div class="log-month-list">
-    `;
-
-    const monthNames = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
-
-    monthKeys.forEach(key => {
-        const data = monthData[key];
-        const parts = key.split('-');
-        const label = `${parts[0]}年 ${monthNames[parseInt(parts[1]) - 1]}`;
-
-        html += `
-            <button class="log-month-item" data-month-key="${key}">
-                <span>${label}</span>
-                <span class="log-month-count">${data.count}</span>
-            </button>
-        `;
-    });
-
-    html += '</div></div>';
-    return html;
+    const years = [...new Set(monthKeys.map(key => key.slice(0, 4)))];
+    const archive = years.map((year, index) => `
+        <details class="log-archive-year" data-disclosure-motion ${index === 0 ? 'open' : ''}>
+            <summary>${year} 年</summary>
+            <div class="log-archive-months">${monthKeys.filter(key => key.startsWith(year)).map(key => `
+                <button type="button" class="log-month-item" data-month-key="${key}">
+                    <span>${Number(key.slice(5))} 月</span>
+                    <span class="log-month-count" aria-label="${monthData[key].count} 条更新">${monthData[key].count}</span>
+                </button>`).join('')}
+            </div>
+        </details>`).join('');
+    return `<section class="log-sidebar-widget" id="log-archive" tabindex="-1" aria-labelledby="log-archive-heading">
+        <h3 id="log-archive-heading">月份索引</h3>${archive}</section>`;
 }
 
 // ════════════════════════════════════════
 //   Sidebar event handlers
 // ════════════════════════════════════════
+function jumpToSection(index) {
+    renderPage(Math.floor(index / ITEMS_PER_PAGE) + 1);
+    const date = allSections[index].date;
+    const heading = document.querySelector(`[data-log-date="${CSS.escape(date)}"]`);
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'start' });
+}
+
 function attachHeatmapEvents() {
     document.querySelectorAll('.heatmap-cell[data-date]').forEach(cell => {
         cell.addEventListener('click', function () {
             const dateStr = this.getAttribute('data-date');
             if (dateStr && dateSectionIndex[dateStr] !== undefined) {
-                const idx = dateSectionIndex[dateStr];
-                const page = Math.floor(idx / ITEMS_PER_PAGE) + 1;
-                renderPage(page);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-
-                // Highlight active heatmap cell
-                document.querySelectorAll('.heatmap-cell').forEach(c => c.style.outline = 'none');
-                this.style.outline = '2px solid var(--accent)';
-                this.style.outlineOffset = '1px';
-                setTimeout(() => { this.style.outline = 'none'; }, 1500);
+                jumpToSection(dateSectionIndex[dateStr]);
             }
         });
     });
 }
 
 function attachMonthEvents() {
+    document.querySelector('.log-index-jump').hidden = !document.getElementById('log-archive');
     document.querySelectorAll('.log-month-item').forEach(item => {
         item.addEventListener('click', function () {
             const monthKey = this.getAttribute('data-month-key');
             const data = monthData[monthKey];
             if (!data) return;
 
-            const page = Math.floor(data.firstIdx / ITEMS_PER_PAGE) + 1;
-            renderPage(page);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-
-            document.querySelectorAll('.log-month-item').forEach(el => el.classList.remove('active'));
-            this.classList.add('active');
+            jumpToSection(data.firstIdx);
         });
     });
 }
@@ -443,6 +430,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
 // 键盘导航支持
 document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
+        e.target.closest('button, a, input, select, textarea, summary, [contenteditable], dialog')) return;
     const totalPages = Math.ceil(allSections.length / ITEMS_PER_PAGE);
 
     if (e.key === 'ArrowLeft' && currentPage > 1) {

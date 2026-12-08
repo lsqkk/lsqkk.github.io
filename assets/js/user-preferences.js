@@ -12,6 +12,7 @@
         motion: 'system',
         cursorTrail: false,
         readingSize: 'normal',
+        homeWorkbench: true,
         noticePopups: true,
         noticeCelebrations: true,
         botEnabled: true,

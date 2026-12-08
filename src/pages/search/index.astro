@@ -28,13 +28,19 @@ const pageTitle = `站内搜索 - ${SITE_TITLE}`;
       </form>
       <div class="search-options"><div class="search-mode">
         <label class="search-toggle">
-          <input type="checkbox" id="siteSearchFulltext" name="full" value="1" />
+          <input class="app-switch" type="checkbox" role="switch" id="siteSearchFulltext" name="full" value="1" />
           <span>同时搜索正文</span>
         </label>
       </div>
       <div class="search-actions">
         <a id="bingSearchLink" data-site={SITE_DOMAIN} class="bing-link" href={`https://cn.bing.com/search?q=site%3A${SITE_DOMAIN}`} target="_blank" rel="noreferrer">在必应搜索本站</a>
       </div>
+      </div>
+      <div class="search-filters segmented-control" id="siteSearchFilters" role="group" aria-label="筛选结果类型" hidden>
+        <button type="button" data-result-type="all" aria-pressed="true">全部</button>
+        <button type="button" data-result-type="articles" aria-pressed="false">文章</button>
+        <button type="button" data-result-type="dynamic" aria-pressed="false">动态</button>
+        <button type="button" data-result-type="pages" aria-pressed="false">工具与页面</button>
       </div>
       <div id="siteSearchStatus" class="search-status" role="status" aria-live="polite">请输入关键词开始搜索</div>
       <div id="siteSearchResults" class="search-results"></div>

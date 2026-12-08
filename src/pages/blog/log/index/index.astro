@@ -32,7 +32,10 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
       <main class="log-main">
         <header class="log-toolbar">
           <h1 class="page-title" tabindex="-1">更新日志</h1>
-          <a class="log-source" href="https://github.com/lsqkk/lsqkk.github.io/commits" target="_blank" rel="noopener noreferrer">仓库提交</a>
+          <div class="log-toolbar-actions">
+            <a class="log-source log-index-jump" href="#log-archive" hidden>月份索引</a>
+            <a class="log-source" href="https://github.com/lsqkk/lsqkk.github.io/commits" target="_blank" rel="noopener noreferrer">仓库提交</a>
+          </div>
         </header>
         <div id="changelog-container"></div>
         <nav id="pagination-container" class="app-pagination" aria-label="列表分页" hidden></nav>

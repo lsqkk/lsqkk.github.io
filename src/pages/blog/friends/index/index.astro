@@ -44,18 +44,21 @@ const exchangeFields = [
   <body class="luxury-body friends-page">
     <LuxuryBackground />
     <div class="page-content">
-      <h1 class="page-title">友链</h1>
+      <header class="friends-heading">
+        <h1 class="page-title">友链</h1>
+        <a href="#exchange" data-press>交换友链</a>
+      </header>
       <section class="friends-section" aria-label="友链列表">
         <div class="friends-container" id="friendsContainer">
           <div class="loading">正在加载友链列表...</div>
         </div>
       </section>
 
-      <section class="info-section">
-        <h2 class="section-title">交换友链</h2>
+      <section class="info-section" id="exchange" aria-labelledby="exchange-heading" tabindex="-1">
+        <h2 class="section-title" id="exchange-heading">交换友链</h2>
         <div class="my-info-grid">
           {exchangeFields.map(([label, value], index) => (
-            <button type="button" class="my-info-item" role="button" data-copy={value} aria-label={`复制${label}`} aria-describedby={`exchange-value-${index}`}>
+            <button type="button" class="my-info-item" data-copy={value} aria-label={`复制${label}`} aria-describedby={`exchange-value-${index}`}>
               <span class="info-label">{label}</span>
               <span class="info-value" id={`exchange-value-${index}`}>{value}</span>
               <span class="copy-icon" aria-hidden="true"><i class="far fa-copy"></i></span>
@@ -63,8 +66,10 @@ const exchangeFields = [
           ))}
         </div>
         <div class="my-info-note">
+          <button type="button" class="copy-all" data-copy={exchangeFields.map(([label, value]) => `${label}：${value}`).join('\n')} data-copy-label="全部站点资料">复制全部</button>
           <a href="/blog/lyb/" class="notice-link">在留言板提交友链</a>
         </div>
+        <p class="exchange-status" id="exchange-status" role="status"></p>
       </section>
 
       <footer class="page-footer">
@@ -72,9 +77,6 @@ const exchangeFields = [
       </footer>
     </div>
 
-    <div id="copyToast" class="copy-toast" role="status">
-      <span id="copyToastText"></span>
-    </div>
   </body>
 </html>
 

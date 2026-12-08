@@ -29,10 +29,17 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 
     <main class="project-container">
       <header class="project-head">
-        <h1>项目 / Projects</h1>
-        <p>展示公开仓库，按最近更新时间排序</p>
+        <h1>开源项目</h1>
+        <div class="project-tools" id="project-tools" hidden>
+          <input id="project-query" type="search" aria-label="筛选仓库" placeholder="搜索仓库名称或描述" />
+          <select id="project-sort" aria-label="仓库排序">
+            <option value="updated">最近更新</option>
+            <option value="stars">最多收藏</option>
+          </select>
+        </div>
       </header>
-      <section id="project-grid" class="project-grid">
+      <p id="project-count" class="project-count" role="status"></p>
+      <section id="project-grid" class="project-grid" aria-label="仓库">
         <div class="project-loading">项目数据加载中...</div>
       </section>
     </main>

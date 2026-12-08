@@ -3,6 +3,11 @@ document.addEventListener('DOMContentLoaded', function () {
   if (!grid) return;
 
   const excludedRepos = new Set(['lsqkk.github.io', 'lsqkk', 'image', 'quarkdoc', 'academic-homepage']);
+  const tools = document.getElementById('project-tools');
+  const query = document.getElementById('project-query');
+  const sort = document.getElementById('project-sort');
+  const count = document.getElementById('project-count');
+  let repositories = [];
 
   // Show skeleton
   grid.innerHTML = '<div class="project-skeleton-grid">' +
@@ -32,16 +37,20 @@ document.addEventListener('DOMContentLoaded', function () {
       .replace(/'/g, '&#39;');
   }
 
-  function renderProjects(repos) {
+  function renderProjects() {
+    const term = query.value.trim().toLowerCase();
+    const repos = repositories.filter((repo) => `${repo.name} ${repo.description || ''}`.toLowerCase().includes(term));
+    if (sort.value === 'stars') repos.sort((a, b) => b.stargazers_count - a.stargazers_count);
+    count.textContent = `${repos.length} 个仓库`;
     if (!repos.length) {
-      grid.innerHTML = '<div class="project-empty">暂无可展示的公开仓库</div>';
+      grid.innerHTML = `<div class="project-empty">${term ? '没有匹配的仓库' : '暂无可展示的公开仓库'}</div>`;
       return;
     }
 
     grid.innerHTML = repos.map((repo) => `
-      <article class="project-card" onclick="window.open('${repo.html_url}', '_blank')">
+      <article class="project-card">
         <div class="project-card-head">
-          <a class="project-title" href="${repo.html_url}" target="_blank" rel="noopener">
+          <a class="project-title" href="${escapeHtml(new URL(encodeURIComponent(repo.name), 'https://github.com/lsqkk/').href)}" target="_blank" rel="noopener">
             <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
             <span>${escapeHtml(repo.name)}</span>
           </a>
@@ -51,7 +60,7 @@ document.addEventListener('DOMContentLoaded', function () {
         <div class="project-stats">
           <div class="project-stat">
             <div class="project-stat-label">Stars</div>
-            <div class="project-stat-value">${formatCompactNumber(repo.watchers)}</div>
+            <div class="project-stat-value">${formatCompactNumber(repo.stargazers_count)}</div>
           </div>
           <div class="project-stat">
             <div class="project-stat-label">Forks</div>
@@ -63,14 +72,16 @@ document.addEventListener('DOMContentLoaded', function () {
           </div>
         </div>
         <div class="project-foot">
-          <span class="project-updated">Updated ${formatDateText(repo.updated_at)}</span>
-          <span class="project-open">打开仓库 →</span>
+          <span class="project-updated">更新于 ${formatDateText(repo.updated_at)}</span>
+          <span class="project-open" aria-hidden="true">打开仓库 ↗</span>
         </div>
       </article>
     `).join('');
   }
+  query.addEventListener('input', renderProjects);
+  sort.addEventListener('change', renderProjects);
 
-  fetch('https://api.github.com/users/lsqkk/repos', { headers: { Accept: 'application/vnd.github+json' } })
+  fetch('https://api.github.com/users/lsqkk/repos?per_page=100', { headers: { Accept: 'application/vnd.github+json' } })
     .then((response) => {
       if (!response.ok) throw new Error(`GitHub API: ${response.status}`);
       return response.json();
@@ -78,7 +89,11 @@ document.addEventListener('DOMContentLoaded', function () {
     .then((repos) => (repos || [])
       .filter((repo) => !excludedRepos.has(repo.name))
       .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at)))
-    .then(renderProjects)
+    .then((repos) => {
+      repositories = repos;
+      tools.hidden = repositories.length === 0;
+      renderProjects();
+    })
     .catch((error) => {
       console.error('加载项目仓库失败:', error);
       grid.innerHTML = `

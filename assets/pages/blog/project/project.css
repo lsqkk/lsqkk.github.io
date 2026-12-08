@@ -367,3 +367,27 @@ body.reduce-motion .project-skeleton-card .s-open {
   animation: none;
   background: var(--surface);
 }
+
+.project-container { width:min(1120px,calc(100% - 2 * var(--page-gutter))); padding:90px 0 48px; font-family:var(--interface-font); }
+.project-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:0 0 8px; animation:none; opacity:1; transform:none; }
+.project-head h1 { margin:0; font-size:clamp(1.65rem,4vw,2.1rem); }
+.project-tools { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+.project-tools[hidden], .project-count:empty { display:none; }
+.project-tools :is(input,select) { min-width:0; min-height:40px; padding:0 9px; border:1px solid var(--line); border-radius:8px; background:var(--surface-strong); color:var(--text-main); font:inherit; }
+.project-tools input { flex:1 1 155px; }
+.project-count { margin:0 0 10px; color:var(--text-subtle); font-size:.8rem; }
+.project-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:10px; }
+.project-grid .project-skeleton-grid { grid-column:1 / -1; }
+.project-grid .project-card { position:relative; min-width:0; max-width:none; padding:14px; animation:none; opacity:1; transform:none; }
+.project-grid .project-card:is(:hover,:focus-within) { border-color:var(--line-strong); background:var(--surface-strong); }
+.project-title { min-width:0; color:var(--text-main); overflow-wrap:anywhere; }
+.project-title svg { flex:none; }
+.project-title::after { content:''; position:absolute; inset:0; border-radius:var(--radius-lg); }
+.project-title:focus-visible { outline:none; }
+.project-title:focus-visible::after { outline:2px solid var(--focus-ring); outline-offset:2px; }
+.project-title:hover { color:var(--text-main); }
+.project-branch { max-width:40%; overflow:hidden; text-overflow:ellipsis; }
+.project-stats { gap:0; border-block:1px solid var(--line); }
+.project-stat { border:0; border-radius:0; background:transparent; text-align:start; }
+.project-stat-value { color:var(--text-main); font-variant-numeric:tabular-nums; }
+.project-foot { flex-wrap:wrap; }

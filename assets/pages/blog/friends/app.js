@@ -18,13 +18,15 @@ document.addEventListener('DOMContentLoaded', function () {
  * 初始化我的信息复制功能
  */
 function initCopyFunctionality() {
-    const infoItems = document.querySelectorAll('.my-info-item');
+    const infoItems = document.querySelectorAll('#exchange [data-copy]');
+    const status = document.getElementById('exchange-status');
 
     infoItems.forEach(item => {
         item.addEventListener('click', async function () {
-            const textToCopy = this.getAttribute('data-copy');
-            const copied=await copyToClipboard(textToCopy);
-            showCopyToast(copied ? `已复制${item.querySelector('.info-label').textContent}` : '复制未成功，请检查浏览器的剪贴板权限。');
+            const label = item.dataset.copyLabel || item.querySelector('.info-label').textContent;
+            status.textContent = '';
+            const copied = await copyToClipboard(item.dataset.copy);
+            status.textContent = copied ? `已复制${label}` : '复制未成功，请检查浏览器的剪贴板权限。';
         });
     });
 }
@@ -66,25 +68,6 @@ function fallbackCopy(text) {
 
     document.body.removeChild(textArea);
     before?.focus({preventScroll:true});return copied;
-}
-
-/**
- * 显示复制成功提示
- * @param {string} message - 提示消息
- */
-let copyToastTimer;
-function showCopyToast(message) {
-    const toast = document.getElementById('copyToast');
-    const toastText = document.getElementById('copyToastText');
-
-    toastText.textContent = message || '已复制到剪贴板';
-    toast.classList.add('show');
-
-    // 3秒后隐藏
-    clearTimeout(copyToastTimer);
-    copyToastTimer = setTimeout(() => {
-        toast.classList.remove('show');
-    }, 3000);
 }
 
 /**

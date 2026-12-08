@@ -167,6 +167,7 @@ const homePreloaded = {
   </head>
 
   <body class="home-page luxury-body">
+    <script is:inline src="/assets/js/user-preferences.js"></script>
     <script is:inline src="/assets/js/nav.js"></script>
     <LuxuryBackground />
 
@@ -235,10 +236,42 @@ const homePreloaded = {
             </a>
           ))}
         </nav>
-        <section class="home-workbench" aria-label="我的入口">
+        <section class="home-workbench" data-home-workbench aria-label="拾页与收藏">
+          <button class="home-workbench-close" type="button" data-home-workbench-close aria-label="隐藏首页的拾页与收藏" title="隐藏拾页与收藏">
+            <InterfaceIcon name="close" />
+          </button>
           <ReadingDeskEntry />
           <PocketShelf compact embedded />
         </section>
+        <div class="home-workbench-feedback" data-home-workbench-feedback hidden>
+          <span role="status">已隐藏拾页与收藏。可在设置中重新显示。</span>
+          <a href="/settings/#home-display">打开设置</a>
+          <button type="button" data-home-workbench-undo>撤销</button>
+        </div>
+        <script>
+          const preferences = window.QuarkUserPreferences;
+          const workbench = document.querySelector<HTMLElement>('[data-home-workbench]')!;
+          const close = workbench.querySelector<HTMLButtonElement>('[data-home-workbench-close]')!;
+          const feedback = document.querySelector<HTMLElement>('[data-home-workbench-feedback]')!;
+          const undo = feedback.querySelector<HTMLButtonElement>('[data-home-workbench-undo]')!;
+
+          function showWorkbench(visible: boolean) {
+            document.documentElement.dataset.homeWorkbench = visible ? 'on' : 'off';
+            if (visible) feedback.hidden = true;
+          }
+
+          showWorkbench(preferences.get().homeWorkbench);
+          window.addEventListener(preferences.eventName, () => showWorkbench(preferences.get().homeWorkbench));
+          close.addEventListener('click', () => {
+            void preferences.update({ homeWorkbench: false });
+            feedback.hidden = false;
+            undo.focus({ preventScroll: true });
+          });
+          undo.addEventListener('click', () => {
+            void preferences.update({ homeWorkbench: true });
+            close.focus({ preventScroll: true });
+          });
+        </script>
         {hasMainSection("recent_articles") && (
             <section class="home-stories" aria-labelledby="home-stories-title">
               <div class="home-stories-heading">

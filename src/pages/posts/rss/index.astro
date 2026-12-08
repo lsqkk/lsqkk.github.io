@@ -33,21 +33,24 @@ const feeds = [
               <input aria-label={feed.title + '订阅地址'} type="url" readonly value={new URL(feed.path, SITE_URL).href} />
               <button type="button" data-copy-feed>复制地址</button>
             </div>
-            <a class="feed-xml" href={feed.path} aria-label={'查看' + feed.title + '的 XML'}>查看 XML</a>
+            <footer class="feed-footer">
+              <a class="feed-xml" href={feed.path} aria-label={'查看' + feed.title + '的 XML'}>查看 XML <InterfaceIcon name="chevron-right" /></a>
+              <span class="feed-status" role="status"></span>
+            </footer>
           </section>
         ))}
       </div>
-      <p class="feed-status" role="status" aria-live="polite"></p>
     </main>
     <script>
-      const status = document.querySelector<HTMLElement>('.feed-status');
       document.querySelectorAll<HTMLButtonElement>('[data-copy-feed]').forEach(button => {
         button.addEventListener('click', async () => {
           const field = button.parentElement?.querySelector('input');
+          const status = button.closest('.feed-option')?.querySelector('.feed-status');
           if (!field || !status) return;
+          status.textContent = '';
           try {
             await navigator.clipboard.writeText(field.value);
-            status.textContent = '已复制' + field.getAttribute('aria-label');
+            status.textContent = '地址已复制';
           } catch {
             field.focus();
             field.select();
@@ -62,15 +65,15 @@ const feeds = [
 <style>
   .rss-page { margin:0; color:var(--text-main); background:var(--page-bg); }
   .rss-page > :global(.header-placeholder) { display:none; }
-  main { width:min(660px,calc(100% - 2 * var(--page-gutter))); margin:0 auto; padding:90px 0 42px; }
+  main { width:min(830px,calc(100% - 2 * var(--page-gutter))); margin:0 auto; padding:90px 0 42px; }
   main * { box-sizing:border-box; font-family:var(--interface-font); }
-  .feed-back { color:var(--accent); font-size:.86rem; text-decoration:none; }
+  .feed-back { display:inline-flex; align-items:center; min-height:36px; color:var(--text-subtle); font-size:.86rem; text-decoration:none; }
   h1 { display:flex; align-items:center; gap:10px; margin:9px 0 6px; font-size:clamp(1.7rem,5vw,2.4rem); }
   h1 svg { color:var(--accent); }
   .feed-instruction { margin:0 0 20px; color:var(--text-subtle); }
-  .feed-list { display:grid; gap:10px; }
-  .feed-option { padding:15px; border:1px solid var(--line); border-radius:14px; background:var(--surface-strong); }
-  header { display:flex; align-items:center; gap:10px; margin-bottom:13px; }
+  .feed-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:10px; }
+  .feed-option { display:grid; grid-template-rows:1fr auto auto; gap:12px; min-width:0; padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--surface-strong); }
+  header { display:flex; align-items:center; gap:10px; }
   header > span { display:grid; place-items:center; width:39px; height:39px; flex:none; border-radius:10px; background:var(--accent-soft); color:var(--accent); }
   h2 { margin:0 0 3px; font-size:1rem; }
   header p { margin:0; color:var(--text-subtle); font-size:.88rem; }
@@ -78,7 +81,9 @@ const feeds = [
   input { flex:1 1 11rem; min-width:0; width:100%; min-height:40px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface-soft); color:var(--text-main); font-size:.84rem; }
   button { min-height:40px; padding:0 11px; border:0; border-radius:8px; background:var(--accent-soft); color:var(--accent); font-weight:650; cursor:pointer; }
   button:hover { box-shadow:inset 0 0 0 1px var(--accent); }
-  .feed-xml { display:inline-flex; align-items:center; min-height:32px; color:var(--text-subtle); font-size:.78rem; text-decoration:none; }
+  .feed-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 8px; }
+  .feed-xml { display:inline-flex; align-items:center; gap:3px; min-height:32px; color:var(--text-subtle); font-size:.78rem; text-decoration:none; }
+  .feed-xml svg { width:13px; height:13px; }
   .feed-xml:hover, .feed-back:hover { text-decoration:underline; }
-  .feed-status { min-height:1.4em; color:var(--accent); font-size:.87rem; }
+  .feed-status { color:var(--accent); font-size:.8rem; }
 </style>

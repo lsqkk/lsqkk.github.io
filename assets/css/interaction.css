@@ -1,5 +1,53 @@
 @import url('/assets/css/app-dialog.css');
 
+@media (prefers-reduced-motion: no-preference) {
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion) a[href]) {
+        transition: color var(--duration-fast, 160ms) var(--ease-out, ease-out),
+            background-color var(--duration-fast, 160ms) ease-out,
+            border-color var(--duration-fast, 160ms) ease-out,
+            text-decoration-color var(--duration-fast, 160ms) ease-out;
+    }
+}
+
+.app-switch {
+    appearance: none;
+    box-sizing: border-box;
+    display: grid;
+    align-items: center;
+    flex: 0 0 auto;
+    inline-size: 38px;
+    block-size: 22px;
+    padding: 2px;
+    margin: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--surface-soft);
+    color: var(--text-subtle);
+    cursor: pointer;
+}
+.app-switch::before {
+    content: '';
+    inline-size: 14px;
+    block-size: 14px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.app-switch:checked { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.app-switch:checked::before { translate: 16px 0; }
+.app-switch:dir(rtl):checked::before { translate: -16px 0; }
+@media (prefers-reduced-motion: no-preference) {
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) .app-switch {
+        transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out;
+    }
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) .app-switch::before {
+        transition: translate 160ms var(--ease-out, ease-out);
+    }
+}
+@media (forced-colors: active) {
+    .app-switch { appearance: auto; }
+    .app-switch::before { content: none; }
+}
+
 /* Press feedback uses scale without changing layout or replacing transforms. */
 @media (prefers-reduced-motion: no-preference) {
     :where(html:not([data-motion="reduce"]) body:not(.reduce-motion))

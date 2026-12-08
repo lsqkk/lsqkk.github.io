@@ -49,11 +49,17 @@ function showSyncHint() {
 }
 showPreferences(preferences.get());
 showSyncHint();
-const showConnectionForLink = () => {
+const menuLinks = [...document.querySelectorAll('.settings-menu a')];
+const updateCategory = () => {
+    const current = menuLinks.find((link) => link.hash === location.hash) || menuLinks[0];
+    for (const link of menuLinks) {
+        if (link === current) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+    }
     if (location.hash === '#ai') document.querySelector('.settings-connection').open = true;
 };
-showConnectionForLink();
-window.addEventListener('hashchange', showConnectionForLink);
+updateCategory();
+window.addEventListener('hashchange', updateCategory);
 window.addEventListener('quark-user-updated', showSyncHint);
 window.addEventListener(preferences.eventName, (event) => showPreferences(event.detail));
 void preferences.loadRemote();

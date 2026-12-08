@@ -316,32 +316,6 @@
     text-decoration: underline;
 }
 
-/* ── 复制提示 ── */
-.copy-toast {
-    position: fixed;
-    bottom: 30px;
-    left: 50%;
-    transform: translateX(-50%) translateY(100px);
-    background: var(--surface-strong);
-
-    border: 1px solid var(--line);
-    color: var(--text-main);
-    padding: 12px 20px;
-    border-radius: var(--radius-lg);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    z-index: 1000;
-    opacity: 0;
-    transition: opacity 0.3s ease, transform 0.3s ease;
-    box-shadow: none;
-}
-
-.copy-toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-}
-
 /* ── 响应式 ── */
 @media (max-width: 768px) {
     .page-content {
@@ -493,3 +467,13 @@
 .friends-page .info-value { overflow-wrap:anywhere; word-break:normal; }
 .friends-page .my-info-note { margin:0; padding:9px 0 0; border:0; background:transparent; }
 .friends-page .my-info-note .notice-link { display:inline-flex; align-items:center; min-height:36px; font-family:var(--interface-font); }
+.friends-heading { grid-area:title; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.friends-heading a, .friends-page .copy-all {
+  display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:0 10px;
+  border:1px solid var(--line); border-radius:8px; color:var(--text-main); background:var(--surface-soft);
+  font:620 .8rem/1.35 var(--interface-font); text-decoration:none; cursor:pointer;
+}
+.friends-heading a:hover, .friends-page .copy-all:hover { border-color:var(--accent); color:var(--accent); }
+.friends-page .my-info-note { display:flex; flex-wrap:wrap; align-items:center; gap:4px 9px; }
+.friends-page .exchange-status { min-height:1.4em; margin:5px 0 0; color:var(--accent); font:.8rem/1.4 var(--interface-font); }
+.friends-page .info-section:target { border-color:var(--accent); }

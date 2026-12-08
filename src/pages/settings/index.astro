@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 import LuxuryBackground from "../../components/LuxuryBackground.astro";
+import InterfaceIcon from "../../components/InterfaceIcon.astro";
 
 const navConfigPath = path.join(process.cwd(), "src", "config", "json", "nav.json");
 const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
@@ -36,15 +37,15 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
 
       <div class="settings-layout">
         <nav class="settings-menu" aria-label="设置分类">
-          <a href="#appearance">外观与阅读</a>
-          <a href="#notifications">通知与日程</a>
-          <a href="#ai">AI 与网站助手</a>
-          <a href="#privacy">隐私与本地数据</a>
+          <a href="#appearance" aria-current="location"><InterfaceIcon name="book" />外观与阅读</a>
+          <a href="#notifications"><InterfaceIcon name="bell" />通知与日程</a>
+          <a href="#ai"><InterfaceIcon name="bot" />AI 与网站助手</a>
+          <a href="#privacy"><InterfaceIcon name="file" />隐私与本地数据</a>
         </nav>
         <div class="settings-panel">
         <section id="appearance" class="settings-section">
           <h2>外观与阅读</h2>
-          <div class="settings-rows">
+          <div class="settings-rows settings-appearance-fields">
             <label class="setting-field">
               <span>主题</span>
               <select id="settingTheme" data-preference="theme">
@@ -74,8 +75,15 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
               </select>
             </label>
             <label class="toggle-card">
-              <input id="settingCursorTrail" type="checkbox" data-preference="cursorTrail" />
+              <input id="settingCursorTrail" class="app-switch" type="checkbox" role="switch" data-preference="cursorTrail" />
               <span><strong>指针轨迹</strong><small>鼠标跟随光效</small></span>
+            </label>
+          </div>
+          <div class="settings-home-display" id="home-display">
+            <h3>首页模块</h3>
+            <label class="toggle-card">
+              <input class="app-switch" type="checkbox" role="switch" data-preference="homeWorkbench" checked />
+              <span><strong>拾页与收藏</strong><small>在首页显示阅读快捷入口和收藏</small></span>
             </label>
           </div>
         </section>
@@ -83,8 +91,8 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
         <section id="notifications" class="settings-section">
           <h2>通知与日程</h2>
           <div class="settings-rows">
-            <label class="toggle-card"><input type="checkbox" data-preference="noticePopups" /><span><strong>自动弹出通知</strong><small>每次日程只自动弹出一次</small></span></label>
-            <label class="toggle-card"><input type="checkbox" data-preference="noticeCelebrations" /><span><strong>节日庆祝弹窗</strong><small>在节日当天显示庆祝通知</small></span></label>
+            <label class="toggle-card"><input class="app-switch" type="checkbox" role="switch" data-preference="noticePopups" /><span><strong>自动弹出通知</strong><small>每次日程只自动弹出一次</small></span></label>
+            <label class="toggle-card"><input class="app-switch" type="checkbox" role="switch" data-preference="noticeCelebrations" /><span><strong>节日庆祝弹窗</strong><small>在节日当天显示庆祝通知</small></span></label>
             <button type="button" class="btn ghost" data-quark-notice-open>打开通知中心</button>
             <details data-disclosure-motion class="settings-details">
               <summary>本机提醒</summary>
@@ -121,10 +129,10 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
             </form>
           </details>
           <div class="settings-rows">
-            <label class="toggle-card"><input type="checkbox" data-preference="botEnabled" /><span><strong>显示 QuarkBot</strong><small>在页面右下角显示助手入口</small></span></label>
-            <label class="toggle-card"><input type="checkbox" data-preference="botContext" /><span><strong>附带当前页面</strong><small>向模型提供页面标题、路径和公开摘录</small></span></label>
-            <label class="toggle-card"><input type="checkbox" data-preference="botSearch" /><span><strong>允许 QuarkBot 调用站内搜索</strong><small>使用支持工具调用的模型</small></span></label>
-            <label class="toggle-card"><input type="checkbox" data-preference="agentSearch" /><span><strong>QAI 默认启用站内工具</strong><small>可在 QAI 输入区随时切换</small></span></label>
+            <label class="toggle-card"><input class="app-switch" type="checkbox" role="switch" data-preference="botEnabled" /><span><strong>显示 QuarkBot</strong><small>在页面右下角显示助手入口</small></span></label>
+            <label class="toggle-card"><input class="app-switch" type="checkbox" role="switch" data-preference="botContext" /><span><strong>附带当前页面</strong><small>向模型提供页面标题、路径和公开摘录</small></span></label>
+            <label class="toggle-card"><input class="app-switch" type="checkbox" role="switch" data-preference="botSearch" /><span><strong>允许 QuarkBot 调用站内搜索</strong><small>使用支持工具调用的模型</small></span></label>
+            <label class="toggle-card"><input class="app-switch" type="checkbox" role="switch" data-preference="agentSearch" /><span><strong>QAI 默认启用站内工具</strong><small>可在 QAI 输入区随时切换</small></span></label>
           </div>
         </section>
 
