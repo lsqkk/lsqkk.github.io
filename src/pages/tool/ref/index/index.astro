@@ -1,335 +1,327 @@
 ---
-import LuxuryBackground from "../../../../components/LuxuryBackground.astro";
-import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
+import ToolStudioLayout from "../../../../layouts/ToolStudioLayout.astro";
+import ConfirmDialog from "../../../../components/ConfirmDialog.astro";
 ---
+<ToolStudioLayout
+    title="参考文献"
+    pageTitle="参考文献工作台"
+    description="生成中文参考文献，在本机编辑、排序与导出文献清单。"
+    summary="录入条目、编排顺序，再一次复制或导出。"
+    appClass="ref-app"
+    stylesheet="/assets/pages/tool/ref/ref.css"
+>
+    <Fragment slot="head">
+        <script is:inline defer src="/assets/js/app-dialog.js"></script>
+        <script is:inline defer src="/assets/pages/tool/ref/ref.js"></script>
+    </Fragment>
 
-<!doctype html>
-<html lang="zh-CN">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>参考文献工作台 - {SITE_TITLE}</title>
-    <meta name="description" content="生成中文参考文献，在本机编辑、排序与导出文献清单。" />
-    <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
-    <link rel="stylesheet" href="/assets/css/basic.css" />
-    <link rel="stylesheet" href="/assets/css/tool-studio.css" />
-    <link rel="stylesheet" href="/assets/pages/tool/ref/ref.css" />
-    <script is:inline defer src="/assets/js/nav.js"></script>
-    <script is:inline defer src="/assets/pages/tool/ref/ref.js"></script>
-</head>
-<body class="luxury-body tool-studio ref-app">
-    <LuxuryBackground />
-    <main class="studio-shell">
-        <a class="studio-back" href="/tool/">‹ 工具箱</a>
-        <header class="studio-heading"><div><h1>参考文献</h1><p>录入条目、编排顺序，再一次复制或导出。</p></div></header>
-        <div class="studio-columns ref-workspace">
-            <section class="studio-panel ref-editor" aria-labelledby="ref-editor-title">
-                <header><h2 id="ref-editor-title">添加文献</h2><button type="button" class="studio-quiet" id="ref-cancel" hidden>取消编辑</button></header>
-                <label for="ref-type">文献类型</label>
-                <select id="ref-type">
-                    <option value="monograph">专著[M]</option>
-                    <option value="anthology">论文集[C]</option>
-                    <option value="newspaper">报纸文章[N]</option>
-                    <option value="journal">期刊文章[J]</option>
-                    <option value="thesis">学位论文[D]</option>
-                    <option value="report">研究报告[R]</option>
-                    <option value="standard">标准[S]</option>
-                    <option value="patent">专利[P]</option>
-                    <option value="regulation">条例[Z]</option>
-                    <option value="translation">译著[M]</option>
-                    <option value="electronic">电子文献/网站[EB/OL]</option>
-                </select>
-                <form id="monograph-form" data-ref-kind="monograph">
-                <button type="button" class="studio-quiet" id="ref-sample">填入示例</button>
-                <div class="form-group">
-                    <label for="monograph-author">作者 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="monograph-author" placeholder="张志建" required>
-                </div>
-                <div class="form-group">
-                    <label for="monograph-title">书名 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="monograph-title" placeholder="严复思想研究" required>
-                </div>
-                <div class="form-group">
-                    <label for="monograph-place">出版地 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="monograph-place" placeholder="桂林" required>
-                </div>
-                <div class="form-group">
-                    <label for="monograph-publisher">出版社 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="monograph-publisher" placeholder="广西师范大学出版社" required>
-                </div>
-                <div class="form-group">
-                    <label for="monograph-year">出版年份 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="monograph-year" placeholder="1989" required>
-                </div>
-                <div class="form-group">
-                    <label for="monograph-pages">页码</label>
-                    <input type="text" id="monograph-pages" placeholder="42">
-                </div>
-                <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
-                </form>
+    <div class="studio-columns ref-workspace">
+        <section class="studio-panel ref-editor" aria-labelledby="ref-editor-title">
+            <header><h2 id="ref-editor-title">添加文献</h2><button type="button" class="studio-quiet" id="ref-cancel" hidden>取消编辑</button></header>
+            <label for="ref-type">文献类型</label>
+            <select id="ref-type">
+                <option value="monograph">专著[M]</option>
+                <option value="anthology">论文集[C]</option>
+                <option value="newspaper">报纸文章[N]</option>
+                <option value="journal">期刊文章[J]</option>
+                <option value="thesis">学位论文[D]</option>
+                <option value="report">研究报告[R]</option>
+                <option value="standard">标准[S]</option>
+                <option value="patent">专利[P]</option>
+                <option value="regulation">条例[Z]</option>
+                <option value="translation">译著[M]</option>
+                <option value="electronic">电子文献/网站[EB/OL]</option>
+            </select>
+            <form id="monograph-form" data-ref-kind="monograph">
+            <button type="button" class="studio-quiet" id="ref-sample">填入示例</button>
+            <div class="form-group">
+                <label for="monograph-author">作者 <span aria-hidden="true">*</span></label>
+                <input type="text" id="monograph-author" placeholder="张志建" required>
+            </div>
+            <div class="form-group">
+                <label for="monograph-title">书名 <span aria-hidden="true">*</span></label>
+                <input type="text" id="monograph-title" placeholder="严复思想研究" required>
+            </div>
+            <div class="form-group">
+                <label for="monograph-place">出版地 <span aria-hidden="true">*</span></label>
+                <input type="text" id="monograph-place" placeholder="桂林" required>
+            </div>
+            <div class="form-group">
+                <label for="monograph-publisher">出版社 <span aria-hidden="true">*</span></label>
+                <input type="text" id="monograph-publisher" placeholder="广西师范大学出版社" required>
+            </div>
+            <div class="form-group">
+                <label for="monograph-year">出版年份 <span aria-hidden="true">*</span></label>
+                <input type="text" id="monograph-year" placeholder="1989" required>
+            </div>
+            <div class="form-group">
+                <label for="monograph-pages">页码</label>
+                <input type="text" id="monograph-pages" placeholder="42">
+            </div>
+            <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
+            </form>
 
-                <form id="anthology-form" data-ref-kind="anthology" hidden>
-                <div class="form-group">
-                    <label for="anthology-author">作者 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="anthology-author" placeholder="伍蠡甫" required>
-                </div>
-                <div class="form-group">
-                    <label for="anthology-title">篇名 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="anthology-title" placeholder="西方文论选" required>
-                </div>
-                <div class="form-group">
-                    <label for="anthology-place">出版地 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="anthology-place" placeholder="上海" required>
-                </div>
-                <div class="form-group">
-                    <label for="anthology-publisher">出版社 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="anthology-publisher" placeholder="上海译文出版社" required>
-                </div>
-                <div class="form-group">
-                    <label for="anthology-year">出版年份 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="anthology-year" placeholder="1979" required>
-                </div>
-                <div class="form-group">
-                    <label for="anthology-pages">页码</label>
-                    <input type="text" id="anthology-pages" placeholder="12-17">
-                </div>
-                <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
-                </form>
+            <form id="anthology-form" data-ref-kind="anthology" hidden>
+            <div class="form-group">
+                <label for="anthology-author">作者 <span aria-hidden="true">*</span></label>
+                <input type="text" id="anthology-author" placeholder="伍蠡甫" required>
+            </div>
+            <div class="form-group">
+                <label for="anthology-title">篇名 <span aria-hidden="true">*</span></label>
+                <input type="text" id="anthology-title" placeholder="西方文论选" required>
+            </div>
+            <div class="form-group">
+                <label for="anthology-place">出版地 <span aria-hidden="true">*</span></label>
+                <input type="text" id="anthology-place" placeholder="上海" required>
+            </div>
+            <div class="form-group">
+                <label for="anthology-publisher">出版社 <span aria-hidden="true">*</span></label>
+                <input type="text" id="anthology-publisher" placeholder="上海译文出版社" required>
+            </div>
+            <div class="form-group">
+                <label for="anthology-year">出版年份 <span aria-hidden="true">*</span></label>
+                <input type="text" id="anthology-year" placeholder="1979" required>
+            </div>
+            <div class="form-group">
+                <label for="anthology-pages">页码</label>
+                <input type="text" id="anthology-pages" placeholder="12-17">
+            </div>
+            <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
+            </form>
 
-                <form id="newspaper-form" data-ref-kind="newspaper" hidden>
-                <div class="form-group">
-                    <label for="newspaper-author">作者 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="newspaper-author" placeholder="李大伦" required>
-                </div>
-                <div class="form-group">
-                    <label for="newspaper-title">篇名 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="newspaper-title" placeholder="经济全球化的重要性" required>
-                </div>
-                <div class="form-group">
-                    <label for="newspaper-name">报纸名 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="newspaper-name" placeholder="光明日报" required>
-                </div>
-                <div class="form-group">
-                    <label for="newspaper-date">出版日期 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="newspaper-date" placeholder="1998-12-27" required>
-                </div>
-                <div class="form-group">
-                    <label for="newspaper-edition">版次 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="newspaper-edition" placeholder="3" required>
-                </div>
-                <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
-                </form>
+            <form id="newspaper-form" data-ref-kind="newspaper" hidden>
+            <div class="form-group">
+                <label for="newspaper-author">作者 <span aria-hidden="true">*</span></label>
+                <input type="text" id="newspaper-author" placeholder="李大伦" required>
+            </div>
+            <div class="form-group">
+                <label for="newspaper-title">篇名 <span aria-hidden="true">*</span></label>
+                <input type="text" id="newspaper-title" placeholder="经济全球化的重要性" required>
+            </div>
+            <div class="form-group">
+                <label for="newspaper-name">报纸名 <span aria-hidden="true">*</span></label>
+                <input type="text" id="newspaper-name" placeholder="光明日报" required>
+            </div>
+            <div class="form-group">
+                <label for="newspaper-date">出版日期 <span aria-hidden="true">*</span></label>
+                <input type="text" id="newspaper-date" placeholder="1998-12-27" required>
+            </div>
+            <div class="form-group">
+                <label for="newspaper-edition">版次 <span aria-hidden="true">*</span></label>
+                <input type="text" id="newspaper-edition" placeholder="3" required>
+            </div>
+            <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
+            </form>
 
-                <form id="journal-form" data-ref-kind="journal" hidden>
-                <div class="form-group">
-                    <label for="journal-author">作者 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="journal-author" placeholder="王海粟" required>
-                </div>
-                <div class="form-group">
-                    <label for="journal-title">篇名 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="journal-title" placeholder="浅议会计信息披露模式" required>
-                </div>
-                <div class="form-group">
-                    <label for="journal-name">刊名 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="journal-name" placeholder="财政研究" required>
-                </div>
-                <div class="form-group">
-                    <label for="journal-year">出版年份 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="journal-year" placeholder="2004" required>
-                </div>
-                <div class="form-group">
-                    <label for="journal-volume">卷号 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="journal-volume" placeholder="21" required>
-                </div>
-                <div class="form-group">
-                    <label for="journal-issue">期号 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="journal-issue" placeholder="1" required>
-                </div>
-                <div class="form-group">
-                    <label for="journal-pages">页码</label>
-                    <input type="text" id="journal-pages" placeholder="56-58">
-                </div>
-                <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
-                </form>
+            <form id="journal-form" data-ref-kind="journal" hidden>
+            <div class="form-group">
+                <label for="journal-author">作者 <span aria-hidden="true">*</span></label>
+                <input type="text" id="journal-author" placeholder="王海粟" required>
+            </div>
+            <div class="form-group">
+                <label for="journal-title">篇名 <span aria-hidden="true">*</span></label>
+                <input type="text" id="journal-title" placeholder="浅议会计信息披露模式" required>
+            </div>
+            <div class="form-group">
+                <label for="journal-name">刊名 <span aria-hidden="true">*</span></label>
+                <input type="text" id="journal-name" placeholder="财政研究" required>
+            </div>
+            <div class="form-group">
+                <label for="journal-year">出版年份 <span aria-hidden="true">*</span></label>
+                <input type="text" id="journal-year" placeholder="2004" required>
+            </div>
+            <div class="form-group">
+                <label for="journal-volume">卷号 <span aria-hidden="true">*</span></label>
+                <input type="text" id="journal-volume" placeholder="21" required>
+            </div>
+            <div class="form-group">
+                <label for="journal-issue">期号 <span aria-hidden="true">*</span></label>
+                <input type="text" id="journal-issue" placeholder="1" required>
+            </div>
+            <div class="form-group">
+                <label for="journal-pages">页码</label>
+                <input type="text" id="journal-pages" placeholder="56-58">
+            </div>
+            <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
+            </form>
 
-                <form id="thesis-form" data-ref-kind="thesis" hidden>
-                <div class="form-group">
-                    <label for="thesis-author">作者 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="thesis-author" placeholder="张筑生" required>
-                </div>
-                <div class="form-group">
-                    <label for="thesis-title">篇名 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="thesis-title" placeholder="微分半动力系统的不变集" required>
-                </div>
-                <div class="form-group">
-                    <label for="thesis-place">出版地 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="thesis-place" placeholder="北京" required>
-                </div>
-                <div class="form-group">
-                    <label for="thesis-publisher">保存者 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="thesis-publisher" placeholder="北京大学数学系数学研究所" required>
-                </div>
-                <div class="form-group">
-                    <label for="thesis-year">出版年份 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="thesis-year" placeholder="1983" required>
-                </div>
-                <div class="form-group">
-                    <label for="thesis-pages">页码</label>
-                    <input type="text" id="thesis-pages" placeholder="1-7">
-                </div>
-                <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
-                </form>
+            <form id="thesis-form" data-ref-kind="thesis" hidden>
+            <div class="form-group">
+                <label for="thesis-author">作者 <span aria-hidden="true">*</span></label>
+                <input type="text" id="thesis-author" placeholder="张筑生" required>
+            </div>
+            <div class="form-group">
+                <label for="thesis-title">篇名 <span aria-hidden="true">*</span></label>
+                <input type="text" id="thesis-title" placeholder="微分半动力系统的不变集" required>
+            </div>
+            <div class="form-group">
+                <label for="thesis-place">出版地 <span aria-hidden="true">*</span></label>
+                <input type="text" id="thesis-place" placeholder="北京" required>
+            </div>
+            <div class="form-group">
+                <label for="thesis-publisher">保存者 <span aria-hidden="true">*</span></label>
+                <input type="text" id="thesis-publisher" placeholder="北京大学数学系数学研究所" required>
+            </div>
+            <div class="form-group">
+                <label for="thesis-year">出版年份 <span aria-hidden="true">*</span></label>
+                <input type="text" id="thesis-year" placeholder="1983" required>
+            </div>
+            <div class="form-group">
+                <label for="thesis-pages">页码</label>
+                <input type="text" id="thesis-pages" placeholder="1-7">
+            </div>
+            <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
+            </form>
 
-                <form id="report-form" data-ref-kind="report" hidden>
-                <div class="form-group">
-                    <label for="report-author">作者 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="report-author" placeholder="冯西桥" required>
-                </div>
-                <div class="form-group">
-                    <label for="report-title">篇名 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="report-title" placeholder="核反应堆压力管道与压力容器的LBB分析" required>
-                </div>
-                <div class="form-group">
-                    <label for="report-place">出版地 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="report-place" placeholder="北京" required>
-                </div>
-                <div class="form-group">
-                    <label for="report-publisher">出版者 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="report-publisher" placeholder="清华大学核能技术设计研究院" required>
-                </div>
-                <div class="form-group">
-                    <label for="report-year">出版年份 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="report-year" placeholder="1997" required>
-                </div>
-                <div class="form-group">
-                    <label for="report-pages">页码</label>
-                    <input type="text" id="report-pages" placeholder="9-10">
-                </div>
-                <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
-                </form>
+            <form id="report-form" data-ref-kind="report" hidden>
+            <div class="form-group">
+                <label for="report-author">作者 <span aria-hidden="true">*</span></label>
+                <input type="text" id="report-author" placeholder="冯西桥" required>
+            </div>
+            <div class="form-group">
+                <label for="report-title">篇名 <span aria-hidden="true">*</span></label>
+                <input type="text" id="report-title" placeholder="核反应堆压力管道与压力容器的LBB分析" required>
+            </div>
+            <div class="form-group">
+                <label for="report-place">出版地 <span aria-hidden="true">*</span></label>
+                <input type="text" id="report-place" placeholder="北京" required>
+            </div>
+            <div class="form-group">
+                <label for="report-publisher">出版者 <span aria-hidden="true">*</span></label>
+                <input type="text" id="report-publisher" placeholder="清华大学核能技术设计研究院" required>
+            </div>
+            <div class="form-group">
+                <label for="report-year">出版年份 <span aria-hidden="true">*</span></label>
+                <input type="text" id="report-year" placeholder="1997" required>
+            </div>
+            <div class="form-group">
+                <label for="report-pages">页码</label>
+                <input type="text" id="report-pages" placeholder="9-10">
+            </div>
+            <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
+            </form>
 
-                <form id="standard-form" data-ref-kind="standard" hidden>
-                <div class="form-group">
-                    <label for="standard-number">标准编号 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="standard-number" placeholder="GB/T 16159—1996" required>
-                </div>
-                <div class="form-group">
-                    <label for="standard-name">标准名称 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="standard-name" placeholder="汉语拼音正词法基本规则" required>
-                </div>
-                <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
-                </form>
+            <form id="standard-form" data-ref-kind="standard" hidden>
+            <div class="form-group">
+                <label for="standard-number">标准编号 <span aria-hidden="true">*</span></label>
+                <input type="text" id="standard-number" placeholder="GB/T 16159—1996" required>
+            </div>
+            <div class="form-group">
+                <label for="standard-name">标准名称 <span aria-hidden="true">*</span></label>
+                <input type="text" id="standard-name" placeholder="汉语拼音正词法基本规则" required>
+            </div>
+            <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
+            </form>
 
-                <form id="patent-form" data-ref-kind="patent" hidden>
-                <div class="form-group">
-                    <label for="patent-owner">专利所有者 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="patent-owner" placeholder="姜锡洲" required>
-                </div>
-                <div class="form-group">
-                    <label for="patent-title">题名 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="patent-title" placeholder="一种温热外敷药制备方案" required>
-                </div>
-                <div class="form-group">
-                    <label for="patent-country">国别 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="patent-country" placeholder="中国" required>
-                </div>
-                <div class="form-group">
-                    <label for="patent-number">专利号 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="patent-number" placeholder="881056073" required>
-                </div>
-                <div class="form-group">
-                    <label for="patent-date">发布日期 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="patent-date" placeholder="1989-07-26" required>
-                </div>
-                <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
-                </form>
+            <form id="patent-form" data-ref-kind="patent" hidden>
+            <div class="form-group">
+                <label for="patent-owner">专利所有者 <span aria-hidden="true">*</span></label>
+                <input type="text" id="patent-owner" placeholder="姜锡洲" required>
+            </div>
+            <div class="form-group">
+                <label for="patent-title">题名 <span aria-hidden="true">*</span></label>
+                <input type="text" id="patent-title" placeholder="一种温热外敷药制备方案" required>
+            </div>
+            <div class="form-group">
+                <label for="patent-country">国别 <span aria-hidden="true">*</span></label>
+                <input type="text" id="patent-country" placeholder="中国" required>
+            </div>
+            <div class="form-group">
+                <label for="patent-number">专利号 <span aria-hidden="true">*</span></label>
+                <input type="text" id="patent-number" placeholder="881056073" required>
+            </div>
+            <div class="form-group">
+                <label for="patent-date">发布日期 <span aria-hidden="true">*</span></label>
+                <input type="text" id="patent-date" placeholder="1989-07-26" required>
+            </div>
+            <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
+            </form>
 
-                <form id="regulation-form" data-ref-kind="regulation" hidden>
-                <div class="form-group">
-                    <label for="regulation-issuer">颁布单位 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="regulation-issuer" placeholder="中华人民共和国科学技术委员会" required>
-                </div>
-                <div class="form-group">
-                    <label for="regulation-name">条例名称 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="regulation-name" placeholder="科学技术期刊管理办法" required>
-                </div>
-                <div class="form-group">
-                    <label for="regulation-date">发布日期 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="regulation-date" placeholder="1991-06-05" required>
-                </div>
-                <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
-                </form>
+            <form id="regulation-form" data-ref-kind="regulation" hidden>
+            <div class="form-group">
+                <label for="regulation-issuer">颁布单位 <span aria-hidden="true">*</span></label>
+                <input type="text" id="regulation-issuer" placeholder="中华人民共和国科学技术委员会" required>
+            </div>
+            <div class="form-group">
+                <label for="regulation-name">条例名称 <span aria-hidden="true">*</span></label>
+                <input type="text" id="regulation-name" placeholder="科学技术期刊管理办法" required>
+            </div>
+            <div class="form-group">
+                <label for="regulation-date">发布日期 <span aria-hidden="true">*</span></label>
+                <input type="text" id="regulation-date" placeholder="1991-06-05" required>
+            </div>
+            <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
+            </form>
 
-                <form id="translation-form" data-ref-kind="translation" hidden>
-                <div class="form-group">
-                    <label for="translation-author">原著作者 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="translation-author" placeholder="Angus Menuge" required>
-                </div>
-                <div class="form-group">
-                    <label for="translation-title">书名 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="translation-title" placeholder="外国出版史" required>
-                </div>
-                <div class="form-group">
-                    <label for="translation-translator">译者 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="translation-translator" placeholder="陈生铮" required>
-                </div>
-                <div class="form-group">
-                    <label for="translation-place">出版地 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="translation-place" placeholder="北京" required>
-                </div>
-                <div class="form-group">
-                    <label for="translation-publisher">出版社 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="translation-publisher" placeholder="中国书籍出版社" required>
-                </div>
-                <div class="form-group">
-                    <label for="translation-year">出版年份 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="translation-year" placeholder="1988" required>
-                </div>
-                <div class="form-group">
-                    <label for="translation-pages">页码</label>
-                    <input type="text" id="translation-pages" placeholder="35-40">
-                </div>
-                <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
-                </form>
+            <form id="translation-form" data-ref-kind="translation" hidden>
+            <div class="form-group">
+                <label for="translation-author">原著作者 <span aria-hidden="true">*</span></label>
+                <input type="text" id="translation-author" placeholder="Angus Menuge" required>
+            </div>
+            <div class="form-group">
+                <label for="translation-title">书名 <span aria-hidden="true">*</span></label>
+                <input type="text" id="translation-title" placeholder="外国出版史" required>
+            </div>
+            <div class="form-group">
+                <label for="translation-translator">译者 <span aria-hidden="true">*</span></label>
+                <input type="text" id="translation-translator" placeholder="陈生铮" required>
+            </div>
+            <div class="form-group">
+                <label for="translation-place">出版地 <span aria-hidden="true">*</span></label>
+                <input type="text" id="translation-place" placeholder="北京" required>
+            </div>
+            <div class="form-group">
+                <label for="translation-publisher">出版社 <span aria-hidden="true">*</span></label>
+                <input type="text" id="translation-publisher" placeholder="中国书籍出版社" required>
+            </div>
+            <div class="form-group">
+                <label for="translation-year">出版年份 <span aria-hidden="true">*</span></label>
+                <input type="text" id="translation-year" placeholder="1988" required>
+            </div>
+            <div class="form-group">
+                <label for="translation-pages">页码</label>
+                <input type="text" id="translation-pages" placeholder="35-40">
+            </div>
+            <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
+            </form>
 
-                <form id="electronic-form" data-ref-kind="electronic" hidden>
-                <div class="form-group">
-                    <label for="electronic-author">作者 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="electronic-author" placeholder="王子涵" required>
-                </div>
-                <div class="form-group">
-                    <label for="electronic-title">篇名 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="electronic-title" placeholder="如何正确填写参考文献" required>
-                </div>
-                <div class="form-group">
-                    <label for="electronic-url">网址 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="electronic-url" placeholder="http://ckwx.aazz.cn" required>
-                </div>
-                <div class="form-group">
-                    <label for="electronic-date">发布日期 <span aria-hidden="true">*</span></label>
-                    <input type="text" id="electronic-date" placeholder="2018-02-15" required>
-                </div>
-                <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
-                </form>
-                <p class="studio-status" id="ref-editor-status" role="status"></p>
-            </section>
-            <section id="result-container" class="studio-panel ref-library" aria-labelledby="ref-library-title">
-                <header><h2 id="ref-library-title">文献清单 <span id="ref-count">0 条</span></h2>
-                    <label class="ref-numbering"><input type="checkbox" id="unordered-mode"> 无序号</label>
-                </header>
-                <p id="ref-empty">添加一条文献后，可在这里编辑、排序和导出。</p>
-                <ol id="reference-output"></ol>
-                <div class="studio-actions ref-library-actions">
-                    <button type="button" class="studio-primary" id="ref-copy" disabled>复制清单</button>
-                    <label for="ref-format" class="ref-sr">导出格式</label>
-                    <select id="ref-format"><option value="txt">纯文本</option><option value="md">Markdown</option></select>
-                    <button type="button" class="studio-button" id="ref-export" disabled>下载</button>
-                    <button type="button" class="studio-quiet" id="clear-all" disabled>清空</button>
-                </div>
-                <p class="studio-status" id="ref-library-status" role="status"></p>
-                <p class="ref-local">文献清单保存在当前浏览器。</p>
-            </section>
-        </div>
-    </main>
-</body>
-</html>
+            <form id="electronic-form" data-ref-kind="electronic" hidden>
+            <div class="form-group">
+                <label for="electronic-author">作者 <span aria-hidden="true">*</span></label>
+                <input type="text" id="electronic-author" placeholder="王子涵" required>
+            </div>
+            <div class="form-group">
+                <label for="electronic-title">篇名 <span aria-hidden="true">*</span></label>
+                <input type="text" id="electronic-title" placeholder="如何正确填写参考文献" required>
+            </div>
+            <div class="form-group">
+                <label for="electronic-url">网址 <span aria-hidden="true">*</span></label>
+                <input type="text" id="electronic-url" placeholder="http://ckwx.aazz.cn" required>
+            </div>
+            <div class="form-group">
+                <label for="electronic-date">发布日期 <span aria-hidden="true">*</span></label>
+                <input type="text" id="electronic-date" placeholder="2018-02-15" required>
+            </div>
+            <button class="studio-primary generate-btn" type="submit">加入文献清单</button>
+            </form>
+            <p class="studio-status" id="ref-editor-status" role="status"></p>
+        </section>
+        <section id="result-container" class="studio-panel ref-library" aria-labelledby="ref-library-title">
+            <header><h2 id="ref-library-title">文献清单 <span id="ref-count">0 条</span></h2>
+                <label class="ref-numbering"><input type="checkbox" id="unordered-mode"> 无序号</label>
+            </header>
+            <p id="ref-empty">添加一条文献后，可在这里编辑、排序和导出。</p>
+            <ol id="reference-output"></ol>
+            <div class="studio-actions ref-library-actions">
+                <button type="button" class="studio-primary" id="ref-copy" disabled>复制清单</button>
+                <label for="ref-format" class="ref-sr">导出格式</label>
+                <select id="ref-format"><option value="txt">纯文本</option><option value="md">Markdown</option></select>
+                <button type="button" class="studio-button" id="ref-export" disabled>下载</button>
+                <button type="button" class="studio-quiet" id="clear-all" disabled>清空</button>
+            </div>
+            <p class="studio-status" id="ref-library-status" role="status"></p>
+            <p class="ref-local">文献清单保存在当前浏览器。</p>
+        </section>
+    </div>
+    <ConfirmDialog id="ref-confirm" />
+</ToolStudioLayout>

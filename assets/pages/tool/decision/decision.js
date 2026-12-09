@@ -14,13 +14,11 @@ const button = (label, text) => { const element = node('button', '', text); elem
 const titleInput = $('#decision-title');
 const notice = $('[data-notice]');
 const saveState = $('[data-save-state]');
-const dialog = $('.decision-confirm');
+const confirmAction = window.QuarkDialog.bindConfirmation($('#decision-confirm'));
 const scenarioCriterion = $('#scenario-criterion');
 const shareInput = $('#scenario-share');
 let state = validateDecision(clone(presets[0].state));
 let previous = null;
-let pendingReplacement = null;
-let returnFocus = null;
 let lastRaw = null;
 let blocked = false;
 let scenarioId = state.criteria[0].id;
@@ -234,16 +232,16 @@ function replaceWith(next, hint) {
   persist(); renderEditor(); refresh(); $('[data-undo]').disabled = false;
   $('[data-preset-hint]').textContent = hint; titleInput.focus();
 }
-function requestReplacement(next, hint, trigger) {
-  pendingReplacement = { next, hint }; returnFocus = trigger;
-  $('[data-confirm-message]').textContent = `将打开“${next.title}”。当前草稿会被替换。`;
-  dialog.returnValue = ''; dialog.showModal();
+async function requestReplacement(next, hint, trigger) {
+  const accepted = await confirmAction({
+    title: '替换当前草稿？',
+    message: `将打开“${next.title}”。替换后可点击“撤销一步”恢复当前草稿。`,
+    confirmLabel: '替换草稿',
+    cancelLabel: '保留当前草稿',
+    danger: true,
+  }, trigger);
+  if (accepted) replaceWith(next, hint);
 }
-dialog.addEventListener('close', () => {
-  if (dialog.returnValue === 'replace' && pendingReplacement) replaceWith(pendingReplacement.next, pendingReplacement.hint);
-  else returnFocus?.focus();
-  pendingReplacement = null;
-});
 titleInput.addEventListener('change', () => {
   const value = titleInput.value.trim();
   if (!value) { titleInput.value = state.title; say('标题不能为空，已保留原标题。'); return; }
@@ -284,7 +282,7 @@ $('#decision-import').addEventListener('change', async event => {
   try {
     if (file.size > 100000) throw new Error('备份文件过大，请选择小于 100 KB 的 JSON。');
     const next = validateDecision(JSON.parse(await file.text()));
-    requestReplacement(next, '已导入备份，继续这次思考。', input);
+    await requestReplacement(next, '已导入备份，继续这次思考。', input);
   } catch (error) { say(`导入失败，原草稿保持完整。${error instanceof Error ? error.message : '文件无法读取。'}`); }
   finally { input.value = ''; }
 });

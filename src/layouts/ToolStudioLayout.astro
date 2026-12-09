@@ -1,0 +1,47 @@
+---
+import InterfaceIcon from '../components/InterfaceIcon.astro';
+import LuxuryBackground from '../components/LuxuryBackground.astro';
+import PageMetadata from '../components/PageMetadata.astro';
+import SiteNavigation from '../components/SiteNavigation.astro';
+import { SITE_TITLE } from '@siteConfig';
+
+interface Props {
+  title: string;
+  pageTitle?: string;
+  description: string;
+  summary?: string;
+  appClass: string;
+  stylesheet: string;
+  titleId?: string;
+}
+
+const { title, pageTitle = title, description, summary, appClass, stylesheet, titleId } = Astro.props;
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <PageMetadata title={pageTitle + ' - ' + SITE_TITLE} description={description} />
+    <link rel="stylesheet" href="/assets/css/basic.css" />
+    <slot name="styles" />
+    <link rel="stylesheet" href="/assets/css/tool-studio.css" />
+    <link rel="stylesheet" href={stylesheet} />
+    <SiteNavigation />
+    <slot name="head" />
+  </head>
+  <body class:list={['luxury-body', 'tool-studio', appClass]}>
+    <LuxuryBackground />
+    <main class="studio-shell">
+      <header class="studio-heading">
+        <a class="studio-back" href="/tool/" data-press><InterfaceIcon name="chevron-right" />工具箱</a>
+        <div class="studio-titlebar">
+          <div>
+            <h1 id={titleId} tabindex={titleId ? -1 : undefined}>{title}</h1>
+            {summary && <p>{summary}</p>}
+          </div>
+          <slot name="actions" />
+        </div>
+      </header>
+      <slot />
+    </main>
+  </body>
+</html>

@@ -1,9 +1,8 @@
 import { openHandoff } from '/assets/js/tool-handoff.mjs';
 import { loadScript } from '/assets/js/load-script.mjs';
+import { bindFilePicker } from '/assets/js/file-picker.mjs';
 
 const get = id => document.getElementById(id);
-const fileInput = get('fileInput');
-const dropArea = get('dropArea');
 const previews = get('imagePreviews');
 const recognize = get('recognizeBtn');
 const result = get('resultText');
@@ -65,7 +64,12 @@ function clearReview() {
 
 function addImages(files) {
     if (busy) return;
-    for (const file of files.filter(file => file.type.startsWith('image/'))) {
+    const images = files.filter(file => file.type.startsWith('image/'));
+    if (!images.length) {
+        report('请选择图片文件。');
+        return;
+    }
+    for (const file of images) {
         const id = crypto.randomUUID();
         const url = URL.createObjectURL(file);
         const item = document.createElement('div');
@@ -110,16 +114,7 @@ function releaseDetachedPages() {
     }
 }
 
-get('selectBtn').onclick = () => fileInput.click();
-fileInput.onchange = () => {
-    addImages([...fileInput.files]);
-    fileInput.value = '';
-};
-dropArea.ondragover = event => event.preventDefault();
-dropArea.ondrop = event => {
-    event.preventDefault();
-    addImages([...event.dataTransfer.files]);
-};
+bindFilePicker(get('dropArea'), addImages);
 document.addEventListener('paste', event => {
     if (busy) return;
     const images = [...event.clipboardData.files].filter(file => file.type.startsWith('image/'));

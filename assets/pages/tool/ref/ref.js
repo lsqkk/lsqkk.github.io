@@ -46,6 +46,7 @@
     const forms = [...document.querySelectorAll('[data-ref-kind]')];
     const numbering = get('unordered-mode');
     const status = get('ref-library-status');
+    const confirmAction = window.QuarkDialog.bindConfirmation(get('ref-confirm'));
     let references = [];
     let editing = null;
     try {
@@ -76,10 +77,19 @@
         forms.forEach(form => { form.querySelector('.generate-btn').textContent = '加入文献清单'; });
     }
 
-    function editRow(row) {
+    async function editRow(row, opener) {
         if (editing === row.id) { selectType().querySelector('input').focus(); return; }
-        if (editing && !confirm('放弃当前未保存的修改？')) return;
-        if (editing) selectType().reset();
+        if (editing) {
+            const accepted = await confirmAction({
+                title: '放弃未保存的修改？',
+                message: '切换到另一条文献会丢弃当前表单中的修改。',
+                confirmLabel: '切换文献',
+                cancelLabel: '继续编辑',
+                danger: true,
+            }, opener);
+            if (!accepted) return;
+            selectType().reset();
+        }
         editing = row.id;
         type.value = row.type;
         const form = selectType();
@@ -120,7 +130,7 @@
             const actions = document.createElement('div');
             actions.className = 'studio-actions';
             const entry = '第 ' + (index + 1) + ' 条文献';
-            const edit = button('编辑', '编辑' + entry, () => editRow(row));
+            const edit = button('编辑', '编辑' + entry, event => void editRow(row, event.currentTarget));
             const up = button('↑', '上移' + entry, () => move(index, -1));
             const down = button('↓', '下移' + entry, () => move(index, 1));
             up.disabled = index === 0;
@@ -184,9 +194,14 @@
         endEdit();
         type.focus();
     });
-    get('ref-sample').addEventListener('click', () => {
+    get('ref-sample').addEventListener('click', async event => {
         const fields = [...get('monograph-form').querySelectorAll('input')];
-        if (fields.some(input => input.value.trim()) && !confirm('用示例替换当前表单？')) return;
+        if (fields.some(input => input.value.trim()) && !await confirmAction({
+            title: '用示例替换表单？',
+            message: '当前表单中的内容将被示例文献覆盖。',
+            confirmLabel: '填入示例',
+            cancelLabel: '保留表单',
+        }, event.currentTarget)) return;
         const example = ['张三', '示例书名', '北京', '示例出版社', '2024', '12–15'];
         fields.forEach((input, index) => { input.value = example[index]; });
         fields[0].focus();
@@ -206,8 +221,14 @@
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
-    get('clear-all').addEventListener('click', () => {
-        if (!confirm('清空本机的文献清单？')) return;
+    get('clear-all').addEventListener('click', async event => {
+        if (!await confirmAction({
+            title: '清空文献清单？',
+            message: `此浏览器中保存的 ${references.length} 条文献将被删除。`,
+            confirmLabel: '清空清单',
+            cancelLabel: '保留清单',
+            danger: true,
+        }, event.currentTarget)) return;
         references = [];
         selectType().reset();
         endEdit();

@@ -10,6 +10,7 @@
     const minutes = get('focus-minutes');
     const notifications = get('focusNotifications');
     const presets = [...document.querySelectorAll('[data-time]')];
+    const confirmAction = window.QuarkDialog.bindConfirmation(get('focus-confirm'));
     let audio;
     let previousTime;
 
@@ -220,10 +221,20 @@
         state.complete = false;
     }
 
-    function changeTimer(mode, seconds, confirmChange = true) {
+    async function changeTimer(mode, seconds, confirmChange = true) {
         refreshTime();
         const underway = state.deadline !== null || (!state.complete && state.remaining !== state.durations[state.mode] * 1000);
-        if (confirmChange && underway && !window.confirm('结束当前计时并应用设置？')) return;
+        if (confirmChange && underway) {
+            const current = state;
+            const accepted = await confirmAction({
+                title: '结束当前计时？',
+                message: '应用设置后，这一轮的计时进度将清零。',
+                confirmLabel: '应用设置',
+                cancelLabel: '继续当前计时',
+            });
+            if (!accepted || state !== current) return;
+            refreshTime();
+        }
         resetTimer(mode, seconds);
         notify('');
         save();
@@ -306,7 +317,8 @@
 
     get('focus-zen').addEventListener('click', () => setZen(!document.body.hasAttribute('data-focus-zen')));
     document.addEventListener('keydown', event => {
-        if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
+            document.querySelector('dialog:modal')) return;
         if (event.key === 'Escape' && document.body.hasAttribute('data-focus-zen')) setZen(false);
         if (event.code === 'Space' && !event.target.closest?.('input, textarea, select, button, a, summary, [contenteditable]')) {
             event.preventDefault();
@@ -323,9 +335,19 @@
         state.note = event.target.value;
         save();
     });
-    get('focus-handoff-use').addEventListener('click', () => {
-        if (state.task.trim() && state.task !== state.handoff && !window.confirm('用续做线索替换当前任务？')) return;
-        state.task = state.handoff;
+    get('focus-handoff-use').addEventListener('click', async event => {
+        const { task, handoff } = state;
+        if (!handoff) return;
+        if (task.trim() && task !== handoff) {
+            const accepted = await confirmAction({
+                title: '替换当前任务？',
+                message: '将用续做线索填入当前任务。',
+                confirmLabel: '使用续做线索',
+                cancelLabel: '保留当前任务',
+            }, event.currentTarget);
+            if (!accepted || state.task !== task || state.handoff !== handoff) return;
+        }
+        state.task = handoff;
         state.handoff = '';
         save();
         renderDesk();

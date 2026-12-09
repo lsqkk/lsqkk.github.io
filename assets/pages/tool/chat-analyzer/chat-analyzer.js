@@ -1,10 +1,9 @@
 import { wordsIn } from './words.mjs';
 import { loadScript } from '/assets/js/load-script.mjs';
+import { bindFilePicker } from '/assets/js/file-picker.mjs';
 
 const get = id => document.getElementById(id);
 const analyze = get('analyzeBtn');
-const fileInput = get('fileInput');
-const upload = get('uploadArea');
 const chatStatus = get('chatStatus');
 const stopwords = new Set();
 let chatData = '';
@@ -53,7 +52,6 @@ function reset() {
     lookup = null;
     chatData = '';
     analysisResults = {};
-    fileInput.value = '';
     get('fileInfo').style.display = 'none';
     get('resultsSection').style.display = 'none';
     get('progressContainer').style.display = 'none';
@@ -90,18 +88,7 @@ async function loadFile(file) {
     }
 }
 
-get('chooseChatFile').onclick = () => fileInput.click();
-fileInput.onchange = () => loadFile(fileInput.files[0]);
-upload.ondragover = event => {
-    event.preventDefault();
-    upload.classList.add('drag-over');
-};
-upload.ondragleave = () => upload.classList.remove('drag-over');
-upload.ondrop = event => {
-    event.preventDefault();
-    upload.classList.remove('drag-over');
-    loadFile(event.dataTransfer.files[0]);
-};
+bindFilePicker(get('uploadArea'), ([file]) => void loadFile(file));
 get('chatSample').onclick = () => {
     reset();
     setText('读书会示例', [

@@ -31,5 +31,35 @@
             }
         };
     }
-    window.QuarkDialog = { bind };
+    function bindConfirmation(dialog) {
+        const open = bind(dialog);
+        const title = dialog.querySelector('[data-confirm-title]');
+        const message = dialog.querySelector('[data-confirm-message]');
+        const cancelButton = dialog.querySelector('button[value="cancel"]');
+        const confirmButton = dialog.querySelector('button[value="confirm"]');
+        let settle;
+
+        dialog.addEventListener('close', () => {
+            const resolve = settle;
+            settle = null;
+            resolve?.(dialog.returnValue === 'confirm');
+        });
+
+        return ({ title: heading, message: description, confirmLabel, cancelLabel = '取消', danger = false }, opener) => {
+            if (settle || dialog.open || !dialog.isConnected) return Promise.resolve(false);
+            title.textContent = heading;
+            message.textContent = description;
+            cancelButton.textContent = cancelLabel;
+            confirmButton.textContent = confirmLabel;
+            dialog.toggleAttribute('data-danger', danger);
+            dialog.returnValue = '';
+
+            return new Promise(resolve => {
+                settle = resolve;
+                open(opener);
+            });
+        };
+    }
+
+    window.QuarkDialog = { bind, bindConfirmation };
 })();

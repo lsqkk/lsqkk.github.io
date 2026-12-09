@@ -1,23 +1,22 @@
 ---
 import LuxuryBackground from '../../../../components/LuxuryBackground.astro';
-import { SITE_TITLE, SITE_LOGO_URL, SITE_URL } from '@siteConfig';
-import navConfig from '../../../../config/json/nav.json';
+import ConfirmDialog from '../../../../components/ConfirmDialog.astro';
+import PageMetadata from '../../../../components/PageMetadata.astro';
+import SiteNavigation from '../../../../components/SiteNavigation.astro';
+import { SITE_TITLE } from '@siteConfig';
 import presets from '../../../../../assets/pages/tool/decision/presets.json';
 ---
 <!DOCTYPE html>
 <html lang="zh-CN">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>权衡 · 决策实验室 - {SITE_TITLE}</title>
-    <meta name="description" content="把在意的因素放到同一张桌上：比较方案、调整偏好，探索结论在什么条件下改变。本地保存，支持备份与 Markdown 导出。" />
-    <link rel="canonical" href={new URL('/tool/decision/', SITE_URL)} />
-    <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
+    <PageMetadata title={'权衡 · 决策实验室 - ' + SITE_TITLE}
+      description="把在意的因素放到同一张桌上：比较方案、调整偏好，探索结论在什么条件下改变。本地保存，支持备份与 Markdown 导出。"
+      canonical="/tool/decision/" />
     <link rel="stylesheet" href="/assets/css/basic.css" />
     <link rel="stylesheet" href="/assets/css/nav.css" />
     <link rel="stylesheet" href="/assets/pages/tool/decision/decision.css" />
-    <script is:inline define:vars={{ navConfig }}>window.__NAV_CONFIG__ = navConfig;</script>
-    <script is:inline defer src="/assets/js/nav.js"></script>
+    <SiteNavigation />
+    <script is:inline defer src="/assets/js/app-dialog.js"></script>
   </head>
   <body class="luxury-body decision-page">
     <LuxuryBackground />
@@ -72,7 +71,7 @@ import presets from '../../../../../assets/pages/tool/decision/presets.json';
       </div>
       <footer class="decision-footer"><a href="/tool/">← 回到工具箱</a><a href="/posts/copyright">{SITE_TITLE}</a></footer>
     </main>
-    <dialog class="decision-confirm" aria-labelledby="decision-confirm-title"><form method="dialog"><p class="decision-eyebrow">更换比较</p><h2 id="decision-confirm-title">替换当前草稿？</h2><p data-confirm-message></p><p>建议先关闭此窗口，备份当前内容。替换后也可点击“撤销一步”恢复。</p><div><button value="cancel" autofocus>保留当前草稿</button><button value="replace" class="decision-primary">替换草稿</button></div></form></dialog>
+    <ConfirmDialog id="decision-confirm" />
     <script type="application/json" id="decision-presets" set:html={JSON.stringify(presets).replace(/</g, '\u003c')} />
     <script is:inline type="module" src="/assets/pages/tool/decision/decision.js"></script>
   </body>

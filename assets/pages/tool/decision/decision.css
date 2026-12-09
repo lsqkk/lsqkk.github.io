@@ -1,7 +1,7 @@
 .decision-page { margin:0; line-height:1.65; }
 .decision-page *, .decision-page *::before, .decision-page *::after { box-sizing:border-box; }
 .decision-page [hidden] { display:none !important; }
-.decision-wrap :is(button,input,select), .decision-confirm :is(button,input,select) { font:inherit; }
+.decision-wrap :is(button,input,select) { font:inherit; }
 .decision-page > .header-placeholder { display:none; }
 .decision-page :is(button,a,input,select,summary):focus-visible { outline:2px solid var(--focus-ring); outline-offset:3px; }
 .decision-page :is(button,summary) { cursor:pointer; }
@@ -15,8 +15,8 @@
 .decision-eyebrow { margin:0 0 12px; color:var(--text-subtle); font:10px/1.5 system-ui; letter-spacing:.16em; }
 .decision-starters { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:5px 13px; padding:8px 0; font-size:12px; }
 .decision-starters > div { display:flex; flex-wrap:wrap; gap:8px; }
-.decision-starters button, .decision-editor-toolbar button, .decision-editor-footer button, .decision-scenario-controls > button, .decision-file-actions > button, .decision-import, .decision-confirm button { min-height:40px; padding:7px 12px; border:1px solid var(--line-strong); border-radius:var(--radius-sm); background:var(--surface); color:var(--text-main); font-size:12px; }
-.decision-starters button:hover, .decision-editor button:hover, .decision-file-actions > button:hover, .decision-import:hover, .decision-confirm button:hover { border-color:var(--accent); color:var(--accent); }
+.decision-starters button, .decision-editor-toolbar button, .decision-editor-footer button, .decision-scenario-controls > button, .decision-file-actions > button, .decision-import { min-height:40px; padding:7px 12px; border:1px solid var(--line-strong); border-radius:var(--radius-sm); background:var(--surface); color:var(--text-main); font-size:12px; }
+.decision-starters button:hover, .decision-editor button:hover, .decision-file-actions > button:hover, .decision-import:hover { border-color:var(--accent); color:var(--accent); }
 .decision-starters button:last-child { color:var(--accent); background:var(--accent-soft); border-color:transparent; }
 .decision-starters > p { margin:0; font-size:12px; color:var(--text-subtle); }
 .decision-starters > p:empty { display:none; }
@@ -119,13 +119,6 @@
 .decision-notice button { border:0; padding:5px 0; margin-left:6px; color:var(--accent); background:transparent; min-height:36px; text-decoration:underline; text-underline-offset:.18em; }
 .decision-footer { display:flex; flex-wrap:wrap; gap:10px 24px; justify-content:space-between; padding:20px 0; border-top:1px solid var(--line); color:var(--text-subtle); font-size:11px; }
 .decision-footer a:hover { color:var(--accent); }
-.decision-confirm { max-width:min(460px,calc(100vw - 36px)); padding:28px; background:var(--surface-overlay); color:var(--text-main); border:1px solid var(--line-strong); border-radius:var(--radius-lg); }
-.decision-confirm, .decision-confirm * { cursor:auto !important; }
-.decision-confirm::backdrop { background:color-mix(in srgb,var(--text-main) 25%,transparent); }
-.decision-confirm h2 { margin:8px 0 16px; font-size:22px; }
-.decision-confirm p { font-size:13px; color:var(--text-subtle); line-height:1.8; }
-.decision-confirm form > div { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; margin-top:24px; }
-.decision-confirm button.decision-primary { background:var(--accent); color:var(--text-inverse); border-color:var(--accent); }
 .decision-sr, .decision-skip { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .decision-skip:focus { position:fixed; top:80px; left:20px; width:auto; height:auto; padding:12px; clip-path:none; z-index:10000; background:var(--surface); }
 .decision-noscript { padding:30px 0; }

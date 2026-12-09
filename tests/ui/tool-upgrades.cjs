@@ -106,6 +106,76 @@ async function checkChat(context) {
     await page.close();
 }
 
+async function checkFilePickers(context) {
+    const page = await context.newPage();
+    const image = {
+        name: 'picker.svg',
+        mimeType: 'image/svg+xml',
+        buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="36"><rect width="48" height="36" fill="red"/></svg>'),
+    };
+    await page.goto(base + '/tool/ocr/');
+    const picker = page.locator('[data-file-picker]');
+    const button = picker.getByRole('button', { name: '选择图片' });
+    const input = picker.locator('input[type=file]');
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button.press('Enter')]);
+    assert.equal(chooser.isMultiple(), true);
+    await chooser.setFiles([image, { ...image, name: 'second.svg' }]);
+    assert.equal(await page.locator('#imagePreviews img').count(), 2);
+    assert.equal(await input.inputValue(), '');
+    await input.setInputFiles(image);
+    assert.equal(await page.locator('#imagePreviews img').count(), 3);
+
+    const dragState = await picker.evaluate((root, source) => {
+        const button = root.querySelector('button');
+        const label = button.querySelector('strong');
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(new File([source], 'dropped.svg', { type: 'image/svg+xml' }));
+        const textTransfer = new DataTransfer();
+        textTransfer.setData('text/plain', 'plain text');
+        const emit = (target, type, transfer = dataTransfer) =>
+            target.dispatchEvent(new DragEvent(type, { dataTransfer: transfer, bubbles: true, cancelable: true }));
+
+        const ignoredText = emit(root, 'dragover', textTransfer) && !root.hasAttribute('data-dragging');
+        emit(root, 'dragenter');
+        emit(label, 'dragenter');
+        emit(root, 'dragleave');
+        const keptHighlight = root.hasAttribute('data-dragging');
+        emit(label, 'drop');
+        const cleared = !root.hasAttribute('data-dragging');
+
+        button.disabled = true;
+        emit(root, 'dragenter');
+        const disabledHasNoHighlight = !root.hasAttribute('data-dragging');
+        const preventedDisabledDrop = !emit(root, 'drop');
+        button.disabled = false;
+        return { ignoredText, keptHighlight, cleared, disabledHasNoHighlight, preventedDisabledDrop };
+    }, image.buffer.toString());
+    assert.deepEqual(dragState, {
+        ignoredText: true, keptHighlight: true, cleared: true, disabledHasNoHighlight: true, preventedDisabledDrop: true,
+    });
+    assert.equal(await page.locator('#imagePreviews img').count(), 4);
+
+    await page.goto(base + '/tool/chat-analyzer/');
+    await input.setInputFiles({ name: 'chat.txt', mimeType: 'text/plain', buffer: Buffer.from('读书会。') });
+    await page.getByText('可以开始分析。', { exact: true }).waitFor();
+    await input.setInputFiles(image);
+    await page.getByText('请选择 10 MB 以内的 UTF-8 文本文件（.txt）。', { exact: true }).waitFor();
+
+    for (const [route, result] of [
+        ['/tool/image-emoji/', '#imagePreview'],
+        ['/tool/tphx/', '#source-img'],
+        ['/tool/spotdiff/', '#sd-stage'],
+    ]) {
+        await page.goto(base + route);
+        const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button.press('Space')]);
+        assert.equal(chooser.isMultiple(), false);
+        await chooser.setFiles(image);
+        await page.locator(result).waitFor();
+        assert.equal(await input.inputValue(), '');
+    }
+    await page.close();
+}
+
 async function checkAudioLab(context) {
     const page = await context.newPage();
     await page.goto(base + '/a/music-visualizer/');
@@ -191,7 +261,7 @@ async function checkAudioLab(context) {
             const url = route.request().url();
             return url.startsWith(base) || url.startsWith('blob:') ? route.continue() : route.abort();
         });
-        for (const check of [checkVoice, checkOcr, checkChat, checkAudioLab]) {
+        for (const check of [checkFilePickers, checkVoice, checkOcr, checkChat, checkAudioLab]) {
             await check(context);
             console.log('Passed ' + check.name);
         }

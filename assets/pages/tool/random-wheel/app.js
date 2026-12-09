@@ -119,6 +119,7 @@ const elements = {
 
 const openOptionDialog = window.QuarkDialog.bind(elements.optionModal);
 const openWheelDialog = window.QuarkDialog.bind(elements.wheelModal);
+const confirmAction = window.QuarkDialog.bindConfirmation(document.getElementById('wheel-confirm'));
 const drawAnnouncement = document.getElementById('draw-announcement');
 
 // 工具函数
@@ -530,7 +531,7 @@ const uiManager = {
             // 删除转盘
             wheelItem.querySelector('.delete-wheel').addEventListener('click', (e) => {
                 e.stopPropagation();
-                this.deleteWheel(wheel.id);
+                void this.deleteWheel(wheel.id, e.currentTarget);
             });
 
             elements.wheelList.appendChild(wheelItem);
@@ -614,8 +615,8 @@ const uiManager = {
             });
 
             // 删除选项
-            optionItem.querySelector('.delete-option').addEventListener('click', () => {
-                this.deleteOption(index);
+            optionItem.querySelector('.delete-option').addEventListener('click', event => {
+                void this.deleteOption(index, event.currentTarget);
             });
 
             elements.optionsList.appendChild(optionItem);
@@ -679,12 +680,17 @@ const uiManager = {
     },
 
     // 清空结果
-    clearResults: function () {
-        if (state.results.length > 0 && confirm('确定要清空所有抽取结果吗？')) {
-            state.results = [];
-            this.updateResultsList();
-            dataManager.saveToStorage();
-        }
+    async clearResults(opener) {
+        if (!state.results.length || state.isSpinning) return;
+        if (!await confirmAction({
+            title: '清空抽取记录？',
+            message: `此浏览器中的 ${state.results.length} 条抽取记录将被删除。`,
+            confirmLabel: '清空记录',
+            danger: true,
+        }, opener)) return;
+        state.results = [];
+        this.updateResultsList();
+        dataManager.saveToStorage();
     },
 
     // 显示编辑选项模态框
@@ -754,19 +760,23 @@ const uiManager = {
     },
 
     // 删除选项
-    deleteOption: function (index) {
-        if (state.currentWheel && index >= 0 && index < state.currentWheel.options.length) {
-            if (confirm('确定要删除这个选项吗？')) {
-                const [removed] = state.currentWheel.options.splice(index, 1);
-                state.currentWheel.usedIds = state.currentWheel.usedIds.filter(id => id !== removed.id);
-
-                // 更新UI
-                this.refreshPool();
-
-                // 保存数据
-                dataManager.saveToStorage();
-            }
-        }
+    async deleteOption(index, opener) {
+        const wheel = state.currentWheel;
+        const option = wheel?.options[index];
+        if (!option || state.isSpinning) return;
+        const accepted = await confirmAction({
+            title: '删除选项？',
+            message: `“${option.text}”将从当前签池移除。`,
+            confirmLabel: '删除选项',
+            danger: true,
+        }, opener);
+        if (!accepted || state.currentWheel !== wheel || wheel.options[index] !== option) return;
+        wheel.options.splice(index, 1);
+        wheel.usedIds = wheel.usedIds.filter(id => id !== option.id);
+        this.refreshPool();
+        dataManager.saveToStorage();
+        const remaining = elements.optionsList.querySelectorAll('.delete-option');
+        (remaining[Math.min(index, remaining.length - 1)] ?? elements.addOption).focus();
     },
 
     // 显示创建/编辑转盘模态框
@@ -896,31 +906,27 @@ const uiManager = {
     },
 
     // 删除转盘
-    deleteWheel: function (wheelId) {
+    async deleteWheel(wheelId, opener) {
+        const wheel = state.wheels.find(item => item.id === wheelId);
+        if (!wheel || state.isSpinning) return;
         if (state.wheels.length <= 1) {
             alert('至少需要保留一个转盘');
             return;
         }
 
-        if (confirm('确定要删除这个转盘吗？此操作不可撤销。')) {
-            const index = state.wheels.findIndex(w => w.id === wheelId);
-            if (index !== -1) {
-                // 如果要删除的是当前转盘，切换到另一个转盘
-                if (state.currentWheel && state.currentWheel.id === wheelId) {
-                    const newIndex = index === 0 ? 1 : index - 1;
-                    this.setCurrentWheel(state.wheels[newIndex]);
-                }
-
-                // 删除转盘
-                state.wheels.splice(index, 1);
-
-                // 更新UI
-                this.updateWheelList();
-
-                // 保存数据
-                dataManager.saveToStorage();
-            }
-        }
+        const accepted = await confirmAction({
+            title: '删除转盘？',
+            message: `“${wheel.name}”及其签池将永久删除。`,
+            confirmLabel: '删除转盘',
+            danger: true,
+        }, opener);
+        const index = state.wheels.indexOf(wheel);
+        if (!accepted || index < 0 || state.wheels.length <= 1) return;
+        state.wheels.splice(index, 1);
+        if (state.currentWheel === wheel) this.setCurrentWheel(state.wheels[Math.max(0, index - 1)]);
+        else this.updateWheelList();
+        dataManager.saveToStorage();
+        if (!opener.isConnected) elements.wheelList.querySelector('.wheel-item.active .wheel-info')?.focus();
     },
 
     // 执行抽取
@@ -1012,14 +1018,22 @@ const uiManager = {
             button.className = 'btn-secondary btn-small';
             button.textContent = '缺席 · 递补';
             button.disabled = !roster.reserve.length;
-            button.addEventListener('click', () => {
+            button.addEventListener('click', async () => {
                 const next = roster.reserve[0];
-                if (!confirm('确认由 ' + next.text + ' 递补 ' + seat.current.text + ' 的名额？')) return;
+                if (!next) return;
+                const accepted = await confirmAction({
+                    title: '确认递补？',
+                    message: `第 ${index + 1} 席由“${next.text}”递补“${seat.current.text}”。`,
+                    confirmLabel: '确认递补',
+                }, button);
+                if (!accepted || state.currentWheel.roster !== roster || roster.reserve[0] !== next) return;
                 roster.reserve.shift();
                 roster.withdrawals.push({ seat: index + 1, from: seat.current.text, to: next.text, timestamp: new Date().toISOString() });
                 seat.current = next;
                 dataManager.saveToStorage();
                 this.renderRoster();
+                const replacement = list.children[index]?.querySelector('button:not(:disabled)');
+                (replacement ?? document.getElementById('copy-roster')).focus();
             });
             row.append(label, button);
             list.append(row);
@@ -1030,11 +1044,21 @@ const uiManager = {
             .map(entry => '第 ' + entry.seat + ' 席 · ' + entry.from + ' → ' + entry.to).join('\n');
     },
 
-    resetWheel() {
-        if (!state.currentWheel || state.isSpinning) return;
-        if (state.currentWheel.roster && !confirm('结束本轮并清除递补名册？可先导出结果留档。')) return;
-        state.currentWheel.usedIds = [];
-        delete state.currentWheel.roster;
+    async resetWheel() {
+        const wheel = state.currentWheel;
+        if (!wheel || state.isSpinning) return;
+        if (wheel.roster) {
+            const accepted = await confirmAction({
+                title: '结束本轮抽取？',
+                message: '递补名册将被清除。你可以先导出结果留档。',
+                confirmLabel: '结束本轮',
+                cancelLabel: '保留名册',
+                danger: true,
+            }, elements.resetBtn);
+            if (!accepted || state.currentWheel !== wheel) return;
+        }
+        wheel.usedIds = [];
+        delete wheel.roster;
         drawAnnouncement.textContent = '等待抽取';
         delete drawAnnouncement.parentElement.dataset.state;
         this.refreshPool();
@@ -1066,17 +1090,20 @@ const uiManager = {
     },
 
     // 清空选项
-    clearOptions: function () {
-        if (!state.currentWheel || state.currentWheel.options.length === 0) {
-            return;
-        }
-
-        if (confirm('确定要清空所有选项吗？此操作不可撤销。')) {
-            state.currentWheel.options = [];
-            state.currentWheel.usedIds = [];
-            this.refreshPool();
-            dataManager.saveToStorage();
-        }
+    async clearOptions() {
+        const wheel = state.currentWheel;
+        if (!wheel?.options.length || state.isSpinning) return;
+        const accepted = await confirmAction({
+            title: '清空签池？',
+            message: `“${wheel.name}”中的 ${wheel.options.length} 个选项将被删除。`,
+            confirmLabel: '清空签池',
+            danger: true,
+        }, elements.clearOptions);
+        if (!accepted || state.currentWheel !== wheel) return;
+        wheel.options = [];
+        wheel.usedIds = [];
+        this.refreshPool();
+        dataManager.saveToStorage();
     },
 
     // 导出结果
@@ -1137,37 +1164,29 @@ const uiManager = {
                     throw new Error('无效的转盘数据格式');
                 }
 
-                if (confirm(`是否导入 ${importedData.wheels.length} 个转盘？现有数据将被覆盖。`)) {
-                    state.wheels = importedData.wheels.map(wheel => ({
-                        ...wheel,
-                        options: wheel.options.map(option => ({ ...option, id: utils.generateId() })),
-                        id: utils.generateId(),
-                        drawCount: Math.min(10, Math.max(1, Math.trunc(Number(wheel.drawCount)) || 1)),
-                        drawMode: wheel.drawMode === 'with-replacement' ? 'with-replacement' : 'without-replacement',
-                        usedIds: [],
-                        roster: undefined
-                    }));
-
-                    // 设置第一个转盘为当前转盘
-                    if (state.wheels.length > 0) {
-                        state.currentWheel = state.wheels[0];
-                        this.setCurrentWheel(state.currentWheel);
-                    }
-
-                    // 重置结果
-                    state.results = [];
-
-                    // 更新UI
-                    this.updateWheelList();
-                    this.updateResultsList();
-
-                    // 保存数据
-                    dataManager.saveToStorage();
-
-                    alert(`成功导入 ${importedData.wheels.length} 个转盘`);
-                }
+                const accepted = await confirmAction({
+                    title: '导入并替换转盘？',
+                    message: `将导入 ${importedData.wheels.length} 个转盘，并覆盖本机的转盘和抽取记录。`,
+                    confirmLabel: '导入并替换',
+                    danger: true,
+                }, elements.importJson);
+                if (!accepted || state.isSpinning) return;
+                state.wheels = importedData.wheels.map(wheel => ({
+                    ...wheel,
+                    options: wheel.options.map(option => ({ ...option, id: utils.generateId() })),
+                    id: utils.generateId(),
+                    drawCount: Math.min(10, Math.max(1, Math.trunc(Number(wheel.drawCount)) || 1)),
+                    drawMode: wheel.drawMode === 'with-replacement' ? 'with-replacement' : 'without-replacement',
+                    usedIds: [],
+                    roster: undefined
+                }));
+                state.results = [];
+                this.setCurrentWheel(state.wheels[0]);
+                this.updateResultsList();
+                dataManager.saveToStorage();
+                elements.lastSaved.textContent = `已导入 ${state.wheels.length} 个转盘`;
             } catch (error) {
-                alert(`导入失败: ${error.message}`);
+                elements.lastSaved.textContent = `导入失败：${error.message}`;
             }
         };
 
@@ -1233,7 +1252,7 @@ function setupEventListeners() {
     });
 
     // 清空结果
-    elements.clearResults.addEventListener('click', () => uiManager.clearResults());
+    elements.clearResults.addEventListener('click', () => void uiManager.clearResults(elements.clearResults));
 
     // 导出结果
     elements.exportResults.addEventListener('click', () => uiManager.exportResults());
@@ -1259,7 +1278,7 @@ function setupEventListeners() {
     // 删除当前转盘
     elements.deleteWheel.addEventListener('click', () => {
         if (state.currentWheel) {
-            uiManager.deleteWheel(state.currentWheel.id);
+            void uiManager.deleteWheel(state.currentWheel.id, elements.deleteWheel);
         }
     });
 
@@ -1289,7 +1308,8 @@ function setupEventListeners() {
     }
     present.addEventListener('click', () => setPresentation(!document.body.hasAttribute('data-draw-present')));
     document.addEventListener('keydown', event => {
-        if (!document.body.hasAttribute('data-draw-present') || event.defaultPrevented || event.repeat) return;
+        if (!document.body.hasAttribute('data-draw-present') || event.defaultPrevented || event.repeat ||
+            document.querySelector('dialog:modal')) return;
         if (event.key === 'Escape') {
             setPresentation(false);
             present.focus();

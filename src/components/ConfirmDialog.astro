@@ -1,0 +1,53 @@
+---
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+<dialog id={id} class="app-dialog confirm-dialog" aria-labelledby={id + '-title'} aria-describedby={id + '-message'}>
+  <form method="dialog">
+    <h2 id={id + '-title'} data-confirm-title></h2>
+    <p id={id + '-message'} data-confirm-message></p>
+    <div class="confirm-actions">
+      <button type="submit" value="cancel" autofocus>取消</button>
+      <button type="submit" value="confirm"></button>
+    </div>
+  </form>
+</dialog>
+
+<style>
+  .confirm-dialog {
+    box-sizing: border-box;
+    width: min(420px, calc(100% - 2 * var(--page-gutter, 16px)));
+    max-height: calc(100% - 2 * var(--page-gutter, 16px));
+    margin: auto;
+    padding: clamp(16px, 4vw, 24px);
+    color: var(--text-main);
+    background: var(--surface-overlay);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-soft);
+    font-family: var(--interface-font, system-ui);
+  }
+  h2 { margin: 0; font-size: 1.15rem; line-height: 1.4; overflow-wrap: anywhere; }
+  p { margin: 8px 0 0; color: var(--text-subtle); font-size: .9rem; line-height: 1.6; overflow-wrap: anywhere; }
+  .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+  button {
+    min-height: 44px;
+    padding: 8px 14px;
+    color: var(--text-main);
+    background: var(--surface-strong);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-size: .875rem;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  button[value="confirm"] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); font-weight: 650; }
+  [data-danger] button[value="confirm"] { color: var(--danger); background: var(--danger-soft); border-color: var(--danger); }
+  button[value="confirm"]:hover { background: color-mix(in srgb, var(--accent) 17%, var(--surface-strong)); }
+  [data-danger] button[value="confirm"]:hover { background: color-mix(in srgb, var(--danger) 17%, var(--surface-strong)); }
+</style>

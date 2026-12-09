@@ -4,6 +4,7 @@
     const project = get('projector-view');
     const controller = get('controller-view');
     const controls = [...document.querySelectorAll('[data-command]')];
+    const confirmAction = window.QuarkDialog.bindConfirmation(get('remote-confirm'));
     const labels = new Map(controls.map(button => [button.dataset.command, button.textContent.trim().replace(/^[‹›]\s*/, '')]));
     let session;
     let database;
@@ -135,10 +136,18 @@
         controls.forEach(button => { button.disabled = !ready; });
     }
 
-    async function sendCommand(action) {
+    async function sendCommand(action, opener) {
         const connection = session;
         if (connection?.role !== 'controller' || !connection.ready || !labels.has(action)) return;
-        if (action === 'endshow' && !window.confirm('退出电脑上的 PowerPoint 放映？')) return;
+        if (action === 'endshow') {
+            const accepted = await confirmAction({
+                title: '退出 PowerPoint 放映？',
+                message: '已配对的电脑将退出全屏放映。',
+                confirmLabel: '退出放映',
+                cancelLabel: '继续放映',
+            }, opener);
+            if (!accepted || session !== connection || !connection.ready) return;
+        }
         const timestamp = Math.max(Date.now(), (connection.lastSent || 0) + 1);
         connection.lastSent = timestamp;
         status('command-status', '正在发送 · ' + labels.get(action));
@@ -160,10 +169,11 @@
         setRole(button.dataset.role);
         if (button.dataset.role === 'controller') input.focus();
     }));
-    controls.forEach(button => button.addEventListener('click', () => void sendCommand(button.dataset.command)));
+    controls.forEach(button => button.addEventListener('click', () => void sendCommand(button.dataset.command, button)));
     document.addEventListener('keydown', event => {
         if (session?.role !== 'controller' || event.repeat || event.defaultPrevented || event.ctrlKey || event.metaKey ||
-            event.altKey || event.target.closest?.('input,textarea,select,[contenteditable]')) return;
+            event.altKey || document.querySelector('dialog:modal') ||
+            event.target.closest?.('input,textarea,select,[contenteditable]')) return;
         const action = { ArrowLeft: 'prev', ArrowRight: 'next' }[event.key];
         if (!action) return;
         event.preventDefault();

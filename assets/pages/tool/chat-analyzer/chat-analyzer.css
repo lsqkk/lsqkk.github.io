@@ -157,53 +157,6 @@ body {
     text-shadow: none;
 }
 
-/* 文件上传区域 */
-.upload-area {
-    border: 2px dashed rgba(255, 255, 255, 0.3);
-    border-radius: var(--radius-md);
-    padding: 40px 20px;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    margin-bottom: 20px;
-    background: rgba(255, 255, 255, 0.15);
-
-
-}
-
-.upload-area:hover {
-    border-color: rgba(255, 255, 255, 0.5);
-    background: rgba(255, 255, 255, 0.2);
-}
-
-.upload-area.drag-over {
-    border-color: rgba(255, 255, 255, 0.8);
-    background: rgba(255, 255, 255, 0.25);
-}
-
-.upload-icon {
-    font-size: 3rem;
-    color: rgba(255, 255, 255, 0.8);
-    margin-bottom: 15px;
-    text-shadow: none;
-}
-
-.upload-text {
-    color: rgba(255, 255, 255, 0.9);
-    margin-bottom: 10px;
-    text-shadow: none;
-}
-
-.upload-hint {
-    color: rgba(255, 255, 255, 0.7);
-    font-size: 0.9rem;
-    text-shadow: none;
-}
-
-#fileInput {
-    display: none;
-}
-
 /* 按钮样式 */
 .btn {
     padding: 14px 28px;
@@ -589,18 +542,6 @@ body.feature-chat-analyzer .container p { color: var(--text-subtle); }
   background: var(--surface);
 }
 .checkbox-group label { color: var(--text-subtle); font-size: 12.5px; }
-.upload-area {
-  padding: 32px 20px;
-  color: var(--text-subtle);
-  background: var(--surface-soft);
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius-lg);
-}
-.upload-area:hover { background: var(--surface); border-color: var(--accent); }
-.upload-area.drag-over { border-color: var(--accent); background: var(--accent-soft); }
-.upload-icon { color: var(--text-subtle); }
-.upload-text { color: var(--text-main); font-size: 14px; }
-.upload-hint { color: var(--text-soft); font-size: 12px; }
 .btn {
   padding: 9px 15px;
   border-radius: var(--radius-sm);

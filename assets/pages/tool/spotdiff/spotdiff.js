@@ -4,6 +4,8 @@
    输出一张清晰的黑白差异图（自适应对比度，不做降采样）
    参考线与设置持久化：localStorage spotdiff-settings-v2
    ========================================================= */
+import { bindFilePicker } from '/assets/js/file-picker.mjs';
+
 (() => {
     'use strict';
 
@@ -11,7 +13,6 @@
     const $ = (id) => document.getElementById(id);
     const els = {
         uploadArea: $('sd-upload-area'),
-        fileInput: $('sd-file'),
         uploadError: $('sd-upload-error'),
         splitPanel: $('sd-split'),
         modeBtns: document.querySelectorAll('[data-mode]'),
@@ -194,6 +195,7 @@
                 height = img.naturalHeight;
                 drawSrc = img;
             } catch (e) {
+                if (imgUrl) URL.revokeObjectURL(imgUrl);
                 showError('图片无效，请重试');
                 return;
             }
@@ -558,25 +560,7 @@
     els.autoAlignBtn.addEventListener('click', tryAutoAlign);
 
     // ---------- 上传 ----------
-    els.uploadArea.addEventListener('click', () => els.fileInput.click());
-    els.uploadArea.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        els.uploadArea.classList.add('sd-active');
-    });
-    els.uploadArea.addEventListener('dragleave', () => els.uploadArea.classList.remove('sd-active'));
-    els.uploadArea.addEventListener('drop', (e) => {
-        e.preventDefault();
-        els.uploadArea.classList.remove('sd-active');
-        const f = e.dataTransfer.files && e.dataTransfer.files[0];
-        if (f) loadImage(f);
-    });
-    els.fileInput.addEventListener('change', () => {
-        const f = els.fileInput.files && els.fileInput.files[0];
-        if (f) {
-            loadImage(f);
-            els.fileInput.value = '';
-        }
-    });
+    bindFilePicker(els.uploadArea, ([file]) => void loadImage(file));
     window.addEventListener('paste', (e) => {
         const items = e.clipboardData && e.clipboardData.items;
         if (!items) return;

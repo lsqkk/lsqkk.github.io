@@ -1,5 +1,6 @@
 ---
 import LuxuryBackground from "../../../../components/LuxuryBackground.astro";
+import FilePicker from "../../../../components/FilePicker.astro";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 ---
 
@@ -34,13 +35,9 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
         </div>
 
         <!-- 1. 上传 -->
-        <div id="sd-upload-area" class="sd-panel sd-upload-area">
-            <div class="sd-upload-icon">🖼️</div>
-            <div class="sd-upload-text">拖放找不同截屏到这里，或点击选择文件，也可直接粘贴</div>
-            <div class="sd-upload-hint">支持 JPG / PNG / WebP，保持原始分辨率处理</div>
-            <input type="file" id="sd-file" class="sd-file-input" accept="image/*">
-            <div class="sd-upload-error" id="sd-upload-error"></div>
-        </div>
+        <FilePicker id="sd-upload-area" inputId="sd-file" accept="image/*"
+            title="拖入找不同截图" hint="可粘贴截图，按原始分辨率处理" buttonLabel="选择图片" />
+        <p class="sd-upload-error" id="sd-upload-error" role="status"></p>
 
         <!-- 2. 拖线框图 -->
         <section id="sd-split" class="sd-panel sd-hidden">
@@ -106,7 +103,7 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
     <script is:inline>
         document.getElementById('sd-year').textContent = new Date().getFullYear();
     </script>
-    <script is:inline src="/assets/pages/tool/spotdiff/spotdiff.js"></script>
+    <script is:inline type="module" src="/assets/pages/tool/spotdiff/spotdiff.js"></script>
 </body>
 
 </html>

@@ -124,50 +124,9 @@ main {
     box-shadow: none;
 }
 
-.upload-area {
-    border: 2px dashed var(--medium-gray);
-    border-radius: var(--border-radius);
-    padding: 3rem 2rem;
-    text-align: center;
-    margin-bottom: 2rem;
-    transition: all 0.3s;
-    cursor: pointer;
-    position: relative;
-    background: rgba(255, 255, 255, 0.08);
-
-
-}
-
-.upload-area:hover {
-    border-color: rgba(255, 255, 255, 0.4);
-    background: rgba(255, 255, 255, 0.12);
-    transform: translateY(-2px);
-}
-
-.upload-area.active {
-    border-color: var(--primary-color);
-    background: rgba(67, 97, 238, 0.15);
-}
-
-.upload-icon {
-    font-size: 3rem;
-    color: rgba(255, 255, 255, 0.9);
-    margin-bottom: 1rem;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
-}
-
-.upload-text {
-    font-size: 1.2rem;
-    margin-bottom: 0.5rem;
-    color: var(--text-color);
-    text-shadow: none;
-}
-
-.upload-hint {
-    color: var(--dark-gray);
-    font-size: 0.9rem;
-    text-shadow: none;
-}
+#uploadArea { margin-bottom: 12px; }
+.emoji-upload-status { margin: 0 0 12px; color: var(--text-subtle); font-size: .875rem; }
+.emoji-upload-status:empty { margin: 0; }
 
 .controls {
     display: flex;
@@ -456,45 +415,6 @@ footer {
     color: var(--dark-gray);
     font-size: 0.9rem;
     text-shadow: none;
-}
-
-.file-input {
-    display: none;
-}
-
-.drag-drop-hint {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(67, 97, 238, 0.25);
-    border-radius: var(--border-radius);
-    opacity: 0;
-    transition: opacity 0.3s;
-    pointer-events: none;
-    z-index: 10;
-
-
-}
-
-.drag-drop-hint.active {
-    opacity: 1;
-}
-
-.drag-drop-text {
-    background: rgba(67, 97, 238, 0.9);
-    color: white;
-    padding: 1rem 2rem;
-    border-radius: var(--border-radius);
-    font-weight: 500;
-    text-shadow: none;
-
-
-    border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 @media (max-width: 768px) {

@@ -1,0 +1,126 @@
+---
+import InterfaceIcon from './InterfaceIcon.astro';
+
+interface Props {
+  id: string;
+  inputId: string;
+  buttonId?: string;
+  accept: string;
+  multiple?: boolean;
+  title: string;
+  hint: string;
+  buttonLabel: string;
+  icon?: 'image' | 'file';
+}
+
+const { id, inputId, buttonId, accept, multiple, title, hint, buttonLabel, icon = 'image' } = Astro.props;
+const hintId = id + '-hint';
+---
+<div class="file-picker" id={id} data-file-picker>
+  <input type="file" id={inputId} accept={accept} multiple={multiple} hidden />
+  <button type="button" id={buttonId} class="file-picker-button" data-file-picker-button aria-label={buttonLabel} aria-describedby={hintId}>
+    <span class="file-picker-icon"><InterfaceIcon name={icon} /></span>
+    <span class="file-picker-copy">
+      <strong>{title}</strong>
+      <span id={hintId}>{hint}</span>
+    </span>
+    <span class="file-picker-action" aria-hidden="true">
+      <span class="file-picker-choose">{buttonLabel}</span>
+      <span class="file-picker-drop">松开添加</span>
+    </span>
+  </button>
+  {Astro.slots.has('actions') && <div class="file-picker-actions"><slot name="actions" /></div>}
+  <slot />
+</div>
+
+<style>
+  .file-picker {
+    --picker-surface: var(--surface-soft, var(--panel));
+    --picker-highlight: var(--accent-soft, color-mix(in srgb, var(--accent) 12%, var(--picker-surface)));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    border: 1px dashed var(--line-strong, var(--line));
+    border-radius: var(--radius-xl, 10px);
+    color: var(--text-main, var(--ink));
+    background: var(--picker-surface);
+  }
+
+  .file-picker:has(.file-picker-button:not(:disabled):hover) { border-color: var(--accent); }
+  .file-picker[data-dragging] { border-color: var(--accent); background: var(--picker-highlight); }
+
+  .file-picker .file-picker-button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    flex: 1 1 18rem;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 64px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: inherit;
+    box-shadow: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: 500 .875rem/1.35 var(--interface-font, system-ui, sans-serif);
+    text-align: start;
+  }
+
+  .file-picker .file-picker-button:focus-visible {
+    outline: 2px solid var(--focus-ring, var(--accent));
+    outline-offset: 2px;
+  }
+  .file-picker .file-picker-button:disabled { cursor: default; opacity: .55; }
+
+  .file-picker-icon {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border-radius: var(--radius-md, 6px);
+    color: var(--accent);
+    background: var(--picker-highlight);
+  }
+  .file-picker-copy { display: grid; gap: 3px; }
+  .file-picker-copy span { color: var(--text-subtle, var(--muted)); font-size: .8125rem; font-weight: 400; }
+  .file-picker-action {
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+    padding-inline: 10px;
+    border: 1px solid var(--line, currentColor);
+    border-radius: var(--radius-md, 6px);
+    color: var(--accent);
+    background: var(--surface-strong, var(--page));
+    font-weight: 650;
+  }
+  .file-picker-button:not(:disabled):hover .file-picker-action,
+  .file-picker[data-dragging] .file-picker-action { border-color: var(--accent); background: var(--picker-highlight); }
+  .file-picker-drop,
+  .file-picker[data-dragging] .file-picker-choose { display: none; }
+  .file-picker[data-dragging] .file-picker-drop { display: inline; }
+  .file-picker-actions { display: flex; gap: 8px; padding: 0 12px 10px; }
+  .file-picker-actions :global(button) {
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid var(--line-strong, var(--line));
+    border-radius: var(--radius-md, 6px);
+    background: var(--surface-strong, var(--page));
+    color: inherit;
+  }
+  .file-picker-actions :global(button:not(:disabled):hover) { border-color: var(--accent); }
+
+  @media (min-width: 640px) {
+    .file-picker-actions { padding: 0 12px 0 0; }
+  }
+  @media (max-width: 380px) {
+    .file-picker .file-picker-button { gap: 8px; }
+    .file-picker-icon { width: 28px; height: 32px; }
+    .file-picker-action { padding-inline: 7px; }
+  }
+</style>

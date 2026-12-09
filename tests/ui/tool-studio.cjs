@@ -67,6 +67,10 @@ function mockRemote() {
             for (const tool of tools) {
                 await go(page, tool);
                 await page.locator('.studio-shell h1').waitFor();
+                assert.equal(await page.locator('.studio-shell').getByRole('heading', { level: 1 }).count(), 1);
+                const back = page.getByRole('link', { name: '工具箱', exact: true }).and(page.locator('.studio-back'));
+                assert.equal(await back.getAttribute('href'), '/tool/');
+                assert((await back.boundingBox()).height >= 44);
                 await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth);
                 await page.screenshot({ path: path.join(output, tool + '-' + width + '-' + theme + '.png') });
             }
@@ -89,6 +93,26 @@ function mockRemote() {
             await page.keyboard.press('ArrowLeft');
             await page.getByRole('button', { name: '激光笔' }).click();
             assert.deepEqual(await page.evaluate(() => window.remoteFixture.writes), ['next', 'prev', 'pointer']);
+            const endShow = page.getByRole('button', { name: '退出放映' });
+            const remoteConfirm = page.getByRole('dialog', { name: '退出 PowerPoint 放映？' });
+            await endShow.click();
+            await remoteConfirm.waitFor();
+            assert(await remoteConfirm.getByRole('button', { name: '继续放映' }).evaluate(button => button === document.activeElement));
+            await page.keyboard.press('ArrowLeft');
+            await page.keyboard.press('Escape');
+            await remoteConfirm.waitFor({ state: 'hidden' });
+            assert(await endShow.evaluate(button => button === document.activeElement));
+            assert.deepEqual(await page.evaluate(() => window.remoteFixture.writes), ['next', 'prev', 'pointer']);
+            await endShow.click();
+            await remoteConfirm.getByRole('button', { name: '退出放映' }).click();
+            await page.waitForFunction(() => window.remoteFixture.writes.at(-1) === 'endshow');
+            await endShow.click();
+            await remoteConfirm.waitFor();
+            await page.locator('#remote-back').evaluate(button => button.click());
+            await remoteConfirm.getByRole('button', { name: '退出放映' }).click();
+            await remoteConfirm.waitFor({ state: 'hidden' });
+            assert.deepEqual(await page.evaluate(() => window.remoteFixture.writes), ['next', 'prev', 'pointer', 'endshow']);
+            await page.getByRole('button', { name: '打开遥控器' }).click();
             await page.getByRole('button', { name: '开始计时' }).click();
             await page.getByRole('button', { name: '暂停计时' }).waitFor();
             await page.screenshot({ path: path.join(output, 'remote-controller-' + width + '-' + theme + '.png') });
@@ -111,6 +135,16 @@ function mockRemote() {
             const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '下载' }).click()]);
             assert.equal(download.suggestedFilename(), '参考文献.md');
             assert.match(fs.readFileSync(await download.path(), 'utf8'), /^- .*第二条/);
+            const clear = page.getByRole('button', { name: '清空', exact: true });
+            const refConfirm = page.getByRole('dialog', { name: '清空文献清单？' });
+            await clear.click();
+            await refConfirm.getByRole('button', { name: '保留清单' }).click();
+            await refConfirm.waitFor({ state: 'hidden' });
+            assert.equal(await page.locator('#reference-output li').count(), 2);
+            await clear.click();
+            await refConfirm.getByRole('button', { name: '清空清单' }).click();
+            await page.waitForFunction(() => document.querySelector('#ref-count').textContent === '0 条');
+            assert(await page.locator('#ref-type').evaluate(field => field === document.activeElement));
 
             await page.clock.install();
             await go(page, 'pomodoro');
@@ -120,6 +154,14 @@ function mockRemote() {
             await page.getByRole('button', { name: '沉浸计时' }).click();
             assert.equal(await page.locator('#focus-current-task').innerText(), '论文校对');
             await page.getByRole('button', { name: '开始', exact: true }).click();
+            const breakMode = page.getByRole('button', { name: '休息', exact: true });
+            await breakMode.click();
+            const focusConfirm = page.getByRole('dialog', { name: '结束当前计时？' });
+            await focusConfirm.waitFor();
+            await page.keyboard.press('Escape');
+            await focusConfirm.waitFor({ state: 'hidden' });
+            assert(await page.locator('body').getAttribute('data-focus-zen') !== null);
+            assert.equal(await breakMode.getAttribute('aria-pressed'), 'false');
             await page.clock.fastForward(61000);
             await page.keyboard.press('Escape');
             assert.match(await page.locator('#focus-today').innerText(), /今日 1 轮 · 1 分钟/);
@@ -150,6 +192,17 @@ function mockRemote() {
             assert.match(await page.locator('#roster-reserve').innerText(), /[甲乙]/);
             await page.keyboard.press('Escape');
             assert.equal(await page.locator('.right-panel').isVisible(), true);
+            await page.locator('.results-container summary').click();
+            const clearResults = page.getByRole('button', { name: '清空结果' });
+            await clearResults.click();
+            const wheelConfirm = page.getByRole('dialog', { name: '清空抽取记录？' });
+            const bounds = await wheelConfirm.boundingBox();
+            assert(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width);
+            if (width === 320 || (width === 1440 && theme === 'dark')) {
+                await page.screenshot({ path: path.join(output, 'wheel-confirm-' + width + '-' + theme + '.png') });
+            }
+            await wheelConfirm.getByRole('button', { name: '清空记录' }).click();
+            await page.getByText('暂无抽取结果').waitFor();
             assert.deepEqual(errors, [], width + 'px ' + theme + ' browser errors');
             console.log('PASS', width, theme);
             await context.close();

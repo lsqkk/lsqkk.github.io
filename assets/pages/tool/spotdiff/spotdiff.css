@@ -93,49 +93,9 @@ body {
     display: none !important;
 }
 
-/* ---------- 上传区 ---------- */
-.sd-upload-area {
-    border: 2px dashed var(--line-strong);
-    border-radius: var(--radius-lg);
-    padding: 3rem 1.5rem;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
-    color: var(--text-main);
-}
-
-.sd-upload-area:hover,
-.sd-upload-area.sd-active {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-}
-
-.sd-upload-icon {
-    font-size: 2.4rem;
-    margin-bottom: 10px;
-}
-
-.sd-upload-text {
-    font-size: 1.05rem;
-    font-weight: 500;
-}
-
-.sd-upload-hint {
-    font-size: 0.82rem;
-    opacity: 0.62;
-    margin-top: 6px;
-}
-
-.sd-file-input {
-    display: none;
-}
-
-.sd-upload-error {
-    color: #ff3b3b;
-    font-size: 0.85rem;
-    margin-top: 10px;
-    min-height: 1em;
-}
+#sd-upload-area { margin-bottom: 12px; }
+.sd-upload-error { margin: 0 0 12px; color: var(--danger); font-size: .875rem; }
+.sd-upload-error:empty { margin: 0; }
 
 /* ---------- 工具栏 / 按钮 ---------- */
 .sd-toolbar,

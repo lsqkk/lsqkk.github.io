@@ -27,6 +27,7 @@
 - 复制按钮用 `CopyButton.astro`，传入固定文本或只读输入框 ID，并指定反馈文字与 `role="status"` 区域的 ID。已有工具栏可直接调用 `assets/js/clipboard.mjs` 的 `copyText`，根据返回值更新自己的反馈。
 - 原生 `details` 可加 `data-disclosure-motion` 过渡内容高度和透明度。浮层式折叠菜单继续使用自身的定位和过渡，浏览器缺少内容尺寸插值时仍可直接开合。
 - `dialog[data-dialog-motion]` 和 `.app-dialog` 共用进入与退出过渡，沿用原生弹窗的关闭和焦点管理。导航浮层从触发按钮附近展开，快速切换分类时即时停用旧菜单。
+- 二次确认使用 `ConfirmDialog.astro`。在页面脚本之前加载 `assets/js/app-dialog.js`，用 `QuarkDialog.bindConfirmation(dialog)` 取得确认函数。传入标题、后果和明确的按钮文字，等待用户确认后再执行操作。取消按钮默认聚焦，Esc 和点击遮罩均返回取消。涉及网络会话或跨标签页状态时，确认后重新核对当前对象。
 - 社区分页组件可传入 `panel`，翻页时按方向带入新内容，焦点随原有逻辑回到列表标题。
 
 ## 减少动态效果

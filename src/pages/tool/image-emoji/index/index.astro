@@ -1,5 +1,6 @@
 ---
 import LuxuryBackground from "../../../../components/LuxuryBackground.astro";
+import FilePicker from "../../../../components/FilePicker.astro";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 ---
 
@@ -30,17 +31,9 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
         </div>
 
         <div class="container">
-            <div class="upload-area" id="uploadArea">
-                <div class="upload-icon">
-                    <i class="fas fa-cloud-upload-alt"></i>
-                </div>
-                <div class="upload-text">拖放图片到这里或点击选择文件</div>
-                <div class="upload-hint">支持 JPG, PNG, GIF 等格式</div>
-                <input type="file" id="fileInput" class="file-input" accept="image/*">
-                <div class="drag-drop-hint" id="dragDropHint">
-                    <div class="drag-drop-text">释放以上传图片</div>
-                </div>
-            </div>
+            <FilePicker id="uploadArea" inputId="fileInput" accept="image/*"
+                title="拖入图片" hint="支持 JPG、PNG、GIF 等格式" buttonLabel="选择图片" />
+            <p id="emoji-upload-status" class="emoji-upload-status" role="status"></p>
 
             <div class="controls">
                 <div class="control-group">
@@ -97,7 +90,7 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
         </div>
     </footer>
 
-    <script is:inline src="/assets/pages/tool/image-emoji/image-emoji.js"></script>
+    <script is:inline type="module" src="/assets/pages/tool/image-emoji/image-emoji.js"></script>
 </body>
 
 </html>

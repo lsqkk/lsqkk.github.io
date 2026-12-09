@@ -1,5 +1,6 @@
 ---
 import LuxuryBackground from "../../../../components/LuxuryBackground.astro";
+import FilePicker from "../../../../components/FilePicker.astro";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 ---
 
@@ -30,12 +31,10 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
         <h1>OCR 文字识别与原图校对</h1>
         <p class="subtitle">批量识别后，从引擎最拿不准的词开始，点一下就能回到原图。</p>
 
-        <div class="upload-area" id="dropArea">
-            <p>选择、拖放图片，或直接粘贴截图</p>
-            <input type="file" id="fileInput" accept="image/*" multiple style="display: none;">
-            <button class="btn" id="selectBtn">选择图片</button>
-            <button class="btn" id="ocrSample" type="button">用示例试一下</button>
-        </div>
+        <FilePicker id="dropArea" inputId="fileInput" buttonId="selectBtn" accept="image/*" multiple
+            title="拖入图片" hint="可多选，也可粘贴截图" buttonLabel="选择图片">
+            <button id="ocrSample" type="button" slot="actions">试用示例</button>
+        </FilePicker>
 
         <div id="imagePreviews"></div>
 

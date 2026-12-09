@@ -21,7 +21,7 @@ async function context(browser, options = {}) {
 }
 async function chooseBlank(page) {
   await page.locator('[data-preset="2"]').click();
-  await page.locator('.decision-confirm button[value="replace"]').click();
+  await page.getByRole('dialog').getByRole('button', {name:'替换草稿'}).click();
   await page.waitForFunction(() => document.querySelector('#decision-title').value === '我正在考虑的一个选择');
 }
 (async () => {
@@ -93,8 +93,8 @@ async function chooseBlank(page) {
     check('malformed import preserves draft', (await page.locator('[data-notice]').innerText()).includes('导入失败') && await page.locator('#decision-title').inputValue() === '我的下一步');
     const unsafe = JSON.parse(fs.readFileSync(path.join(out, 'backup.json'), 'utf8')); unsafe.title = '<img src=x onerror=alert(1)>';
     await page.locator('#decision-import').setInputFiles({ name: 'safe-text.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(unsafe)) });
-    await page.waitForFunction(() => document.querySelector('.decision-confirm').open);
-    await page.locator('.decision-confirm button[value="replace"]').click();
+    await page.getByRole('dialog', {name:'替换当前草稿？'}).waitFor();
+    await page.getByRole('dialog').getByRole('button', {name:'替换草稿'}).click();
     await page.waitForFunction(() => document.querySelector('#decision-title').value.startsWith('<img'));
     check('imported strings render as text', await page.locator('#decision-title').inputValue() === unsafe.title && await page.locator('[data-decision-app] img').count() === 0);
     const other = await ctx.newPage(); await other.goto(base + '/tool/decision/');

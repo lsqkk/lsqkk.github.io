@@ -1,5 +1,6 @@
 ---
 import LuxuryBackground from "../../../../components/LuxuryBackground.astro";
+import FilePicker from "../../../../components/FilePicker.astro";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 const currentYear = new Date().getFullYear();
 ---
@@ -79,24 +80,8 @@ const currentYear = new Date().getFullYear();
 
         <!-- 文件上传区域 -->
         <div class="glass-card">
-            <div class="section-title">
-                <i class="fas fa-file-upload"></i>
-                <span>上传聊天记录文件</span>
-            </div>
-
-            <div class="upload-area" id="uploadArea">
-                <div class="upload-icon">
-                    <i class="fas fa-cloud-upload-alt"></i>
-                </div>
-                <div class="upload-text">
-                    <strong>点击或拖拽文件到此处</strong>
-                </div>
-                <div class="upload-hint">
-                    支持 UTF-8 文本（.txt），最大 10 MB
-                </div>
-                <button class="btn btn-secondary" id="chooseChatFile" type="button">选择文件</button>
-                <input type="file" id="fileInput" accept=".txt" hidden>
-            </div>
+            <FilePicker id="uploadArea" inputId="fileInput" buttonId="chooseChatFile" accept=".txt"
+                icon="file" title="拖入聊天记录" hint="UTF‑8 文本（.txt），最大 10 MB" buttonLabel="选择文件" />
 
             <div id="fileInfo"
                 style="display: none; margin-top: 15px; padding: 15px; background: rgba(0,0,0,0.03); border-radius: 10px;">

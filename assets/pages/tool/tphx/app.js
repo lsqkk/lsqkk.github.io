@@ -1,3 +1,5 @@
+import { bindFilePicker } from '/assets/js/file-picker.mjs';
+
 const byId = (id) => document.getElementById(id);
 const form = byId('settings');
 const method = byId('method');
@@ -6,8 +8,6 @@ const seed = byId('seed');
 const recipe = byId('recipe');
 const source = byId('source-img');
 const result = byId('display-img');
-const picker = byId('ipt');
-const drop = byId('drop-area');
 const status = byId('status');
 const methods = {
     gilbert: '沿空间曲线移动像素。可还原旧版结果，旧 JPEG 中已有的压缩痕迹会保留。',
@@ -32,6 +32,7 @@ function updateButtons() {
     byId('enc').disabled = byId('dec').disabled = busy || !inputBlob;
     byId('reuse').disabled = busy || !outputBlob;
     byId('download').disabled = !outputBlob;
+    byId('select-image').disabled = busy;
     form.setAttribute('aria-busy', String(busy));
 }
 
@@ -146,20 +147,7 @@ form.addEventListener('submit', async (event) => {
     }
 });
 
-picker.addEventListener('change', () => {
-    if (picker.files[0]) void loadImage(picker.files[0]);
-    picker.value = '';
-});
-drop.addEventListener('dragover', (event) => {
-    event.preventDefault();
-    drop.classList.add('active');
-});
-drop.addEventListener('dragleave', () => drop.classList.remove('active'));
-drop.addEventListener('drop', (event) => {
-    event.preventDefault();
-    drop.classList.remove('active');
-    if (event.dataTransfer.files[0]) void loadImage(event.dataTransfer.files[0]);
-});
+bindFilePicker(byId('drop-area'), ([file]) => void loadImage(file));
 document.addEventListener('paste', (event) => {
     const image = Array.from(event.clipboardData?.files || []).find((file) => file.type.startsWith('image/'));
     if (!image) return;

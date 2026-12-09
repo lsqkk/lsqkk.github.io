@@ -1,101 +1,91 @@
 ---
-import LuxuryBackground from "../../../../components/LuxuryBackground.astro";
-import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
+import ToolStudioLayout from "../../../../layouts/ToolStudioLayout.astro";
+import ConfirmDialog from "../../../../components/ConfirmDialog.astro";
 ---
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="一轮只做一件事。把突然想到的事放进暂存区，休息前给自己留一条续做线索。">
-    <title>专注接力 · 番茄钟 - {SITE_TITLE}</title>
-    <link rel="icon" href={SITE_LOGO_URL} type="image/png">
-    <link rel="stylesheet" href="/assets/css/basic.css">
-    <link rel="stylesheet" href="/assets/css/tool-studio.css">
-    <link rel="stylesheet" href="/assets/pages/tool/pomodoro/style.css">
-    <script is:inline defer src="/assets/js/nav.js"></script>
-    <script is:inline defer src="/assets/pages/tool/pomodoro/app.js"></script>
-</head>
-<body class="luxury-body tool-studio focus-app">
-    <LuxuryBackground />
-    <main class="studio-shell focus-shell">
-        <a class="studio-back" href="/tool/">‹ 工具箱</a>
-        <header class="studio-heading focus-header">
-            <div><h1>专注接力</h1></div>
-            <div class="studio-actions focus-toggles">
-                <button type="button" class="studio-button" id="focus-zen" aria-pressed="false">沉浸计时</button>
-                <button type="button" class="studio-quiet" id="focusSound" aria-pressed="true">提示音</button>
-                <button type="button" class="studio-quiet" id="focusNotifications" hidden>开启桌面通知</button>
-                <button type="button" class="studio-quiet" id="themeToggle">外观 · 跟随网站</button>
+<ToolStudioLayout
+    title="专注接力"
+    pageTitle="专注接力 · 番茄钟"
+    description="一轮只做一件事。把突然想到的事放进暂存区，休息前给自己留一条续做线索。"
+    appClass="focus-app"
+    stylesheet="/assets/pages/tool/pomodoro/style.css"
+>
+    <Fragment slot="head">
+        <script is:inline defer src="/assets/js/app-dialog.js"></script>
+        <script is:inline defer src="/assets/pages/tool/pomodoro/app.js"></script>
+    </Fragment>
+    <div slot="actions" class="studio-actions focus-toggles">
+        <button type="button" class="studio-button" id="focus-zen" aria-pressed="false">沉浸计时</button>
+        <button type="button" class="studio-quiet" id="focusSound" aria-pressed="true">提示音</button>
+        <button type="button" class="studio-quiet" id="focusNotifications" hidden>开启桌面通知</button>
+        <button type="button" class="studio-quiet" id="themeToggle">外观 · 跟随网站</button>
+    </div>
+
+    <div class="studio-columns focus-grid">
+        <section class="focus-console" aria-label="计时台">
+            <div class="segmented-control focus-mode" role="group" aria-label="计时模式">
+                <button type="button" id="modeFocus" aria-pressed="true">专注</button>
+                <button type="button" id="modeBreak" aria-pressed="false">休息</button>
             </div>
-        </header>
-        <div class="studio-columns focus-grid">
-            <section class="focus-console" aria-label="计时台">
-                <div class="segmented-control focus-mode" role="group" aria-label="计时模式">
-                    <button type="button" id="modeFocus" aria-pressed="true">专注</button>
-                    <button type="button" id="modeBreak" aria-pressed="false">休息</button>
+            <p id="focus-current-task" hidden></p>
+            <div class="focus-dial" id="focusDial">
+                <div class="focus-dial-inner">
+                    <span id="focusPhase">准备专注</span>
+                    <div id="timer" role="timer" aria-label="剩余时间">25:00</div>
+                    <span id="focusEnd">按下开始后计时</span>
                 </div>
-                <p id="focus-current-task" hidden></p>
-                <div class="focus-dial" id="focusDial">
-                    <div class="focus-dial-inner">
-                        <span id="focusPhase">准备专注</span>
-                        <div id="timer" role="timer" aria-label="剩余时间">25:00</div>
-                        <span id="focusEnd">按下开始后计时</span>
-                    </div>
+            </div>
+            <div class="studio-actions focus-actions">
+                <button type="button" id="start" class="studio-primary">开始</button>
+                <button type="button" class="studio-button" id="stop" disabled>暂停</button>
+                <button type="button" class="studio-quiet" id="reset">重置</button>
+            </div>
+            <form class="focus-duration" id="focus-duration">
+                <div class="focus-presets" aria-label="时长预设">
+                    <button type="button" data-time="1500" aria-pressed="true">25 分</button>
+                    <button type="button" data-time="3000" aria-pressed="false">50 分</button>
+                    <button type="button" data-time="300" aria-pressed="false" hidden>5 分</button>
+                    <button type="button" data-time="600" aria-pressed="false" hidden>10 分</button>
                 </div>
-                <div class="studio-actions focus-actions">
-                    <button type="button" id="start" class="studio-primary">开始</button>
-                    <button type="button" class="studio-button" id="stop" disabled>暂停</button>
-                    <button type="button" class="studio-quiet" id="reset">重置</button>
+                <label for="focus-minutes">自定义分钟</label>
+                <div class="focus-input-row">
+                    <input id="focus-minutes" type="number" min="1" max="180" required value="25">
+                    <button type="submit" class="studio-button">设置</button>
                 </div>
-                <form class="focus-duration" id="focus-duration">
-                    <div class="focus-presets" aria-label="时长预设">
-                        <button type="button" data-time="1500" aria-pressed="true">25 分</button>
-                        <button type="button" data-time="3000" aria-pressed="false">50 分</button>
-                        <button type="button" data-time="300" aria-pressed="false" hidden>5 分</button>
-                        <button type="button" data-time="600" aria-pressed="false" hidden>10 分</button>
-                    </div>
-                    <label for="focus-minutes">自定义分钟</label>
+            </form>
+            <p id="focus-status" role="status"></p>
+        </section>
+        <aside class="studio-panel focus-desk" aria-label="专注工作台">
+            <section class="focus-panel">
+                <label for="focus-task">本轮任务</label>
+                <input id="focus-task" maxlength="100" placeholder="例如：给报告写完初稿">
+            </section>
+            <section class="focus-panel">
+                <h2>续做线索</h2>
+                <label for="focus-note">留下一步，回来时直接接着做。</label>
+                <textarea id="focus-note" rows="2" maxlength="300" placeholder="例如：核对第二张图的分母"></textarea>
+                <div id="focus-handoff" class="focus-handoff" hidden>
+                    <p id="focus-handoff-text"></p>
+                    <button class="studio-button" id="focus-handoff-use" type="button">用作本轮任务</button>
+                </div>
+            </section>
+            <section class="focus-panel">
+                <h2>打断暂存区</h2>
+                <form id="focus-inbox-form">
+                    <label for="focus-inbox-input">想到别的事时先记下来，计时照常走。</label>
                     <div class="focus-input-row">
-                        <input id="focus-minutes" type="number" min="1" max="180" required value="25">
-                        <button type="submit" class="studio-button">设置</button>
+                        <input id="focus-inbox-input" maxlength="120" required placeholder="记一条待会儿再看">
+                        <button type="submit" class="studio-button">暂存</button>
                     </div>
                 </form>
-                <p id="focus-status" role="status"></p>
+                <ul id="focus-inbox"></ul>
             </section>
-            <aside class="studio-panel focus-desk" aria-label="专注工作台">
-                <section class="focus-panel">
-                    <label for="focus-task">本轮任务</label>
-                    <input id="focus-task" maxlength="100" placeholder="例如：给报告写完初稿">
-                </section>
-                <section class="focus-panel">
-                    <h2>续做线索</h2>
-                    <label for="focus-note">留下一步，回来时直接接着做。</label>
-                    <textarea id="focus-note" rows="2" maxlength="300" placeholder="例如：核对第二张图的分母"></textarea>
-                    <div id="focus-handoff" class="focus-handoff" hidden>
-                        <p id="focus-handoff-text"></p>
-                        <button class="studio-button" id="focus-handoff-use" type="button">用作本轮任务</button>
-                    </div>
-                </section>
-                <section class="focus-panel">
-                    <h2>打断暂存区</h2>
-                    <form id="focus-inbox-form">
-                        <label for="focus-inbox-input">想到别的事时先记下来，计时照常走。</label>
-                        <div class="focus-input-row">
-                            <input id="focus-inbox-input" maxlength="120" required placeholder="记一条待会儿再看">
-                            <button type="submit" class="studio-button">暂存</button>
-                        </div>
-                    </form>
-                    <ul id="focus-inbox"></ul>
-                </section>
-            </aside>
-        </div>
-        <section class="studio-panel focus-log" aria-labelledby="focus-log-title">
-            <header><h2 id="focus-log-title">专注记录</h2><p id="focus-today">今日 0 轮 · 0 分钟</p></header>
-            <div class="focus-week"><h3>近 7 天</h3><ol id="focus-week-bars"></ol></div>
-            <ol id="focus-history"></ol>
-        </section>
-        <p class="focus-privacy">计时、便笺和记录保存在当前浏览器。</p>
-    </main>
-</body>
-</html>
+        </aside>
+    </div>
+    <section class="studio-panel focus-log" aria-labelledby="focus-log-title">
+        <header><h2 id="focus-log-title">专注记录</h2><p id="focus-today">今日 0 轮 · 0 分钟</p></header>
+        <div class="focus-week"><h3>近 7 天</h3><ol id="focus-week-bars"></ol></div>
+        <ol id="focus-history"></ol>
+    </section>
+    <p class="focus-privacy">计时、便笺和记录保存在当前浏览器。</p>
+    <ConfirmDialog id="focus-confirm" />
+</ToolStudioLayout>

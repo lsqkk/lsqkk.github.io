@@ -1,10 +1,11 @@
+import { bindFilePicker } from '/assets/js/file-picker.mjs';
+
 // 设置当前年份
 document.getElementById('currentYear').textContent = new Date().getFullYear();
 
 // DOM元素
-const fileInput = document.getElementById('fileInput');
 const uploadArea = document.getElementById('uploadArea');
-const dragDropHint = document.getElementById('dragDropHint');
+const uploadStatus = document.getElementById('emoji-upload-status');
 const imagePreview = document.getElementById('imagePreview');
 const gridOverlay = document.getElementById('gridOverlay');
 const gridSizeSlider = document.getElementById('gridSize');
@@ -42,14 +43,12 @@ const emojiConfig = [
 
 // 当前图片和网格设置
 let currentImage = null;
+let imageUrl;
+let uploadGeneration = 0;
 let gridSize = parseInt(gridSizeSlider.value);
 
 // 事件监听器
-fileInput.addEventListener('change', handleImageUpload);
-uploadArea.addEventListener('click', () => fileInput.click());
-uploadArea.addEventListener('dragover', handleDragOver);
-uploadArea.addEventListener('dragleave', handleDragLeave);
-uploadArea.addEventListener('drop', handleDrop);
+bindFilePicker(uploadArea, ([file]) => void loadImage(file));
 gridSizeSlider.addEventListener('input', updateGridSize);
 generateBtn.addEventListener('click', generateEmojiMatrix);
 copyBtn.addEventListener('click', copyToClipboard);
@@ -57,50 +56,37 @@ moreToolsBtn.addEventListener('click', () => {
     window.location.href = '/tool';
 });
 
-// 处理拖拽相关事件
-function handleDragOver(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    dragDropHint.classList.add('active');
-    uploadArea.classList.add('active');
-}
-
-function handleDragLeave(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    dragDropHint.classList.remove('active');
-    uploadArea.classList.remove('active');
-}
-
-function handleDrop(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    dragDropHint.classList.remove('active');
-    uploadArea.classList.remove('active');
-
-    const files = e.dataTransfer.files;
-    if (files.length > 0 && files[0].type.startsWith('image/')) {
-        fileInput.files = files;
-        handleImageUpload({ target: fileInput });
+async function loadImage(file) {
+    const generation = ++uploadGeneration;
+    if (!file.type.startsWith('image/')) {
+        uploadStatus.textContent = '请选择图片文件。';
+        return;
     }
-}
 
-// 处理图片上传
-function handleImageUpload(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = function (e) {
-        imagePreview.src = e.target.result;
-        imagePreview.onload = function () {
-            currentImage = imagePreview;
-            imagePreview.style.display = 'block';
-            generateBtn.disabled = false;
-            updateGridOverlay();
-        };
-    };
-    reader.readAsDataURL(file);
+    uploadStatus.textContent = '正在加载图片…';
+    const url = URL.createObjectURL(file);
+    const candidate = new Image();
+    candidate.src = url;
+    try {
+        await candidate.decode();
+        if (generation !== uploadGeneration) return;
+        if (imageUrl) URL.revokeObjectURL(imageUrl);
+        imageUrl = url;
+        imagePreview.src = url;
+        await imagePreview.decode();
+        if (generation !== uploadGeneration) return;
+        currentImage = imagePreview;
+        imagePreview.style.display = 'block';
+        generateBtn.disabled = false;
+        emojiResult.textContent = '';
+        copyBtn.disabled = true;
+        updateGridOverlay();
+        uploadStatus.textContent = '图片已载入。';
+    } catch {
+        if (generation === uploadGeneration) uploadStatus.textContent = '无法读取这张图片，请重新选择。';
+    } finally {
+        if (url !== imageUrl) URL.revokeObjectURL(url);
+    }
 }
 
 // 更新网格大小

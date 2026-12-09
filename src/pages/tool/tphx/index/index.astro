@@ -1,5 +1,6 @@
 ---
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
+import FilePicker from "../../../../components/FilePicker.astro";
 ---
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -57,11 +58,8 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
                 <p class="note">混淆只能降低可辨识度。还原时请保留原始混淆 PNG，避免平台压缩或缩放。</p>
             </form>
             <section class="panel previews" aria-label="图片预览">
-                <label class="drop" id="drop-area">
-                    <input type="file" accept="image/*" id="ipt">
-                    <strong>选择或拖入图片</strong>
-                    <span>也可粘贴截图 · 最多 1200 万像素</span>
-                </label>
+                <FilePicker id="drop-area" inputId="ipt" buttonId="select-image" accept="image/*"
+                    title="拖入图片" hint="也可粘贴截图，最多 1200 万像素" buttonLabel="选择图片" />
                 <div class="comparison">
                     <figure>
                         <figcaption>输入 <span id="image-size"></span></figcaption>
