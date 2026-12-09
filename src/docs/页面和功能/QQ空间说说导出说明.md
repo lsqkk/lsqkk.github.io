@@ -1,12 +1,14 @@
 # QQ 空间说说导出
 
-`quark qqexport` 从 QQ 空间获取自己的说说动态，合并更新到 `assets/data/dt.json`。
+`quark update qq` 从 QQ 空间获取自己的说说动态，合并更新到 `assets/data/dt.json`。
 
 ## 使用方式
 
 ```bash
-quark qqexport
+quark update qq
 ```
+
+如需和文章、日志一起更新，可用 `quark update --with-qq`，也可用 `quark push MESSAGE --with-qq` 更新后发布。
 
 首次运行会弹出二维码，用手机 QQ 扫码登录。后续运行自动使用已保存的登录态，如需重新登录，删除 `quark/qqexport/resource/user/` 下的文件即可。
 
@@ -34,7 +36,7 @@ tqdm
 
 | 路径 | 说明 |
 |------|------|
-| `quark/commands/qqexport.py` | CLI 命令入口 |
+| `quark/commands/update.py` | CLI 命令入口 |
 | `quark/qqexport/core.py` | 核心编排逻辑（日期检测、获取、合并） |
 | `quark/qqexport/LoginUtil.py` | QQ 扫码登录 |
 | `quark/qqexport/RequestUtil.py` | 请求工具与登录态 |

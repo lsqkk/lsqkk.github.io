@@ -15,7 +15,7 @@ GITHUB_REPO = "https://github.com/lsqkk/lsqkk.github.io"
 FORMATTED_ENTRY_RE = re.compile(r"^(新增|更新|优化|修复)\s*-\s*(.+)$")
 PREFIX_SPLIT_RE = re.compile(
     r"^(?P<prefix>新增|更新|优化|修复|add|feat|feature|new|update|upgrade|bump|opt|optimize|optimization|improve|perf|refactor|fix|bugfix|hotfix|docs?)"
-    r"(?:\s*[-_:：]\s*|\s+)?(?P<detail>.*)$",
+    r"(?=\s|[-_:：]|$|[\u3400-\u9fff])(?:\s*[-_:：]\s*|\s+)?(?P<detail>.*)$",
     re.IGNORECASE,
 )
 
@@ -110,9 +110,7 @@ def _parse_entries_from_text(text: str) -> list[dict]:
 
 
 def latest_logged_date(sections: list[tuple[str, list[dict]]]) -> str | None:
-    for log_date, _ in sections:
-        return log_date
-    return None
+    return max((log_date for log_date, _ in sections), default=None)
 
 
 def _normalize_commit(message: str) -> tuple[str, str] | None:
@@ -214,7 +212,7 @@ def merge_sections(
         for date_str, entries in existing
         if date_str not in replaced_dates
     )
-    return merged
+    return sorted(merged, key=lambda section: section[0], reverse=True)
 
 
 def write_log_json(path: Path, header_text: str, sections: list[tuple[str, list[dict]]]) -> None:
@@ -234,57 +232,22 @@ def write_log_json(path: Path, header_text: str, sections: list[tuple[str, list[
         f.write("\n")
 
 
-@click.command()
-@click.option("--since", "since_date", help="起始日期，格式 YYYY-MM-DD；默认从 log.json 最新日期开始刷新。")
-@click.option("--until", "until_date", help="截止日期，格式 YYYY-MM-DD；默认今天。")
-@click.option("--dry-run", is_flag=True, help="仅预览，不写入 log.json。")
-@click.option("--stdout", "print_stdout", is_flag=True, help="将合并后的 log 内容以 JSON 形式输出到终端。")
-@click.option(
-    "--log-file",
-    default="assets/data/log.json",
-    show_default=True,
-    help="更新日志 JSON 文件路径。",
-)
-def cli(since_date: str | None, until_date: str | None, dry_run: bool, print_stdout: bool, log_file: str):
-    """
-    根据 Git 提交记录更新 assets/data/log.json
-
-    默认会读取现有 log.json 的最新日期，并从该日期开始重新生成，避免重复。
-    """
-
+def update_log(since: str | None = None, until: str | None = None):
     blog_root = Path(get_blog_root())
-    log_path = (blog_root / log_file).resolve()
+    log_path = blog_root / "assets" / "data" / "log.json"
     header_text, existing_sections = read_log_file(log_path)
 
-    final_until = until_date or date.today().isoformat()
-    final_since = since_date or latest_logged_date(existing_sections) or final_until
+    until = until or date.today().isoformat()
+    since = since or latest_logged_date(existing_sections) or until
+    if since > until:
+        raise click.UsageError("起始日期不能晚于截止日期。请同时指定 --since 和 --until 以回填历史日志。")
 
-    commits = fetch_git_commits(blog_root, final_since, final_until)
-    generated_sections = build_generated_sections(commits)
-
-    if not generated_sections:
-        click.echo(f"没有找到 {final_since} 到 {final_until} 之间可写入日志的新提交。")
+    commits = fetch_git_commits(blog_root, since, until)
+    generated = build_generated_sections(commits)
+    if not generated:
+        click.echo(f"没有找到 {since} 到 {until} 之间的可用提交。")
         return
 
-    merged_sections = merge_sections(generated_sections, existing_sections)
-
-    click.echo(
-        f"已整理 {len(generated_sections)} 个日期、"
-        f"{sum(len(entries) for _, entries in generated_sections)} 条提交记录。"
-    )
-    click.echo(f"更新范围: {generated_sections[-1][0]} 至 {generated_sections[0][0]}")
-    click.echo(f"目标文件: {log_path.relative_to(blog_root)}")
-
-    if print_stdout:
-        output_data = []
-        output_data.append({"title": LOG_HEADER_TITLE, "content": header_text.strip() or LOG_HEADER_CONTENT})
-        for log_date, entries in merged_sections:
-            output_data.append({"date": log_date, "entries": entries})
-        click.echo(json.dumps(output_data, ensure_ascii=False, indent=2))
-
-    if dry_run:
-        click.echo("dry-run 模式：未写入文件。")
-        return
-
-    write_log_json(log_path, header_text, merged_sections)
-    click.echo("√ 更新日志已写入。")
+    write_log_json(log_path, header_text, merge_sections(generated, existing_sections))
+    total = sum(len(entries) for _, entries in generated)
+    click.echo(f"已刷新更新日志：{len(generated)} 天，{total} 条提交。")

@@ -1,39 +1,16 @@
-import io
 import json
-import os
+from pathlib import Path
 import re
-import sys
 from datetime import datetime, date, timedelta
 
-from . import ConfigUtil as Config
 from . import RequestUtil as Request
 from . import ToolsUtil as Tools
 from . import GetAllMomentsUtil as GetAllMoments
 
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+from ..utils import get_blog_root
 
 
-def _find_project_root():
-    """从 quark/qqexport/ 向上找到项目根目录（含 assets/data/dt.json）"""
-    path = os.path.dirname(os.path.abspath(__file__))
-    for _ in range(4):
-        path = os.path.dirname(path)
-        if os.path.isfile(os.path.join(path, 'assets', 'data', 'dt.json')):
-            return path
-    return None
-
-
-PROJECT_ROOT = _find_project_root()
-DT_JSON_PATH = os.path.join(PROJECT_ROOT, 'assets', 'data', 'dt.json') if PROJECT_ROOT else None
-
-
-def _parse_export_date(date_str):
-    if not date_str or not date_str.strip():
-        return None
-    try:
-        return datetime.strptime(date_str.strip(), "%Y-%m-%d")
-    except ValueError:
-        return None
+DT_JSON_PATH = Path(get_blog_root()) / "assets" / "data" / "dt.json"
 
 
 def _parse_message_time(date_str):
@@ -49,23 +26,6 @@ def _parse_message_time(date_str):
     try:
         return datetime.strptime(raw, "%Y年%m月%d日 %H:%M")
     except ValueError:
-        return None
-
-
-def get_latest_date_in_dt():
-    """解析 dt.json 中最新的日期，返回 date 对象；文件不存在或为空则返回 None"""
-    if not DT_JSON_PATH or not os.path.isfile(DT_JSON_PATH):
-        return None
-    try:
-        with open(DT_JSON_PATH, 'r', encoding='utf-8') as f:
-            entries = json.load(f)
-        if not entries:
-            return None
-        date_str = entries[0].get('date', '')
-        if not date_str:
-            return None
-        return datetime.strptime(date_str, "%Y-%m-%d").date()
-    except (json.JSONDecodeError, ValueError, IndexError):
         return None
 
 
@@ -96,6 +56,7 @@ def generate_json_entries(posts, existing_entries):
     )
 
     new_entries = []
+    next_ids = {}
     for item in posts_sorted:
         time_str = item[0]
         content_raw = Tools.get_content_from_split(item[1])
@@ -127,7 +88,10 @@ def generate_json_entries(posts, existing_entries):
             print(f"  📷 {title} ({date_text}) → {len(images)} 张图片")
 
         # 计算ID
-        seq = _compute_next_id(existing_entries, date_text)
+        if date_text not in next_ids:
+            next_ids[date_text] = _compute_next_id(existing_entries, date_text)
+        seq = next_ids[date_text]
+        next_ids[date_text] += 1
         entry_id = f"{date_text}-{seq}"
 
         new_entries.append({
@@ -141,13 +105,10 @@ def generate_json_entries(posts, existing_entries):
     return new_entries
 
 
-def run(verbose=True):
-    if not PROJECT_ROOT:
-        print("错误：找不到项目根目录（找不到 assets/data/dt.json）")
-        sys.exit(1)
-
-    # 1. 自动确定日期范围
-    latest = get_latest_date_in_dt()
+def run():
+    with DT_JSON_PATH.open(encoding="utf8") as file:
+        existing_entries = json.load(file)
+    latest = date.fromisoformat(existing_entries[0]["date"]) if existing_entries else None
     today_date = date.today()
 
     if latest:
@@ -159,26 +120,18 @@ def run(verbose=True):
         start_dt = None
     end_dt = datetime.combine(today_date, datetime.min.time())
 
-    if verbose:
-        start_str = start_dt.strftime("%Y-%m-%d") if start_dt else "不限"
-        print(f"自动检测时间范围: {start_str} ~ {today_date}")
+    start_str = start_dt.date().isoformat() if start_dt else "不限"
+    print(f"自动检测时间范围: {start_str} ~ {today_date}")
 
     # 2. 登录
     try:
-        user_info = Request.get_login_user_info()
+        Request.get_login_user_info()
         print(f"用户<{Request.get_uin()}>登录成功")
     except Exception as e:
-        print(f"登录失败: 请重新登录, 错误信息: {str(e)}")
-        sys.exit(1)
+        raise RuntimeError("QQ 空间登录失败，请刷新登录态。") from e
 
     # 3. 获取说说
-    texts = []
-    try:
-        user_moments = GetAllMoments.get_visible_moments_list(start_dt=start_dt, end_dt=end_dt)
-        if user_moments:
-            texts = user_moments
-    except Exception as err:
-        print(f"获取QQ空间记录发生异常: {str(err)}")
+    texts = GetAllMoments.get_visible_moments_list(start_dt=start_dt, end_dt=end_dt) or []
 
     # 3.5 补充全部图片（列表接口只返回前9张，通过详情接口获取全部图片）
     # 注意：列表API用 url1(缩略图)，详情API用 url3(原图)，URL格式不同，
@@ -188,36 +141,16 @@ def run(verbose=True):
         tid = item[4] if len(item) > 4 else ''
         if not tid or not item[2]:
             continue
-        old_urls = item[2].split(',')
-        old_count = len(old_urls)
-        print(f"  [DEBUG] 说说{tid}: 列表API有{old_count}张 (首张: {old_urls[0][:60] if old_urls else '无'})")
+        old_count = len(item[2].split(','))
         all_pics = GetAllMoments.get_moment_all_pictures(uin, tid)
-        if all_pics is not None and len(all_pics) > 0:
-            if len(all_pics) > old_count:
-                print(f"  ✅ 详情API补充图片: {old_count}→{len(all_pics)}张 (首张: {all_pics[0][:60]})")
-                item[2] = ','.join(all_pics)
-            else:
-                print(f"  ⏭ 详情API仅{len(all_pics)}张，未超列表API的{old_count}张，跳过替换")
-        else:
-            print(f"  ⚠ 详情API返回{all_pics}，无法补充")
-
-    # 4. 加载现有条目
-    existing_entries = []
-    if DT_JSON_PATH and os.path.isfile(DT_JSON_PATH):
-        try:
-            with open(DT_JSON_PATH, 'r', encoding='utf-8') as f:
-                existing_entries = json.load(f)
-        except json.JSONDecodeError:
-            existing_entries = []
+        if all_pics and len(all_pics) > old_count:
+            item[2] = ','.join(all_pics)
 
     # 5. 生成新条目
     new_entries = generate_json_entries(texts, existing_entries)
     if not new_entries:
         print('没有找到新的说说')
         return
-
-    if verbose:
-        print(f'\n导出成功，共 {len(new_entries)} 条说说')
 
     # 6. 合并（新内容在最前）
     combined = new_entries + existing_entries
@@ -226,5 +159,4 @@ def run(verbose=True):
         json.dump(combined, f, ensure_ascii=False, indent=2)
         f.write("\n")
 
-    if verbose:
-        print(f'已合并更新至 {DT_JSON_PATH}')
+    print(f"已合并 {len(new_entries)} 条说说至 {DT_JSON_PATH}")

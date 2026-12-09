@@ -1,6 +1,6 @@
 ## Quark 管理面板 Web UI
 
-`quark web` 会启动本地管理面板 Web UI；`quark config` 仍保留为兼容入口，二者当前指向同一套 Flask 应用。
+`quark web` 启动本地 Flask 管理面板。
 
 默认地址：
 
@@ -15,6 +15,5 @@ quark web
 - `npm run build`
 - `npm run typecheck`
 - `npm run check:syntax`
-- 通过 `quark updateposts` 刷新文章元数据和摘要 RSS
-- `quark updatelog`
+- `quark update` 刷新文章元数据、摘要 RSS 和更新日志
 - `git status --short`

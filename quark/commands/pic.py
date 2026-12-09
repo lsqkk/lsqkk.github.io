@@ -11,9 +11,6 @@ import urllib.parse
 from pathlib import Path
 from datetime import datetime
 
-import boto3
-from botocore.config import Config as BotoConfig
-
 from ..utils import get_blog_root
 
 IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.svg'}
@@ -33,6 +30,9 @@ def _load_r2_config():
 
 
 def _get_s3_client(config):
+    import boto3
+    from botocore.config import Config as BotoConfig
+
     return boto3.client(
         's3',
         endpoint_url=config['endpoint'],

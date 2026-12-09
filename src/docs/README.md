@@ -27,7 +27,7 @@
 
 ## 维护入口
 
-`quark new` 创建文章，`quark updatelog` 根据提交记录更新 `assets/data/log.json`，`quark pic` 上传图片，`quark web` 编辑 JSON 配置。执行有外部副作用的命令前，应确认目标服务、文件与凭据。
+`quark new` 创建文章，`quark update` 刷新文章元数据、摘要 RSS 和更新日志，`quark pic` 上传图片，`quark web` 编辑 JSON 配置。执行有外部副作用的命令前，应确认目标服务、文件与凭据。
 
 公开内容分别维护在 `posts/`、`assets/data/` 与 `assets/pages/` 的目录 JSON 中。`public/`、`dist/`、`.quark-artifact/` 由工具生成。README 图片在 `docs/demo/`，不随 `assets/` 复制进公开站点。
 

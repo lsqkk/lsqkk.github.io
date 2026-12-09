@@ -1,12 +1,12 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { injectApiBase } from "../src/config/api-base.mjs";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "public");
-const API_JSON_PATH = path.join(ROOT, "src", "config", "json", "api.json");
 const FONT_JSON_PATH = path.join(ROOT, "src", "config", "json", "font.json");
 const POSTS_JSON_PATH = path.join(ROOT, "posts", "posts.json");
-const API_BASE_PLACEHOLDER = "__API_BASE__";
+const TEXT_ASSET_EXTENSIONS = new Set([".js", ".mjs", ".css", ".json", ".xml", ".svg"]);
 
 const COPY_DIRS = [
   "assets",
@@ -239,6 +239,14 @@ async function copyTree(srcRel, dstRel) {
     const rel = path.relative(srcRoot, file);
     const dest = path.join(ROOT, dstRel, rel);
     await fs.mkdir(path.dirname(dest), { recursive: true });
+    if (TEXT_ASSET_EXTENSIONS.has(path.extname(file).toLowerCase())) {
+      const content = await fs.readFile(file, "utf8");
+      const injected = injectApiBase(content);
+      if (injected !== content) {
+        await fs.writeFile(dest, injected, "utf8");
+        continue;
+      }
+    }
     await fs.copyFile(file, dest);
   }
 }
@@ -283,33 +291,6 @@ async function main() {
     const dest = path.join(PUBLIC_DIR, alias.target);
     await fs.mkdir(path.dirname(dest), { recursive: true });
     await fs.copyFile(src, dest);
-  }
-
-  // Inject API base at build-time to avoid hardcoded hostnames in source.
-  let apiBase = "https://api.130923.xyz";
-  if (await exists(API_JSON_PATH)) {
-    try {
-      const apiRaw = await fs.readFile(API_JSON_PATH, "utf-8");
-      const apiConfig = JSON.parse(apiRaw);
-      if (typeof apiConfig?.apiBase === "string" && apiConfig.apiBase.trim()) {
-        apiBase = apiConfig.apiBase.trim();
-      }
-    } catch (err) {
-      console.warn("Failed to load api.json, using default api base.", err);
-    }
-  }
-
-  if (apiBase && apiBase.includes("http")) {
-    const files = await walk(PUBLIC_DIR);
-    const textExts = new Set([".js", ".mjs", ".css", ".html", ".json", ".xml", ".svg"]);
-    for (const file of files) {
-      const ext = path.extname(file).toLowerCase();
-      if (!textExts.has(ext)) continue;
-      const content = await fs.readFile(file, "utf-8");
-      if (!content.includes(API_BASE_PLACEHOLDER)) continue;
-      const injected = content.split(API_BASE_PLACEHOLDER).join(apiBase);
-      await fs.writeFile(file, injected, "utf-8");
-    }
   }
 
   console.log("sync-public done");

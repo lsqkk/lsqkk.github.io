@@ -24,8 +24,7 @@ def create_app(json_dir):
         'build': ['npm', 'run', 'build'],
         'typecheck': ['npm', 'run', 'typecheck'],
         'syntax': ['npm', 'run', 'check:syntax'],
-        'updateposts': [sys.executable, '-m', 'quark.cli', 'updateposts'],
-        'updatelog': [sys.executable, '-m', 'quark.cli', 'updatelog'],
+        'update': [sys.executable, '-m', 'quark.cli', 'update'],
         'status': ['git', 'status', '--short']
     }
 
@@ -318,8 +317,7 @@ def create_app(json_dir):
                 {'id': 'build', 'label': 'npm run build', 'description': '完整构建'},
                 {'id': 'typecheck', 'label': 'npm run typecheck', 'description': '类型检查'},
                 {'id': 'syntax', 'label': 'npm run check:syntax', 'description': '脚本语法检查'},
-                {'id': 'updateposts', 'label': 'quark updateposts', 'description': '刷新文章数据'},
-                {'id': 'updatelog', 'label': 'quark updatelog', 'description': '刷新更新日志'},
+                {'id': 'update', 'label': 'quark update', 'description': '刷新文章数据和更新日志'},
                 {'id': 'status', 'label': 'git status --short', 'description': '查看工作区状态'}
             ]
         })

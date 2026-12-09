@@ -4,56 +4,396 @@
     "content": "基于仓库 `commits` 记录整理，部分更新可能不及时。\n\n查看完整仓库 `commits` 记录，请前往[博客仓库](https://github.com/lsqkk/lsqkk.github.io)"
   },
   {
+    "date": "2026-12-09",
+    "entries": [
+      {
+        "type": "更新",
+        "description": "Streamline site builds and split XJTU photo game",
+        "commit": "0aeb32"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "entries": [
+      {
+        "type": "更新",
+        "description": "Updated a supportive article",
+        "commit": "1182b3"
+      },
+      {
+        "type": "更新",
+        "description": "Flatten article tags and rebuild guestbook conversations",
+        "commit": "481165"
+      },
+      {
+        "type": "更新",
+        "description": "Expand homepage recommendations and smooth article filters",
+        "commit": "8c4a1e"
+      },
+      {
+        "type": "更新",
+        "description": "Refine site layouts and expand interactive workspaces",
+        "commit": "409458"
+      },
+      {
+        "type": "更新",
+        "description": "Refine site browsing controls and homepage preferences",
+        "commit": "e4f70d"
+      },
+      {
+        "type": "更新",
+        "description": "Give community feeds distinct editorial layouts",
+        "commit": "bf2782"
+      },
+      {
+        "type": "更新",
+        "description": "Polish shared interactions and open up homepage articles",
+        "commit": "623bf5"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-07",
+    "entries": [
+      {
+        "type": "更新",
+        "description": "Build product workspaces for presentation and daily tools",
+        "commit": "e8ac91"
+      },
+      {
+        "type": "更新",
+        "description": "site community surfaces and daily quiz",
+        "commit": "838c40"
+      },
+      {
+        "type": "更新",
+        "description": "reading desk routes and article taxonomy",
+        "commit": "49073e"
+      },
+      {
+        "type": "更新",
+        "description": "Publish December posts and restore article covers",
+        "commit": "a2c5d6"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-06",
+    "entries": [
+      {
+        "type": "新增",
+        "description": "World Unfinished and refine site interactions",
+        "commit": "ceb7b9"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-05",
+    "entries": [
+      {
+        "type": "修复",
+        "description": "homepage sidebar sizing and refresh site content",
+        "commit": "23b652"
+      },
+      {
+        "type": "更新",
+        "description": "Refine site settings and application interfaces",
+        "commit": "242eb4"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-04",
+    "entries": [
+      {
+        "type": "更新",
+        "description": "Refine site interfaces and add full-text RSS",
+        "commit": "ce1330"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-19",
+    "entries": [
+      {
+        "type": "更新",
+        "description": "Curate app navigation and rebuild reading and hotboard pages",
+        "commit": "66ef5a"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-15",
+    "entries": [
+      {
+        "type": "更新",
+        "description": "Render QuarkOJ solutions and improve dark mode and practice",
+        "commit": "9e7ab7"
+      },
+      {
+        "type": "更新",
+        "description": "Use Vercel-compatible loading for the QuarkOJ handler",
+        "commit": "514b95"
+      },
+      {
+        "type": "更新",
+        "description": "Keep QuarkOJ imports inside the Vercel API bundle",
+        "commit": "37ee4e"
+      },
+      {
+        "type": "更新",
+        "description": "Expand QuarkOJ practice and add synced progress and solutions",
+        "commit": "888e33"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-14",
+    "entries": [
+      {
+        "type": "更新",
+        "description": "Rebuild the physics lab and add nine university experiments",
+        "commit": "1231a2"
+      },
+      {
+        "type": "更新",
+        "description": "Replace mobile navigation drawer with header dropdown",
+        "commit": "c5945d"
+      },
+      {
+        "type": "修复",
+        "description": "resource handler link in API docs",
+        "commit": "a2b37e"
+      },
+      {
+        "type": "更新",
+        "description": "Consolidate Vercel resource functions for Hobby limit",
+        "commit": "515bd6"
+      },
+      {
+        "type": "更新",
+        "description": "Import remote images and reading desk bookmarks",
+        "commit": "d88622"
+      },
+      {
+        "type": "更新",
+        "description": "Expand physics labs, terminal commands, and TypeFlow practice",
+        "commit": "e5e89b"
+      },
+      {
+        "type": "更新",
+        "description": "Unify Markdown tools and improve realtime site experiences",
+        "commit": "97c459"
+      },
+      {
+        "type": "优化",
+        "description": "wheel draws, quiz arena, and community rooms",
+        "commit": "969798"
+      },
+      {
+        "type": "更新",
+        "description": "Rebuild seven Quark lab and community experiences",
+        "commit": "962142"
+      },
+      {
+        "type": "更新",
+        "description": "Rebuild physics, audio, sharing and terminal labs",
+        "commit": "087357"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-13",
+    "entries": [
+      {
+        "type": "更新",
+        "description": "Rebuild QuarkOJ as an algorithm practice workspace",
+        "commit": "09a9dc"
+      },
+      {
+        "type": "更新",
+        "description": "Reorganize feature navigation and add gallery projects",
+        "commit": "05a479"
+      },
+      {
+        "type": "优化",
+        "description": "article code and Markdown rendering",
+        "commit": "7ea983"
+      },
+      {
+        "type": "更新",
+        "description": "feat(map): build a practical mapping workspace",
+        "commit": "19d074"
+      },
+      {
+        "type": "更新",
+        "description": "feat(pic): upgrade image hosting workspace",
+        "commit": "5f6fe2"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-12",
+    "entries": [
+      {
+        "type": "新增",
+        "description": "C programming final exam column",
+        "commit": "f8b986"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-09",
+    "entries": [
+      {
+        "type": "更新",
+        "description": "未补充说明",
+        "commit": "1c69f8"
+      },
+      {
+        "type": "更新",
+        "description": "feat(nav): add app and website entries",
+        "commit": "7667d6"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-08",
+    "entries": [
+      {
+        "type": "更新",
+        "description": "feat(tools): upgrade transcription, OCR, chat and audio analysis",
+        "commit": "2b55b7"
+      },
+      {
+        "type": "更新",
+        "description": "feat(site): unify search and connect tool workflows",
+        "commit": "3cbd0f"
+      },
+      {
+        "type": "更新",
+        "description": "未补充说明",
+        "commit": "a049ef"
+      }
+    ]
+  },
+  {
     "date": "2026-11-07",
     "entries": [
+      {
+        "type": "更新",
+        "description": "fix(site): recognize password logins for account quotas",
+        "commit": "6de451"
+      },
+      {
+        "type": "更新",
+        "description": "feat(live): rebuild Quark Live for self-hosted HLS",
+        "commit": "a1e91c"
+      },
+      {
+        "type": "更新",
+        "description": "feat(site): add verified account quotas for AI and panoramas",
+        "commit": "8a92d8"
+      },
+      {
+        "type": "更新",
+        "description": "fix(quarkbot): integrate workspace with site navigation",
+        "commit": "4d8450"
+      },
+      {
+        "type": "更新",
+        "description": "feat(quarkbot): add shared conversation workspace",
+        "commit": "bffb42"
+      },
+      {
+        "type": "更新",
+        "description": "feat(quarkbot): default to free site AI",
+        "commit": "2f87af"
+      },
+      {
+        "type": "更新",
+        "description": "fix(site): publish directory pages and improve the 404 experience",
+        "commit": "b697a5"
+      },
+      {
+        "type": "更新",
+        "description": "fix(site): use published paths for settings and search links",
+        "commit": "80587e"
+      },
+      {
+        "type": "更新",
+        "description": "未补充说明",
+        "commit": "3b0939"
+      },
+      {
+        "type": "更新",
+        "description": "feat(quarkbot): stream Markdown and add on-demand site tools",
+        "commit": "14b912"
+      },
+      {
+        "type": "更新",
+        "description": "fix(home): honor the content anchor on reload",
+        "commit": "98bcce"
+      },
+      {
+        "type": "更新",
+        "description": "fix(site): keep the cursor visible in modal dialogs",
+        "commit": "29615e"
+      },
+      {
+        "type": "更新",
+        "description": "全站AI配置、通知中心等",
+        "commit": "2d0264"
+      },
       {
         "type": "更新",
         "description": "refine(lab): give the wave preview a sculpted surface",
         "commit": "a105ab"
       },
       {
-        "type": "新增",
-        "description": "(site): add lab previews and interactive reading routes",
+        "type": "更新",
+        "description": "feat(site): add lab previews and interactive reading routes",
         "commit": "1a1d6b"
       },
       {
-        "type": "修复",
-        "description": "(home): soften the whole cover during scroll",
+        "type": "更新",
+        "description": "fix(home): soften the whole cover during scroll",
         "commit": "28132b"
       },
       {
-        "type": "优化",
-        "description": "(home): keep the cover fixed during scroll",
+        "type": "更新",
+        "description": "perf(home): keep the cover fixed during scroll",
         "commit": "efba06"
       },
       {
-        "type": "新增",
-        "description": "(home): layer the cover transition",
+        "type": "更新",
+        "description": "feat(home): layer the cover transition",
         "commit": "b00095"
       },
       {
-        "type": "修复",
-        "description": "(home): restore mobile sticky nav and smooth cover scroll",
+        "type": "更新",
+        "description": "fix(home): restore mobile sticky nav and smooth cover scroll",
         "commit": "6aa8d8"
       },
       {
-        "type": "修复",
-        "description": "(home): restore cover after direct content entry",
+        "type": "更新",
+        "description": "fix(home): restore cover after direct content entry",
         "commit": "25d5f4"
       },
       {
-        "type": "修复",
-        "description": "(home): prevent cover flash on content entry",
+        "type": "更新",
+        "description": "fix(home): prevent cover flash on content entry",
         "commit": "7faa56"
       },
       {
-        "type": "修复",
-        "description": "(home): skip cover for internal home links",
+        "type": "更新",
+        "description": "fix(home): skip cover for internal home links",
         "commit": "5fbb44"
       },
       {
-        "type": "新增",
-        "description": "(home): add interactive full-screen cover",
+        "type": "更新",
+        "description": "feat(home): add interactive full-screen cover",
         "commit": "08cd92"
       }
     ]

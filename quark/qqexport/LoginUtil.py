@@ -1,7 +1,4 @@
-import platform
-import sys
-import os
-import subprocess
+from ast import literal_eval
 import time
 import re
 
@@ -73,12 +70,14 @@ def cookie():
     Config.init_flooder()
     select_user = Config.read_files_in_folder()
     if select_user:
-        return eval(select_user)
+        cookies = literal_eval(select_user)
+        if not isinstance(cookies, dict):
+            raise ValueError("保存的 QQ 登录态格式有误，请重新登录。")
+        return cookies
 
     qrsig = QR()
     if qrsig is None:
-        print("获取二维码失败，退出登录")
-        sys.exit(1)
+        raise RuntimeError("获取 QQ 登录二维码失败。")
 
     ptqrtoken = ptqrToken(qrsig)
 
@@ -91,13 +90,13 @@ def cookie():
                '&aid=549000912&daid=5&')
         cookies = {'qrsig': qrsig}
         try:
-            r = requests.get(url, cookies=cookies)
+            r = requests.get(url, cookies=cookies, timeout=15)
             if '二维码未失效' in r.text:
                 pass
             elif '二维码认证中' in r.text:
                 print(time.strftime('%H:%M:%S'), '二维码认证中')
             elif '二维码已失效' in r.text:
-                print(time.strftime('%H:%M:%S'), '二维码已失效')
+                raise RuntimeError("QQ 登录二维码已失效。")
             elif '登录成功' in r.text:
                 print(time.strftime('%H:%M:%S'), '登录成功')
                 cookies = requests.utils.dict_from_cookiejar(r.cookies)
@@ -112,7 +111,7 @@ def cookie():
                        '&low_login_hour=0&regmaster=0&pt_login_type=3&pt_aid=0&pt_aaid=16'
                        '&pt_light=0&pt_3rd_aid=0')
                 try:
-                    r = requests.get(url, cookies=cookies, allow_redirects=False)
+                    r = requests.get(url, cookies=cookies, allow_redirects=False, timeout=15)
                     target_cookies = requests.utils.dict_from_cookiejar(r.cookies)
                     Config.save_user(target_cookies)
                     return target_cookies
@@ -120,9 +119,9 @@ def cookie():
                 except Exception as e:
                     print(e)
             else:
-                print(time.strftime('%H:%M:%S'), '用户取消登录')
+                raise RuntimeError("QQ 扫码登录已取消或返回未知状态。")
 
-        except Exception as e:
+        except requests.RequestException as e:
             print(e)
 
         time.sleep(3)

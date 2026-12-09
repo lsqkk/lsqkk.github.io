@@ -5,8 +5,6 @@ RESOURCE_DIR = os.path.join(QQEXPORT_DIR, 'resource')
 
 temp_path = os.path.join(RESOURCE_DIR, 'temp') + '/'
 user_path = os.path.join(RESOURCE_DIR, 'user') + '/'
-result_path = os.path.join(RESOURCE_DIR, 'result') + '/'
-cache_path = os.path.join(RESOURCE_DIR, 'fetch-all') + '/'
 
 
 def save_user(cookies):
@@ -17,8 +15,6 @@ def save_user(cookies):
 def init_flooder():
     os.makedirs(temp_path, exist_ok=True)
     os.makedirs(user_path, exist_ok=True)
-    os.makedirs(result_path, exist_ok=True)
-    os.makedirs(cache_path, exist_ok=True)
 
 
 def read_files_in_folder():

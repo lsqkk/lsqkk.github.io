@@ -1,5 +1,3 @@
-import json
-import os
 import time
 
 
@@ -33,30 +31,6 @@ def format_timestamp(timestamp):
     return time.strftime("%Y年%m月%d日 %H:%M:%S", time_struct)
 
 
-def is_valid_json(json_data):
-    try:
-        json.loads(json_data)
-        return True
-    except ValueError:
-        return False
-
-
-def write_txt_file(workdir, file_name, data):
-    if not os.path.exists(workdir):
-        os.makedirs(workdir)
-    base_path_file_name = os.path.join(workdir, file_name)
-    with open(base_path_file_name, 'w', encoding='utf-8') as file:
-        file.write(data)
-
-
-def read_txt_file(workdir, file_name):
-    base_path_file_name = os.path.join(workdir, file_name)
-    if os.path.exists(base_path_file_name):
-        with open(base_path_file_name, 'r', encoding='utf-8') as file:
-            return file.read()
-    return None
-
-
 def get_content_from_split(content):
-    content_split = str(content).split("：")
+    content_split = str(content).split("：", 1)
     return content_split[1].strip() if len(content_split) > 1 else content.strip()
