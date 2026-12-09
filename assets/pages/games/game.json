@@ -21,7 +21,8 @@
   "singlePlayer": [
     {
       "name": "交大图寻（兴庆）",
-      "link": "xjtx"
+      "link": "/xjtx/",
+      "description": "观察真实校园照片，找出它在交大兴庆校区的位置。"
     }
   ],
   "classic": [

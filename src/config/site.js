@@ -3,7 +3,6 @@ import path from "node:path";
 
 const ROOT = process.cwd();
 const NAV_PATH = path.join(ROOT, "src", "config", "json", "nav.json");
-const INDEX_PATH = path.join(ROOT, "src", "config", "json", "index.json");
 const API_PATH = path.join(ROOT, "src", "config", "json", "api.json");
 
 function readJson(filePath, fallback = {}) {
@@ -16,7 +15,6 @@ function readJson(filePath, fallback = {}) {
 }
 
 const navConfig = readJson(NAV_PATH, {});
-const indexConfig = readJson(INDEX_PATH, {});
 const apiConfig = readJson(API_PATH, {});
 
 export const SITE_TITLE = typeof navConfig?.title?.text === "string" && navConfig.title.text.trim()
@@ -26,10 +24,6 @@ export const SITE_TITLE = typeof navConfig?.title?.text === "string" && navConfi
 export const SITE_LOGO_URL = typeof navConfig?.logo?.url === "string" && navConfig.logo.url.trim()
   ? navConfig.logo.url.trim()
   : "/assets/img/logo_blue.png";
-
-export const SITE_BACKGROUND = typeof indexConfig?.Background === "string" && indexConfig.Background.trim()
-  ? indexConfig.Background.trim()
-  : "/assets/img/bg.png";
 
 // Site identity
 export const SITE_URL = "https://lsqkk.github.io";

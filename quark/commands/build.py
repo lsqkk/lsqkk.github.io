@@ -1,8 +1,9 @@
+from __future__ import annotations
+
 import click
-import subprocess
 import shutil
 from pathlib import Path
-from ..utils import get_blog_root
+from ..utils import get_blog_root, run_npm_script
 
 
 def _export_artifact(blog_root: Path, artifact_dir: str) -> Path:
@@ -20,14 +21,11 @@ def _export_artifact(blog_root: Path, artifact_dir: str) -> Path:
 
 
 def run_build_pipeline(mode: str, artifact_dir: str | None = None) -> Path | None:
-    blog_root = Path(get_blog_root())
-    cmd = "npm run build"
-    click.echo(f"执行命令: {cmd}")
-    subprocess.run(cmd, cwd=blog_root, check=True, shell=True)
+    run_npm_script("build")
 
     if mode == "artifact":
         export_dir = artifact_dir or ".quark-artifact"
-        return _export_artifact(blog_root, export_dir)
+        return _export_artifact(Path(get_blog_root()), export_dir)
     return None
 
 
@@ -54,5 +52,5 @@ def cli(mode: str, artifact_dir: str):
             click.echo(f"√ 构建完成（dist 已导出到 {out_dir}）")
         else:
             click.echo("√ 构建完成（已构建 Astro 到 dist）")
-    except Exception as e:
-        click.echo(f"构建失败: {e}", err=True)
+    except (OSError, ValueError) as e:
+        raise click.ClickException(f"构建失败: {e}") from e

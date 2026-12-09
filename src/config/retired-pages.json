@@ -1,5 +1,10 @@
 [
   {
+    "path": "/games/xjtx",
+    "to": "/xjtx/",
+    "reason": "交大图寻改由独立 GitHub Pages 部署"
+  },
+  {
     "path": "/a/quarkchat",
     "to": "/a/quarkbot/",
     "reason": "数字人下线，站点助手与会话记录已移至 QuarkBot"

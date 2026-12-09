@@ -1,53 +1,11 @@
 // @ts-check
 
 /**
- * @typedef {{url: string, icon: string, alt: string}} SocialLink
- * @typedef {{url: string, icon: string, nickname: string, describe: string}} FriendLink
  * @typedef {{ip: string, province: string, city: string, district: string, latitude: number, longitude: number, distance: number | string}} VisitorInfo
- * @typedef {{
- *   phrases?: string[],
- *   tips?: string[],
- *   bloggerLat?: number,
- *   bloggerLon?: number,
- *   socialLinks?: SocialLink[],
-  *   contact?: { email?: string, phone?: string, cv?: string, academic?: string },
-  *   Contact?: { email?: string, phone?: string, cv?: string, academic?: string },
- *   Nickname?: string,
- *   welcomeTitle?: string,
- *   welcomeText?: string,
- * }} HomeConfig
- * @typedef {{
- *   homeConfig?: HomeConfig,
- *   friends?: FriendLink[],
- *   cityBanter?: Record<string, string>,
- *   footerStats?: { postsTotal: number, dynamicTotal: number, toolsTotal: number, projectsTotal: number, gamesTotal: number }
- * }} HomePreloadedData
  */
 
-/** @type {HomeConfig | null} */
-var config = null;
-
-/**
- * @returns {HomePreloadedData}
- */
-function getPreloadedHomeData() {
-    return /** @type {HomePreloadedData} */ (window.__HOME_PRELOADED__ || {});
-}
-
-/**
- * @returns {HomeConfig}
- */
-function getHomeConfig() {
-    return config || {};
-}
-
-/**
- * @returns {{postsTotal?: number, dynamicTotal?: number, toolsTotal?: number, projectsTotal?: number, gamesTotal?: number}}
- */
-function getFooterStatsConfig() {
-    const preload = getPreloadedHomeData();
-    return preload.footerStats || {};
-}
+/** @type {HomeInteractiveConfig} */
+const interactiveHome = window.__HOME_PRELOADED__ || {};
 
 /**
  * Initialize skeleton loading for images with data-skeleton-img attribute.
@@ -81,36 +39,6 @@ function initSkeletonImages(root) {
     });
 }
 
-/**
- * Show structured skeleton HTML for a dynamically loaded section.
- * @param {string} type - 'online' | 'messages' | 'announcement'
- * @returns {string}
- */
-function createSkeletonHTML(type) {
-    var skeletons = {
-        online: [
-            '<div class="online-skeleton">',
-            '  <div class="online-skeleton-row"><div class="skeleton-avatar skeleton-block"></div><div><div class="skeleton-name skeleton-block"></div><div class="skeleton-location skeleton-block"></div></div></div>',
-            '  <div class="online-skeleton-row"><div class="skeleton-avatar skeleton-block"></div><div><div class="skeleton-name skeleton-block"></div><div class="skeleton-location skeleton-block"></div></div></div>',
-            '  <div class="online-skeleton-row"><div class="skeleton-avatar skeleton-block"></div><div><div class="skeleton-name skeleton-block"></div><div class="skeleton-location skeleton-block"></div></div></div>',
-            '</div>'
-        ].join('\n'),
-        messages: [
-            '<div class="messages-skeleton">',
-            '  <div class="msg-skeleton-item"><div class="msg-skeleton-author skeleton-block"></div><div class="msg-skeleton-text skeleton-block"></div><div class="msg-skeleton-text-short skeleton-block"></div><div class="msg-skeleton-time skeleton-block"></div></div>',
-            '  <div class="msg-skeleton-item"><div class="msg-skeleton-author skeleton-block"></div><div class="msg-skeleton-text skeleton-block"></div><div class="msg-skeleton-text-short skeleton-block"></div><div class="msg-skeleton-time skeleton-block"></div></div>',
-            '</div>'
-        ].join('\n'),
-        announcement: [
-            '<div class="announcement-skeleton">',
-            '  <div class="skeleton-title skeleton-block"></div>',
-            '  <div class="skeleton-body skeleton-block"></div>',
-            '</div>'
-        ].join('\n')
-    };
-    return skeletons[type] || '';
-}
-
 document.addEventListener('DOMContentLoaded', async () => {
     const mainContent = document.querySelector('.main-content');
     if (mainContent instanceof HTMLElement) {
@@ -119,8 +47,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Initialize skeleton loading for images
     initSkeletonImages();
-
-    await loadHomeConfig();
 
     // 先加载市级俏皮话数据
     if (document.getElementById('welcome-info')) await loadCityBanterData();
@@ -145,8 +71,6 @@ function storeStatistics() {
 
     if (!pvElement || !uvElement) return;
 
-    const pv = pvElement.innerText;
-    const uv = uvElement.innerText;
     const today = new Date();
     // 格式化为 YYYY-MM-DD（本地时区）
     const dateKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -174,38 +98,14 @@ if (pvElement) {
     });
 }
 
-// 检查是否已登录 - 添加存在性检查
-async function loadHomeConfig() {
-    try {
-        const preload = getPreloadedHomeData();
-        /** @type {HomeConfig} */
-        const loadedConfig = preload.homeConfig || {};
-        if (!loadedConfig || Object.keys(loadedConfig).length === 0) {
-            throw new Error('缺少预注入 homeConfig 数据');
-        }
-        config = loadedConfig;
-        renderHomeConfig(loadedConfig);
-    } catch (error) {
-        console.error('加载主页配置失败:', error);
-        setDefaultContent();
-    }
-}
-
-// 修改打字机效果代码 - 添加等待机制和存在性检查
 document.addEventListener('DOMContentLoaded', function () {
     const typewriterElement = document.getElementById('typewriter');
     if (!typewriterElement) return;
 
-    // 等待 config 加载完成
-    const waitForConfig = setInterval(() => {
-        if (config && config.phrases) {
-            clearInterval(waitForConfig);
-            initTypewriter();
-        }
-    }, 100);
+    initTypewriter();
 
     function initTypewriter() {
-        const phrases = getHomeConfig().phrases || ['欢迎访问奇夸克 ~'];
+        const phrases = interactiveHome.phrases?.length ? interactiveHome.phrases : ['欢迎访问奇夸克 ~'];
         const safeTypewriterElement = /** @type {HTMLElement} */ (typewriterElement);
         let phraseIndex = 0;
         let charIndex = 0;
@@ -219,7 +119,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 : Math.min(charIndex, currentPhrase.length);
             const displayText = currentPhrase.substring(0, nextCharIndex);
 
-            safeTypewriterElement.innerHTML = displayText || '&nbsp;';
+            safeTypewriterElement.textContent = displayText || '\u00a0';
 
             if (isDeleting) {
                 charIndex = nextCharIndex;
@@ -321,7 +221,7 @@ function getGreetingName() {
 
 // 随机提示语 - 添加存在性检查
 function getRandomTip() {
-    const tips = getHomeConfig().tips;
+    const tips = interactiveHome.tips;
     if (!tips || tips.length === 0) return '欢迎访问奇夸克 ~';
     return tips[Math.floor(Math.random() * tips.length)];
 }
@@ -332,12 +232,6 @@ function setTextSafe(id, value) {
 }
 
 function initFooterStats() {
-    const stats = getFooterStatsConfig();
-    setTextSafe('footer-post-total', String(stats.postsTotal || 0));
-    setTextSafe('footer-dynamic-total', String(stats.dynamicTotal || 0));
-    setTextSafe('footer-tool-total', String((stats.toolsTotal || 0) + (stats.projectsTotal || 0)));
-    setTextSafe('footer-game-total', String(stats.gamesTotal || 0));
-
     const start = new Date('2025-01-31T00:00:00+08:00');
     const now = new Date();
     const days = Math.max(0, Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1);
@@ -577,12 +471,6 @@ function getProvinceBanterFallback(province) {
 }
 
 function loadCityBanterData() {
-    const preload = getPreloadedHomeData();
-    if (preload.cityBanter) {
-        window.cityBanterData = preload.cityBanter;
-        return Promise.resolve();
-    }
-
     return fetch('/json/city-banter.json')
         .then(response => response.json())
         .then(data => {
@@ -647,9 +535,8 @@ async function getVisitorInfo() {
             const longitude = ipData.data.longitude_2 || ipData.data.longitude_3 || 0;
 
             // 站主位置
-            const cfg = getHomeConfig();
-            const bloggerLat = typeof cfg.bloggerLat === 'number' ? cfg.bloggerLat : 0;
-            const bloggerLon = typeof cfg.bloggerLon === 'number' ? cfg.bloggerLon : 0;
+            const bloggerLat = typeof interactiveHome.bloggerLat === 'number' ? interactiveHome.bloggerLat : 0;
+            const bloggerLon = typeof interactiveHome.bloggerLon === 'number' ? interactiveHome.bloggerLon : 0;
 
             /** @type {number | string} */
             let distance = "未知距离";
@@ -716,7 +603,8 @@ async function getVisitorInfo() {
     }
 }
 
-function enhanceDynamicMarkdown(root = document) {
+/** @param {ParentNode} root */
+function enhanceDynamicMarkdown(root) {
     if (!window.marked || typeof window.marked.parse !== 'function') return;
     root.querySelectorAll('.dynamic-content[data-raw-md]').forEach((node) => {
         if (!(node instanceof HTMLElement)) return;
@@ -742,8 +630,9 @@ function enhanceDynamicMarkdown(root = document) {
     });
 }
 
+/** @param {ParentNode} container */
 function applyDynamicClamp(container) {
-    const nodes = (container || document).querySelectorAll('.dynamic-content');
+    const nodes = container.querySelectorAll('.dynamic-content');
     nodes.forEach((node) => {
         if (!(node instanceof HTMLElement)) return;
         node.classList.remove('is-clamped');
@@ -802,7 +691,6 @@ function setOnlineCount(value) {
 async function loadOnlinePreview() {
     const container = document.getElementById('online-preview');
     if (!container) return;
-    container.innerHTML = createSkeletonHTML('online');
     try {
         const response = await fetch('__API_BASE__/api/db?path=presence&view=online', { credentials: 'omit' });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -873,6 +761,7 @@ async function loadGithubRepoCard() {
         if (!response.ok) return;
         const repo = await response.json();
         container.querySelectorAll('[data-repo-stat]').forEach((stat) => {
+            if (!(stat instanceof HTMLElement)) return;
             const value = repo[stat.dataset.repoStat];
             if (Number.isFinite(value)) stat.textContent = formatCompactNumber(value);
         });
@@ -884,101 +773,6 @@ async function loadGithubRepoCard() {
     }
 }
 
-// 加载友链
-async function loadFriendLinks() {
-    try {
-        const friendLinksElement = document.getElementById('friend-links');
-        if (friendLinksElement && friendLinksElement.dataset.preloaded === 'true' && friendLinksElement.children.length > 0) {
-            return;
-        }
-        const preload = getPreloadedHomeData();
-        /** @type {FriendLink[]} */
-        const friends = Array.isArray(preload.friends) ? preload.friends : [];
-        if (friends.length === 0) {
-            throw new Error('缺少预注入 friends 数据');
-        }
-        displayFriendLinks(friends);
-    } catch (error) {
-        console.error('加载友链失败:', error);
-        const friendLinksElement = document.getElementById('friend-links');
-        if (friendLinksElement && friendLinksElement.dataset.preloaded !== 'true') {
-            var sidebarSection = friendLinksElement.closest('.index-sidebar-section');
-            if (sidebarSection) sidebarSection.style.display = 'none';
-        }
-    }
-}
-
-// 显示友链
-/**
- * @param {FriendLink[]} friends
- */
-function displayFriendLinks(friends) {
-    const container = document.getElementById('friend-links');
-    if (!container) return;
-
-    if (!friends || friends.length === 0) {
-        container.innerHTML = '<div class="index-announcement"><p class="index-announcement-text">暂无友链</p></div>';
-        return;
-    }
-
-    let html = '';
-    friends.forEach(friend => {
-        html += `
-            <a href="${friend.url}" target="_blank" class="friend-link-item">
-                <img src="${friend.icon}" alt="${friend.nickname}" class="friend-icon" onerror="this.src='assets/img/logo_blue.png'">
-                <div class="friend-info">
-                    <div class="friend-nickname">${friend.nickname}</div>
-                    <div class="friend-describe">${friend.describe}</div>
-                </div>
-            </a>
-        `;
-    });
-
-    container.innerHTML = html;
-    initSkeletonImages(container);
-}
-
-// 渲染主页配置
-/**
- * @param {HomeConfig} config
- */
-function renderHomeConfig(config) {
-    // 渲染社交链接 - 添加存在性检查
-    const socialContainer = document.getElementById('social-icons-container');
-    if (socialContainer && config.socialLinks) {
-        socialContainer.innerHTML = config.socialLinks.map(link => `
-            <a class="social-link" href="${link.url}" target="_blank" rel="noreferrer">
-                <img class="social-link-icon" src="${link.icon}" alt="${link.alt}" data-skeleton-img>
-            </a>
-        `).join('');
-        initSkeletonImages(socialContainer);
-    }
-
-    const nicknameElement = document.getElementById('Nickname');
-    if (nicknameElement) nicknameElement.textContent = config.Nickname || '';
-
-    const welcomeTitleElement = document.getElementById('welcome-title');
-    if (welcomeTitleElement) welcomeTitleElement.textContent = config.welcomeTitle || '';
-
-    const welcomeTextElement = document.getElementById('welcome-text');
-    if (welcomeTextElement) welcomeTextElement.textContent = config.welcomeText || '';
-
-}
-
-// 设置默认内容（备用）
-function setDefaultContent() {
-    const socialContainer = document.getElementById('social-icons-container');
-    if (socialContainer) {
-        socialContainer.innerHTML = `
-            <a class="social-link" href="https://github.com/lsqkk" target="_blank" rel="noreferrer">
-                <img class="social-link-icon" src="https://cdn.pixabay.com/photo/2022/01/30/13/33/github-6980894_1280.png" alt="GitHub" data-skeleton-img>
-            </a>
-            <!-- 其他默认社交图标 -->
-        `;
-        initSkeletonImages(socialContainer);
-    }
-}
-
 document.addEventListener('DOMContentLoaded', function () {
     // 动态加载内容 - 添加存在性检查
     const dynamicEntriesElement = document.getElementById('dynamic-entries');
@@ -986,11 +780,6 @@ document.addEventListener('DOMContentLoaded', function () {
         window.DynamicGallery?.hydrateStaticGalleries(dynamicEntriesElement);
         enhanceDynamicMarkdown(dynamicEntriesElement);
         applyDynamicClamp(dynamicEntriesElement);
-    }
-
-    const friendLinksElement = document.getElementById('friend-links');
-    if (friendLinksElement) {
-        loadFriendLinks();
     }
 
     if (document.getElementById('github-promo-card')) {

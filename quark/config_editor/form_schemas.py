@@ -67,15 +67,14 @@ SCHEMAS['src/config/json/nav.json'] = {
 # ── index.json ──────────────────────────────────────────────────────
 SCHEMAS['src/config/json/index.json'] = {
     'title': '首页信息配置',
-    'description': '配置首页个人信息、背景、联系方式、公告等。',
+    'description': '配置首页个人信息、背景、联系方式和展示内容。',
     'sections': [
         {
             'title': '基本信息',
             'fields': {
                 'Nickname': {'label': '昵称', 'type': 'text'},
                 'Background': {'label': '背景图片', 'type': 'url'},
-                'welcomeTitle': {'label': '欢迎标题', 'type': 'text', 'description': '首页大标题'},
-                'welcomeText': {'label': '欢迎副标题', 'type': 'text', 'description': '首页副标题或描述'},
+                'welcomeText': {'label': '欢迎语', 'type': 'text'},
             }
         },
         {
@@ -92,7 +91,7 @@ SCHEMAS['src/config/json/index.json'] = {
             'fields': {
                 'showDynamicNum': {'label': '动态展示条数', 'type': 'number'},
                 'showPostNum': {'label': '文章展示条数', 'type': 'number'},
-                'showLogNum': {'label': '更新日志展示条数', 'type': 'number'},
+                'showLogNum': {'label': '更新日志展示条数', 'type': 'number', 'description': '首页显示 1 至 3 条'},
             }
         },
         {
@@ -100,13 +99,6 @@ SCHEMAS['src/config/json/index.json'] = {
             'fields': {
                 'bloggerLat': {'label': '纬度', 'type': 'number'},
                 'bloggerLon': {'label': '经度', 'type': 'number'},
-            }
-        },
-        {
-            'title': '公告',
-            'fields': {
-                'announcement.title': {'label': '公告标题', 'type': 'text'},
-                'announcement.content': {'label': '公告内容 (支持 HTML)', 'type': 'textarea'},
             }
         },
         {
@@ -132,7 +124,7 @@ SCHEMAS['src/config/json/index.json'] = {
         },
         {
             'title': '欢迎提示语',
-            'description': '首页 IP 检测后的随机欢迎语列表。',
+            'description': '首页问候区域随机展示的欢迎语列表。',
             'type': 'array',
             'key': 'tips',
             'item_schema': {
@@ -169,8 +161,7 @@ SCHEMAS['src/config/json/index_config.json'] = {
                 'sidebar.online_preview': {'label': '在线预览', 'type': 'toggle'},
                 'sidebar.github_promo': {'label': 'GitHub 推广', 'type': 'toggle'},
                 'sidebar.latest_updates': {'label': '最近更新', 'type': 'toggle'},
-                'sidebar.announcement': {'label': '公告', 'type': 'toggle'},
-                'sidebar.latest_video': {'label': '最新视频', 'type': 'toggle'},
+                'sidebar.announcement': {'label': '通知中心', 'type': 'toggle'},
                 'sidebar.comments': {'label': '评论', 'type': 'toggle'},
                 'sidebar.friend_links': {'label': '友链', 'type': 'toggle'},
             }

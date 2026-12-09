@@ -1950,62 +1950,6 @@ body.dark-mode .skeleton {
     width: 35%;
 }
 
-/* Message preview skeleton */
-.messages-skeleton {
-    display: grid;
-    gap: 0;
-}
-
-.messages-skeleton .msg-skeleton-item {
-    padding: 12px 0;
-    border-bottom: 1px solid var(--line);
-}
-
-.messages-skeleton .msg-skeleton-item:last-child {
-    border-bottom: none;
-}
-
-.messages-skeleton .msg-skeleton-author {
-    height: 14px;
-    width: 35%;
-    margin-bottom: 6px;
-}
-
-.messages-skeleton .msg-skeleton-text {
-    height: 14px;
-    width: 80%;
-    margin-bottom: 4px;
-}
-
-.messages-skeleton .msg-skeleton-text-short {
-    height: 14px;
-    width: 55%;
-}
-
-.messages-skeleton .msg-skeleton-time {
-    height: 12px;
-    width: 30%;
-    margin-top: 6px;
-}
-
-/* Announcement skeleton */
-.announcement-skeleton {
-    display: grid;
-    gap: 8px;
-    padding-left: 14px;
-    border: 1px solid var(--line);
-}
-
-.announcement-skeleton .skeleton-title {
-    height: 18px;
-    width: 60%;
-}
-
-.announcement-skeleton .skeleton-body {
-    height: 14px;
-    width: 85%;
-}
-
 body.dark-mode .img-skeleton-wrap,
 body.dark-mode .skeleton-block {
     background: linear-gradient(

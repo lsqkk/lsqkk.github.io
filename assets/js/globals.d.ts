@@ -4,6 +4,13 @@ interface FirebaseConfig {
   [key: string]: unknown;
 }
 
+interface HomeInteractiveConfig {
+  phrases?: string[];
+  tips?: string[];
+  bloggerLat?: number;
+  bloggerLon?: number;
+}
+
 /* ── Window extensions ── */
 interface Window {
   firebase?: any;
@@ -13,7 +20,7 @@ interface Window {
   cityBanterData?: Record<string, string> | null;
 
   /* Preloaded page data */
-  __HOME_PRELOADED__?: any;
+  __HOME_PRELOADED__?: HomeInteractiveConfig;
   __DT_PRELOADED__?: any;
   __DT_DETAIL__?: any;
   __NAV_CONFIG__?: any;
@@ -70,7 +77,7 @@ declare const firebaseConfig: FirebaseConfig;
 
 declare const marked: {
   setOptions: (options: { breaks?: boolean; gfm?: boolean }) => void;
-  parse: (text: string) => string;
+  parse: (text: string, options?: { breaks?: boolean; gfm?: boolean }) => string;
 };
 
 declare class QQEmotionParser {

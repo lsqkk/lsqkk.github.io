@@ -125,6 +125,8 @@ function check(name,value){assert(value,name);passed++;}
     await page.locator('#reset').click();check('timer resets',await page.locator('#timer').innerText()==='50:00');
     await context.close();
 
+    const gameCard=await (await fetch(base+'/games/')).text();
+    check('campus game card points to independent Pages',gameCard.includes('href="/xjtx/"')&&gameCard.includes('cover-xjtx'));
     const retired=JSON.parse(fs.readFileSync(path.join(__dirname,'../../src/config/retired-pages.json'),'utf8'));
     for(const item of retired){const response=await fetch(base+item.path+'/');const html=await response.text();check('retired route resolves '+item.path,response.ok&&html.includes('noindex')&&html.includes(item.to));}
     const sitemap=await (await fetch(base+'/sitemap-0.xml')).text();
@@ -132,7 +134,7 @@ function check(name,value){assert(value,name);passed++;}
 
     for(const theme of ['light','dark'])for(const width of [390,1440]){
       const ctx=await browser.newContext({viewport:{width,height:900},colorScheme:theme});const p=await ctx.newPage();
-      for(const route of ['/','/tool/','/games/','/a/','/blog/','/tool/calculator/','/tool/pomodoro/','/tool/ref/','/tool/ocr/','/tool/test/','/tool/typeflow/','/games/xjtx/','/games/dati/']){
+      for(const route of ['/','/tool/','/games/','/a/','/blog/','/tool/calculator/','/tool/pomodoro/','/tool/ref/','/tool/ocr/','/tool/test/','/tool/typeflow/','/games/dati/']){
         await p.goto(base+route,{waitUntil:'domcontentloaded'});
         await p.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth,null,{timeout:3000});
         check(route+' fits '+width+' '+theme,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

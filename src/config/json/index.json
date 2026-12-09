@@ -9,7 +9,6 @@
   "Nickname": "蓝色奇夸克",
   "bloggerLat": 34.252705,
   "bloggerLon": 108.990221,
-  "note": "修改此配置以更新主页信息。",
   "phrases": [
     "无穷的远方，无数的人们，都和我有关。",
     "Idealists Need Timeless Journeys",
@@ -25,7 +24,7 @@
     "即使翅膀被现实打湿，也要记得天空的存在。"
   ],
   "showDynamicNum": 4,
-  "showLogNum": 6,
+  "showLogNum": 3,
   "showPostNum": 5,
   "socialLinks": [
     {
@@ -69,6 +68,5 @@
     "这里记录着对自由的注解、对爱的实验，以及永不熄灭的好奇心…",
     "你并非独自在深夜思考人类与宇宙。看，我们留下了这些灯火…"
   ],
-  "welcomeText": "无穷的远方，无数的人们，都和我有关。",
-  "welcomeTitle": "Hello World"
+  "welcomeText": "无穷的远方，无数的人们，都和我有关。"
 }

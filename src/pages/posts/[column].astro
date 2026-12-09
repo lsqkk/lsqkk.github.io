@@ -1,106 +1,63 @@
 ---
 import LuxuryBackground from "../../components/LuxuryBackground.astro";
-import { getCollection, type CollectionEntry } from "astro:content";
-import fs from "node:fs/promises";
-import path from "node:path";
+import { getCollection } from "astro:content";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 import { buildPostCaseMap, resolveCaseSlug } from "../../utils/post-case-map";
+import { extractTitle, normalizeDate, normalizeTags, postColumns, readPostCovers } from "../../utils/post-metadata";
 import columnDescriptions from "../../config/post-columns.json";
 
-type PostEntry = CollectionEntry<"posts">;
-
-
-
-function normalizeDate(date: unknown): string {
-  if (!date) return "1970-01-01";
-  if (date instanceof Date) return date.toISOString().slice(0, 10);
-  const str = String(date).trim();
-  const hit = str.match(/^(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})/);
-  if (hit) return `${hit[1]}-${hit[2].padStart(2, "0")}-${hit[3].padStart(2, "0")}`;
-  return str;
+interface ColumnPost {
+  title: string;
+  date: string;
+  tags: string[];
+  wordCount: number;
+  cover: string;
+  url: string;
 }
 
-function normalizeTags(tags: unknown): string[] {
-  if (!tags) return [];
-  if (Array.isArray(tags)) return tags.map((tag) => String(tag).trim()).filter(Boolean);
-  return String(tags)
-    .split(",")
-    .map((tag) => tag.trim())
-    .filter(Boolean);
-}
-
-function extractTitle(entry: PostEntry): string {
-  const frontmatterTitle = (entry.data as any).title;
-  if (frontmatterTitle) return String(frontmatterTitle).trim();
-  const match = entry.body.match(/^#\s+(.+)$/m);
-  if (match) return match[1].trim();
-  return entry.id.replace(/\.md$/i, "").split("/").pop() || "untitled";
-}
-
-function wordCount(entry: PostEntry): number {
-  return entry.body.trim().length;
-}
-
-function readTime(entry: PostEntry): number {
-  return Math.ceil(wordCount(entry) / 400);
+interface Props {
+  column: string;
+  columnPosts: ColumnPost[];
 }
 
 export async function getStaticPaths() {
-  function normalizeColumnsInPath(columns: unknown): string[] {
-    if (!columns) return [];
-    const raw = Array.isArray(columns) ? columns : String(columns).split(",");
-    return raw
-      .map((item) => String(item).trim().replace(/^["']|["']$/g, ""))
-      .map((item) => item.replace(/[\\/]/g, "").trim())
-      .filter(Boolean);
-  }
-
-  const posts = await getCollection("posts");
+  const [posts, caseMap, covers] = await Promise.all([
+    getCollection("posts"),
+    buildPostCaseMap(),
+    readPostCovers(),
+  ]);
   const singleLevelPostSlugs = new Set(
     posts.map((post) => post.id.replace(/\.md$/i, "")).filter((slug) => !slug.includes("/"))
   );
 
-  const columnMap = new Map<string, PostEntry[]>();
+  const columnMap = new Map<string, ColumnPost[]>();
   for (const post of posts) {
-    const postColumns = normalizeColumnsInPath(
-      (post.data as any).columns ?? (post.data as any).column ?? (post.data as any)["专栏"]
-    );
-    for (const column of postColumns) {
-      if (!column || singleLevelPostSlugs.has(column)) continue;
+    const columns = postColumns(post).filter((column) => !singleLevelPostSlugs.has(column));
+    if (!columns.length) continue;
+    const slug = resolveCaseSlug(post.id.replace(/\.md$/i, ""), caseMap);
+    const card = {
+      title: extractTitle(post),
+      date: normalizeDate(post.data.date),
+      tags: normalizeTags(post.data.tags),
+      wordCount: post.body.trim().length,
+      cover: covers.get(post.id) || covers.get(`${post.id}.md`) || "",
+      url: `/posts/${slug}`,
+    };
+    for (const column of columns) {
       if (!columnMap.has(column)) columnMap.set(column, []);
-      columnMap.get(column)?.push(post);
+      columnMap.get(column)?.push(card);
     }
   }
 
   return Array.from(columnMap.entries()).map(([column, columnPosts]) => ({
     params: { column },
-    props: { column, columnPosts },
+    props: { column, columnPosts: columnPosts.sort((a, b) => b.date.localeCompare(a.date)) },
   }));
 }
 
-const caseMap = await buildPostCaseMap();
-const { column, columnPosts } = Astro.props as { column: string; columnPosts: PostEntry[] };
+const { column, columnPosts } = Astro.props;
 const description = (columnDescriptions as Record<string, string>)[column];
-const sortedPosts = [...columnPosts].sort((a, b) => normalizeDate(b.data.date).localeCompare(normalizeDate(a.data.date)));
 const currentYear = new Date().getFullYear();
-const PROJECT_ROOT = process.cwd();
-const postsIndexPath = path.join(PROJECT_ROOT, "posts", "posts.json");
-const coverMap = new Map<string, string>();
-try {
-  const postsIndex = JSON.parse(await fs.readFile(postsIndexPath, "utf8"));
-  if (Array.isArray(postsIndex)) {
-    postsIndex.forEach((item) => {
-      if (item && item.file && typeof item.cover === "string" && item.cover.trim()) {
-        const key = String(item.file);
-        const value = item.cover.trim();
-        coverMap.set(key, value);
-        coverMap.set(key.replace(/\.md$/i, ""), value);
-      }
-    });
-  }
-} catch (err) {
-  console.warn("读取 posts.json 失败:", err);
-}
 ---
 
 <!DOCTYPE html>
@@ -124,27 +81,20 @@ try {
     <div class="posts-container">
       <h1 class="page-title">{column}</h1>
       {description && <p class="column-description">{description}</p>}
-      <p class="page-subtitle">专栏 · {sortedPosts.length} 篇文章 · <a href="/posts/">全部文章</a></p>
+      <p class="page-subtitle">专栏 · {columnPosts.length} 篇文章 · <a href="/posts/">全部文章</a></p>
 
       <div id="posts">
         {
-          sortedPosts.map((post) => {
-            const title = extractTitle(post);
-            const date = normalizeDate(post.data.date);
-            const tags = normalizeTags(post.data.tags);
-            const wc = wordCount(post);
-            const rt = readTime(post);
-            const cover = coverMap.get(post.id) || coverMap.get(`${post.id}.md`) || "";
-            return (
+          columnPosts.map(({ title, date, tags, wordCount, cover, url }) => (
               <a
                 class="post-item post-item-link column-post-item"
-                href={`/posts/${resolveCaseSlug(post.id.replace(/\.md$/i, ""), caseMap)}`}
+                href={url}
               >
                 <div class="post-item-body">
                   <div class="post-title">{title}</div>
                   <div class="post-date">{date}</div>
                   <div class="post-tags">
-                    <span class="post-tag read-time">{wc}字·{rt}min</span>
+                    <span class="post-tag read-time">{wordCount}字·{Math.ceil(wordCount / 400)}min</span>
                     {tags.map((tag) => <span class="post-tag">#{tag}</span>)}
                   </div>
                 </div>
@@ -161,8 +111,7 @@ try {
                   </div>
                 )}
               </a>
-            );
-          })
+          ))
         }
       </div>
     </div>

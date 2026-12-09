@@ -22,36 +22,6 @@ export interface LogEntry {
   date: string;
 }
 
-export interface LogSection {
-  title: string;
-  content: string;
-}
-
-/** Parse log entries from the old markdown format (for backward compatibility). */
-export function parseRecentLogs(content: string, maxItems: number): LogEntry[] {
-  const lines = content.split(/\r?\n/);
-  const items: LogEntry[] = [];
-  let currentDate = "";
-  for (const raw of lines) {
-    const line = raw.trim();
-    if (!line) continue;
-    const dateMatch = line.match(/^#\s+(\d{4}-\d{2}-\d{2})$/);
-    if (dateMatch) {
-      currentDate = dateMatch[1];
-      continue;
-    }
-    const itemMatch = line.match(/^([一-龥A-Za-z]+)\s*-\s*(.+)$/);
-    if (!itemMatch) continue;
-    items.push({
-      type: itemMatch[1].trim(),
-      detail: stripMarkdownLinks(itemMatch[2].trim()),
-      date: currentDate,
-    });
-    if (items.length >= maxItems) break;
-  }
-  return items;
-}
-
 /** Parse log entries from the JSON format. Supports both old and new structures. */
 export function parseRecentLogsFromJson(logData: any[], maxItems: number): LogEntry[] {
   const items: LogEntry[] = [];
@@ -103,13 +73,6 @@ export function getLogTagClass(type: string): string {
   return "default";
 }
 
-export function extractDynamicImages(content: string) {
-  const matches = Array.from(content.matchAll(/!\[.*?\]\((.*?)\)/g));
-  const images = matches.map((item) => item[1]).filter(Boolean);
-  const text = content.replace(/!\[.*?\]\((.*?)\)/g, "").trim();
-  return { text, images };
-}
-
 export function buildDynamicGallery(images: string[], id: string, limit: number) {
   if (!images.length) return "";
   const total = images.length;
@@ -148,11 +111,6 @@ export function renderPlainLines(text: string) {
     }
   );
   return result.replace(/\n/g, "<br>");
-}
-
-export function sumArrayLengths(arr: any[] | undefined, key: string): number {
-  if (!Array.isArray(arr)) return 0;
-  return arr.reduce((sum: number, item: any) => sum + (item[key]?.length || 0), 0);
 }
 
 export async function readJson<T>(filePath: string, fallback: T): Promise<T> {

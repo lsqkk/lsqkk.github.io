@@ -15,6 +15,6 @@ quark web
 - `npm run build`
 - `npm run typecheck`
 - `npm run check:syntax`
-- `quark updateposts`
+- 通过 `quark updateposts` 刷新文章元数据和摘要 RSS
 - `quark updatelog`
 - `git status --short`

@@ -56,6 +56,8 @@ quark --help
 
 `quark serve` 默认构建后预览；`quark serve --dev` 启动开发服务器；`quark web` 打开本地配置面板。文章创建、日志整理和图片上传等命令见 [维护文档](src/docs/README.md)。
 
+`quark updateposts` 刷新文章元数据和摘要 RSS。`quark ppush` 刷新后提交并推送源码，由 GitHub Actions 完成正式构建。
+
 ## 架构与部署
 
 ~~~text

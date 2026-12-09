@@ -4,11 +4,12 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "astro dev",
-    "prebuild": "npm run gen:posts-json && npm run gen:rss && npm run sync:public && npm run gen:fa-icons",
+    "prebuild": "npm run gen:posts && npm run sync:public && npm run gen:fa-icons",
     "gen:fa-icons": "node scripts/extract-fa-icons.mjs",
     "build": "astro build",
     "postbuild": "node scripts/verify-dist.mjs",
     "preview": "astro preview",
+    "gen:posts": "npm run gen:posts-json && npm run gen:rss",
     "gen:posts-json": "node scripts/generate-posts-json.mjs",
     "gen:rss": "node scripts/generate-rss.mjs",
     "sync:public": "node scripts/sync-public.mjs",

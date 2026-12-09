@@ -153,26 +153,15 @@ body.feature-pomodoro[data-timer-theme=light] { --page-bg:#f5f7fa; --surface-str
 @media(max-width:1200px) { .feature-typeflow .content-wrapper { grid-template-columns:220px minmax(0,1fr); } .feature-typeflow .analysis-panel { grid-column:1/-1; } }
 @media(max-width:760px) { .feature-typeflow .content-wrapper { grid-template-columns:minmax(0,1fr); } .feature-typeflow .analysis-panel { grid-column:auto; } .feature-typeflow .visualization-section { grid-template-columns:minmax(0,1fr); } .feature-typeflow .control-panel { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; } .feature-typeflow .control-panel > h2, .feature-typeflow .control-panel > .button-group, .feature-typeflow .control-panel > .stats-preview { grid-column:1/-1; } .feature-typeflow .control-panel .button-group { margin:0; } .feature-typeflow .control-panel h2 { margin-bottom:8px; } .feature-typeflow .live-stats { gap:12px; } .feature-typeflow .typing-header { flex-wrap:wrap; gap:16px; } .feature-typeflow .stats-grid { gap:8px; } }
 
-/* Personal bookmarks: wrapping actions, compact folders, predictable card sizes. */
-/* Weather remains readable while the remote service is unavailable. */
-/* Questionnaires and map game. */
+/* Questionnaires. */
 .feature-test > .page-title { max-width:900px; text-align:left; margin:0 auto 24px; font-size:32px; font-weight:600; }
 .feature-test > .container { max-width:900px; padding:24px; }
 .feature-test .container h1 { font-size:22px; }
 .feature-test .test-card { background:var(--surface-soft); border:1px solid var(--line); box-shadow:none; }
 .feature-test .test-card h3 { color:var(--text-main); }
 .feature-test .test-card:hover { border-color:var(--accent); transform:none; }
-.feature-xjtx #game-container { max-width:900px; margin:auto; padding:28px; background:var(--surface-strong); color:var(--text-main); border:1px solid var(--line); box-shadow:none; }
-.feature-xjtx #game-container h1 { color:var(--text-main); text-align:left; text-shadow: none; font-size:30px; }
-.feature-xjtx #question-image { height:auto; aspect-ratio:16/10; background:var(--surface-soft); border:1px solid var(--line); box-shadow:none; border-radius:var(--radius-md); }
-.feature-xjtx .stats { background:transparent; border:0; border-top:1px solid var(--line); border-radius:0; box-shadow:none; padding:20px 0 0; }
-.feature-xjtx .stats h3 { color:var(--text-main); font-size:17px; }
-.feature-xjtx #game-container button { background:var(--accent); color:var(--surface-strong); border:1px solid var(--accent); border-radius:var(--radius-lg); font-size:14px; padding:10px 18px; box-shadow:none; }
-.feature-xjtx #satellite-map { max-width:calc(100vw - 24px); max-height:calc(100dvh - 24px); overflow:auto; background:var(--surface-strong); border:1px solid var(--line); border-radius:var(--radius-md); box-shadow:var(--shadow-soft); }
-.feature-xjtx #map-image { max-width:100%; height:auto; }
 /* Text-template playground. */
 @media(max-width:760px) {
-  .feature-xjtx #game-container { padding:20px; }
   .feature-test > .page-title { font-size:27px; }
 }
 .feature-typeflow .chart-container { min-width:0; position:relative; }
