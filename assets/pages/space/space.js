@@ -24,7 +24,7 @@
     lastSeenSummary: document.getElementById('spaceLastSeenSummary'),
     recentPageSummary: document.getElementById('spaceRecentPageSummary'),
     recentList: document.getElementById('spaceRecentList'),
-    recentTab: document.querySelector('[data-tab="recent"]'),
+    recentTab: document.querySelector('#spaceTabs [data-tab="recent"]'),
     privacyPanel: document.getElementById('spacePrivacyPanel'),
     privacyStatus: document.getElementById('spacePrivacyStatus'),
     selfActions: document.getElementById('spaceSelfActions'),
@@ -36,11 +36,6 @@
     likeCount: document.getElementById('spaceLikeCount'),
     likeStatus: document.getElementById('spaceLikeStatus'),
     badgeDisplay: document.getElementById('spaceBadge'),
-    tabs: document.querySelectorAll('.space-tab'),
-    panels: document.querySelectorAll('.space-panel[data-panel]'),
-    // New elements
-    speechTabs: document.querySelectorAll('.speech-subtab'),
-    speechPanels: document.querySelectorAll('.speech-panel[data-speech-panel]'),
     signature: document.getElementById('spaceSignature'),
     bannerBg: document.getElementById('spaceBannerBg'),
     bannerImg: document.getElementById('spaceBannerImg'),
@@ -66,32 +61,6 @@
   let isSelfUser = false;
   let savingPrivacy = false;
   let likeState = { total: 0, todayCount: 0 };
-
-  // ── Primary tab switching ──
-  function initTabs() {
-    el.tabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        el.tabs.forEach(function (t) { t.classList.remove('is-active'); });
-        tab.classList.add('is-active');
-        el.panels.forEach(function (p) { p.classList.remove('is-active'); });
-        var panel = document.querySelector('[data-panel="' + tab.dataset.tab + '"]');
-        if (panel) panel.classList.add('is-active');
-      });
-    });
-  }
-
-  // ── Speech sub-tab switching ──
-  function initSpeechTabs() {
-    el.speechTabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        el.speechTabs.forEach(function (t) { t.classList.remove('is-active'); });
-        tab.classList.add('is-active');
-        el.speechPanels.forEach(function (p) { p.classList.remove('is-active'); });
-        var panel = document.querySelector('[data-speech-panel="' + tab.dataset.speech + '"]');
-        if (panel) panel.classList.add('is-active');
-      });
-    });
-  }
 
   // ── Skeleton helpers ──
   function removeSkeletonText(targets) {
@@ -683,7 +652,16 @@
     });
 
     el.privacyPanel.hidden = !isSelfUser || !currentUid;
-    el.recentTab.hidden = !isSelfUser && currentPrivacy.showRecentPage === false;
+    const hideRecent = !isSelfUser && currentPrivacy.showRecentPage === false;
+    if (hideRecent && el.recentTab.getAttribute('aria-selected') === 'true') {
+      const overview = document.querySelector('#spaceTabs [data-tab="overview"]');
+      const recentPanel = document.getElementById(el.recentTab.getAttribute('aria-controls'));
+      if (document.activeElement === el.recentTab || recentPanel.contains(document.activeElement)) {
+        overview.focus();
+      }
+      overview.click();
+    }
+    el.recentTab.hidden = hideRecent;
     el.handle.hidden = !isSelfUser && currentPrivacy.showIdentifier === false;
     privacyControls.forEach(function (control) {
       control.checked = currentPrivacy[control.dataset.privacyToggle] !== false;
@@ -1010,8 +988,6 @@
   }
 
   function init() {
-    initTabs();
-    initSpeechTabs();
     initStickiesForm();
     bindEvents();
     void loadProfile();

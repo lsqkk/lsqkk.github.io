@@ -1,0 +1,23 @@
+---
+import type { TabGroup } from './tabs';
+
+interface Props {
+  group: TabGroup;
+  tab: string;
+  class: string;
+  as?: 'div' | 'section';
+}
+
+const { group, tab, class: panelClass, as: Panel = 'div' } = Astro.props;
+const active = group.tabs.find(option => !option.hidden)?.id === tab;
+---
+<Panel
+  id={`${group.id}-panel-${tab}`}
+  class={panelClass}
+  role="tabpanel"
+  aria-labelledby={`${group.id}-tab-${tab}`}
+  tabindex="0"
+  hidden={!active}
+>
+  <slot />
+</Panel>

@@ -204,15 +204,15 @@
   transition: all 0.25s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.tab-btn:not(.active):hover {
+.tab-btn:not([aria-selected="true"]):hover {
   transform: translateY(-1px);
 }
 
-.tab-btn.active {
+.tab-btn[aria-selected="true"] {
   transform: scale(1.02);
 }
 
-.mode-btn:not(.active):hover {
+.mode-btn:not([aria-selected="true"]):hover {
   transform: translateY(-1px);
 }
 
@@ -247,14 +247,14 @@
   color: var(--text-soft);
 }
 
-.tab-btn.active {
+.tab-btn[aria-selected="true"] {
   background: var(--surface-strong);
   color: var(--text-main);
   font-weight: 600;
 }
 
 @media (hover: hover) {
-  .tab-btn:not(.active):hover {
+  .tab-btn:not([aria-selected="true"]):hover {
     color: var(--text-main);
   }
 }
@@ -265,7 +265,7 @@
   gap: 14px;
 }
 
-.tab-panel.active {
+.tab-panel:not([hidden]) {
   display: grid;
   animation: tab-panel-in 0.35s ease both;
 }
@@ -299,7 +299,7 @@
   color: var(--text-soft);
 }
 
-.mode-btn.active {
+.mode-btn[aria-selected="true"] {
   background: var(--surface-strong);
   color: var(--text-main);
   font-weight: 600;
@@ -310,7 +310,7 @@
   gap: 14px;
 }
 
-.login-mode.active {
+.login-mode:not([hidden]) {
   display: grid;
   animation: login-mode-in 0.3s ease both;
 }
@@ -487,8 +487,8 @@
 @media (prefers-reduced-motion: reduce) {
   .login-hero,
   .login-card,
-  .tab-panel.active,
-  .login-mode.active,
+  .tab-panel:not([hidden]),
+  .login-mode:not([hidden]),
   .reset-panel.active {
     animation: none !important;
     opacity: 1 !important;
@@ -510,8 +510,8 @@
 
 body.reduce-motion .login-hero,
 body.reduce-motion .login-card,
-body.reduce-motion .tab-panel.active,
-body.reduce-motion .login-mode.active,
+body.reduce-motion .tab-panel:not([hidden]),
+body.reduce-motion .login-mode:not([hidden]),
 body.reduce-motion .reset-panel.active {
   animation: none !important;
   opacity: 1 !important;

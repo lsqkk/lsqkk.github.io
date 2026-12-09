@@ -1,0 +1,51 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = Omit<HTMLAttributes<'button'>, 'type'> & {
+  statusId: string;
+  success: string;
+  failure: string;
+} & ({ text: string; inputId?: never } | { inputId: string; text?: never });
+
+const { text, inputId, statusId, success, failure, ...attributes } = Astro.props;
+---
+<button
+  {...attributes}
+  type="button"
+  data-copy-text={text}
+  data-copy-input={inputId}
+  data-copy-status={statusId}
+  data-copy-success={success}
+  data-copy-failure={failure}
+><slot /></button>
+
+<script>
+  import { copyText } from '../../assets/js/clipboard.mjs';
+
+  const latestCopy = new WeakMap<HTMLElement, symbol>();
+
+  document.addEventListener('click', async event => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>('button[data-copy-status]');
+    if (!button || button.disabled) return;
+
+    const { copyInput, copyStatus, copySuccess, copyFailure } = button.dataset;
+    const status = document.getElementById(copyStatus ?? '');
+    const input = copyInput ? document.getElementById(copyInput) : null;
+    const field = input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement ? input : null;
+    const text = field?.value ?? button.dataset.copyText;
+    if (!status || text === undefined) return;
+
+    const operation = Symbol();
+    latestCopy.set(status, operation);
+    status.textContent = '';
+    const copied = await copyText(text);
+    if (latestCopy.get(status) !== operation) return;
+
+    if (!copied && field) {
+      field.focus();
+      field.select();
+    }
+    status.textContent = (copied ? copySuccess : copyFailure) ?? '';
+  });
+</script>

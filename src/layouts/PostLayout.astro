@@ -1,4 +1,5 @@
 ---
+import PageMetadata from "../components/PageMetadata.astro";
 interface Props {
   pageTitle: string;
   postTitle: string;
@@ -70,16 +71,11 @@ try {
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <meta charset="UTF-8" />
-    <title>{pageTitle}</title>
-    <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content={postDescription} />
+    <PageMetadata title={pageTitle} description={postDescription} canonical={canonicalUrl} />
     <meta property="og:title" content={postTitle} />
     <meta property="og:description" content={postDescription} />
     <meta property="og:type" content="article" />
     <meta property="og:image" content={SITE_LOGO_URL} />
-    <link rel="canonical" href={canonicalUrl} />
     <meta property="og:url" content={canonicalUrl} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={postTitle} />

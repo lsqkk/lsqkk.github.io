@@ -1,5 +1,20 @@
 ---
+import Tabs from "../../../../components/Tabs.astro";
+import TabPanel from "../../../../components/TabPanel.astro";
+import type { TabGroup } from "../../../../components/tabs";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
+
+const settingsTabs: TabGroup = {
+  id: "settings-tabs",
+  label: "Q-AI 设置",
+  tabs: [
+    { id: "connection", label: "连接" },
+    { id: "params", label: "参数" },
+    { id: "profiles", label: "预设" },
+    { id: "features", label: "功能" },
+    { id: "about", label: "关于" },
+  ],
+};
 ---
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -173,16 +188,10 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
         <button class="modal-close icon-btn" id="close-settings">✕</button>
       </div>
 
-      <div class="tabs-nav" id="settings-tabs">
-        <button class="tab-btn active" data-tab="connection">连接</button>
-        <button class="tab-btn" data-tab="params">参数</button>
-        <button class="tab-btn" data-tab="profiles">预设</button>
-        <button class="tab-btn" data-tab="features">功能</button>
-        <button class="tab-btn" data-tab="about">关于</button>
-      </div>
+      <Tabs group={settingsTabs} class="tabs-nav" buttonClass="tab-btn" />
 
       <!-- Tab 1: 连接 -->
-      <div class="tab-content active" id="tab-connection">
+      <TabPanel group={settingsTabs} tab="connection" class="tab-content">
         <div class="input-group">
           <label>服务商</label>
           <select id="provider-select">
@@ -227,10 +236,10 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 
         <hr class="section-divider">
         <p class="help-text">浏览器直连模型服务。API Key 留在本机存储，并仅随请求发送给你选择的模型提供商。<a href="/settings/#ai">管理共享连接</a></p>
-      </div>
+      </TabPanel>
 
       <!-- Tab 2: 参数 -->
-      <div class="tab-content" id="tab-params">
+      <TabPanel group={settingsTabs} tab="params" class="tab-content">
         <div class="param-group">
           <div class="param-header">
             <label>Temperature</label>
@@ -306,10 +315,10 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
           <input type="number" id="max-model-context-input" min="1000" max="10000000" value="128000" placeholder="128000">
         </div>
         <p class="help-text">用于估算上下文使用率和进度条显示。常见值：DeepSeek 64K，GPT-4 128K，Claude 200K。</p>
-      </div>
+      </TabPanel>
 
       <!-- Tab 3: 预设 -->
-      <div class="tab-content" id="tab-profiles">
+      <TabPanel group={settingsTabs} tab="profiles" class="tab-content">
         <div class="profiles-toolbar">
           <button id="save-profile-btn" class="primary-btn">保存当前为预设</button>
           <button id="load-defaults-btn" class="secondary-btn">恢复默认</button>
@@ -317,10 +326,10 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
         <div id="profiles-list" class="profiles-list">
           <p class="empty-hint">暂无保存的预设</p>
         </div>
-      </div>
+      </TabPanel>
 
       <!-- Tab 5: 功能 -->
-      <div class="tab-content" id="tab-features">
+      <TabPanel group={settingsTabs} tab="features" class="tab-content">
 
         <div class="input-group">
           <label>聊天界面模式</label>
@@ -349,10 +358,10 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
           </label>
         </div>
 
-      </div>
+      </TabPanel>
 
       <!-- Tab 4: 关于 -->
-      <div class="tab-content" id="tab-about">
+      <TabPanel group={settingsTabs} tab="about" class="tab-content">
         <div class="about-section">
           <h4>Q-AI WebUI</h4>
           <p>基于 OpenAI API 兼容接口的聊天界面</p>
@@ -365,7 +374,7 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
           <h4>Token 消耗统计</h4>
           <p id="global-token-stats">加载中...</p>
         </div>
-      </div>
+      </TabPanel>
 
       <div class="modal-actions">
         <button id="save-settings" class="primary-btn">保存设置</button>

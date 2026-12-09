@@ -1,4 +1,7 @@
 ---
+import Tabs from "../../components/Tabs.astro";
+import TabPanel from "../../components/TabPanel.astro";
+import type { TabGroup } from "../../components/tabs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
@@ -8,6 +11,24 @@ const navConfigPath = path.join(process.cwd(), "src", "config", "json", "nav.jso
 const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
 const githubLoginUrl = navConfig?.login?.githubUrl || navConfig?.login?.url || "";
 const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
+
+const accountTabs: TabGroup = {
+  id: "account-tabs",
+  label: "站内账号",
+  tabs: [
+    { id: "login", label: "登录" },
+    { id: "register", label: "注册" },
+  ],
+};
+
+const loginModeTabs: TabGroup = {
+  id: "login-mode-tabs",
+  label: "登录方式",
+  tabs: [
+    { id: "password", label: "账号密码" },
+    { id: "email", label: "邮箱验证码" },
+  ],
+};
 ---
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -50,19 +71,13 @@ const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
         </section>
 
         <section class="login-card" aria-label="站内账号">
-          <div class="tab-row">
-            <button class="tab-btn active" data-tab="login">登录</button>
-            <button class="tab-btn" data-tab="register">注册</button>
-          </div>
+          <Tabs group={accountTabs} class="tab-row" buttonClass="tab-btn" />
 
-          <div class="tab-panel active" data-panel="login">
+          <TabPanel group={accountTabs} tab="login" class="tab-panel">
             <p class="helper" data-quota-login-tip hidden>请使用原来的登录方式验证一次。验证后会自动回到原页面，并使用账号额度。</p>
-            <div class="mode-row">
-              <button class="mode-btn active" data-login-mode="password">账号密码</button>
-              <button class="mode-btn" data-login-mode="email">邮箱验证码</button>
-            </div>
+            <Tabs group={loginModeTabs} class="mode-row" buttonClass="mode-btn" />
 
-            <div class="login-mode active" data-login-panel="password">
+            <TabPanel group={loginModeTabs} tab="password" class="login-mode">
               <div class="field">
                 <label for="loginUsername">账号名</label>
                 <input type="text" id="loginUsername" placeholder="仅限英文字母" autocomplete="username" />
@@ -82,9 +97,9 @@ const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
                 <button class="btn primary" id="loginSubmit">登录</button>
                 <button class="btn ghost" id="loginReset" type="button">清空</button>
               </div>
-            </div>
+            </TabPanel>
 
-            <div class="login-mode" data-login-panel="email">
+            <TabPanel group={loginModeTabs} tab="email" class="login-mode">
               <div class="field">
                 <label for="emailLoginAddress">邮箱</label>
                 <input type="email" id="emailLoginAddress" placeholder="name@example.com" autocomplete="email" />
@@ -99,7 +114,7 @@ const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
               <div class="action-row">
                 <button class="btn primary" id="emailLoginSubmit">邮箱登录</button>
               </div>
-            </div>
+            </TabPanel>
 
             <div class="forgot-row">
               <button class="link-btn" id="toggleReset" type="button">忘记密码？</button>
@@ -132,9 +147,9 @@ const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
             </div>
 
             <div class="status-row" id="loginStatus">等待登录</div>
-          </div>
+          </TabPanel>
 
-          <div class="tab-panel" data-panel="register">
+          <TabPanel group={accountTabs} tab="register" class="tab-panel">
             <div class="field">
               <label for="registerUsername">账号名</label>
               <input type="text" id="registerUsername" placeholder="仅限英文字母，注册后不可修改" />
@@ -177,7 +192,7 @@ const turnstileSiteKey = navConfig?.login?.turnstileSiteKey || "";
               <button class="btn ghost" id="registerReset" type="button">清空</button>
             </div>
             <div class="status-row" id="registerStatus">等待注册</div>
-          </div>
+          </TabPanel>
         </section>
       </main>
     </div>

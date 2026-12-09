@@ -1,0 +1,17 @@
+---
+import { SITE_LOGO_URL, SITE_URL } from '@siteConfig';
+
+interface Props {
+  title: string;
+  description?: string;
+  canonical?: string;
+}
+
+const { title, description, canonical } = Astro.props;
+---
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{title}</title>
+{description && <meta name="description" content={description} />}
+{canonical && <link rel="canonical" href={new URL(canonical, SITE_URL)} />}
+<link rel="icon" href={SITE_LOGO_URL} type="image/png" />

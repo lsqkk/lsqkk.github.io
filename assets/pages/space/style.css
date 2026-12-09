@@ -387,8 +387,8 @@
 }
 
 .space-tab:hover { color: var(--text-main); }
-.space-tab.is-active { color: var(--accent); }
-.space-tab.is-active::after { transform: translateX(-50%) scaleX(1); }
+.space-tab[aria-selected="true"] { color: var(--accent); }
+.space-tab[aria-selected="true"]::after { transform: translateX(-50%) scaleX(1); }
 
 .space-subbar-right {
   flex-shrink: 0;
@@ -465,7 +465,7 @@
   animation: panelFadeIn 0.35s ease;
 }
 
-.space-panel.is-active { display: block; }
+.space-panel:not([hidden]) { display: block; }
 
 @keyframes panelFadeIn {
   from { opacity: 0; transform: translateY(8px); }
@@ -620,7 +620,7 @@
   background: var(--surface);
 }
 
-.speech-subtab.is-active {
+.speech-subtab[aria-selected="true"] {
   color: var(--accent);
   background: var(--surface-strong);
   border: 1px solid var(--line-strong);
@@ -635,7 +635,7 @@
   display: none;
 }
 
-.speech-panel.is-active {
+.speech-panel:not([hidden]) {
   display: block;
   animation: speechFadeIn 0.3s ease;
 }

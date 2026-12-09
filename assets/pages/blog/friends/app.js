@@ -7,68 +7,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // 设置当前年份
     document.getElementById('currentYear').textContent = new Date().getFullYear();
 
-    // 初始化我的信息复制功能
-    initCopyFunctionality();
-
     // 加载友链列表
     loadFriendsList();
 });
-
-/**
- * 初始化我的信息复制功能
- */
-function initCopyFunctionality() {
-    const infoItems = document.querySelectorAll('#exchange [data-copy]');
-    const status = document.getElementById('exchange-status');
-
-    infoItems.forEach(item => {
-        item.addEventListener('click', async function () {
-            const label = item.dataset.copyLabel || item.querySelector('.info-label').textContent;
-            status.textContent = '';
-            const copied = await copyToClipboard(item.dataset.copy);
-            status.textContent = copied ? `已复制${label}` : '复制未成功，请检查浏览器的剪贴板权限。';
-        });
-    });
-}
-
-/**
- * 复制文本到剪贴板
- * @param {string} text - 要复制的文本
- */
-async function copyToClipboard(text) {
-    // 使用现代剪贴板API
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        try { await navigator.clipboard.writeText(text);return true; } catch { return fallbackCopy(text); }
-    } else {
-        // 降级方案
-        return fallbackCopy(text);
-    }
-}
-
-/**
- * 降级复制方案
- * @param {string} text - 要复制的文本
- */
-function fallbackCopy(text) {
-    const before=document.activeElement;
-    const textArea = document.createElement('textarea');
-    textArea.value = text;
-    textArea.style.position = 'fixed';
-    textArea.style.opacity = '0';
-    document.body.appendChild(textArea);
-    textArea.focus();
-    textArea.select();
-
-    let copied=false;
-    try {
-        copied=document.execCommand('copy');
-    } catch (err) {
-        console.error('降级复制失败: ', err);
-    }
-
-    document.body.removeChild(textArea);
-    before?.focus({preventScroll:true});return copied;
-}
 
 /**
  * 加载友链列表

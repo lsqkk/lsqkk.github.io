@@ -155,32 +155,3 @@ function cssEscape(value) {
   }
   return value.replace(/[^a-zA-Z0-9_-]/g, "\\$&");
 }
-
-/**
- * 复制文本到剪贴板，失败时退回选中输入框内容。
- * @param {string} text
- * @returns {Promise<boolean>}
- */
-export async function copyText(text) {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    /* 继续尝试兜底方案 */
-  }
-
-  try {
-    const helper = /** @type {any} */ (
-      el("textarea", { value: text, style: { position: "fixed", opacity: "0" } })
-    );
-    document.body.appendChild(helper);
-    helper.select();
-    const ok = document.execCommand("copy");
-    document.body.removeChild(helper);
-    return ok;
-  } catch {
-    return false;
-  }
-}

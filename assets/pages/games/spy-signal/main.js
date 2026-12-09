@@ -11,7 +11,8 @@
  */
 
 import { createChat } from "./chat.js";
-import { append, byId, clear, copyText, withPreservedInputs, el } from "./dom.js";
+import { append, byId, clear, withPreservedInputs, el } from "./dom.js";
+import { copyText } from "../../../js/clipboard.mjs";
 import {
   AVATAR_COLORS,
   CARD_LENGTH,

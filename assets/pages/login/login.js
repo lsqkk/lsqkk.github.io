@@ -18,8 +18,7 @@
 
   function cacheElements() {
     el.githubBtn = document.getElementById('githubLoginBtn');
-    el.tabButtons = document.querySelectorAll('.tab-btn');
-    el.tabPanels = document.querySelectorAll('.tab-panel');
+    el.accountTabs = document.getElementById('account-tabs');
     el.loginUsername = document.getElementById('loginUsername');
     el.loginPassword = document.getElementById('loginPassword');
     el.turnstileContainer = document.getElementById('turnstileContainer');
@@ -59,7 +58,6 @@
   const REGISTER_COOLDOWN_MS = 2 * 60 * 1000;
   let firebaseReady = false;
   let emailTokenCache = {};
-  let loginMode = 'password';
   let usernameCheckTimer = null;
   let usernameCheckSeq = 0;
   let lastCheckedUsername = '';
@@ -105,34 +103,6 @@
     } else if (typeof media.addListener === 'function') {
       media.addListener(apply);
     }
-  }
-
-  function switchTab(target) {
-    el.tabButtons.forEach((btn) => {
-      if (!(btn instanceof HTMLElement)) return;
-      btn.classList.toggle('active', btn.dataset.tab === target);
-    });
-    el.tabPanels.forEach((panel) => {
-      if (!(panel instanceof HTMLElement)) return;
-      panel.classList.toggle('active', panel.dataset.panel === target);
-    });
-    if (getTurnstileSiteKey()) {
-      void waitForTurnstileReady().then(() => renderTurnstile());
-    }
-  }
-
-  function switchLoginMode(mode) {
-    loginMode = mode;
-    const btns = document.querySelectorAll('.mode-btn');
-    btns.forEach((btn) => {
-      if (!(btn instanceof HTMLElement)) return;
-      btn.classList.toggle('active', btn.dataset.loginMode === mode);
-    });
-    const panels = document.querySelectorAll('.login-mode');
-    panels.forEach((panel) => {
-      if (!(panel instanceof HTMLElement)) return;
-      panel.classList.toggle('active', panel.dataset.loginPanel === mode);
-    });
   }
 
   function getTurnstileSiteKey() {
@@ -790,20 +760,10 @@
       });
     }
 
-    el.tabButtons.forEach((btn) => {
-      if (!(btn instanceof HTMLElement)) return;
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.tab || 'login';
-        switchTab(target);
-      });
-    });
-
-    document.querySelectorAll('.mode-btn').forEach((btn) => {
-      if (!(btn instanceof HTMLElement)) return;
-      btn.addEventListener('click', () => {
-        const mode = btn.dataset.loginMode || 'password';
-        switchLoginMode(mode);
-      });
+    el.accountTabs.addEventListener('quark-tab-change', () => {
+      if (getTurnstileSiteKey()) {
+        void waitForTurnstileReady().then(() => renderTurnstile());
+      }
     });
 
     if (el.loginReset) {
@@ -903,7 +863,6 @@
       window.location.href = '/a/account';
       return;
     }
-    switchLoginMode('password');
     if (benefitsLogin && el.loginUsername instanceof HTMLInputElement) {
       el.loginUsername.value = localStorage.getItem(QB_LOGIN_KEY) || '';
     }

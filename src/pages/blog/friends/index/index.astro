@@ -1,5 +1,6 @@
 ---
 import LuxuryBackground from "../../../../components/LuxuryBackground.astro";
+import CopyButton from "../../../../components/CopyButton.astro";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -18,6 +19,7 @@ const exchangeFields = [
   ["站主名称", "蓝色奇夸克 / Quark"],
   ["站主头像", `${siteAddress}/assets/img/touxiang.png`],
 ];
+const copyFailure = "复制未成功，请检查浏览器的剪贴板权限。";
 ---
 
 <!DOCTYPE html>
@@ -58,15 +60,15 @@ const exchangeFields = [
         <h2 class="section-title" id="exchange-heading">交换友链</h2>
         <div class="my-info-grid">
           {exchangeFields.map(([label, value], index) => (
-            <button type="button" class="my-info-item" data-copy={value} aria-label={`复制${label}`} aria-describedby={`exchange-value-${index}`}>
+            <CopyButton class="my-info-item" text={value} statusId="exchange-status" success={`已复制${label}`} failure={copyFailure} aria-label={`复制${label}`} aria-describedby={`exchange-value-${index}`}>
               <span class="info-label">{label}</span>
               <span class="info-value" id={`exchange-value-${index}`}>{value}</span>
               <span class="copy-icon" aria-hidden="true"><i class="far fa-copy"></i></span>
-            </button>
+            </CopyButton>
           ))}
         </div>
         <div class="my-info-note">
-          <button type="button" class="copy-all" data-copy={exchangeFields.map(([label, value]) => `${label}：${value}`).join('\n')} data-copy-label="全部站点资料">复制全部</button>
+          <CopyButton class="copy-all" text={exchangeFields.map(([label, value]) => `${label}：${value}`).join('\n')} statusId="exchange-status" success="已复制全部站点资料" failure={copyFailure}>复制全部</CopyButton>
           <a href="/blog/lyb/" class="notice-link">在留言板提交友链</a>
         </div>
         <p class="exchange-status" id="exchange-status" role="status"></p>

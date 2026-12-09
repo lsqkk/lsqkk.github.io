@@ -1,4 +1,5 @@
 ---
+import PageMetadata from "../components/PageMetadata.astro";
 interface Props {
   pageTitle: string;
   bodyClass?: string;
@@ -18,17 +19,13 @@ const {
   includeCursor = false,
   systemTheme = false,
 } = Astro.props as Props;
-import { SITE_LOGO_URL } from "@siteConfig";
 ---
 <!DOCTYPE html>
 <html lang="zh-CN" data-system-theme={systemTheme ? "" : undefined}>
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{pageTitle}</title>
+    <PageMetadata title={pageTitle} />
     <link rel="stylesheet" href="/assets/css/basic.css" />
     <link rel="stylesheet" href="/assets/css/fa-local.css" />
-    <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
     {includeCursor ? <link rel="stylesheet" href="/assets/css/cursor.css" /> : null}
     {pageStyles.map((href) => <link rel="stylesheet" href={href} />)}
     <link rel="stylesheet" href="/assets/css/room-refresh.css" />

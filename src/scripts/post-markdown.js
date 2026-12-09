@@ -1,26 +1,6 @@
-const content = document.querySelector(".post-content");
+import { copyText } from "../../assets/js/clipboard.mjs";
 
-async function copyCode(code, button) {
-  try {
-    await navigator.clipboard.writeText(code.textContent);
-    return true;
-  } catch {
-    const field = document.createElement("textarea");
-    field.value = code.textContent;
-    field.className = "post-code-status";
-    field.readOnly = true;
-    document.body.append(field);
-    field.select();
-    try {
-      return document.execCommand("copy");
-    } catch {
-      return false;
-    } finally {
-      field.remove();
-      button.focus({ preventScroll: true });
-    }
-  }
-}
+const content = document.querySelector(".post-content");
 
 function initCodeBlocks() {
   for (const block of content.querySelectorAll(".post-code-block")) {
@@ -38,7 +18,7 @@ function initCodeBlocks() {
     let reset;
     copy.addEventListener("click", async () => {
       clearTimeout(reset);
-      const copied = await copyCode(code, copy);
+      const copied = await copyText(code.textContent);
       copy.textContent = status.textContent = copied ? "已复制" : "复制失败";
       copy.dataset.result = copied ? "success" : "error";
       reset = setTimeout(() => {

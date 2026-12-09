@@ -1,4 +1,7 @@
 ---
+import Tabs from "../../components/Tabs.astro";
+import TabPanel from "../../components/TabPanel.astro";
+import type { TabGroup } from "../../components/tabs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
@@ -6,6 +9,28 @@ import LuxuryBackground from "../../components/LuxuryBackground.astro";
 
 const navConfigPath = path.join(process.cwd(), "src", "config", "json", "nav.json");
 const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
+
+const spaceTabs: TabGroup = {
+  id: "spaceTabs",
+  label: "用户主页内容",
+  tabs: [
+    { id: "overview", label: "概况" },
+    { id: "speech", label: "站内发言" },
+    { id: "stickies", label: "随心贴" },
+    { id: "recent", label: "最近浏览", hidden: true },
+  ],
+};
+
+const speechTabs: TabGroup = {
+  id: "speechSubtabs",
+  label: "站内发言类型",
+  tabs: [
+    { id: "activity", label: "留言板" },
+    { id: "dynamic", label: "动态评论" },
+    { id: "postComment", label: "文章讨论" },
+    { id: "oj", label: "OJ 讨论" },
+  ],
+};
 ---
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -81,12 +106,7 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
 
         <!-- Sub bar: tabs + search -->
         <div class="space-subbar">
-          <nav class="space-tabs" id="spaceTabs">
-            <button class="space-tab is-active" data-tab="overview">概况</button>
-            <button class="space-tab" data-tab="speech">站内发言</button>
-            <button class="space-tab" data-tab="stickies">随心贴</button>
-            <button class="space-tab" data-tab="recent" hidden>最近浏览</button>
-          </nav>
+          <Tabs group={spaceTabs} class="space-tabs" buttonClass="space-tab" />
           <div class="space-subbar-right">
             <div class="space-search" id="spaceSearchWrap">
               <i class="fa-solid fa-search space-search-icon"></i>
@@ -101,7 +121,7 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
       <div class="space-content" id="spaceContent">
 
         <!-- ========== Overview tab ========== -->
-        <section class="space-panel is-active" data-panel="overview">
+        <TabPanel group={spaceTabs} tab="overview" class="space-panel" as="section">
           <div class="space-panel-header">
             <h2><i class="fa-solid fa-chart-simple"></i> 数据概览</h2>
           </div>
@@ -139,34 +159,29 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
             </div>
             <div class="space-divider-list" id="spaceSearchList"></div>
           </div>
-        </section>
+        </TabPanel>
 
         <!-- ========== Speech tab (站内发言, merged) ========== -->
-        <section class="space-panel" data-panel="speech">
-          <div class="speech-subtabs" id="speechSubtabs">
-            <button class="speech-subtab is-active" data-speech="activity">留言板</button>
-            <button class="speech-subtab" data-speech="dynamic">动态评论</button>
-            <button class="speech-subtab" data-speech="postComment">文章讨论</button>
-            <button class="speech-subtab" data-speech="oj">OJ 讨论</button>
-          </div>
+        <TabPanel group={spaceTabs} tab="speech" class="space-panel" as="section">
+          <Tabs group={speechTabs} class="speech-subtabs" buttonClass="speech-subtab" />
           <div class="speech-content">
-            <div class="speech-panel is-active" data-speech-panel="activity">
+            <TabPanel group={speechTabs} tab="activity" class="speech-panel">
               <div class="space-divider-list skeleton-placeholder" id="spaceActivityList"></div>
-            </div>
-            <div class="speech-panel" data-speech-panel="dynamic">
+            </TabPanel>
+            <TabPanel group={speechTabs} tab="dynamic" class="speech-panel">
               <div class="space-divider-list skeleton-placeholder" id="spaceDynamicList"></div>
-            </div>
-            <div class="speech-panel" data-speech-panel="postComment">
+            </TabPanel>
+            <TabPanel group={speechTabs} tab="postComment" class="speech-panel">
               <div class="space-divider-list skeleton-placeholder" id="spacePostCommentList"></div>
-            </div>
-            <div class="speech-panel" data-speech-panel="oj">
+            </TabPanel>
+            <TabPanel group={speechTabs} tab="oj" class="speech-panel">
               <div class="space-divider-list skeleton-placeholder" id="spaceOjList"></div>
-            </div>
+            </TabPanel>
           </div>
-        </section>
+        </TabPanel>
 
         <!-- ========== Stickies tab (随心贴) ========== -->
-        <section class="space-panel" data-panel="stickies">
+        <TabPanel group={spaceTabs} tab="stickies" class="space-panel" as="section">
           <div class="space-panel-header">
             <h2><i class="fa-solid fa-note-sticky"></i> 随心贴</h2>
             <span>来这里说点什么</span>
@@ -189,16 +204,16 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
             </div>
           </div>
           <div class="stickies-list skeleton-placeholder" id="stickiesList"></div>
-        </section>
+        </TabPanel>
 
         <!-- ========== Recent tab ========== -->
-        <section class="space-panel" data-panel="recent">
+        <TabPanel group={spaceTabs} tab="recent" class="space-panel" as="section">
           <div class="space-panel-header">
             <h2><i class="fa-solid fa-clock-rotate-left"></i> 最近浏览</h2>
             <span>最近访问的页面</span>
           </div>
           <div class="space-divider-list skeleton-placeholder" id="spaceRecentList"></div>
-        </section>
+        </TabPanel>
       </div>
 
       <!-- Privacy settings (collapsible) -->

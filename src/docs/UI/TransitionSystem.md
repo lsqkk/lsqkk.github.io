@@ -23,6 +23,8 @@
 
 - 按钮用短促的缩放反馈按下、松手，位置和布局保持稳定。需要相同行为的链接可加 `data-press`。
 - `.segmented-control` 根据按钮的 `aria-pressed` 移动选中底板。组合内可用左右方向键、Home 和 End 切换，操作复用各按钮原有的点击逻辑。
+- 标签与内容面板用 `Tabs.astro` 和 `TabPanel.astro`。每组传入相同的 `TabGroup`，组 ID 在页面内唯一，面板的 `tab` 对应选项 ID。第一个可见选项默认选中。方向键、Home 和 End 切换选项并移动焦点。业务逻辑可在对应的标签栏监听 `quark-tab-change`，从 `event.detail.tab` 读取切换后的选项 ID。
+- 复制按钮用 `CopyButton.astro`，传入固定文本或只读输入框 ID，并指定反馈文字与 `role="status"` 区域的 ID。已有工具栏可直接调用 `assets/js/clipboard.mjs` 的 `copyText`，根据返回值更新自己的反馈。
 - 原生 `details` 可加 `data-disclosure-motion` 过渡内容高度和透明度。浮层式折叠菜单继续使用自身的定位和过渡，浏览器缺少内容尺寸插值时仍可直接开合。
 - `dialog[data-dialog-motion]` 和 `.app-dialog` 共用进入与退出过渡，沿用原生弹窗的关闭和焦点管理。导航浮层从触发按钮附近展开，快速切换分类时即时停用旧菜单。
 - 社区分页组件可传入 `panel`，翻页时按方向带入新内容，焦点随原有逻辑回到列表标题。

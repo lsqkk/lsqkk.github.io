@@ -78,11 +78,6 @@ function setupEventListeners() {
   byId('clear-persona-btn').onclick = clearPersona;
   byId('persona-import-input').onchange = importPersonaFile;
 
-  // Settings tabs
-  document.querySelectorAll('#settings-tabs .tab-btn').forEach(btn => {
-    btn.onclick = () => switchSettingsTab(btn.dataset.tab);
-  });
-
   // User input
   const userInput = byId('user-input');
   userInput.oninput = function () {
@@ -335,13 +330,6 @@ function openConnectionSettings() {
   loadSettingsIntoUI();
   toggleModal('settings-modal', true);
   updateGlobalTokenStats();
-}
-
-// ===== Settings Tabs =====
-
-function switchSettingsTab(tabName) {
-  qsa('#settings-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
-  qsa('.tab-content').forEach(t => t.classList.toggle('active', t.id === `tab-${tabName}`));
 }
 
 // ===== Sliders =====

@@ -246,15 +246,84 @@ async function verifyPostFilters(browser) {
     }
 }
 
+async function verifySharedControls(browser) {
+    const context = await contextFor(browser, { reducedMotion: 'reduce' });
+    try {
+        const page = await context.newPage();
+        await page.goto(base + '/login/');
+        const account = page.getByRole('tablist', { name: '站内账号' });
+        const modes = page.getByRole('tablist', { name: '登录方式' });
+        const login = account.getByRole('tab', { name: '登录' });
+        const email = modes.getByRole('tab', { name: '邮箱验证码' });
+        await modes.getByRole('tab', { name: '账号密码' }).press('End');
+        assert.equal(await email.getAttribute('aria-selected'), 'true');
+        assert.equal(await login.getAttribute('aria-selected'), 'true', 'Nested tabs keep the outer selection');
+        await login.press('ArrowLeft');
+        const register = account.getByRole('tab', { name: '注册' });
+        assert.equal(await register.evaluate(el => el.tabIndex === 0 && el === document.activeElement), true);
+        await page.getByRole('tabpanel', { name: '注册' }).waitFor();
+        await register.press('Home');
+        await page.getByRole('tabpanel', { name: '邮箱验证码' }).waitFor();
+
+        await page.goto(base + '/space/');
+        const space = page.getByRole('tablist', { name: '用户主页内容' });
+        await space.getByRole('tab', { name: '概况' }).press('End');
+        assert.equal(await space.getByRole('tab', { name: '随心贴' }).getAttribute('aria-selected'), 'true',
+            'End skips the hidden recent activity tab');
+        await space.getByRole('tab', { name: '站内发言' }).click();
+        await page.getByRole('tab', { name: '留言板' }).press('ArrowRight');
+        const comments = page.getByRole('tabpanel', { name: '动态评论' });
+        assert.equal(await comments.evaluate(el => !el.hidden && getComputedStyle(el).display === 'block'), true);
+
+        await page.goto(base + '/a/qai/');
+        await page.locator('#settings-btn').click();
+        const settings = page.getByRole('tablist', { name: 'Q-AI 设置' });
+        await settings.getByRole('tab', { name: '连接' }).press('End');
+        await page.getByRole('tabpanel', { name: '关于' }).waitFor();
+
+        await page.goto(base + '/posts/rss/');
+        await page.evaluate(() => {
+            Object.defineProperty(navigator, 'clipboard', { value: {
+                writeText: async () => { throw new Error('clipboard permission denied'); }
+            } });
+            window.copiedFeed = '';
+            document.execCommand = command => {
+                if (command !== 'copy') return false;
+                const field = document.activeElement;
+                window.copyField = field;
+                window.copiedFeed = field.value.slice(field.selectionStart, field.selectionEnd);
+                return true;
+            };
+        });
+        const summary = page.locator('.feed-option').first();
+        const full = page.locator('.feed-option').last();
+        const button = summary.getByRole('button', { name: '复制地址' });
+        await button.press('Enter');
+        await summary.getByText('地址已复制').waitFor();
+        assert.equal(await page.evaluate(() => window.copiedFeed), await summary.locator('input').inputValue());
+        assert.equal(await button.evaluate(el => el === document.activeElement), true);
+        assert.equal(await page.evaluate(() => window.copyField.isConnected), false);
+
+        await page.evaluate(() => { document.execCommand = () => false; });
+        await full.getByRole('button', { name: '复制地址' }).click();
+        await full.getByText('已选中地址，可以手动复制。').waitFor();
+        assert.equal(await full.locator('input').evaluate(el => el === document.activeElement &&
+            el.selectionStart === 0 && el.selectionEnd === el.value.length), true);
+    } finally {
+        await context.close();
+    }
+}
+
 (async () => {
     const browser = await playwright.chromium.launch();
     try {
+        await verifySharedControls(browser);
         await verifyMotion(browser);
         await verifyReducedMotion(browser, false);
         await verifyReducedMotion(browser, true);
         await verifyHomepageModules(browser);
         await verifyPostFilters(browser);
-        console.log('Interaction tests passed: motion, touch, keyboard, homepage recommendations and article filters');
+        console.log('Interaction tests passed: tabs, clipboard, motion, touch, keyboard, homepage recommendations and article filters');
     } finally {
         await browser.close();
     }

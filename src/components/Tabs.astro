@@ -1,0 +1,27 @@
+---
+import type { TabGroup } from './tabs';
+
+interface Props {
+  group: TabGroup;
+  class: string;
+  buttonClass: string;
+}
+
+const { group, class: listClass, buttonClass } = Astro.props;
+const active = group.tabs.find(tab => !tab.hidden)?.id;
+---
+<div id={group.id} class={listClass} role="tablist" aria-label={group.label} data-tabs>
+  {group.tabs.map(tab => (
+    <button
+      type="button"
+      class={buttonClass}
+      id={`${group.id}-tab-${tab.id}`}
+      role="tab"
+      aria-controls={`${group.id}-panel-${tab.id}`}
+      aria-selected={tab.id === active ? 'true' : 'false'}
+      tabindex={tab.id === active ? 0 : -1}
+      data-tab={tab.id}
+      hidden={tab.hidden}
+    >{tab.label}</button>
+  ))}
+</div>

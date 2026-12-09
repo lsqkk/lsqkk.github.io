@@ -1,5 +1,6 @@
 ---
 import InterfaceIcon from '../../../components/InterfaceIcon.astro';
+import CopyButton from '../../../components/CopyButton.astro';
 import navConfig from '../../../config/json/nav.json';
 import { SITE_TITLE, SITE_LOGO_URL, SITE_URL } from '@siteConfig';
 
@@ -26,39 +27,21 @@ const feeds = [
       <h1><InterfaceIcon name="rss" />RSS 订阅</h1>
       <p class="feed-instruction">选一个地址，粘贴到 RSS 阅读器。</p>
       <div class="feed-list">
-        {feeds.map(feed => (
+        {feeds.map((feed, index) => (
           <section class="feed-option">
             <header><span><InterfaceIcon name={feed.icon} /></span><div><h2>{feed.title}</h2><p>{feed.description}</p></div></header>
             <div class="feed-actions">
-              <input aria-label={feed.title + '订阅地址'} type="url" readonly value={new URL(feed.path, SITE_URL).href} />
-              <button type="button" data-copy-feed>复制地址</button>
+              <input id={`feed-url-${index}`} aria-label={feed.title + '订阅地址'} type="url" readonly value={new URL(feed.path, SITE_URL).href} />
+              <CopyButton inputId={`feed-url-${index}`} statusId={`feed-status-${index}`} success="地址已复制" failure="已选中地址，可以手动复制。" data-copy-feed>复制地址</CopyButton>
             </div>
             <footer class="feed-footer">
               <a class="feed-xml" href={feed.path} aria-label={'查看' + feed.title + '的 XML'}>查看 XML <InterfaceIcon name="chevron-right" /></a>
-              <span class="feed-status" role="status"></span>
+              <span id={`feed-status-${index}`} class="feed-status" role="status"></span>
             </footer>
           </section>
         ))}
       </div>
     </main>
-    <script>
-      document.querySelectorAll<HTMLButtonElement>('[data-copy-feed]').forEach(button => {
-        button.addEventListener('click', async () => {
-          const field = button.parentElement?.querySelector('input');
-          const status = button.closest('.feed-option')?.querySelector('.feed-status');
-          if (!field || !status) return;
-          status.textContent = '';
-          try {
-            await navigator.clipboard.writeText(field.value);
-            status.textContent = '地址已复制';
-          } catch {
-            field.focus();
-            field.select();
-            status.textContent = '已选中地址，可以手动复制。';
-          }
-        });
-      });
-    </script>
   </body>
 </html>
 

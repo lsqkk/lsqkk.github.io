@@ -1,4 +1,5 @@
 ---
+import PageMetadata from "../components/PageMetadata.astro";
 interface Props {
   title: string;
   description?: string;
@@ -19,13 +20,9 @@ const ojRoutes = {
 <!DOCTYPE html>
 <html lang="zh-CN">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{title}</title>
-    {description ? <meta name="description" content={description} /> : null}
+    <PageMetadata title={title} description={description} />
     <meta property="og:image" content={SITE_LOGO_URL} />
     <link rel="alternate" type="application/rss+xml" title="奇夸克 RSS" href="/posts/rss.xml" />
-    <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
     <link rel="stylesheet" href="/assets/css/tokens.css" />
     <link rel="stylesheet" href="/assets/pages/a/oj/style.css" />
     <script is:inline defer src="/assets/js/user-preferences.js"></script>

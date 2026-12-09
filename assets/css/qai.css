@@ -727,7 +727,7 @@ a:hover { text-decoration: underline; }
   color: var(--text-main);
 }
 
-.tab-btn.active {
+.tab-btn[aria-selected="true"] {
   color: var(--accent);
   background: var(--accent-soft);
 }
@@ -739,7 +739,7 @@ a:hover { text-decoration: underline; }
   flex: 1;
 }
 
-.tab-content.active {
+.tab-content:not([hidden]) {
   display: block;
 }
 
@@ -2546,7 +2546,7 @@ body {
 .modal-close { color: var(--text-subtle); }
 .tabs-nav { border-bottom: 1px solid var(--line); }
 .tab-btn { color: var(--text-subtle); border-radius: var(--radius-sm); font-size: 12px; }
-.tab-btn.active { color: var(--text-main); }
+.tab-btn[aria-selected="true"] { color: var(--text-main); }
 .input-group input, .input-group select, .input-group textarea,
 .param-group input, .param-group select, .raw-request-body textarea {
   color: var(--text-main);
