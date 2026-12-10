@@ -1,499 +1,240 @@
-/* ── Post annotations: paragraph discussion popup ── */
-/* Uses浊玉玻璃 tokens from tokens.css; dark mode handled automatically */
-
+/* Article annotations */
 .post-annotation-highlight {
-    border-bottom: 2px dashed rgba(255, 153, 0, 0.9);
-    background: rgba(255, 224, 130, 0.25);
+    border-bottom: 1px solid color-mix(in srgb, var(--warn) 60%, transparent);
+    background: color-mix(in srgb, var(--warn) 13%, transparent);
     cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease;
 }
 
-.post-annotation-highlight:hover {
-    background: rgba(255, 193, 7, 0.32);
-    border-bottom-color: rgba(255, 120, 0, 0.95);
+.post-annotation-highlight:is(:hover, :focus-visible) {
+    border-color: var(--warn);
+    background: color-mix(in srgb, var(--warn) 20%, transparent);
 }
 
-/* ── Popover toolbar ── */
-.post-annotation-popover {
+.post-annotation-popover,
+.post-annotation-tooltip {
     position: fixed;
     z-index: 2200;
     display: none;
-    align-items: center;
-    gap: 8px;
-    padding: 8px;
-    border-radius: var(--radius-sm);
-    background: var(--surface-strong);
-
-    border: 1px solid var(--line);
-    box-shadow: none;
-}
-
-.post-annotation-popover button {
-    border: none;
-    border-radius: var(--radius-lg);
-    padding: 7px 12px;
-    font-size: 13px;
-    cursor: pointer;
-    background: var(--accent);
-    color: #fff;
-    transition: transform 0.15s ease, opacity 0.15s ease;
-}
-
-.post-annotation-popover button:last-child {
-    background: var(--accent-2);
-}
-
-.post-annotation-popover button:hover {
-    transform: translateY(-1px);
-    opacity: 0.95;
-}
-
-/* ── Tooltip ── */
-.post-annotation-tooltip {
-    position: fixed;
-    z-index: 2300;
-    display: none;
-    max-width: 280px;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--text-main);
-    background: var(--surface-strong);
-    border: 1px solid var(--line);
-    box-shadow: 0 12px 26px var(--glass-shadow), inset 0 0 0 1px var(--line);
-    padding: 10px 12px;
-    border-radius: var(--radius-md);
-
-    white-space: pre-wrap;
-}
-
-/* ── Modal backdrop ── */
-.post-annotation-modal {
-    position: fixed;
-    inset: 0;
-    z-index: 2400;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    background: var(--bg-tint);
-
-}
-
-/* ── Modal panel ── */
-.post-annotation-modal-panel {
-    width: min(760px, 100%);
-    max-height: 88vh;
-    overflow: auto;
-    border-radius: var(--radius-md);
-    padding: 18px;
-    background: var(--surface-strong);
-
-    border: 1px solid var(--line);
-    box-shadow: none;
-}
-
-.post-annotation-modal-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 12px;
-}
-
-.post-annotation-modal-title {
-    font-size: 18px;
-    color: var(--text-main);
-    font-weight: 700;
-}
-
-.post-annotation-close {
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    font-size: 24px;
-    color: var(--text-subtle);
-    transition: color 0.2s ease;
-}
-
-.post-annotation-close:hover {
-    color: var(--text-main);
-}
-
-/* ── Quoted text ── */
-.post-annotation-quote {
-    font-size: 14px;
-    color: var(--text-main);
-    background: var(--accent-soft);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    padding: 10px 12px;
-    margin-bottom: 12px;
-}
-
-/* ── Meta ── */
-.post-annotation-meta {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 12px;
-    flex-wrap: wrap;
-}
-
-.post-annotation-btn {
-    border: 1px solid var(--line);
-    background: var(--accent-soft);
-    color: var(--accent);
-    border-radius: var(--radius-lg);
-    cursor: pointer;
-    font-size: 13px;
-    padding: 6px 10px;
-    transition: background 0.2s ease, border-color 0.2s ease;
-}
-
-.post-annotation-btn:hover {
-    background: color-mix(in srgb, var(--accent) 18%, transparent);
-    border-color: var(--accent);
-}
-
-/* ── Profile section ── */
-.post-annotation-profile {
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    padding: 10px;
-    margin-bottom: 14px;
-    background: var(--surface-soft);
-}
-
-.post-annotation-profile.locked {
-    opacity: 0.75;
-    pointer-events: none;
-}
-
-.post-annotation-color.locked,
-.post-annotation-profile-row input[disabled],
-.post-annotation-profile-row select[disabled] {
-    cursor: not-allowed;
-}
-
-.post-annotation-profile-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin-bottom: 8px;
-    flex-wrap: wrap;
-}
-
-.post-annotation-profile-row input[type="text"] {
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    padding: 7px 10px;
-    font-size: 13px;
-    min-width: 150px;
-    background: var(--surface);
-    color: var(--text-main);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.post-annotation-profile-row input[type="text"]:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent-soft);
-    outline: none;
-}
-
-.post-annotation-avatar-preview {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: var(--accent);
-    color: #fff;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    font-weight: 700;
-    background-size: cover;
-    background-position: center;
-}
-
-.post-annotation-color {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    cursor: pointer;
-}
-
-.post-annotation-color.active {
-    border-color: var(--text-main);
-}
-
-/* ── Comments list ── */
-.post-annotation-comments {
-    margin-top: 6px;
-}
-
-.post-annotation-comment {
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
     background: var(--surface);
-    padding: 10px;
-    margin-bottom: 10px;
-}
-
-.post-annotation-comment-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 6px;
-}
-
-.post-annotation-user {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
     color: var(--text-main);
-    font-size: 13px;
-}
-
-.post-annotation-comment-time {
-    color: var(--text-soft);
-    font-size: 12px;
-}
-
-.post-annotation-comment-text {
-    color: var(--text-main);
-    font-size: 14px;
-    white-space: pre-wrap;
-    line-height: 1.6;
-}
-
-.post-annotation-comment-actions {
-    margin-top: 8px;
-}
-
-.post-annotation-comment-actions button {
-    border: none;
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    color: var(--text-subtle);
-    cursor: pointer;
-    font-size: 12px;
-    padding: 5px 8px;
-    transition: background 0.2s ease, color 0.2s ease;
-}
-
-.post-annotation-comment-actions button:hover {
-    background: var(--accent-soft);
-    color: var(--accent);
-}
-
-/* ── Comment form ── */
-.post-annotation-form {
-    margin-top: 14px;
-}
-
-.post-annotation-form textarea {
-    width: 100%;
-    min-height: 86px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    padding: 10px;
-    font-size: 14px;
-    resize: vertical;
-    background: var(--surface-soft);
-    color: var(--text-main);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.post-annotation-form textarea:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent-soft);
-    outline: none;
-}
-
-.post-annotation-form-footer {
-    margin-top: 8px;
-    display: flex;
-    justify-content: flex-end;
-}
-
-.post-annotation-empty {
-    color: var(--text-soft);
-    font-size: 13px;
-    padding: 8px 0;
-}
-
-/* ── Responsive ── */
-@media (max-width: 768px) {
-    .post-annotation-modal-panel {
-        padding: 14px;
-        border-radius: var(--radius-md);
-    }
-
-    .post-annotation-profile-row input[type="text"] {
-        min-width: 110px;
-        flex: 1;
-    }
-}
-
-/* ============================================================
-   段落讨论：低噪声、可读的轻量层
-   ============================================================ */
-.post-annotation-highlight {
-    background: color-mix(in srgb, var(--warn) 13%, transparent);
-    border-bottom: 1px solid color-mix(in srgb, var(--warn) 60%, transparent);
-    text-decoration: none;
-}
-.post-annotation-highlight:hover {
-    background: color-mix(in srgb, var(--warn) 20%, transparent);
-    border-bottom-color: var(--warn);
+    box-shadow: var(--shadow-main);
+    font: 0.8rem/1.45 var(--interface-font);
 }
 
 .post-annotation-popover {
+    align-items: center;
     gap: 2px;
     padding: 4px;
-    border-radius: var(--radius-md);
-    background: var(--surface-strong);
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow-main);
 }
+
 .post-annotation-popover button {
-    padding: 7px 10px;
-    color: var(--text-main);
-    background: transparent;
+    min-height: 36px;
+    padding: 5px 9px;
     border: 0;
     border-radius: var(--radius-sm);
-    font-size: 12.5px;
-    font-weight: 500;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
 }
-.post-annotation-popover button + button {
-    border-left: 1px solid var(--line);
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-}
-.post-annotation-popover button:hover {
-    transform: none;
-    opacity: 1;
-    background: var(--surface-soft);
-}
-.post-annotation-popover button:disabled { opacity: 0.5; cursor: wait; }
+
+.post-annotation-popover button:hover { background: var(--surface-soft); }
+.post-annotation-popover button:disabled { opacity: 0.55; cursor: wait; }
 
 .post-annotation-tooltip {
-    max-width: 300px;
-    padding: 10px 12px;
-    color: var(--text-main);
-    background: var(--surface-strong);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-main);
-    font-size: 12px;
+    max-width: min(300px, calc(100vw - 16px));
+    padding: 8px 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    pointer-events: none;
 }
 
-.post-annotation-modal {
-    background: rgba(10, 12, 16, 0.58);
-    z-index: 3200;
+.post-annotation-modal.quark-site-dialog {
+    width: min(610px, calc(100% - 24px));
+    max-height: min(720px, calc(100dvh - 24px));
+    border-radius: var(--radius-xl);
+    font: 0.9rem/1.55 var(--interface-font);
 }
-.post-annotation-modal-panel {
-    width: min(640px, 100%);
-    padding: 20px;
-    background: var(--surface-strong);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    box-shadow: none;
+
+.post-annotation-modal .post-annotation-header {
+    flex: none;
+    background: var(--surface);
 }
-.post-annotation-modal-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.post-annotation-close {
-    width: 30px;
-    height: 30px;
-    border-radius: var(--radius-sm);
-    font-size: 20px;
-    line-height: 1;
+
+.post-annotation-header h2 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
 }
-.post-annotation-close:hover { background: var(--surface-soft); }
+
+.post-annotation-modal .post-annotation-header h2 { font-size: 1.06rem; }
+
+.post-annotation-header h2 span,
+.post-annotation-modal .post-annotation-close {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: var(--radius-md);
+}
+
+.post-annotation-header h2 span { background: var(--accent-soft); color: var(--accent); }
+
+.post-annotation-body {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 14px 16px 16px;
+}
+
 .post-annotation-quote {
-    margin-bottom: 12px;
-    padding: 12px 14px;
-    color: var(--text-subtle);
-    background: var(--surface-soft);
-    border-left: 1px solid var(--line-strong);
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-    font-size: 13px;
-    line-height: 1.7;
-}
-.post-annotation-notice {
-    margin: 0 0 12px;
-    padding: 9px 0 9px 12px;
-    color: var(--text-subtle);
-    border-left: 1px solid var(--line-strong);
-    font-size: 12px;
-    line-height: 1.7;
-}
-.post-annotation-meta { gap: 8px; margin-bottom: 14px; }
-.post-annotation-btn {
-    padding: 6px 10px;
-    color: var(--text-subtle);
-    background: transparent;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    font-size: 12px;
-    font-weight: 500;
-}
-.post-annotation-btn:hover { background: var(--surface-soft); border-color: var(--line-strong); color: var(--text-main); }
-.post-annotation-profile {
-    padding: 14px 0 0;
-    margin-bottom: 14px;
-    background: transparent;
-    border: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-}
-.post-annotation-profile-row { gap: 10px; margin-bottom: 10px; }
-.post-annotation-profile-row label { color: var(--text-subtle); font-size: 12px; }
-.post-annotation-profile-row input[type="text"],
-.post-annotation-profile-row select {
-    padding: 7px 10px;
-    color: var(--text-main);
-    background: var(--surface-soft);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    font-size: 12.5px;
-}
-.post-annotation-profile-row input[type="text"]:focus,
-.post-annotation-profile-row select:focus { border-color: var(--line-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
-.post-annotation-avatar-preview { width: 26px; height: 26px; font-size: 12px; }
-.post-annotation-color { width: 20px; height: 20px; border: 2px solid transparent; }
-.post-annotation-color.active { border-color: var(--text-main); }
-.post-annotation-comments { margin-top: 4px; }
-.post-annotation-comment {
-    padding: 14px 0;
     margin: 0;
-    background: transparent;
-    border: 0;
-    border-top: 1px solid var(--line-soft);
-    border-radius: 0;
-}
-.post-annotation-comment-text { font-size: 13px; line-height: 1.75; }
-.post-annotation-comment-actions button {
-    padding: 4px 0;
-    color: var(--text-soft);
-    background: transparent;
-    border-radius: 0;
-    font-size: 11.5px;
-}
-.post-annotation-comment-actions button:hover { color: var(--accent); background: transparent; }
-.post-annotation-form { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
-.post-annotation-form textarea {
-    padding: 11px 12px;
-    color: var(--text-main);
-    background: var(--surface-soft);
+    padding: 10px 12px;
     border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    font-size: 13px;
+    border-radius: var(--radius-md);
+    background: var(--surface-soft);
+    overflow-wrap: anywhere;
 }
-.post-annotation-form textarea:focus { border-color: var(--line-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
-.post-annotation-form-footer .post-annotation-btn {
-    color: var(--surface-strong);
-    background: var(--text-main);
+
+.post-annotation-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-block: 9px;
+    border-bottom: 1px solid var(--line);
+    color: var(--text-subtle);
+    font-size: 0.84rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.post-annotation-modal button[aria-pressed=true]:not(.post-annotation-color) {
+    border-color: var(--line-strong);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.post-annotation-comment {
+    padding-block: 10px;
+    border-bottom: 1px solid var(--line);
+}
+
+.post-annotation-comment-head,
+.post-annotation-identity,
+.post-annotation-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.post-annotation-comment-head { flex-wrap: wrap; justify-content: space-between; }
+.post-annotation-comment-time { color: var(--text-subtle); font-size: 0.78rem; }
+.post-annotation-comment-text { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.post-annotation-comment-actions button { font-size: 0.78rem; }
+
+.post-annotation-avatar-preview {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background-position: center;
+    background-size: cover;
+    color: white;
+    font-weight: 700;
+}
+
+.post-annotation-empty {
+    padding-block: 14px;
+    color: var(--text-subtle);
+}
+
+.post-annotation-form {
+    display: grid;
+    gap: 8px;
+    margin-top: 7px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+}
+
+.post-annotation-comments:has(.post-annotation-comment) .post-annotation-comment:last-child { border-bottom: 0; }
+
+.post-annotation-identity { font-weight: 650; }
+
+.post-annotation-profile > summary {
+    width: fit-content;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 0.84rem;
+}
+
+.post-annotation-profile-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    padding-block: 8px 2px;
+}
+
+.post-annotation-profile-fields label { display: grid; gap: 3px; color: var(--text-subtle); }
+.post-annotation-profile-fields :is([data-avatar-url-field], .post-annotation-color-picker) { grid-column: 1 / -1; }
+
+.post-annotation-modal :is(input, select, textarea) {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 9px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text-main);
+    font: inherit;
+}
+
+.post-annotation-color-picker { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px; }
+
+.post-annotation-modal button.post-annotation-color {
+    width: 27px;
+    height: 27px;
+    padding: 0;
+    border: 2px solid var(--surface);
+    border-radius: 50%;
+}
+
+.post-annotation-modal button.post-annotation-color.active { outline: 2px solid var(--text-main); }
+.post-annotation-input-label { font-size: 0.86rem; font-weight: 650; }
+.post-annotation-modal textarea { min-height: 82px; resize: vertical; }
+
+.post-annotation-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.post-annotation-notice { flex: 1 1 100%; color: var(--text-subtle); font-size: 0.83rem; }
+.post-annotation-modal button.post-annotation-send {
+    min-height: 38px;
+    padding-inline: 13px;
     border-color: var(--text-main);
-    font-weight: 600;
+    background: var(--text-main);
+    color: var(--surface);
+    font-weight: 650;
 }
-.post-annotation-form-footer .post-annotation-btn:hover { opacity: 0.85; background: var(--text-main); color: var(--surface-strong); }
+
+.post-annotation-modal button.post-annotation-send:hover {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--text-inverse);
+}
+
+@media (max-width: 480px) {
+    .post-annotation-body { padding: 12px; }
+    .post-annotation-profile-fields { grid-template-columns: minmax(0, 1fr); }
+}

@@ -315,10 +315,7 @@ body.dark-mode .modal-content,
 body.dark-mode .message-form,
 body.dark-mode .message-card,
 body.dark-mode .admin-panel,
-body.dark-mode .reply-card,
-body.dark-mode .post-annotation-popover,
-body.dark-mode .post-annotation-tooltip,
-body.dark-mode .post-annotation-modal-panel {
+body.dark-mode .reply-card {
   background: var(--surface);
   border-color: var(--line);
   color: var(--text-main);
@@ -368,10 +365,7 @@ body.dark-mode .form-group label,
 body.dark-mode .empty-state,
 body.dark-mode .calendar-header h3,
 body.dark-mode .weekday,
-body.dark-mode .pagination-info,
-body.dark-mode .post-annotation-modal-title,
-body.dark-mode .post-annotation-user,
-body.dark-mode .post-annotation-comment-text {
+body.dark-mode .pagination-info {
   color: var(--text-main);
 }
 
@@ -391,10 +385,6 @@ body.dark-mode #toc-loading {
   color: var(--accent);
 }
 
-body.dark-mode .post-annotation-quote,
-body.dark-mode .post-annotation-profile,
-body.dark-mode .post-annotation-comment,
-body.dark-mode .post-annotation-comment-actions button,
 body.dark-mode .contact-chip,
 body.dark-mode .github-stat,
 body.dark-mode .admin-panel input,
@@ -415,13 +405,6 @@ body.dark-mode .btn {
   background: var(--surface-soft);
   color: var(--text-main);
   border-color: var(--line);
-}
-
-body.dark-mode .post-annotation-form textarea,
-body.dark-mode .post-annotation-profile-row input[type="text"] {
-  background: var(--surface-soft);
-  border-color: var(--line);
-  color: var(--text-main);
 }
 
 body.dark-mode .search-box input::placeholder,
@@ -459,7 +442,6 @@ body.dark-mode .post-content th,
 body.dark-mode .post-content td { border-color: var(--line); }
 
 body.dark-mode .sidebar-backdrop { background: rgba(0, 0, 0, 0.55); }
-body.dark-mode .post-annotation-modal { background: rgba(0, 0, 0, 0.62); }
 
 body.dark-mode .toc-highlight {
   background: var(--accent-soft);

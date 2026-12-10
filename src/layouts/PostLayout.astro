@@ -127,35 +127,21 @@ try {
             />
             <div class="post-hero-overlay">
               <div class="post-hero-copy">
-                <div class="post-header-actions post-header-actions-hero">
-                  <button
-                    class="post-description-trigger"
-                    type="button"
-                    aria-label="查看文章简介"
-                    data-tooltip={postDescription}
-                  >
-                    <span class="post-description-trigger-icon">i</span>
-                  </button>
-                </div>
                 <h1 class="post-hero-title">{postTitle}</h1>
               </div>
             </div>
           </div>
         ) : (
-          <>
-            <h1 class="post-title-main">{postTitle}</h1>
-            <div class="post-header-actions post-header-actions-plain">
-              <button
-                class="post-description-trigger"
-                type="button"
-                aria-label="查看文章简介"
-                data-tooltip={postDescription}
-              >
-                <span class="post-description-trigger-icon">i</span>
-              </button>
-            </div>
-          </>
+          <h1 class="post-title-main">{postTitle}</h1>
         )}
+        {postDescription && <details class="post-description" data-disclosure-motion>
+          <summary class="post-description-trigger" aria-label="文章简介">
+            <span aria-hidden="true">i</span>
+          </summary>
+          <div class="post-description-body">
+            <p>{postDescription}</p>
+          </div>
+        </details>}
       </div>
       <div class="post-meta">
         <div class="post-meta-left">

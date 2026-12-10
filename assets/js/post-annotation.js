@@ -19,6 +19,7 @@
 
     const BLOCK_SELECTOR = 'p,li,blockquote,pre,h1,h2,h3,h4,h5,h6,td,th';
     const COLOR_OPTIONS = ['#3b6fd4', '#b64a44', '#3d7a5d', '#9a7017', '#6b5ca5'];
+    const COLOR_LABELS = ['蓝色', '红色', '绿色', '琥珀色', '紫色'];
 
     /** @type {{
      * initialized: boolean,
@@ -342,6 +343,9 @@
         const avatarType = ui.avatarTypeSelect.value;
         const avatarColor = ui.colorPicker.querySelector('.post-annotation-color.active')?.dataset.color || COLOR_OPTIONS[0];
         const avatarUrl = ui.avatarUrlInput.value.trim();
+        ui.profileName.textContent = nickname;
+        ui.avatarUrlField.hidden = avatarType !== 'image';
+        ui.colorPicker.hidden = avatarType !== 'color';
 
         if (avatarType === 'image' && avatarUrl) {
             ui.avatarPreview.style.backgroundImage = `url('${avatarUrl}')`;
@@ -457,8 +461,18 @@
             span.addEventListener('click', (evt) => {
                 evt.preventDefault();
                 evt.stopPropagation();
-                openModal(item.id);
+                openModal(item.id, span);
             });
+            if (!span.closest('a,button') && !span.querySelector('a,button')) {
+                span.tabIndex = 0;
+                span.setAttribute('role', 'button');
+                span.setAttribute('aria-haspopup', 'dialog');
+                span.addEventListener('keydown', (event) => {
+                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    event.preventDefault();
+                    openModal(item.id, span);
+                });
+            }
         });
     }
 
@@ -578,16 +592,8 @@
     }
 
     function setModalNotice(text) {
-        if (!ui.modal) return;
-        let notice = ui.modal.querySelector('[data-modal-notice]');
-        if (!notice) {
-            notice = document.createElement('div');
-            notice.className = 'post-annotation-notice';
-            notice.dataset.modalNotice = '';
-            ui.modalQuote?.after(notice);
-        }
-        notice.textContent = text || '';
-        notice.hidden = !text;
+        ui.modalNotice.textContent = text;
+        ui.modalNotice.hidden = !text;
     }
 
     async function ensureHighlightFromPending(autoLike) {
@@ -687,7 +693,9 @@
             avatarUrl: profile.avatarUrl,
             likesBy: {}
         });
-        ui.commentInput.value = '';
+        if (state.activeHighlightId === highlightId && ui.commentInput.value.trim() === text) {
+            ui.commentInput.value = '';
+        }
     }
 
     async function toggleCommentLike(highlightId, commentId) {
@@ -710,7 +718,7 @@
     function renderModalContent() {
         const item = state.highlights[state.activeHighlightId];
         if (!item) {
-            ui.modal.style.display = 'none';
+            ui.modal.close();
             return;
         }
 
@@ -720,6 +728,7 @@
 
         ui.modalQuote.textContent = item.exactText || '';
         ui.modalLikeBtn.textContent = `${userLiked ? '取消点赞' : '点赞'} (${likeCount})`;
+        ui.modalLikeBtn.setAttribute('aria-pressed', String(userLiked));
         ui.modalStats.textContent = `评论 ${getCommentCount(item.comments)}`;
         setModalNotice(item.localOnly ? '云端评论暂不可用，当前仅展示本页预览。' : '');
 
@@ -740,7 +749,7 @@
                     </div>
                     <div class="post-annotation-comment-text">${renderCommentText(comment.text || '')}</div>
                     <div class="post-annotation-comment-actions">
-                        <button data-comment-like="${escapeHtml(comment.id)}">${liked ? '取消赞' : '点赞'} (${likes})</button>
+                        <button type="button" data-comment-like="${escapeHtml(comment.id)}" aria-pressed="${liked}">${liked ? '取消赞' : '点赞'} (${likes})</button>
                     </div>
                 </div>
             `;
@@ -756,21 +765,22 @@
         });
     }
 
-    function openModal(highlightId) {
+    function openModal(highlightId, opener) {
+        if (ui.modal.open || !state.highlights[highlightId]) return;
         state.activeHighlightId = highlightId;
-        ui.modal.style.display = 'flex';
+        const focusTarget = opener?.tabIndex >= 0 ? opener : opener?.closest(BLOCK_SELECTOR);
+        if (focusTarget && !focusTarget.hasAttribute('tabindex')) focusTarget.tabIndex = -1;
+        hideTooltip();
         renderModalContent();
-    }
-
-    function closeModal() {
-        state.activeHighlightId = '';
-        ui.modal.style.display = 'none';
+        ui.openDialog(focusTarget);
+        ui.modalBody.scrollTop = 0;
     }
 
     function bindSelectionEvents() {
         const refreshSelection = () => {
             setTimeout(() => {
                 const selection = window.getSelection();
+                if (ui.modal.open) return;
                 if (!selection || !selection.rangeCount || selection.isCollapsed) {
                     hidePopover();
                     return;
@@ -786,7 +796,7 @@
                 if (startHighlight && endHighlight && startHighlight === endHighlight) {
                     hidePopover();
                     if (startHighlight instanceof HTMLElement && startHighlight.dataset.highlightId) {
-                        openModal(startHighlight.dataset.highlightId);
+                        openModal(startHighlight.dataset.highlightId, startHighlight);
                     }
                     selection.removeAllRanges();
                     return;
@@ -831,21 +841,26 @@
 
     function createColorOptions() {
         ui.colorPicker.innerHTML = '';
-        COLOR_OPTIONS.forEach((color) => {
+        COLOR_OPTIONS.forEach((color, index) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'post-annotation-color';
             btn.style.background = color;
             btn.dataset.color = color;
-            if (state.profile.avatarColor === color) {
-                btn.classList.add('active');
-            }
+            btn.setAttribute('aria-label', COLOR_LABELS[index]);
             btn.addEventListener('click', () => {
-                ui.colorPicker.querySelectorAll('.post-annotation-color').forEach((x) => x.classList.remove('active'));
-                btn.classList.add('active');
+                selectAvatarColor(btn);
                 updateProfilePreview();
             });
             ui.colorPicker.appendChild(btn);
+        });
+    }
+
+    function selectAvatarColor(button) {
+        ui.colorPicker.querySelectorAll('.post-annotation-color').forEach((option) => {
+            const selected = option === button;
+            option.classList.toggle('active', selected);
+            option.setAttribute('aria-pressed', String(selected));
         });
     }
 
@@ -854,20 +869,10 @@
         ui.avatarTypeSelect.value = state.profile.avatarType || 'color';
         ui.avatarUrlInput.value = state.profile.avatarUrl || '';
         createColorOptions();
-        const target = ui.colorPicker.querySelector(`[data-color="${state.profile.avatarColor}"]`) || ui.colorPicker.querySelector('.post-annotation-color');
-        if (target) {
-            ui.colorPicker.querySelectorAll('.post-annotation-color').forEach((x) => x.classList.remove('active'));
-            target.classList.add('active');
-        }
+        const buttons = [...ui.colorPicker.querySelectorAll('.post-annotation-color')];
+        selectAvatarColor(buttons.find((button) => button.dataset.color === state.profile.avatarColor) || buttons[0]);
         updateProfilePreview();
-
-        if (state.profile.login) {
-            ui.nicknameInput.setAttribute('disabled', 'true');
-            ui.avatarTypeSelect.setAttribute('disabled', 'true');
-            ui.avatarUrlInput.setAttribute('disabled', 'true');
-            ui.colorPicker.classList.add('locked');
-            ui.modal.querySelector('.post-annotation-profile')?.classList.add('locked');
-        }
+        ui.modal.querySelector('.post-annotation-profile').hidden = Boolean(state.profile.login);
     }
 
     function createUI() {
@@ -886,69 +891,76 @@
         ui.tooltip.className = 'post-annotation-tooltip';
         document.body.appendChild(ui.tooltip);
 
-        ui.modal = document.createElement('div');
-        ui.modal.className = 'post-annotation-modal';
+        const icon = (name) => `<svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#${name}"></use></svg>`;
+        ui.modal = document.createElement('dialog');
+        ui.modal.className = 'quark-site-dialog post-annotation-modal';
+        ui.modal.setAttribute('data-dialog-motion', '');
+        ui.modal.setAttribute('aria-labelledby', 'post-annotation-title');
         ui.modal.innerHTML = `
-            <div class="post-annotation-modal-panel">
-                <div class="post-annotation-modal-head">
-                    <div class="post-annotation-modal-title">段落讨论</div>
-                    <button type="button" class="post-annotation-close" data-close-modal>&times;</button>
-                </div>
-                <div class="post-annotation-quote" data-modal-quote></div>
+            <header class="post-annotation-header">
+                <h2 id="post-annotation-title"><span>${icon('chat')}</span>段落讨论</h2>
+                <button type="button" class="post-annotation-close" aria-label="关闭段落讨论" data-close-modal autofocus>${icon('close')}</button>
+            </header>
+            <div class="post-annotation-body">
+                <blockquote class="post-annotation-quote" data-modal-quote></blockquote>
                 <div class="post-annotation-meta">
-                    <button type="button" class="post-annotation-btn" data-modal-like>点赞</button>
                     <span data-modal-stats></span>
-                </div>
-                <div class="post-annotation-profile">
-                    <div class="post-annotation-profile-row">
-                        <label>昵称</label>
-                        <input type="text" data-profile-nickname maxlength="24" placeholder="输入昵称">
-                        <span class="post-annotation-avatar-preview" data-avatar-preview></span>
-                    </div>
-                    <div class="post-annotation-profile-row">
-                        <label>头像</label>
-                        <select data-profile-avatar-type>
-                            <option value="color">颜色</option>
-                            <option value="image">图片URL</option>
-                        </select>
-                        <input type="text" data-profile-avatar-url placeholder="https://example.com/avatar.png">
-                    </div>
-                    <div class="post-annotation-profile-row" data-color-picker-row>
-                        <div data-color-picker></div>
-                    </div>
+                    <button type="button" data-modal-like aria-pressed="false">点赞</button>
                 </div>
                 <div class="post-annotation-comments" data-comment-list></div>
-                <div class="post-annotation-form">
-                    <textarea data-comment-input placeholder="写下你对这一段的看法..."></textarea>
-                    <div class="post-annotation-form-footer">
-                        <button type="button" class="post-annotation-btn" data-send-comment>发布评论</button>
+                <form class="post-annotation-form">
+                    <div class="post-annotation-identity">
+                        <span class="post-annotation-avatar-preview" data-avatar-preview aria-hidden="true"></span>
+                        <span data-profile-name></span>
                     </div>
-                </div>
+                    <details class="post-annotation-profile" data-disclosure-motion>
+                        <summary>编辑评论身份</summary>
+                        <div class="post-annotation-profile-fields">
+                            <label>昵称<input type="text" data-profile-nickname maxlength="24" autocomplete="nickname"></label>
+                            <label>头像类型<select data-profile-avatar-type>
+                                <option value="color">颜色</option>
+                                <option value="image">图片 URL</option>
+                            </select></label>
+                            <label data-avatar-url-field hidden>头像图片地址<input type="text" data-profile-avatar-url inputmode="url" maxlength="500" placeholder="https://"></label>
+                            <div class="post-annotation-color-picker" role="group" aria-label="头像颜色" data-color-picker></div>
+                        </div>
+                    </details>
+                    <label class="post-annotation-input-label" for="post-annotation-input">写评论</label>
+                    <textarea id="post-annotation-input" data-comment-input maxlength="2000" required placeholder="写下你对这一段的看法…"></textarea>
+                    <div class="post-annotation-form-actions">
+                        <span class="post-annotation-notice" data-modal-notice role="status" hidden></span>
+                        <button type="submit" class="post-annotation-send" data-send-comment>发布评论</button>
+                    </div>
+                </form>
             </div>
         `;
         document.body.appendChild(ui.modal);
-
+        ui.openDialog = window.QuarkDialog.bind(ui.modal);
+        ui.modalBody = ui.modal.querySelector('.post-annotation-body');
         ui.modalQuote = ui.modal.querySelector('[data-modal-quote]');
         ui.modalLikeBtn = ui.modal.querySelector('[data-modal-like]');
         ui.modalStats = ui.modal.querySelector('[data-modal-stats]');
+        ui.modalNotice = ui.modal.querySelector('[data-modal-notice]');
         ui.commentList = ui.modal.querySelector('[data-comment-list]');
         ui.commentInput = ui.modal.querySelector('[data-comment-input]');
-
         ui.nicknameInput = ui.modal.querySelector('[data-profile-nickname]');
         ui.avatarTypeSelect = ui.modal.querySelector('[data-profile-avatar-type]');
         ui.avatarUrlInput = ui.modal.querySelector('[data-profile-avatar-url]');
+        ui.avatarUrlField = ui.modal.querySelector('[data-avatar-url-field]');
         ui.avatarPreview = ui.modal.querySelector('[data-avatar-preview]');
+        ui.profileName = ui.modal.querySelector('[data-profile-name]');
         ui.colorPicker = ui.modal.querySelector('[data-color-picker]');
 
         async function handlePopoverAction(autoLike) {
             const buttons = ui.popover.querySelectorAll('button');
+            const opener = getClosestBlock(state.pendingRange?.startContainer);
             buttons.forEach((btn) => { btn.disabled = true; });
             try {
                 const id = await ensureHighlightFromPending(autoLike);
                 hidePopover();
                 window.getSelection().removeAllRanges();
                 if (id) {
-                    openModal(id);
+                    openModal(id, opener);
                 } else {
                     console.warn('[post-annotation] 无法定位选中的文字');
                 }
@@ -970,11 +982,9 @@
         ui.popover.querySelector('[data-action="like"]').addEventListener('click', () => handlePopoverAction(true));
         ui.popover.querySelector('[data-action="comment"]').addEventListener('click', () => handlePopoverAction(false));
 
-        ui.modal.querySelector('[data-close-modal]').addEventListener('click', closeModal);
-        ui.modal.addEventListener('click', (evt) => {
-            if (evt.target === ui.modal) {
-                closeModal();
-            }
+        ui.modal.querySelector('[data-close-modal]').addEventListener('click', () => ui.modal.close());
+        ui.modal.addEventListener('close', () => {
+            if (!ui.modal.open) state.activeHighlightId = '';
         });
 
         ui.modalLikeBtn.addEventListener('click', async () => {
@@ -990,12 +1000,18 @@
             }
         });
 
-        ui.modal.querySelector('[data-send-comment]').addEventListener('click', async () => {
+        const sendButton = ui.modal.querySelector('[data-send-comment]');
+        ui.modal.querySelector('form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (sendButton.disabled) return;
+            sendButton.disabled = true;
             try {
                 await submitComment();
             } catch (err) {
                 console.error('[post-annotation] 评论失败:', err);
                 setModalNotice('发布失败，请稍后重试。');
+            } finally {
+                sendButton.disabled = false;
             }
         });
         ui.nicknameInput.addEventListener('input', () => {
@@ -1022,7 +1038,7 @@
             });
             state.highlights = next;
             renderHighlights();
-            if (state.activeHighlightId) {
+            if (ui.modal.open && state.activeHighlightId) {
                 renderModalContent();
             }
         });

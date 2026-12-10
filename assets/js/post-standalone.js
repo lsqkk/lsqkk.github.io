@@ -9,14 +9,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     wrapPostTables();
     initSidebarToggle();
     initBackToTop();
-    document.querySelectorAll('.post-description-trigger').forEach(button => {
-        if (!(button instanceof HTMLButtonElement)) return;
-        button.setAttribute('aria-expanded', 'false');
-        button.setAttribute('aria-label', '文章简介：' + (button.getAttribute('data-tooltip') || '暂无简介'));
-        button.addEventListener('click', () => button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true')));
-        button.addEventListener('blur', () => button.setAttribute('aria-expanded', 'false'));
-        button.addEventListener('keydown', event => { if (event.key === 'Escape') { button.setAttribute('aria-expanded', 'false'); button.blur(); } });
-    });
     void initPostGallery();
 
     // The article and its navigation are ready before the math stylesheet.

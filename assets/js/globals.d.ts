@@ -37,6 +37,7 @@ interface Window {
   renderNavUserProfile?: () => void;
   searchBlog?: (query: string) => void;
   initPostAnnotations?: () => void;
+  QuarkDialog?: { bind: (dialog: HTMLDialogElement) => (opener?: HTMLElement | null) => void };
 
   /* Comment system */
   CommentShared?: Record<string, any>;

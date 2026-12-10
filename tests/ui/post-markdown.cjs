@@ -20,6 +20,7 @@ try {
 
 const base = process.env.BASE_URL || "http://127.0.0.1:4321";
 const article = "/posts/2023/2204/";
+const discussionArticle = "/posts/2026/2631/";
 const attachment = "/assets/pdf/exam/高数下复习手册.pdf";
 const longLine = `const answer = "${"long text ".repeat(30)}";`;
 const plantSource = "读者 -> 文章 : 查看图表";
@@ -122,6 +123,82 @@ async function checkInitialReadingUi(browser) {
     release();
     await context.close();
   }
+}
+
+async function checkArticleDiscussion(page, width) {
+  await page.emulateMedia({ reducedMotion: width === 320 ? "reduce" : "no-preference" });
+  await page.goto(base + discussionArticle, { waitUntil: "domcontentloaded" });
+  const description = page.locator(".post-description");
+  const summary = description.locator("summary");
+  await summary.press("Enter");
+  await description.locator("p").waitFor();
+  assert.match(await description.locator("p").textContent(), /从徐峥与《囧妈》/);
+  await page.waitForFunction(() => {
+    const bounds = document.querySelector(".post-description-body").getBoundingClientRect();
+    const cover = document.querySelector(".post-hero").getBoundingClientRect();
+    const nav = document.querySelector(".header").getBoundingClientRect();
+    return bounds.height > 0 && bounds.top >= Math.max(cover.bottom, nav.bottom)
+      && bounds.left >= 0 && bounds.right <= innerWidth;
+  });
+  await summary.press("Space");
+  assert.equal(await description.getAttribute("open"), null);
+
+  const paragraph = page.locator(".post-content p").filter({ hasText: "关于这部电影的讨论又多了起来" }).first();
+  await paragraph.scrollIntoViewIfNeeded();
+  const dialog = page.locator("dialog.post-annotation-modal");
+  await dialog.waitFor({ state: "attached" });
+  await dialog.evaluate((node) => {
+    node.addEventListener("transitionend", (event) => {
+      if (event.target !== node || event.propertyName !== "opacity" || event.pseudoElement) return;
+      node.dataset[node.open ? "entered" : "exited"] = "true";
+    });
+  });
+  const selection = "关于这部电影的讨论又多了起来";
+  const selectPassage = () => paragraph.evaluate((node, selection) => {
+    const text = node.firstChild;
+    const start = text.textContent.indexOf(selection);
+    const range = document.createRange();
+    range.setStart(text, start);
+    range.setEnd(text, start + selection.length);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+  }, selection);
+  await selectPassage();
+  const comment = page.getByRole("button", { name: "评论这段" });
+  await comment.press("Enter");
+  await page.getByRole("dialog", { name: "段落讨论" }).waitFor();
+  if (width !== 320) await page.locator('dialog[data-entered="true"]').waitFor();
+  assert.equal(await dialog.locator("blockquote").textContent(), selection);
+  assert(await dialog.getByText("评论 0").isVisible());
+  assert(await dialog.getByRole("status").isVisible());
+  assert(await dialog.getByRole("button", { name: "关闭段落讨论" }).evaluate((node) => node === document.activeElement));
+  assert(await dialog.evaluate((node) => {
+    const bounds = node.getBoundingClientRect();
+    return bounds.left >= 0 && bounds.right <= innerWidth && bounds.top >= 0 && bounds.bottom <= innerHeight;
+  }));
+  assert(await dialog.evaluate((node) =>
+    getComputedStyle(node).backgroundColor === getComputedStyle(node.querySelector("header")).backgroundColor,
+  ));
+
+  const profile = dialog.locator(".post-annotation-profile");
+  await profile.locator("summary").click();
+  await dialog.getByLabel("头像类型").selectOption("image");
+  assert(await dialog.getByLabel("头像图片地址").isVisible());
+  assert(await dialog.getByRole("group", { name: "头像颜色" }).isHidden());
+  await dialog.getByLabel("头像类型").selectOption("color");
+  await dialog.getByRole("button", { name: "绿色" }).click();
+  assert.equal(await dialog.getByRole("button", { name: "绿色" }).getAttribute("aria-pressed"), "true");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  if (width !== 320) assert.equal(await dialog.getAttribute("data-exited"), "true");
+  assert(await paragraph.evaluate((node) => node === document.activeElement));
+
+  await selectPassage();
+  await comment.click();
+  await page.getByRole("dialog", { name: "段落讨论" }).waitFor();
+  await page.mouse.click(4, 4);
+  await dialog.waitFor({ state: "hidden" });
 }
 
 async function main() {
@@ -307,13 +384,14 @@ async function main() {
       await files.last().getByRole("button", { name: "预览 四套模拟题" }).click();
       assert(await files.last().locator("iframe").isVisible());
       assert.equal(await files.first().locator("iframe").getAttribute("src"), null);
+      await checkArticleDiscussion(page, width);
       assert.deepEqual(pageErrors, []);
       await context.close();
     }
   } finally {
     await browser.close();
   }
-  console.log("Article Markdown and embeds passed at 320px and 1440px");
+  console.log("Article Markdown, embeds and discussion passed at 320px and 1440px");
 }
 
 main().catch((error) => {
