@@ -17,9 +17,7 @@
     display: none;
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
-    background: var(--surface);
     color: var(--text-main);
-    box-shadow: var(--shadow-main);
     font: 0.8rem/1.45 var(--interface-font);
 }
 

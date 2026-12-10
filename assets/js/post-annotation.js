@@ -877,7 +877,7 @@
 
     function createUI() {
         ui.popover = document.createElement('div');
-        ui.popover.className = 'post-annotation-popover';
+        ui.popover.className = 'post-annotation-popover glass-surface glass-popover';
         ui.popover.setAttribute('role', 'toolbar');
         ui.popover.setAttribute('aria-label', '所选文字操作');
         ui.popover.innerHTML = `
@@ -888,7 +888,7 @@
         document.body.appendChild(ui.popover);
 
         ui.tooltip = document.createElement('div');
-        ui.tooltip.className = 'post-annotation-tooltip';
+        ui.tooltip.className = 'post-annotation-tooltip glass-surface glass-popover';
         document.body.appendChild(ui.tooltip);
 
         const icon = (name) => `<svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#${name}"></use></svg>`;

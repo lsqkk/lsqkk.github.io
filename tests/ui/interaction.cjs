@@ -20,6 +20,114 @@ async function contextFor(browser, options) {
     return context;
 }
 
+async function verifyFloatingDialogLayout(browser) {
+    for (const width of [390, 1080]) {
+        const context = await contextFor(browser, { viewport: { width, height: 780 } });
+        try {
+            const page = await context.newPage();
+            await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
+            const trigger = page.locator('[data-site-search-open]');
+            await trigger.waitFor();
+            const layout = () => page.evaluate(() => ({
+                clientWidth: document.documentElement.clientWidth,
+                contentLeft: document.querySelector('.main-layout').getBoundingClientRect().left,
+            }));
+            const original = await layout();
+            await trigger.click();
+            const search = page.locator('.quick-search');
+            await search.locator('input').fill('文游');
+            await search.locator('.search-result-title').first().waitFor();
+            assert.deepEqual(await layout(), original, 'Opening search keeps the scrollbar and content position');
+
+            // The modal backdrop can scroll the page without making underlying controls interactive.
+            const scrollStart = await page.evaluate(() => scrollY);
+            await page.mouse.move(3, 380);
+            await page.mouse.wheel(0, 230);
+            await page.waitForFunction(start => scrollY > start, scrollStart);
+            assert.equal(await search.evaluate(dialog => dialog.open), true);
+
+            const checkExit = async dialog => {
+                const widths = await dialog.evaluate(async el => {
+                    await Promise.allSettled(el.getAnimations().map(animation => animation.finished));
+                    const children = [...el.children].filter(child => child.offsetWidth > 1);
+                    const measure = () => children.map(child => child.offsetWidth);
+                    const before = measure();
+                    el.close();
+                    const frames = [];
+                    for (let index = 0; index < 8 && getComputedStyle(el).display !== 'none'; index++) {
+                        frames.push(measure());
+                        await new Promise(requestAnimationFrame);
+                    }
+                    return { before, frames };
+                });
+                assert(widths.frames.length > 0, 'Sampled visible exit frames');
+                for (const frame of widths.frames) assert.deepEqual(frame, widths.before, 'Exit preserves child widths');
+                await dialog.waitFor({ state: 'hidden' });
+            };
+
+            await checkExit(search);
+            assert.deepEqual(await layout(), original, 'Closing search keeps the scrollbar and content position');
+
+            await page.locator('[data-feature-browse]').click();
+            const recommendations = page.locator('[data-feature-browser]');
+            assert.deepEqual(await layout(), original, 'Opening the recommendations keeps the page width');
+            await checkExit(recommendations);
+        } finally {
+            await context.close();
+        }
+    }
+}
+
+async function verifyGlassSurfaces(browser) {
+    const context = await contextFor(browser, {
+        colorScheme: 'dark', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce'
+    });
+    try {
+        const page = await context.newPage();
+        await page.goto(base + '/posts/2026/2604/', { waitUntil: 'domcontentloaded' });
+        const header = page.locator('.header.nav-dark');
+        await header.waitFor();
+        const finish = (element, pseudo) => {
+            const { backgroundColor, backdropFilter } = getComputedStyle(element, pseudo);
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            context.fillStyle = backgroundColor;
+            context.fillRect(0, 0, 1, 1);
+            return { alpha: context.getImageData(0, 0, 1, 1).data[3], backdropFilter };
+        };
+        assert.equal((await header.evaluate(finish)).alpha, 0, 'Dark theme leaves the blur layer exposed');
+        const bar = await header.evaluate(finish, '::before');
+        assert(bar.alpha > 175 && bar.alpha < 210, 'The dark bar keeps its translucent tint');
+        assert.match(bar.backdropFilter, /blur/);
+
+        await page.locator('.hamburger-menu').click();
+        const menu = page.locator('.mobile-nav-menu');
+        await menu.waitFor();
+        const menuSurface = await menu.evaluate(finish);
+        assert(menuSurface.alpha > bar.alpha && menuSurface.alpha < 255, 'The menu has a denser translucent surface');
+        assert.match(menuSurface.backdropFilter, /blur/);
+        await page.locator('.hamburger-menu').click();
+
+        await page.getByRole('button', { name: '打开目录' }).click();
+        const drawer = page.locator('.post-sidebar-group.active');
+        assert.match((await drawer.evaluate(finish)).backdropFilter, /blur/);
+        const session = await context.newCDPSession(page);
+        await session.send('Emulation.setEmulatedMedia', {
+            features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }]
+        });
+        await page.waitForFunction(() => {
+            const bar = document.querySelector('.header');
+            const drawer = document.querySelector('.post-sidebar-group.active');
+            return getComputedStyle(bar, '::before').backdropFilter === 'none' &&
+                getComputedStyle(drawer).backdropFilter === 'none';
+        });
+        assert.deepEqual(await header.evaluate(finish, '::before'), { alpha: 255, backdropFilter: 'none' });
+        assert.deepEqual(await drawer.evaluate(finish), { alpha: 255, backdropFilter: 'none' });
+    } finally {
+        await context.close();
+    }
+}
+
 async function verifyMotion(browser) {
     const context = await contextFor(browser, { viewport: { width: 1440, height: 900 } });
     await context.addInitScript(() => {
@@ -192,16 +300,33 @@ async function verifyHomepageModules(browser) {
         const panels = showcase.locator('[data-home-feature]');
         const shown = showcase.locator('[data-home-feature]:visible');
         const visited = new Set();
-        const size = await panels.count();
+        const shortcuts = showcase.locator('[data-feature-shortcuts] a');
+        const shortcutIds = await shortcuts.evaluateAll(links => links.map(link => link.dataset.featureShortcut));
+        const categories = await shortcuts.evaluateAll(links => links.map(link => link.dataset.shortcutCategory));
+        assert.equal(new Set(categories).size, 3);
+        const size = (await panels.count()) - shortcutIds.length;
         for (let index = 0; index < size; index++) {
             assert.equal(await shown.count(), 1);
             const current = await shown.getAttribute('data-home-feature');
+            assert(!shortcutIds.includes(current), 'The spotlight stays distinct from the three shortcuts');
             assert(!visited.has(current), 'Recommendations do not repeat within a round');
             visited.add(current);
             await showcase.locator('[data-feature-next]').click();
             assert.notEqual(await shown.getAttribute('data-home-feature'), current, 'Next changes the recommendation');
         }
-        assert(size >= 12, 'The pool spans tools, games and experiments');
+        assert(size >= 30, 'The pool spans tools, writing, learning, games and experiments');
+        const browse = showcase.locator('[data-feature-browse]');
+        const browserDialog = showcase.getByRole('dialog', { name:'浏览推荐' });
+        await browse.click();
+        assert.equal(await browserDialog.getByRole('link').count(), size + await showcase.locator('.showcase-shortcuts a').count());
+        const games = browserDialog.getByRole('button', { name:'游戏', exact:true });
+        await games.click();
+        assert.equal(await games.getAttribute('aria-pressed'), 'true');
+        assert.equal(await browserDialog.locator('[data-feature-group]:visible').count(), 1);
+        assert(await browserDialog.getByRole('link', { name:'五子棋' }).isVisible());
+        await page.keyboard.press('Escape');
+        await browserDialog.waitFor({ state:'hidden' });
+        assert(await browse.evaluate(button => button === document.activeElement));
         await showcase.locator('summary').click();
         await showcase.locator('[data-decision-weight]').fill('90');
         assert.match(await showcase.locator('[data-decision-result]').textContent(), /高铁/);
@@ -211,6 +336,20 @@ async function verifyHomepageModules(browser) {
         await showcase.locator('[data-showcase-mode="refraction"]').click();
         await showcase.locator('[data-incidence]').fill('60');
         assert.match(await showcase.locator('[data-refraction-result]').textContent(), /60° · 折射 41°/);
+        await page.reload({ waitUntil:'load' });
+        await browse.waitFor();
+        const newShortcutIds = await shortcuts.evaluateAll(links => links.map(link => link.dataset.featureShortcut));
+        assert.equal(newShortcutIds.length, 3);
+        assert(newShortcutIds.every(id => !shortcutIds.includes(id)), 'A refresh rotates the shortcuts');
+        const firstFeature = shown;
+        while (await firstFeature.getAttribute('target') === '_blank') {
+            await showcase.locator('[data-feature-next]').click();
+        }
+        const target = await firstFeature.getAttribute('href');
+        assert.equal(await firstFeature.evaluate(link => link.tagName), 'A');
+        const box = await firstFeature.boundingBox();
+        await firstFeature.click({ position:{ x:box.width - 5, y:5 } });
+        await page.waitForURL(url => url.pathname.replace(/\/(?:index)?\/?$/, '') === target.replace(/\/$/, ''));
     } finally {
         await context.close();
     }
@@ -315,9 +454,11 @@ async function verifySharedControls(browser) {
 }
 
 (async () => {
-    const browser = await playwright.chromium.launch();
+    const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
     try {
         await verifySharedControls(browser);
+        await verifyGlassSurfaces(browser);
+        await verifyFloatingDialogLayout(browser);
         await verifyMotion(browser);
         await verifyReducedMotion(browser, false);
         await verifyReducedMotion(browser, true);

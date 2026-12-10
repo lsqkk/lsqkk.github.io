@@ -61,7 +61,7 @@ export function organizeNotices(entries, today = localDate()) {
 
 export function mountNotices() {
     const dialog = document.createElement('dialog');
-    dialog.className = 'quark-site-dialog quark-inbox';
+    dialog.className = 'quark-site-dialog quark-inbox glass-surface glass-popover';
     dialog.setAttribute('data-dialog-motion', '');
     dialog.setAttribute('aria-labelledby', 'quark-notice-title');
     dialog.innerHTML = `<header><h2 id="quark-notice-title"><span><svg class="interface-icon" width="20" height="20" aria-hidden="true"><use href="/assets/img/interface-icons.svg#bell"></use></svg></span>通知中心</h2>

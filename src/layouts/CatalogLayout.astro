@@ -6,7 +6,7 @@ import GameCover from '../components/GameCover.astro';
 import PocketShelf from '../components/PocketShelf.astro';
 import InterfaceIcon from '../components/InterfaceIcon.astro';
 import { SITE_TITLE, SITE_URL } from "@siteConfig";
-interface Item { name: string; href: string; description?: string; tags?: string[]; isApp?: boolean; }
+interface Item { name: string; href: string; description?: string; tags?: string[]; icon?: string; isApp?: boolean; }
 interface Group { name: string; description?: string; items: Item[]; }
 interface Props { title: string; description: string; groups: Group[]; kind?: 'tool' | 'games' | 'lab' | 'blog'; }
 const { title, description, groups, kind = 'tool' } = Astro.props;
@@ -18,15 +18,6 @@ const directory = {
   lab: { href: '/a/', icon: 'lab' },
   blog: { href: '/blog/', icon: 'grid' },
 }[kind];
-const itemIcons = {
-  decision:'branch', pomodoro:'clock', 'random-wheel':'target', ti:'list', qai:'bot',
-  calculator:'calc', ref:'book', oj:'code', 'chat-analyzer':'chat', audio2txt:'audio',
-  ocr:'scan', markdown:'text', share:'share', pptremote:'screen', tphx:'image',
-  'image-emoji':'image', spotdiff:'target', test:'list', typeflow:'text', 'bili-card':'screen',
-  'kn-bo':'bookmark', quarkbot:'bot', physics:'lab', map:'globe', drive:'share',
-  terminal:'code', live:'screen', 'chat-room':'chat', 'music-visualizer':'audio',
-  '360':'image', log:'clock', lyb:'chat', project:'code', dt:'image', hot:'audio', friends:'globe',
-};
 ---
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -64,7 +55,7 @@ const itemIcons = {
       <aside class="catalog-rail" aria-label="随行架">
       <details class="catalog-pocket-disclosure" data-pocket-disclosure hidden open>
         <summary>随行架 <span data-pocket-summary>0</span><span class="catalog-pocket-chevron" aria-hidden="true">⌄</span></summary>
-        <PocketShelf />
+        <PocketShelf catalog />
       </details>
       </aside>
       <div class="catalog-layout">
@@ -78,10 +69,8 @@ const itemIcons = {
             <div class="catalog-grid">
               {group.items.map((item) => {
                 const external = /^https?:\/\//.test(item.href) && !item.href.startsWith(SITE_URL + '/');
-                const url = new URL(item.href, SITE_URL);
-                const key = external ? url.hostname.split('.')[0] : url.pathname.split('/').filter(Boolean).at(-1);
-                const itemIcon = itemIcons[key as keyof typeof itemIcons] || directory.icon;
-                return <div class="catalog-item" data-catalog-item><a class="catalog-card" href={item.href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} data-catalog-card data-search={[item.name, item.description, group.name, ...(item.tags || [])].filter(Boolean).join(' ').toLocaleLowerCase()}>
+                const itemIcon = item.icon || directory.icon;
+                return <div class="catalog-item" data-catalog-item><a class="catalog-card tactile-surface" href={item.href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} data-catalog-card data-search={[item.name, item.description, group.name, ...(item.tags || [])].filter(Boolean).join(' ').toLocaleLowerCase()}>
                   {kind === 'games' ? <GameCover href={item.href} /> : <span class="catalog-card-icon"><InterfaceIcon name={itemIcon} /></span>}
                   <div class="catalog-card-body"><h3>{item.name}</h3>
                   {item.description && <p>{item.description}</p>}

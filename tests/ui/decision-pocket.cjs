@@ -31,7 +31,19 @@ async function chooseBlank(page) {
     const page = await ctx.newPage(); const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base + '/tool/');
-    await page.locator('[data-pocket-pin="/tool/decision"]').click();
+    const shelf = page.locator('.catalog-rail .pocket-shelf');
+    const surface = el => {
+      const style = getComputedStyle(el);
+      return [style.backgroundColor, style.backdropFilter, style.boxShadow];
+    };
+    await shelf.waitFor();
+    const emptySurface = await shelf.evaluate(surface);
+    const decisionPin = page.locator('[data-pocket-pin="/tool/decision"]');
+    await decisionPin.click();
+    assert.deepEqual(await shelf.evaluate(surface), emptySurface, 'the first pin preserves the shelf surface');
+    await shelf.locator('[data-pocket-remove="/tool/decision"]').click();
+    assert.deepEqual(await shelf.evaluate(surface), emptySurface, 'removing the last pin preserves the shelf surface');
+    await decisionPin.click();
     check('pin adds link without navigating', page.url().endsWith('/tool/') && await page.locator('[data-pocket-items] a[href="/tool/decision"]').count() === 1);
     check('pin button exposes state', await page.locator('[data-pocket-pin="/tool/decision"]').getAttribute('aria-pressed') === 'true');
     const peer = await ctx.newPage(); await peer.goto(base + '/games/');

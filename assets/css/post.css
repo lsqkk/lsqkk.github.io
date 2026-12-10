@@ -127,8 +127,6 @@ html:has(body.post-layout-page) {
     padding: 0.6rem 0.85rem;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-md);
-    background: var(--surface);
-    box-shadow: var(--shadow-main);
     color: var(--text-main);
     font-size: 0.92rem;
     line-height: 1.65;
@@ -1177,8 +1175,11 @@ body.post-layout-page .post-sidebar-group {
     border-radius: 0;
     box-shadow: none;
 }
-body.dark-mode.post-layout-page .post-sidebar-group {
-    background: transparent;
+@media (min-width:1101px) {
+    .post-sidebar-group.glass-surface {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
 }
 
 /* 封面标题需要一层极轻的暗色阴影保证可读性 */
@@ -1217,7 +1218,7 @@ body.post-layout-page .post-hero-title { background:transparent; border:0; paddi
     padding: 0 0.7rem;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-md);
-    background: var(--surface);
+    background: var(--glass-fill, var(--surface));
     color: var(--text-main);
     font: 650 0.82rem/1 var(--interface-font);
     white-space: nowrap;
@@ -1248,7 +1249,7 @@ body.post-layout-page .post-hero-title { background:transparent; border:0; paddi
 .share-button { min-height:40px; }
 @media (max-width:1100px) {
   body.post-layout-page .post-layout-wrap { grid-template-columns:minmax(0,1fr); }
-  body.post-layout-page .post-sidebar-group.active { position:fixed; inset:0 0 0 auto; width:min(340px,calc(100vw - 32px)); height:100dvh; max-height:100dvh; padding:76px 24px max(24px,env(safe-area-inset-bottom)); background:var(--surface-overlay); z-index:2000; border-left:1px solid var(--line); overflow-y:auto; overscroll-behavior:contain; }
+  body.post-layout-page .post-sidebar-group.active { position:fixed; inset:0 0 0 auto; width:min(340px,calc(100vw - 32px)); height:100dvh; max-height:100dvh; padding:76px 24px max(24px,env(safe-area-inset-bottom)); background:var(--glass-fill, var(--surface-overlay)); z-index:2000; border-left:1px solid var(--line); overflow-y:auto; overscroll-behavior:contain; }
   body.post-layout-page .post-sidebar-group.active .post-sidebar-scroll { max-height:none; overflow:visible; }
   .post-sidebar-close { display:grid; place-items:center; position:absolute; top:18px; right:18px; width:44px; height:44px; background:var(--surface-soft); color:var(--text-main); font-size:24px; }
   .sidebar-backdrop { z-index:1999; }

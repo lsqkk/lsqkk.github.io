@@ -1,13 +1,11 @@
 ---
 import fs from "node:fs/promises";
 import path from "node:path";
+import registry from "../../assets/data/features.json";
+import { getFeatureMenu } from "../../assets/js/feature-catalog.mjs";
 
 const PROJECT_ROOT = process.cwd();
 const postsPath = path.join(PROJECT_ROOT, "posts", "posts.json");
-const toolPath = path.join(PROJECT_ROOT, "assets", "pages", "tool", "tool.json");
-const gamePath = path.join(PROJECT_ROOT, "assets", "pages", "games", "game.json");
-const projectPath = path.join(PROJECT_ROOT, "assets", "pages", "a", "projects.json");
-const functionsPath = path.join(PROJECT_ROOT, "assets", "pages", "blog", "functions.json");
 
 const safeReadJson = async (filePath: string) => {
   try {
@@ -18,23 +16,6 @@ const safeReadJson = async (filePath: string) => {
 };
 
 const posts = (await safeReadJson(postsPath)) || [];
-const toolData = (await safeReadJson(toolPath)) || {};
-const gameData = (await safeReadJson(gamePath)) || {};
-const projectData = (await safeReadJson(projectPath)) || {};
-const functionsData = (await safeReadJson(functionsPath)) || {};
-
-const normalizeLabLink = (link: string) => {
-  if (!link) return "#";
-  if (link.startsWith("http://") || link.startsWith("https://") || link.startsWith("/")) return link;
-  return `/a/${link}`;
-};
-
-const normalizeGamesLink = (link: string) => {
-  if (!link) return "#";
-  if (link.startsWith("http://") || link.startsWith("https://") || link.startsWith("/")) return link;
-  return `/games/${link}`;
-};
-
 const columnItems = Array.from(
   new Set(
     (posts || [])
@@ -58,53 +39,10 @@ const navHoverData = {
       ],
     },
   ],
-  tool: (toolData.categories || [])
-    .map((cat: any) => ({
-      title: cat.name || "工具",
-      items: (cat.tools || []).map((item: any) => ({
-        name: item.name || "未命名",
-        link: item.url || "#",
-        target: item.target || "_blank",
-      })),
-    }))
-    .filter((section: any) => section.items.length > 0),
-  games: [
-    { title: "多人联机", items: gameData.multiplayer || [] },
-    { title: "校园探索", items: gameData.singlePlayer || [] },
-    { title: "休闲益智", items: gameData.classic || [] },
-    { title: "互动叙事", items: gameData.narrative || [] },
-  ]
-    .map((group: any) => ({
-      title: group.title,
-      items: (group.items || []).map((item: any) => ({
-        name: item.name || "未命名",
-        link: normalizeGamesLink(item.link || ""),
-        target: "_blank",
-      })),
-    }))
-    .filter((section: any) => section.items.length > 0),
-  a: (projectData.categories || [])
-    .map((cat: any) => ({
-      title: cat.name || "实验室",
-      items: (cat.projects || []).map((item: any) => ({
-        name: item.name || "未命名",
-        link: normalizeLabLink(item.link || ""),
-        target: "_blank",
-      })),
-    }))
-    .filter((section: any) => section.items.length > 0),
-  blog: (functionsData.categories || [])
-    .map((cat: any) => ({
-      title: cat.name || "更多",
-      items: (cat.functions || [])
-        .filter((item: any) => !["/posts", "/tool", "/games", "/a", "/blog"].includes(item.link))
-        .map((item: any) => ({
-          name: item.name || "未命名",
-          link: item.link || "#",
-          target: item.target === "_self" ? "_self" : "_blank",
-        })),
-    }))
-    .filter((section: any) => section.items.length > 0),
+  tool: getFeatureMenu(registry, 'tool'),
+  games: getFeatureMenu(registry, 'games'),
+  a: getFeatureMenu(registry, 'a'),
+  blog: getFeatureMenu(registry, 'blog'),
 };
 ---
 

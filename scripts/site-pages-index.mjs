@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import registry from "../assets/data/features.json" with { type: "json" };
 
 export default function sitePagesIndex() {
   return {
@@ -14,7 +15,6 @@ export default function sitePagesIndex() {
 }
 
 async function writeSitePagesIndex(distRoot) {
-  const root = process.cwd();
   const distJsonDir = path.join(distRoot, "json");
   await fs.mkdir(distJsonDir, { recursive: true });
 
@@ -44,16 +44,6 @@ async function writeSitePagesIndex(distRoot) {
     } catch {
       return String(url || "").replace(/^\//, "").replace(/\/$/, "");
     }
-  };
-
-  const normalizeInternalPath = (link, prefix = "") => {
-    if (!link) return "";
-    const raw = String(link).trim();
-    if (!raw) return "";
-    if (raw.startsWith("http://") || raw.startsWith("https://")) return "";
-    if (raw.startsWith("/")) return normalizePath(raw);
-    if (prefix) return normalizePath(`/${prefix}/${raw}`);
-    return normalizePath(`/${raw}`);
   };
 
   const sitemapCandidates = [
@@ -109,68 +99,13 @@ async function writeSitePagesIndex(distRoot) {
     });
   }
 
-  const extraEntries = [];
-  const loadJson = async (relPath) => {
-    try {
-      const raw = await fs.readFile(path.join(root, relPath), "utf-8");
-      return JSON.parse(raw);
-    } catch {
-      return null;
-    }
-  };
-
-  const toolData = await loadJson(path.join("assets", "pages", "tool", "tool.json"));
-  if (toolData?.categories) {
-    toolData.categories.forEach((cat) => {
-      (cat.tools || []).forEach((tool) => {
-        const pathValue = normalizeInternalPath(tool.url || tool.link || "");
-        if (!pathValue) return;
-        extraEntries.push({ path: pathValue, title: tool.name || pathValue });
-      });
-    });
-  }
-
-  const gamesData = await loadJson(path.join("assets", "pages", "games", "game.json"));
-  if (gamesData) {
-    ["multiplayer", "singlePlayer", "classic"].forEach((key) => {
-      (gamesData[key] || []).forEach((game) => {
-        const pathValue = normalizeInternalPath(game.link || "", "games");
-        if (!pathValue) return;
-        const directoryHref = game.link.endsWith("/") ? `/${pathValue}/` : undefined;
-        extraEntries.push({ path: pathValue, title: game.name || pathValue, href: directoryHref });
-      });
-    });
-  }
-
-  const labData = await loadJson(path.join("assets", "pages", "a", "projects.json"));
-  if (labData?.categories) {
-    labData.categories.forEach((cat) => {
-      (cat.projects || []).forEach((proj) => {
-        const pathValue = normalizeInternalPath(proj.link || "", "a");
-        if (!pathValue) return;
-        extraEntries.push({ path: pathValue, title: proj.name || pathValue });
-      });
-    });
-  }
-
-  const blogData = await loadJson(path.join("assets", "pages", "blog", "functions.json"));
-  if (blogData?.categories) {
-    blogData.categories.forEach((cat) => {
-      (cat.functions || []).forEach((fn) => {
-        const pathValue = normalizeInternalPath(fn.link || "");
-        if (!pathValue) return;
-        extraEntries.push({ path: pathValue, title: fn.name || pathValue });
-      });
-    });
-  }
-
-  const mergedMap = new Map();
-  entries.forEach((item) => mergedMap.set(item.path, item));
-  for (const item of extraEntries) {
-    if (!item.path) continue;
-    if (mergedMap.has(item.path)) continue;
-    const { href } = await readPage(item.path);
-    mergedMap.set(item.path, { ...item, href: item.href ?? href });
+  const mergedMap = new Map(entries.map(item => [item.path, item]));
+  for (const feature of Object.values(registry.features)) {
+    if (!feature.href.startsWith('/')) continue;
+    const pathValue = normalizePath(feature.href);
+    if (mergedMap.has(pathValue)) continue;
+    const { href } = await readPage(pathValue);
+    mergedMap.set(pathValue, { path: pathValue, title: feature.name, href });
   }
 
   const outPath = path.join(distJsonDir, "site-pages.json");

@@ -1,7 +1,9 @@
 ---
 import HomeModuleClose from './HomeModuleClose.astro';
 import InterfaceIcon from './InterfaceIcon.astro';
-import toolCatalog from '../../assets/pages/tool/tool.json';
+import registry from '../../assets/data/features.json';
+import HomeFeatureLink from './HomeFeatureLink.astro';
+import type { FeatureRegistry } from '../../assets/js/feature-catalog.mjs';
 
 const modes = [
   { id: 'decision', label: '工具', icon: 'tool' },
@@ -10,45 +12,67 @@ const modes = [
 ];
 const black = [5, 6, 7, 9];
 const white = [1, 2, 12, 13];
-const biliCard = toolCatalog.categories.flatMap(category => category.tools).find(tool => tool.name === 'B 站卡片生成器')!;
-const features = [
-  { title: 'PPT 遥控', href: '/tool/pptremote/', icon: 'screen', flow: ['电脑播放', '手机扫码', '无线翻页'], detail: '手机控制电脑上的演示，讲台上也能翻页。' },
-  { title: '图床', href: '/a/pic/', icon: 'image', flow: ['选择图片', '上传', '复制链接'], detail: '上传图片后获取链接，可直接插入 Markdown。' },
-  { title: '闪传', href: '/a/share/', icon: 'share', flow: ['创建房间', '连接设备', '发送文件'], detail: '通过房间连接不同设备，在浏览器里收发文件。' },
-  { title: 'B 站卡片', href: biliCard.url, icon: 'file', flow: ['视频链接', '生成预览', '导出卡片'], detail: '把 B 站视频信息排成一张可分享的卡片。' },
-  { title: '权衡', href: '/tool/decision/', icon: 'target', flow: ['列出方案', '填写评分', '试算权重'], detail: '比较几个方案，试出哪项偏好会让排名反转。' },
-  { title: '图片文字识别', href: '/tool/ocr/', icon: 'scan', flow: ['导入截图', '批量识别', '对照原图'], detail: '从截图里提取文字，按置信度回到原图核对。' },
-  { title: 'Markdown 工作台', href: '/tool/markdown/', icon: 'text', flow: ['编辑文档', '协作预览', '排版导出'], detail: '边写边预览，可多人协作，支持导出 Word、PDF 和 HTML。' },
-  { title: '五子棋', href: '/games/5ziqi/', icon: 'game', flow: ['选择模式', '落子对弈', '复盘悔棋'], detail: '和电脑练手、同屏双人下棋，或建房邀请好友。' },
-  { title: '交大图寻', href: '/xjtx/', icon: 'globe', flow: ['观察照片', '地图标点', '核对距离'], detail: '从照片辨认西安交大兴庆校区，在地图上猜拍摄位置。' },
-  { title: '谍报风云', href: '/games/spy-signal/', icon: 'game', flow: ['邀请好友', '领取词牌', '描述与投票'], detail: '开房玩卧底推理，根据每轮发言和投票找出异阵营玩家。' },
-  { title: '每日答题', href: '/games/dati/', icon: 'clock', flow: ['开始今日挑战', '回答五题', '回看错题'], detail: '每天做五道题，也可单选题库练习并重做错题。' },
-  { title: '声音频谱实验室', href: '/a/music-visualizer/', icon: 'audio', flow: ['录音或导入', '测量频谱', '独听频带'], detail: '比较不同声音的频谱和基频，还能叠加曲线与导出数据。' },
-  { title: '360° 全景交大', href: '/a/360/', icon: 'globe', flow: ['挑选场景', '环顾四周', '沿地图换点'], detail: '在 WebGL 全景里逛交大，用场景地图切换观察位置。' },
-  { title: '夸克会议', href: '/a/meet/', icon: 'screen', flow: ['预览设备', '链接入会', '共享屏幕'], detail: '在浏览器里开最多六人的会议，可共享屏幕和记个人纪要。' },
-  { title: 'QuarkOJ', href: '/a/oj/', icon: 'code', flow: ['挑一道题', '提交代码', '查看评测'], detail: '从题库选题，用在线评测检查代码，再到讨论区看解法。' },
-  { title: '牛顿环测曲率', href: '/a/physics/optics/newton-rings/', icon: 'lab', flow: ['调节显微镜', '测量暗环', '计算曲率'], detail: '用两组暗环读数，反推平凸透镜的曲率半径。' },
-  { title: '折射与全反射', href: '/a/physics/optics/refraction/', icon: 'lab', flow: ['交换介质', '切换偏振', '读取反射率'], detail: '改变入射角，对照两种偏振的反射率曲线找临界角。' },
-  { title: '夸克地图', href: '/a/map/', icon: 'globe', flow: ['查找地点', '绘制线路', '导出 GeoJSON'], detail: '在地图上画点和路线，或导入 GeoJSON 查看已有数据。' },
-];
+
+const catalog: FeatureRegistry = registry;
+const features = Object.entries(catalog.features).flatMap(([id, feature]) => feature.home ? [{
+  id,
+  href: feature.href,
+  category: feature.home.category,
+  title: feature.home.title || feature.name,
+  description: feature.home.description || feature.description,
+  icon: feature.icon || 'grid',
+}] : []);
+const categories = ['效率工具', '写作与创作', '学习与阅读', '游戏', '实验与探索'];
+const groups = Map.groupBy(features, feature => feature.category);
+const orderedCategories = [...new Set([...categories, ...groups.keys()])].filter(category => groups.has(category));
+const orderedFeatures = orderedCategories.flatMap(category => groups.get(category)!);
+const shortcutOptions = orderedFeatures.filter(feature => feature.href.startsWith('/'));
+const fallbackShortcuts = orderedCategories
+  .map(category => shortcutOptions.find(feature => feature.category === category && feature !== orderedFeatures[0]))
+  .filter(feature => feature !== undefined)
+  .slice(0, 3);
 ---
 <section class="home-showcase" data-home-module="homeShowcase" aria-labelledby="showcase-title">
   <header class="showcase-header">
     <h2 id="showcase-title">推荐功能</h2>
-    <button type="button" class="showcase-next" data-feature-next>换一个 <InterfaceIcon name="chevron-right" /></button>
+    <div class="showcase-actions">
+      <button type="button" data-feature-next hidden>换一个 <InterfaceIcon name="refresh" /></button>
+      <button type="button" data-feature-browse hidden aria-haspopup="dialog">查看全部 <span>{features.length}</span></button>
+    </div>
     <HomeModuleClose name="homeShowcase" />
   </header>
 
-  {features.map((feature, index) => <div class="showcase-panel" data-home-feature={index} hidden={index !== 0}>
-    <div class="showcase-copy">
-      <h3>{feature.title}</h3>
-      <p>{feature.detail}</p>
-      <a href={feature.href}>打开{feature.title}<InterfaceIcon name="chevron-right" /></a>
+  <div class="showcase-spotlight">
+    {orderedFeatures.map((feature, index) => <HomeFeatureLink {...feature} featured hidden={index !== 0} />)}
+  </div>
+  <div class="showcase-shortcuts" data-feature-shortcuts>
+    {fallbackShortcuts.map(feature => <HomeFeatureLink {...feature} shortcut />)}
+  </div>
+  <template data-feature-shortcut-options>
+    {shortcutOptions.map(feature => <HomeFeatureLink {...feature} shortcut />)}
+  </template>
+  <p class="showcase-announcement" role="status" data-feature-announcement></p>
+
+  <dialog class="showcase-browser app-dialog glass-surface glass-popover" aria-labelledby="showcase-browser-title" data-feature-browser>
+    <header class="showcase-browser-header">
+      <h2 id="showcase-browser-title">浏览推荐</h2>
+      <button type="button" aria-label="关闭推荐浏览" data-feature-close><InterfaceIcon name="close" /></button>
+    </header>
+    <div class="showcase-filters" role="group" aria-label="按类别筛选">
+      {['全部', ...orderedCategories].map((category, index) => (
+        <button type="button" data-feature-filter={category} aria-pressed={String(index === 0)}>{category}</button>
+      ))}
     </div>
-    <ol class="showcase-flow" aria-label={`${feature.title}操作流程`}>
-      {feature.flow.map((step, index) => <li><InterfaceIcon name={index === 1 ? feature.icon : index === 0 ? 'grid' : 'chevron-right'} />{step}</li>)}
-    </ol>
-  </div>)}
+    <div class="showcase-browser-body" data-feature-scroll>
+      <p class="showcase-count" role="status" data-feature-count>共 {features.length} 项</p>
+      {orderedCategories.map(category => <section class="showcase-browser-group" data-feature-group={category}>
+        <h3>{category}</h3>
+        <div class="showcase-browser-grid">
+          {groups.get(category)!.map(feature => <HomeFeatureLink {...feature} />)}
+        </div>
+      </section>)}
+    </div>
+  </dialog>
 
   <details class="showcase-extras" data-disclosure-motion>
     <summary>动手试玩</summary>
@@ -106,26 +130,89 @@ const features = [
 <script>
   const features = Array.from(document.querySelectorAll<HTMLElement>('[data-home-feature]'));
   const nextFeature = document.querySelector<HTMLButtonElement>('[data-feature-next]')!;
-  let currentFeature = 0;
-  const candidates = features.map((_, index) => index);
-  let remaining = candidates.slice();
+  const announcement = document.querySelector<HTMLElement>('[data-feature-announcement]')!;
+  const shortcuts = document.querySelector<HTMLElement>('[data-feature-shortcuts]')!;
+  const template = document.querySelector<HTMLTemplateElement>('[data-feature-shortcut-options]')!;
+  const options = Array.from(template.content.querySelectorAll<HTMLAnchorElement>('[data-feature-shortcut]'));
+  const storageKey = 'quark.home.recent-recommendations';
+  let previous = new Set<string>();
+  try {
+    previous = new Set((sessionStorage.getItem(storageKey) || '').split(','));
+  } catch { /* Rotation still works when session storage is unavailable. */ }
 
-  function showFeature(index: number) {
-    features[currentFeature].hidden = true;
-    currentFeature = index;
-    features[currentFeature].hidden = false;
-    nextFeature.setAttribute('aria-label', `换一个推荐，当前是${features[currentFeature].querySelector('h3')!.textContent}`);
+  function pick<T>(items: T[]) {
+    return items[Math.floor(Math.random() * items.length)];
   }
+
+  const chosen = new Set<string>();
+  const shortcutGroups = [...new Set(options.map(option => option.dataset.shortcutCategory))];
+  const shortcutLinks: Node[] = [];
+  while (chosen.size < 3 && shortcutGroups.length) {
+    const fresh = options.filter(option =>
+      shortcutGroups.includes(option.dataset.shortcutCategory) && !previous.has(option.dataset.featureShortcut!));
+    const category = fresh.length ? pick(fresh).dataset.shortcutCategory : pick(shortcutGroups);
+    const group = (fresh.length ? fresh : options).filter(option => option.dataset.shortcutCategory === category);
+    const option = pick(group);
+    shortcutLinks.push(option.cloneNode(true));
+    chosen.add(option.dataset.featureShortcut!);
+    shortcutGroups.splice(shortcutGroups.indexOf(category), 1);
+  }
+  shortcuts.replaceChildren(...shortcutLinks);
+  try {
+    sessionStorage.setItem(storageKey, [...chosen].join(','));
+  } catch { /* Rotation still works when session storage is unavailable. */ }
+
+  const candidates = features.flatMap((feature, index) => chosen.has(feature.dataset.homeFeature!) ? [] : [index]);
+  let currentFeature = pick(candidates);
+  if (currentFeature !== undefined) {
+    features[0].hidden = true;
+    features[currentFeature].hidden = false;
+  }
+  let remaining = candidates.filter(index => index !== currentFeature);
 
   function drawFeature() {
-    const previous = remaining.length ? null : currentFeature;
-    if (previous !== null) remaining = candidates.filter(index => index !== previous);
-    showFeature(remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0]);
-    if (previous !== null) remaining.push(previous);
+    const last = currentFeature;
+    const newRound = remaining.length === 0;
+    if (newRound) remaining = candidates.filter(index => index !== last);
+    features[last].hidden = true;
+    currentFeature = remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0];
+    features[currentFeature].hidden = false;
+    announcement.textContent = features[currentFeature].querySelector('h3')!.textContent;
+    if (newRound) remaining.push(last);
   }
 
-  drawFeature();
+  nextFeature.hidden = candidates.length < 2;
   nextFeature.addEventListener('click', drawFeature);
+
+  const browse = document.querySelector<HTMLButtonElement>('[data-feature-browse]')!;
+  const browser = document.querySelector<HTMLDialogElement>('[data-feature-browser]')!;
+  const scroll = browser.querySelector<HTMLElement>('[data-feature-scroll]')!;
+  const browserCount = browser.querySelector<HTMLElement>('[data-feature-count]')!;
+  const filters = Array.from(browser.querySelectorAll<HTMLButtonElement>('[data-feature-filter]'));
+  const groups = Array.from(browser.querySelectorAll<HTMLElement>('[data-feature-group]'));
+  const close = browser.querySelector<HTMLButtonElement>('[data-feature-close]')!;
+
+  browse.hidden = false;
+  browse.addEventListener('click', () => {
+    browser.showModal();
+    filters.find(filter => filter.getAttribute('aria-pressed') === 'true')?.focus({ preventScroll: true });
+  });
+  close.addEventListener('click', () => browser.close());
+  browser.addEventListener('click', event => {
+    if (event.target === browser) browser.close();
+  });
+  browser.addEventListener('close', () => browse.focus({ preventScroll: true }));
+  for (const filter of filters) filter.addEventListener('click', () => {
+    for (const button of filters) button.setAttribute('aria-pressed', String(button === filter));
+    let count = 0;
+    for (const group of groups) {
+      group.hidden = filter.dataset.featureFilter !== '全部' && filter.dataset.featureFilter !== group.dataset.featureGroup;
+      if (!group.hidden) count += group.querySelectorAll('a').length;
+    }
+    browserCount.textContent = '共 ' + count + ' 项';
+    scroll.scrollTop = 0;
+  });
+
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-showcase-mode]'));
   for (const button of buttons) button.addEventListener('click', () => {
     for (const option of buttons) {
@@ -188,18 +275,45 @@ const features = [
 
 <style>
   .home-showcase { min-width:0; border:1px solid var(--line); border-radius:14px; background:var(--surface-strong); color:var(--text-main); font-family:var(--interface-font); container-type:inline-size; }
-  .showcase-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; min-height:46px; padding:4px 43px 4px 12px; border-bottom:1px solid var(--line); }
-  .showcase-header h2 { margin:0; font:680 .93rem/1.25 var(--interface-font); }
-  .showcase-next { display:inline-flex; align-items:center; gap:2px; min-height:32px; padding:0 5px; border:0; border-radius:7px; background:transparent; color:var(--text-subtle); cursor:pointer; font:600 .77rem var(--interface-font); }
-  .showcase-next:hover { background:var(--surface-soft); color:var(--text-main); }
-  .showcase-next svg { width:13px; height:13px; }
-  .showcase-flow { display:flex; justify-content:space-evenly; align-items:center; gap:4px; min-width:0; margin:0; padding:10px 6px; list-style:none; border:1px solid var(--line); border-radius:9px; background:var(--surface-soft); }
-  .showcase-flow li { display:grid; place-items:center; gap:6px; color:var(--text-subtle); text-align:center; font:570 .72rem/1.35 var(--interface-font); }
-  .showcase-flow li svg { width:19px; height:19px; color:var(--accent); }
+  .showcase-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 10px; min-height:48px; padding:4px 44px 4px 15px; border-bottom:1px solid var(--line); }
+  .showcase-header h2, .showcase-browser-header h2 { margin:0; font:680 .96rem/1.25 var(--interface-font); }
+  .showcase-actions { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+  .showcase-actions button, .showcase-browser-header button, .showcase-filters button {
+    display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:36px; padding:0 8px;
+    border:1px solid transparent; border-radius:8px; background:transparent; color:var(--text-subtle);
+    cursor:pointer; font:610 .78rem/1.25 var(--interface-font);
+  }
+  .showcase-actions button[hidden] { display:none; }
+  .showcase-actions button:hover, .showcase-browser-header button:hover, .showcase-filters button:hover { background:var(--surface-soft); color:var(--text-main); }
+  .showcase-actions button span { color:var(--text-subtle); font-size:.73rem; font-variant-numeric:tabular-nums; }
+  .showcase-actions button svg { width:14px; height:14px; }
+  .showcase-spotlight { min-width:0; }
+  .showcase-shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:4px 9px; border-top:1px solid var(--line); }
+  @container (max-width:440px) { .showcase-shortcuts { grid-template-columns:minmax(0,1fr); } }
+  .showcase-announcement { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); margin:0; }
+  .showcase-browser {
+    box-sizing:border-box; width:min(700px,calc(100% - 24px)); max-height:min(730px,calc(100dvh - 32px));
+    position:fixed; inset:0; margin:auto; padding:0; border:1px solid var(--line-strong); border-radius:16px; color:var(--text-main); overflow:hidden; flex-direction:column;
+  }
+  .showcase-browser[open] { display:flex; }
+  .showcase-browser-header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px 5px 18px; }
+  .showcase-browser-header button { width:38px; height:38px; }
+  .showcase-filters { display:flex; flex-wrap:wrap; gap:3px 5px; padding:4px 14px 10px; border-bottom:1px solid var(--line); }
+  .showcase-filters button { min-height:36px; padding-inline:10px; }
+  .showcase-filters button[aria-pressed="true"] { color:var(--accent); background:var(--accent-soft); border-color:var(--line); }
+  .showcase-browser-body { overflow-y:auto; overscroll-behavior:contain; min-height:0; padding:0 16px 16px; scrollbar-gutter:stable; }
+  .showcase-count { margin:12px 0; color:var(--text-subtle); font:.78rem/1.3 var(--interface-font); }
+  .showcase-browser-group:not([hidden]) ~ .showcase-browser-group:not([hidden]) { margin-top:16px; }
+  .showcase-browser-group > h3 { margin:0 0 7px; font:650 .83rem/1.4 var(--interface-font); }
+  .showcase-browser-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:14px; }
+  @media (max-width:560px) {
+    .showcase-browser-grid { grid-template-columns:minmax(0,1fr); }
+    .showcase-filters button { padding-inline:7px; }
+  }
   .showcase-extras { border-top:1px solid var(--line); }
   .showcase-extras > summary { min-height:34px; padding:5px 12px; box-sizing:border-box; color:var(--text-subtle); cursor:pointer; font:620 .75rem/1.9 var(--interface-font); }
   .showcase-extras > .showcase-modes { margin:0 10px; }
-  .showcase-modes { border:1px solid var(--line); border-radius:8px; background:var(--surface-soft); }
+  .showcase-modes { border-radius:8px; }
   .showcase-modes button { display:flex; align-items:center; justify-content:center; gap:4px; min-height:30px; padding:0 7px; border:0; border-radius:6px; background:transparent; color:var(--text-subtle); cursor:pointer; white-space:nowrap; font:630 .76rem/1.2 var(--interface-font); }
   .showcase-modes button[aria-pressed="true"] { color:var(--accent); }
   .showcase-modes svg, .showcase-copy a svg { width:14px; height:14px; }
@@ -210,7 +324,7 @@ const features = [
   .showcase-copy p { margin:0; color:var(--text-subtle); font:.79rem/1.53 var(--interface-font); }
   .showcase-copy a { display:inline-flex; align-items:center; gap:2px; min-height:36px; color:var(--accent); font:640 .78rem/1.3 var(--interface-font); text-decoration:none; }
   .showcase-copy a:hover { color:var(--text-main); }
-  .showcase-stage { box-sizing:border-box; display:grid; align-content:center; min-height:147px; gap:6px; min-width:0; padding:8px 12px; border:1px solid var(--line); border-radius:9px; background:var(--surface-soft); color:var(--text-subtle); font:.74rem/1.3 var(--interface-font); }
+  .showcase-stage { box-sizing:border-box; display:grid; align-content:center; min-height:147px; gap:6px; min-width:0; padding:8px 12px; color:var(--text-subtle); font:.74rem/1.3 var(--interface-font); }
   .showcase-stage output { color:var(--text-main); font-variant-numeric:tabular-nums; }
   .showcase-range { display:flex; align-items:center; min-width:0; gap:7px; min-height:30px; }
   .showcase-range span { flex:none; }

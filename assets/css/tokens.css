@@ -121,6 +121,7 @@
     --surface-tint: rgba(122, 162, 255, 0.08);
     --surface-card: #171a20;
     --surface-overlay: #1b1f26;
+    --glass-bar-opacity: 76%;
 
     --text-main: #e7e9ee;
     --text-subtle: #a3adbb;
@@ -196,6 +197,7 @@
   --surface-tint: rgba(122, 162, 255, 0.08);
   --surface-card: #171a20;
   --surface-overlay: #1b1f26;
+  --glass-bar-opacity: 76%;
 
   --text-main: #e7e9ee;
   --text-subtle: #a3adbb;

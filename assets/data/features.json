@@ -1,0 +1,711 @@
+{
+  "features": {
+    "360": {
+      "name": "360°全景交大",
+      "href": "/a/360",
+      "description": "沉浸式体验交大校园全景，使用 WebGL 实现 360 度浏览",
+      "icon": "image",
+      "home": {
+        "category": "实验与探索",
+        "title": "360° 全景交大",
+        "description": "在全景中环顾校园，用场景地图切换观察位置。"
+      }
+    },
+    "130923": {
+      "name": "个人网站画廊",
+      "href": "https://130923.xyz/",
+      "description": "我的个人网站与项目画廊。",
+      "tags": [
+        "个人主页",
+        "网站画廊"
+      ]
+    },
+    "decision": {
+      "name": "权衡 · 决策实验室",
+      "href": "/tool/decision",
+      "description": "比较几个方案的取舍，拖动偏好，看看结论在哪里改变。支持本地草稿与导出。",
+      "icon": "branch",
+      "home": {
+        "category": "效率工具",
+        "description": "比较几个备选方案，试出哪项偏好会让排名反转。"
+      }
+    },
+    "pomodoro": {
+      "name": "智能番茄钟",
+      "href": "/tool/pomodoro",
+      "description": "沉浸计时、暂存打断事项，查看近七天的专注记录。",
+      "icon": "clock",
+      "home": {
+        "category": "效率工具",
+        "description": "专注时先记下临时打断，结束后回看近七天的专注记录。"
+      }
+    },
+    "random-wheel": {
+      "name": "随机转盘",
+      "href": "/tool/random-wheel",
+      "description": "查看加权概率，现场抽取正选和有序候补。",
+      "icon": "target",
+      "home": {
+        "category": "效率工具",
+        "description": "为选项设定权重，一次抽出正选和候补。"
+      }
+    },
+    "ti": {
+      "name": "思政题库抽测",
+      "href": "/tool/ti",
+      "description": "随机抽题练习，检验思政知识的掌握情况。",
+      "icon": "list"
+    },
+    "qai": {
+      "name": "Q-AI WebUI",
+      "href": "/a/qai",
+      "description": "配置模型、预设与附件，管理长对话。",
+      "icon": "bot"
+    },
+    "calculator": {
+      "name": "高级科学计算器",
+      "href": "/tool/calculator",
+      "description": "表达式计算、方程求解、微积分与矩阵运算。",
+      "icon": "calc",
+      "home": {
+        "category": "学习与阅读",
+        "title": "科学计算器",
+        "description": "求解方程、算积分或处理矩阵，也能直接输入表达式。"
+      }
+    },
+    "ref": {
+      "name": "论文参考文献生成",
+      "href": "/tool/ref",
+      "description": "编辑、排序和批量导出中文参考文献清单。",
+      "icon": "book",
+      "home": {
+        "category": "学习与阅读",
+        "title": "参考文献生成",
+        "description": "批量整理、排序和导出论文参考文献。"
+      }
+    },
+    "oj": {
+      "name": "Quark OJ 在线判题",
+      "href": "/a/oj",
+      "description": "浏览编程题目，提交代码并查看评测结果。",
+      "icon": "code",
+      "home": {
+        "category": "学习与阅读",
+        "title": "QuarkOJ",
+        "description": "从题库选题，提交代码，再到讨论区看解法。"
+      }
+    },
+    "chat-analyzer": {
+      "name": "聊天记录词频与语境",
+      "href": "/tool/chat-analyzer",
+      "description": "生成词云，点击高频词回查带行号的原句。",
+      "tags": [
+        "本地处理"
+      ],
+      "icon": "chat",
+      "home": {
+        "category": "写作与创作",
+        "title": "聊天记录分析",
+        "description": "生成词云，从高频词回查聊天原句。"
+      }
+    },
+    "audio2txt": {
+      "name": "语音转文字与口语整理",
+      "href": "/tool/audio2txt",
+      "description": "实时转写或粘贴原稿，本地去口水词，或用免费 AI 按语境整理所选片段。",
+      "icon": "audio",
+      "home": {
+        "category": "写作与创作",
+        "title": "语音转文字",
+        "description": "实时转写或粘贴原稿，把口语整理成便于阅读的文字。"
+      }
+    },
+    "ocr": {
+      "name": "OCR 文字识别与原图校对",
+      "href": "/tool/ocr",
+      "description": "批量识别图片和剪贴板截图，按置信度定位原图并核对疑点。",
+      "tags": [
+        "本地处理"
+      ],
+      "icon": "scan",
+      "home": {
+        "category": "写作与创作",
+        "title": "图片文字识别",
+        "description": "批量提取截图文字，再按置信度回到原图核对。"
+      }
+    },
+    "markdown": {
+      "name": "Markdown 编辑器",
+      "href": "/tool/markdown",
+      "description": "本地笔记、实时预览、多人协同，以及 PDF、Word 和 HTML 排版导出。",
+      "icon": "text",
+      "home": {
+        "category": "写作与创作",
+        "title": "Markdown 工作台",
+        "description": "边写边预览，支持协作编辑与 Word、PDF、HTML 导出。"
+      }
+    },
+    "share": {
+      "name": "夸克闪传 QuarkShare",
+      "href": "/a/share",
+      "description": "通过浏览器直接传送文件给另一台设备。",
+      "tags": [
+        "需要两台设备"
+      ],
+      "icon": "share",
+      "home": {
+        "category": "效率工具",
+        "title": "夸克闪传",
+        "description": "用房间连接不同设备，在浏览器里直接收发文件。"
+      }
+    },
+    "pptremote": {
+      "name": "PPT遥控器",
+      "href": "/tool/pptremote",
+      "description": "手机配对控制 PowerPoint 翻页、指针与屏幕，并记录演示时长。",
+      "icon": "screen",
+      "home": {
+        "category": "效率工具",
+        "title": "PPT 遥控",
+        "description": "手机扫码配对，在讲台上也能控制电脑上的演示。"
+      }
+    },
+    "tphx": {
+      "name": "图片混淆与还原",
+      "href": "/tool/tphx",
+      "description": "通过空间填充曲线混淆图片，并支持还原操作。",
+      "icon": "image"
+    },
+    "image-emoji": {
+      "name": "图片转Emoji",
+      "href": "/tool/image-emoji",
+      "description": "将图片转换成由 Emoji 拼成的图像。",
+      "icon": "image",
+      "home": {
+        "category": "写作与创作",
+        "title": "图片转 Emoji",
+        "description": "用 Emoji 拼出原图，可调整生成的图像。"
+      }
+    },
+    "spotdiff": {
+      "name": "找不同辅助",
+      "href": "/tool/spotdiff",
+      "description": "对比两张图片，查找不同之处。",
+      "icon": "target"
+    },
+    "bili-card": {
+      "name": "B 站卡片生成器",
+      "href": "https://bili-card.130923.xyz/",
+      "description": "把 B 站内容生成便于分享的卡片。",
+      "icon": "screen",
+      "home": {
+        "category": "写作与创作",
+        "title": "B 站卡片",
+        "description": "把 B 站视频信息排成一张可分享的卡片。"
+      }
+    },
+    "test": {
+      "name": "科技伦理立场测试",
+      "href": "/tool/test",
+      "description": "选择问卷，探索你的观点与偏好。",
+      "icon": "list"
+    },
+    "typeflow": {
+      "name": "打字练习与分析",
+      "href": "/tool/typeflow",
+      "description": "练习中文与英文输入，查看速度、准确率和错误模式。",
+      "icon": "text",
+      "home": {
+        "category": "学习与阅读",
+        "description": "练习中英文输入，回看速度、准确率和易错模式。"
+      }
+    },
+    "kn-bo": {
+      "name": "知识边界",
+      "href": "https://kn-bo.130923.xyz/",
+      "description": "通过通识问答，看看自己熟悉哪些领域，还有哪些值得探索。",
+      "icon": "bookmark",
+      "home": {
+        "category": "学习与阅读",
+        "description": "用通识问答看看自己熟悉哪些领域。"
+      }
+    },
+    "5ziqi": {
+      "name": "五子棋对战",
+      "href": "/games/5ziqi",
+      "description": "邀请朋友在线对弈，分享房间即可开始一盘五子棋。",
+      "icon": "game",
+      "home": {
+        "category": "游戏",
+        "title": "五子棋",
+        "description": "和电脑练手、同屏双人下棋，或建房邀请好友。"
+      }
+    },
+    "spy-signal": {
+      "name": "谍报风云",
+      "href": "/games/spy-signal",
+      "description": "四人组队交换暗号，在推理与监听中寻找线索。",
+      "icon": "game",
+      "home": {
+        "category": "游戏",
+        "description": "开房玩卧底推理，根据发言和投票找出异阵营玩家。"
+      }
+    },
+    "dati": {
+      "name": "每日答题",
+      "href": "/games/dati",
+      "description": "独自练习或与朋友对战，在知识问答中一较高下。",
+      "icon": "game",
+      "home": {
+        "category": "游戏",
+        "description": "每天做五道题，也可针对单个题库练习并重做错题。"
+      }
+    },
+    "ttrpg": {
+      "name": "跑团助手 TTRPG",
+      "href": "https://ttrpg.183107.xyz/",
+      "description": "和朋友一起跑团时使用的 AI 助手，与 @txy571 共同开发。",
+      "icon": "game"
+    },
+    "xjtx": {
+      "name": "交大图寻（兴庆）",
+      "href": "/xjtx/",
+      "description": "观察真实校园照片，找出它在交大兴庆校区的位置。",
+      "icon": "game",
+      "home": {
+        "category": "游戏",
+        "title": "交大图寻",
+        "description": "看照片，在地图上猜西安交大兴庆校区的拍摄位置。"
+      }
+    },
+    "foxi-cow-sudoku": {
+      "name": "佛系消消消纯净版",
+      "href": "/foxi-cow-sudoku/",
+      "description": "结合数独的数字推理与扫雷的线索判断。",
+      "icon": "game",
+      "home": {
+        "category": "游戏",
+        "title": "佛系消消消",
+        "description": "把数独的数字推理和扫雷的线索判断放进同一盘。"
+      }
+    },
+    "world-unfinished": {
+      "name": "世界尚未完成",
+      "href": "/world-unfinished/",
+      "description": "一款关于普通人如何生活在技术剧变时代的互动叙事游戏。",
+      "icon": "game",
+      "home": {
+        "category": "游戏",
+        "description": "在关于技术剧变的互动故事里，决定普通角色如何生活。"
+      }
+    },
+    "map": {
+      "name": "夸克地图",
+      "href": "/a/map",
+      "description": "地点搜索、驾车路线、碰面选址与三维地形，支持绘图和 GeoJSON 导入导出",
+      "icon": "globe",
+      "home": {
+        "category": "实验与探索",
+        "description": "在地图上找地点、绘制路线，或导入 GeoJSON 查看自己的数据。"
+      }
+    },
+    "physics": {
+      "name": "Physics 项目",
+      "href": "/a/physics",
+      "description": "七个光学、波动与力学实验，可测临界角、干涉条纹、波速和单摆周期",
+      "icon": "lab"
+    },
+    "music-visualizer": {
+      "name": "声音频谱实验室",
+      "href": "/a/music-visualizer",
+      "description": "用麦克风或本地音频测量声谱和基频，独听指定频带，叠加两帧频谱并导出 CSV。",
+      "icon": "audio",
+      "home": {
+        "category": "实验与探索",
+        "description": "比较不同声音的频谱和基频，叠加曲线或单独试听频带。"
+      }
+    },
+    "guide-vehicle": {
+      "name": "指南车",
+      "href": "/guide-vehicle/",
+      "description": "通过交互动画观察指南车转向时如何保持指向。",
+      "home": {
+        "category": "实验与探索",
+        "description": "转动交互模型，观察车身换向时车上人偶如何保持指向。"
+      }
+    },
+    "live": {
+      "name": "夸克LIVE直播间",
+      "href": "/a/live",
+      "description": "奇夸克实时互动直播平台",
+      "icon": "screen"
+    },
+    "meet": {
+      "name": "夸克会议",
+      "href": "/a/meet",
+      "description": "浏览器小组会议，支持设备预览、音视频、屏幕共享、聊天和个人纪要。",
+      "tags": [
+        "最多 6 人",
+        "链接入会"
+      ],
+      "home": {
+        "category": "效率工具",
+        "description": "在浏览器里开最多六人的会议，可共享屏幕和记个人纪要。"
+      }
+    },
+    "chat-room": {
+      "name": "夸克聊天室",
+      "href": "/a/chat-room",
+      "description": "轻量实时聊天室实验，支持多人消息同步",
+      "icon": "chat"
+    },
+    "quarkbot": {
+      "name": "QuarkBot",
+      "href": "/a/quarkbot",
+      "description": "问站内、理解当前页，继续或管理从各页面发起的对话",
+      "icon": "bot"
+    },
+    "terminal": {
+      "name": "夸克终端",
+      "href": "/a/terminal",
+      "description": "纯前端网页模拟终端，支持自定义指令",
+      "icon": "code"
+    },
+    "online": {
+      "name": "在线用户看板",
+      "href": "/a/online",
+      "description": "实时查看当前在线访客，展示在线轨迹与页面信息"
+    },
+    "pic": {
+      "name": "夸克图床",
+      "href": "/a/pic",
+      "description": "批量上传图片到 Cloudflare R2，支持尺寸与格式调整、嵌入代码和本机历史",
+      "home": {
+        "category": "写作与创作",
+        "description": "批量上传图片，调整尺寸后复制链接或 Markdown 嵌入代码。"
+      }
+    },
+    "lyb": {
+      "name": "奇夸克留言板",
+      "href": "/blog/lyb",
+      "description": "用户互动与留言交流平台，支持实时评论和消息通知",
+      "icon": "chat"
+    },
+    "quark-api": {
+      "name": "Quark API",
+      "href": "https://quark-api.130923.xyz/",
+      "description": "查看 Quark API 的服务与接口。"
+    },
+    "lab": {
+      "name": "工作台",
+      "href": "https://lab.130923.xyz/",
+      "description": "奇夸克的个人后端实验室。"
+    },
+    "posts": {
+      "name": "文章",
+      "href": "/posts",
+      "description": "浏览所有博客文章，按标签和时间排序",
+      "tags": [
+        "内容",
+        "核心功能"
+      ]
+    },
+    "desk": {
+      "name": "拾页 · 阅读工作台",
+      "href": "/desk/",
+      "description": "按空闲时间选读、沿主题路线探索，保存摘录与想法，带出处导出阅读手记",
+      "tags": [
+        "阅读",
+        "本地优先"
+      ],
+      "home": {
+        "category": "学习与阅读",
+        "description": "挑一篇符合空闲时间的文章，把摘录和想法存成阅读手记。"
+      }
+    },
+    "tool": {
+      "name": "工具箱",
+      "href": "/tool",
+      "description": "集合各类实用工具，提高创作和管理效率",
+      "tags": [
+        "实用工具",
+        "效率"
+      ]
+    },
+    "games": {
+      "name": "游戏",
+      "href": "/games",
+      "description": "休闲娱乐游戏，提供轻松的互动体验",
+      "tags": [
+        "娱乐",
+        "联机",
+        "前端"
+      ]
+    },
+    "dt": {
+      "name": "站主动态",
+      "href": "/blog/dt",
+      "description": "查看站主的最新动态和活动信息",
+      "tags": [
+        "社交",
+        "更新"
+      ],
+      "icon": "image"
+    },
+    "friends": {
+      "name": "友链",
+      "href": "/blog/friends",
+      "description": "友链信息展示区",
+      "tags": [
+        "朋友",
+        "链接"
+      ],
+      "icon": "globe"
+    },
+    "log": {
+      "name": "更新日志",
+      "href": "/blog/log",
+      "description": "记录网站的功能更新和版本发布信息",
+      "tags": [
+        "系统",
+        "公告"
+      ],
+      "icon": "clock"
+    },
+    "project": {
+      "name": "项目",
+      "href": "/blog/project",
+      "description": "查看站主公开 GitHub 项目仓库",
+      "tags": [
+        "代码",
+        "开源"
+      ],
+      "icon": "code"
+    },
+    "hot": {
+      "name": "热榜对照",
+      "href": "/blog/hot/",
+      "description": "并排查看两个平台的热榜，用真实快照追踪名次变化，并按关键词筛选。",
+      "tags": [
+        "资讯",
+        "跨平台"
+      ],
+      "icon": "audio",
+      "home": {
+        "category": "实验与探索",
+        "description": "并排对比两个平台的热榜，查看快照中的名次变化。"
+      }
+    },
+    "a": {
+      "name": "前端实验室",
+      "href": "/a",
+      "description": "前端技术实验和效果展示区域",
+      "tags": [
+        "开发",
+        "实验"
+      ]
+    },
+    "daily": {
+      "name": "知选 · 阅读档案",
+      "href": "/blog/daily/",
+      "description": "回看原夸克日报的收藏，按主题和空闲时间挑选文章，生成一组短读清单。",
+      "tags": [
+        "知乎精选",
+        "阅读"
+      ],
+      "home": {
+        "category": "学习与阅读",
+        "description": "按主题和时间挑选收藏文章，生成一组短读清单。"
+      }
+    },
+    "quarkdoc": {
+      "name": "夸克文档 QuarkDoc",
+      "href": "/quarkdoc",
+      "description": "奇夸克的文档与知识库项目，系统地整理和分享技术笔记、开源项目文档、博客文章的延伸内容以及其他值得记录的知识。由MkDocs构建页面。",
+      "tags": [
+        "文档",
+        "知识库"
+      ]
+    },
+    "marxism": {
+      "name": "问题链：马克思主义思想问题地形",
+      "href": "https://marxism.130923.xyz/",
+      "description": "一个以问题链梳理马克思主义思想的学习网站。",
+      "tags": [
+        "马克思主义",
+        "学习"
+      ]
+    },
+    "the-communist": {
+      "name": "公共休息室",
+      "href": "https://the-communist.party/#/?lang=zh",
+      "description": "一个购物袋，一本书，一个卖晨报的地方。沿着物件，走进人们争取劳动尊严、公共资源和共同生活的历史。",
+      "tags": [
+        "公共生活",
+        "劳动史"
+      ]
+    },
+    "academic-homepage": {
+      "name": "个人学术主页",
+      "href": "/academic-homepage",
+      "description": "我的学术主页。一个基于 Minimal Light 主题修改的学术个人主页模板，适用于本科生、研究生或研究人员展示个人信息、项目经历、竞赛获奖等内容。",
+      "tags": [
+        "学术",
+        "个人主页"
+      ]
+    },
+    "auto2506": {
+      "name": "自动化 2506 之家",
+      "href": "https://auto2506.github.io/",
+      "description": "自动化 2506 班级互助网站。",
+      "tags": [
+        "校园",
+        "班级互助"
+      ]
+    },
+    "chuang": {
+      "name": "窗",
+      "href": "https://chuang.130923.xyz/",
+      "description": "Linux 桌面应用。把此刻的天空，留在桌面。",
+      "tags": [
+        "自研应用",
+        "Linux"
+      ],
+      "type": "app"
+    },
+    "ql": {
+      "name": "打扰税",
+      "href": "https://ql.130923.xyz/",
+      "description": "安卓应用。用通知使用权，把每天收到的通知折算成注意力秒数，按税率表结账，出一张纸质税单。",
+      "tags": [
+        "自研应用",
+        "安卓"
+      ],
+      "type": "app"
+    },
+    "Backthread": {
+      "name": "回线",
+      "href": "https://lsqkk.github.io/Backthread/",
+      "description": "基于 WinUI 的 Windows 11 x64 窗口回访工具。",
+      "tags": [
+        "自研应用",
+        "Windows 11 x64"
+      ],
+      "type": "app"
+    },
+    "my-library": {
+      "name": "藏书录",
+      "href": "https://my-library.130923.xyz/",
+      "description": "安卓私人书架应用，整理和查找自己的藏书。",
+      "tags": [
+        "自研应用",
+        "安卓"
+      ],
+      "type": "app"
+    },
+    "newton-rings": {
+      "name": "牛顿环测曲率",
+      "href": "/a/physics/optics/newton-rings/",
+      "description": "用两组暗环读数，反推平凸透镜的曲率半径。",
+      "icon": "lab",
+      "home": {
+        "category": "实验与探索"
+      }
+    },
+    "refraction": {
+      "name": "折射与全反射",
+      "href": "/a/physics/optics/refraction/",
+      "description": "改变入射角，对照两种偏振的反射率曲线找临界角。",
+      "icon": "lab",
+      "home": {
+        "category": "实验与探索"
+      }
+    }
+  },
+  "directories": {
+    "tool": [
+      {
+        "name": "生活",
+        "items": ["decision", "pomodoro", "random-wheel"]
+      },
+      {
+        "name": "学术",
+        "items": ["ti", "qai", "calculator", "ref", "oj"]
+      },
+      {
+        "name": "文本",
+        "items": ["chat-analyzer", "audio2txt", "ocr", "markdown"]
+      },
+      {
+        "name": "实时协同",
+        "items": ["share", "pptremote"]
+      },
+      {
+        "name": "图片",
+        "items": ["tphx", "image-emoji", "spotdiff", "bili-card"]
+      },
+      {
+        "name": "练习与自测",
+        "items": ["test", "typeflow", "kn-bo"]
+      }
+    ],
+    "games": [
+      {
+        "name": "多人联机",
+        "items": ["5ziqi", "spy-signal", "dati", "ttrpg"]
+      },
+      {
+        "name": "校园探索",
+        "items": ["xjtx"]
+      },
+      {
+        "name": "休闲益智",
+        "items": ["foxi-cow-sudoku"]
+      },
+      {
+        "name": "互动叙事",
+        "items": ["world-unfinished"]
+      }
+    ],
+    "a": [
+      {
+        "name": "空间与可视化",
+        "items": ["360", "map", "physics", "music-visualizer", "guide-vehicle"]
+      },
+      {
+        "name": "实时协同与通信",
+        "items": ["live", {"id":"share","name":"夸克闪传","description":"用连接码或二维码在线收发文件，也可以创建加密的限时离线包。","tags":["在线直传","限时取件"]}, "meet", "chat-room"]
+      },
+      {
+        "name": "AI 与开发实验",
+        "items": ["quarkbot", {"id":"oj","name":"QuarkOJ","description":"题库 + 在线判题 + 讨论系统的一体化实验平台"}, "terminal", "online"]
+      },
+      {
+        "name": "内容与创作",
+        "items": ["pic", "lyb"]
+      },
+      {
+        "name": "后端与 API",
+        "items": ["quark-api", "lab"]
+      }
+    ],
+    "blog": [
+      {
+        "name": "基础功能",
+        "items": ["posts", "desk", "tool", "games", "dt", {"id":"lyb","name":"留言板","description":"用户留言和反馈交流区域","tags":["互动","实验"]}, "friends", "log", "project"]
+      },
+      {
+        "name": "实验功能",
+        "items": ["hot", "a", {"id":"live","name":"直播 LIVE","description":"实时直播功能和互动平台","tags":["直播","实验"]}]
+      },
+      {
+        "name": "学习与阅读",
+        "items": ["daily", "quarkdoc", "marxism", "the-communist"]
+      },
+      {
+        "name": "网站与应用",
+        "items": ["academic-homepage", "130923", "auto2506", "chuang", "ql", "Backthread", "my-library"]
+      }
+    ]
+  }
+}

@@ -1,3 +1,5 @@
+import { getFeatureGroups, loadFeatureRegistry } from './feature-catalog.mjs';
+
 let indexPromise;
 let fulltextPromise;
 
@@ -27,14 +29,14 @@ export function siteRouteKey(pathname) {
 
 export async function loadSearchIndex() {
     if (indexPromise) return indexPromise;
-    const files = ['/json/site-pages.json', '/json/posts.json', '/assets/pages/tool/tool.json',
-        '/assets/pages/a/projects.json', '/assets/pages/blog/functions.json', '/assets/pages/games/game.json'];
-    indexPromise = Promise.all(files.map(async (url) => {
+    const files = ['/json/site-pages.json', '/json/posts.json'];
+    const requests = files.map(async url => {
         try {
             const response = await fetch(url, { redirect: 'error' });
             return response.ok ? await response.json() : null;
         } catch { return null; }
-    })).then(([pages, posts, tools, labs, blog, games]) => {
+    });
+    indexPromise = Promise.all([...requests, loadFeatureRegistry().catch(() => null)]).then(([pages, posts, registry]) => {
         const records = new Map();
         const add = (path, title, type, description = '', indexedHref, meta) => {
             if (!path || !title) return;
@@ -48,13 +50,6 @@ export async function loadSearchIndex() {
                 title: String(title).slice(0, 140), type,
                 description: String(description || previous?.description || '').slice(0, 220),
                 ...(meta && { meta }) });
-        };
-        const addCatalog = (catalog, collection, prefix, type) => {
-            (catalog?.categories || []).flatMap((category) => category[collection] || []).forEach((item) => {
-                const path = item.url || item.link;
-                if (path) add(/^(\/|https?:)/i.test(path) ? path : `/${prefix}${path}`,
-                    item.name, type, item.description || item.desc || item.intro || '');
-            });
         };
         add('/', '奇夸克首页', '导航');
         add('/tool/', '工具箱', '导航');
@@ -71,17 +66,22 @@ export async function loadSearchIndex() {
             post.file && `/posts/${post.file.replace(/\.md$/, '')}`, post.title, '文章',
             post.description || post.summary, undefined,
             { tags: post.tags || [], columns: post.columns || [], date: post.date, wordCount: post.wordCount }));
-        addCatalog(blog, 'functions', 'blog/', '博客');
-        addCatalog(labs, 'projects', 'a/', '实验室');
-        addCatalog(tools, 'tools', 'tool/', '工具');
-        add('/desk/', '拾页 · 阅读工作台', '导航', '继续阅读、待读清单与私人摘录');
-        add('/a/qai/', 'QAI WebUI', '工具', '配置模型、预设和附件，管理长对话');
-        add('/a/quarkbot/', 'QuarkBot', '实验室', '问站内、理解当前页，继续之前的会话');
-        add('/settings/', '网站设置', '导航', '调整主题、字体、动效和 AI 连接');
-        for (const game of Object.values(games || {}).flat()) {
-            if (game.link) add(/^(\/|https?:)/i.test(game.link) ? game.link : `/games/${game.link}`, game.name, '游戏', game.description);
+        if (registry) {
+            const indexed = new Set();
+            for (const [directory, type] of Object.entries({ blog: '博客', a: '实验室', tool: '工具', games: '游戏' })) {
+                for (const { items } of getFeatureGroups(registry, directory)) {
+                    for (const item of items) {
+                        add(item.href, item.name, type, item.description);
+                        indexed.add(item.id);
+                    }
+                }
+            }
+            for (const [id, item] of Object.entries(registry.features)) {
+                if (!indexed.has(id)) add(item.href, item.name, item.home?.category || '页面', item.description);
+            }
         }
-        if (![pages, posts, tools, labs, blog, games].some(Boolean)) throw new Error('站点索引暂时无法加载');
+        add('/settings/', '网站设置', '导航', '调整主题、字体、动效和 AI 连接');
+        if (![pages, posts, registry].some(Boolean)) throw new Error('站点索引暂时无法加载');
         return [...records.values()];
     }).catch((error) => { indexPromise = undefined; throw error; });
     return indexPromise;

@@ -89,7 +89,7 @@ export async function mountQuickSearch(localize) {
     function open(trigger, anchor) {
         if (!dialog) {
             dialog = document.createElement('dialog');
-            dialog.className = 'quick-search';
+            dialog.className = 'quick-search glass-surface glass-popover';
             dialog.setAttribute('aria-labelledby', 'quick-search-title');
             dialog.innerHTML = `<header>
                 <h2 class="quick-search-sr" id="quick-search-title">搜索奇夸克</h2>
@@ -112,7 +112,9 @@ export async function mountQuickSearch(localize) {
             clear.onclick = () => { input.value = ''; input.focus(); void update(); };
             dialog.querySelector('[data-close]').onclick = () => dialog.close();
             dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
-            dialog.addEventListener('close', () => source?.focus({ preventScroll: true }));
+            dialog.addEventListener('close', () => {
+                if (!dialog.open && source?.isConnected) source.focus({ preventScroll: true });
+            });
             dialog.addEventListener('keydown', (event) => {
                 if (event.key !== 'Escape' || event.isComposing) return;
                 event.preventDefault();

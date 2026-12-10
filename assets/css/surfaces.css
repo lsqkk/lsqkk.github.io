@@ -1,0 +1,52 @@
+/* Translucency is reserved for UI that floats above active content. */
+.glass-surface, .glass-bar::before {
+    --glass-solid: var(--surface-strong);
+    --glass-fill: var(--glass-solid);
+    background-color: var(--glass-fill);
+}
+.glass-popover {
+    --glass-solid: var(--surface-overlay, var(--surface-strong));
+    --glass-elevation: 0 7px 21px rgb(10 18 30 / .12);
+    box-shadow: var(--glass-elevation);
+}
+.glass-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    --glass-opacity: var(--glass-bar-opacity, 84%);
+    --glass-blur: 10px;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (color: color-mix(in srgb, black, transparent)) {
+    @media (forced-colors: none) {
+        .glass-surface, .glass-bar::before {
+            --glass-fill: color-mix(in srgb, var(--glass-solid) var(--glass-opacity, 88%), transparent);
+            -webkit-backdrop-filter: blur(var(--glass-blur, 10px));
+            backdrop-filter: blur(var(--glass-blur, 10px));
+        }
+    }
+}
+@media (prefers-reduced-transparency: reduce) {
+    .glass-surface, .glass-bar::before {
+        --glass-fill: var(--glass-solid);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+/* A small light edge and press response for ordinary, opaque links. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+    .tactile-surface:hover {
+        background-image: linear-gradient(135deg, color-mix(in srgb, var(--accent) 4%, transparent), transparent 68%);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion="reduce"]) body:not(.reduce-motion) .tactile-surface {
+        transition: scale 140ms var(--ease-out), border-color 150ms ease-out, color 150ms ease-out;
+    }
+    html:not([data-motion="reduce"]) body:not(.reduce-motion) .tactile-surface:active {
+        scale: .99;
+        transition-duration: 65ms;
+    }
+}

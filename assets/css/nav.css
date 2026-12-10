@@ -1,7 +1,4 @@
-/* ============================================================
-   全站导航 — 扁平、低噪声
-   实色表面 + 1px 描边 + 小圆角，不使用模糊与渐变。
-   ============================================================ */
+/* 全站导航与展开菜单 */
 
 .header {
     position: fixed;
@@ -10,11 +7,9 @@
     height: 60px;
     display: flex;
     align-items: center;
-    background: var(--surface-strong);
     color: var(--text-main);
     border-bottom: 1px solid var(--line);
     transition: transform 0.24s ease, opacity 0.24s ease;
-    will-change: transform, opacity;
 }
 
 .header.header-hidden {
@@ -245,10 +240,8 @@
     right: 0;
     min-width: 220px;
     padding: 10px;
-    background: var(--surface-strong);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-main);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -365,10 +358,8 @@
     margin: 0;
     padding: 6px;
     list-style: none;
-    background: var(--surface-strong);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-main);
     display: grid;
     gap: 1px;
     opacity: 0;
@@ -474,11 +465,9 @@
         overflow: auto;
         overscroll-behavior: contain;
         padding: 10px;
-        background: var(--surface-strong);
         color: var(--text-main);
         border: 1px solid var(--line-strong);
         border-radius: 16px;
-        box-shadow: var(--shadow-main);
         visibility: hidden;
         opacity: 0;
         pointer-events: none;
@@ -599,10 +588,8 @@ html[data-motion="reduce"] :is(.mobile-nav-menu, .hamburger-menu, .hamburger-men
     max-width: 240px;
     max-height: 360px;
     padding: 8px;
-    background: var(--surface-strong);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-main);
 }
 
 .nav-hover-item .nav-hover-menu {
@@ -713,13 +700,6 @@ html[data-motion="reduce"] :is(.mobile-nav-menu, .hamburger-menu, .hamburger-men
     }
 }
 
-/* 兼容：旧脚本可能仍会添加 nav-dark，令牌已处理主题差异 */
-.header.nav-dark {
-    background: var(--surface-strong);
-    border-bottom-color: var(--line);
-    box-shadow: none;
-}
-
 /* A profile is an avatar on touch screens, with a full circular hit target. */
 .nav-user-trigger { cursor:pointer; font:inherit; }
 .nav-user-menu { max-width:calc(100vw - 32px); }
@@ -806,7 +786,7 @@ html[data-motion="reduce"] :is(.mobile-nav-menu, .hamburger-menu, .hamburger-men
         block-size: 32px;
     }
 }
-.nav-hover-menu.nav-hover-body, .nav-hover-item .nav-hover-menu { border-radius:13px; box-shadow:0 12px 30px #0e1b3029; }
+.nav-hover-menu.nav-hover-body, .nav-hover-item .nav-hover-menu { border-radius:13px; }
 .nav-hover-section-title { display:flex; align-items:center; gap:7px; padding-inline:9px; font:640 .74rem/1.5 var(--interface-font); letter-spacing:0; }
 .nav-hover-section-title .interface-icon { width:15px; height:15px; color:var(--accent); }
 .nav-hover-list a { display:flex; align-items:center; gap:7px; margin-block:2px; padding:7px 9px; border-radius:7px; font:540 .86rem/1.45 var(--interface-font); overflow-wrap:anywhere; }

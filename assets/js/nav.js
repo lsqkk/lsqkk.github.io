@@ -299,7 +299,7 @@ function generateNavHTML(config) {
     };
     return `
     <div class="header-placeholder"></div>
-    <div class="header">
+    <div class="header glass-bar">
         <div class="header-content">
             <div class="header-left">
                 <img src="${config.logo.url}" alt="${config.logo.alt}"
@@ -316,7 +316,7 @@ function generateNavHTML(config) {
         if (hoverKey) {
             return `<li class="nav-hover-item" data-hover-key="${hoverKey}">
                         ${navItem(item)}
-                        <div class="nav-hover-menu" id="nav-hover-${hoverKey}"></div>
+                        <div class="nav-hover-menu glass-surface glass-popover" id="nav-hover-${hoverKey}"></div>
                     </li>`;
         }
         return `<li>${navItem(item)}</li>`;
@@ -328,7 +328,7 @@ function generateNavHTML(config) {
                                 ${interfaceIcon("globe")}<span class="language-label">${getLanguageOption(currentLanguage).label}</span>
                                 ${svgIcon('chevron-down')}
                             </button>
-                            <ul class="language-menu" role="listbox">
+                            <ul class="language-menu glass-surface glass-popover" role="listbox">
                                 ${renderLanguageMenuItems()}
                             </ul>
                             <select id="languageSelector" class="language-selector" aria-hidden="true" tabindex="-1">
@@ -362,7 +362,7 @@ function generateNavHTML(config) {
                 </button>
             </div>
         </div>
-        <nav class="mobile-nav-menu" id="mobilenavsidebar" aria-label="站点导航" inert>
+        <nav class="mobile-nav-menu glass-surface glass-popover" id="mobilenavsidebar" aria-label="站点导航" inert>
             <ul class="mobile-nav-links">
                 ${config.navItems.map(item => `<li>${navItem(item)}</li>`).join('')}
             </ul>
@@ -461,18 +461,6 @@ const navHoverCache = {
 };
 const preloadedNavHover = window.__NAV_HOVER_DATA__ || null;
 
-function normalizeLabLink(link) {
-    if (!link) return '#';
-    if (link.startsWith('http://') || link.startsWith('https://') || link.startsWith('/')) return link;
-    return `/a/${link}`;
-}
-
-function normalizeGamesLink(link) {
-    if (!link) return '#';
-    if (link.startsWith('http://') || link.startsWith('https://') || link.startsWith('/')) return link;
-    return `/games/${link}`;
-}
-
 async function loadHoverSections(key) {
     if (navHoverCache[key]) return navHoverCache[key];
     if (preloadedNavHover && preloadedNavHover[key]) {
@@ -509,52 +497,9 @@ async function loadHoverSections(key) {
                 ...columnItems
             ]
         }];
-    } else if (key === 'tool') {
-        const data = await fetch('/assets/pages/tool/tool.json').then(r => r.json());
-        sections = (data.categories || []).map(cat => ({
-            title: cat.name || '工具',
-            items: (cat.tools || []).map(item => ({
-                name: item.name || '未命名',
-                link: item.url || '#',
-                target: item.target || '_self'
-            }))
-        })).filter(section => section.items.length > 0);
-    } else if (key === 'games') {
-        const data = await fetch('/assets/pages/games/game.json').then(r => r.json());
-        const groups = [
-            { title: '多人联机', items: data.multiplayer || [] },
-            { title: '校园探索', items: data.singlePlayer || [] },
-            { title: '休闲益智', items: data.classic || [] },
-            { title: '互动叙事', items: data.narrative || [] }
-        ];
-        sections = groups.map(group => ({
-            title: group.title,
-            items: group.items.map(item => ({
-                name: item.name || '未命名',
-                link: normalizeGamesLink(item.link || ''),
-                target: /^https?:/.test(item.link) ? '_blank' : '_self'
-            }))
-        })).filter(section => section.items.length > 0);
-    } else if (key === 'a') {
-        const data = await fetch('/assets/pages/a/projects.json').then(r => r.json());
-        sections = (data.categories || []).map(cat => ({
-            title: cat.name || '实验室',
-            items: (cat.projects || []).map(item => ({
-                name: item.name || '未命名',
-                link: normalizeLabLink(item.link || ''),
-                target: '_self'
-            }))
-        })).filter(section => section.items.length > 0);
-    } else if (key === 'blog') {
-        const data = await fetch('/assets/pages/blog/functions.json').then(r => r.json());
-        sections = (data.categories || []).map(cat => ({
-            title: cat.name || '更多',
-            items: (cat.functions || []).map(item => ({
-                name: item.name || '未命名',
-                link: item.link || '#',
-                target: '_self'
-            }))
-        })).filter(section => section.items.length > 0);
+    } else {
+        const { getFeatureMenu, loadFeatureRegistry } = await import('./feature-catalog.mjs');
+        sections = getFeatureMenu(await loadFeatureRegistry(), key);
     }
 
     navHoverCache[key] = sections;
@@ -935,7 +880,7 @@ function renderUserProfile(isLoggedIn) {
         <button class="user-pill nav-user-trigger" type="button" aria-label="打开用户菜单" title="打开用户菜单" aria-controls="nav-user-menu" aria-expanded="false">
             <img class="user-avatar" alt="">
         </button>
-        <div id="nav-user-menu" class="nav-user-menu" inert>
+        <div id="nav-user-menu" class="nav-user-menu glass-surface glass-popover" inert>
             <div class="nav-user-meta">
                 <img class="nav-user-avatar" alt="">
                 <div>

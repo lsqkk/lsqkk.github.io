@@ -384,66 +384,6 @@ SCHEMAS['src/config/json/city-banter.json'] = {
 }
 
 # ── 通用分类列表 schema（functions / projects / games / tools）─────
-CATEGORY_LIST_SCHEMA = {
-    'type': 'array',
-    'root_array': False,
-    'key': 'categories',
-    'item_schema': {
-        'name': {'label': '分类名称', 'type': 'text'},
-        'items': {
-            'label': '项目列表',
-            'type': 'array',
-            'key_field': 'functions',
-            'item_schema': {
-                'name': {'label': '名称', 'type': 'text'},
-                'description': {'label': '描述', 'type': 'textarea'},
-                'link': {'label': '链接', 'type': 'url'},
-                'target': {'label': '打开方式', 'type': 'select', 'options': [
-                    {'value': '_self', 'label': '当前页'},
-                    {'value': '_blank', 'label': '新标签页'},
-                    {'value': '_target', 'label': '默认'}
-                ]},
-            }
-        }
-    }
-}
-
-SCHEMAS['assets/pages/blog/functions.json'] = {
-    'title': '博客功能列表',
-    'description': '管理"更多"页面的功能分类与入口。',
-    'sections': [{'title': '功能分类', **CATEGORY_LIST_SCHEMA}]
-}
-
-SCHEMAS['assets/pages/a/projects.json'] = {
-    'title': '实验室项目列表',
-    'description': '管理"实验室"页面的项目分类与入口。',
-    'sections': [{'title': '项目分类', 'key': 'categories', **CATEGORY_LIST_SCHEMA}]
-}
-
-# games/game.json uses top-level keys as categories
-SCHEMAS['assets/pages/games/game.json'] = {
-    'title': '游戏列表',
-    'description': '管理"游戏"页面的游戏分类与入口。key 为分类标识。',
-    'type': 'keyval_obj',
-    'key_label': '分类标识',
-    'value_schema': {
-        'type': 'array',
-        'item_schema': {
-            'name': {'label': '名称', 'type': 'text'},
-            'link': {'label': '链接', 'type': 'text'},
-            'image': {'label': '图片', 'type': 'url'},
-        }
-    }
-}
-
-# tool/tool.json
-SCHEMAS['assets/pages/tool/tool.json'] = {
-    'title': '工具列表',
-    'description': '管理"工具"页面的工具分类与入口。',
-    'sections': [{'title': '工具分类', 'key': 'categories', **CATEGORY_LIST_SCHEMA}]
-}
-
-
 def get_schema(file_id):
     """根据文件路径获取表单 schema，无匹配时返回 None。"""
     # 直接匹配

@@ -1,10 +1,10 @@
 ---
 import { pocketCatalog } from '../utils/pocket-catalog';
 import InterfaceIcon from './InterfaceIcon.astro';
-interface Props { compact?: boolean; embedded?: boolean; }
-const { compact = false, embedded = false } = Astro.props;
+interface Props { compact?: boolean; embedded?: boolean; catalog?: boolean; }
+const { compact = false, embedded = false, catalog = false } = Astro.props;
 ---
-<section class:list={['pocket-shelf', { 'pocket-compact': compact }]} data-pocket-shelf data-compact={compact ? 'true' : undefined} hidden aria-label="随行架">
+<section class:list={['pocket-shelf', { 'pocket-compact': compact, 'glass-surface glass-popover': catalog }]} data-pocket-shelf data-compact={compact ? 'true' : undefined} hidden aria-label="随行架">
   {!embedded && <div class="pocket-heading">
     <h2><InterfaceIcon name="bookmark" />随行架</h2>
   </div>}

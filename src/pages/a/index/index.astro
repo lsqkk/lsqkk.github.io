@@ -1,6 +1,7 @@
 ---
 import CatalogLayout from '../../../layouts/CatalogLayout.astro';
-import data from '../../../../assets/pages/a/projects.json';
-const groups = data.categories.map(group=>({name:group.name,items:group.projects.map(item=>({name:item.name,href:item.link.startsWith('/')||/^https?:/.test(item.link)?item.link:'/a/'+item.link,description:item.description,tags:item.tags}))}));
+import registry from '../../../../assets/data/features.json';
+import { getFeatureGroups } from '../../../../assets/js/feature-catalog.mjs';
+const groups = getFeatureGroups(registry, 'a');
 ---
 <CatalogLayout title="实验室" description="奇夸克的实验项目目录，包含可视化、实时协作与开发工具。" groups={groups} kind="lab" />

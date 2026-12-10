@@ -1,23 +1,7 @@
 ---
 import CatalogLayout from '../../../layouts/CatalogLayout.astro';
-import data from '../../../../assets/pages/games/game.json';
-const descriptions = {
-  '5ziqi':'邀请朋友在线对弈，分享房间即可开始一盘五子棋。',
-  'spy-signal':'四人组队交换暗号，在推理与监听中寻找线索。',
-  'dati':'独自练习或与朋友对战，在知识问答中一较高下。'
-};
-const groups = [
-  {key:'multiplayer',name:'多人联机'},
-  {key:'singlePlayer',name:'校园探索'},
-  {key:'classic',name:'休闲益智'},
-  {key:'narrative',name:'互动叙事'}
-].map(group => ({
-  ...group,
-  items: data[group.key].map(item => ({
-    name: item.name,
-    href: /^(\/|https?:)/.test(item.link) ? item.link : '/games/' + item.link,
-    description: item.description ?? descriptions[item.link],
-  })),
-}));
+import registry from '../../../../assets/data/features.json';
+import { getFeatureGroups } from '../../../../assets/js/feature-catalog.mjs';
+const groups = getFeatureGroups(registry, 'games');
 ---
 <CatalogLayout title="游戏" description="奇夸克游戏目录，包含多人联机、校园探索、休闲益智和互动叙事游戏。" groups={groups} kind="games" />

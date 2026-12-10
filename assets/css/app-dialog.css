@@ -1,7 +1,6 @@
-html:has(dialog:is(.app-dialog, [data-dialog-motion]):modal) { overflow: hidden; }
-
 .app-dialog::backdrop { background: #080d1775; }
 
+/* Closing dialogs keep their layout until the discrete display transition finishes. */
 @media (prefers-reduced-motion: no-preference) {
     :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) dialog:is(.app-dialog, [data-dialog-motion]):not(.is-celebration) {
         transform-origin: var(--dialog-origin, center top);

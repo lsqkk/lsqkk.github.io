@@ -5,6 +5,7 @@ import LuxuryBackground from "../components/LuxuryBackground.astro";
 import InterfaceIcon from "../components/InterfaceIcon.astro";
 import HomeModuleClose from "../components/HomeModuleClose.astro";
 import HomeShowcase from "../components/HomeShowcase.astro";
+import featureRegistry from "../../assets/data/features.json";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { SITE_TITLE, SITE_LOGO_URL, AUTHOR_URL } from "@siteConfig";
@@ -25,9 +26,6 @@ const friendsPath = path.join(PROJECT_ROOT, "src", "config", "json", "friends.js
 const postsPath = path.join(PROJECT_ROOT, "posts", "posts.json");
 const dynamicDataPath = path.join(PROJECT_ROOT, "assets", "data", "dt.json");
 const logDataPath = path.join(PROJECT_ROOT, "assets", "data", "log.json");
-const toolPath = path.join(PROJECT_ROOT, "assets", "pages", "tool", "tool.json");
-const gamePath = path.join(PROJECT_ROOT, "assets", "pages", "games", "game.json");
-const projectPath = path.join(PROJECT_ROOT, "assets", "pages", "a", "projects.json");
 
 const indexConfig = JSON.parse(await fs.readFile(indexConfigPath, "utf8"));
 const homeConfig = JSON.parse(await fs.readFile(homeConfigPath, "utf8"));
@@ -36,9 +34,6 @@ const friends = JSON.parse(await fs.readFile(friendsPath, "utf8"));
 const posts = JSON.parse(await fs.readFile(postsPath, "utf8"));
 const dtData = JSON.parse(await fs.readFile(dynamicDataPath, "utf8"));
 const logData = JSON.parse(await fs.readFile(logDataPath, "utf8"));
-const toolData = JSON.parse(await fs.readFile(toolPath, "utf8"));
-const gameData = JSON.parse(await fs.readFile(gamePath, "utf8"));
-const projectData = JSON.parse(await fs.readFile(projectPath, "utf8"));
 const currentYear = new Date().getFullYear();
 const footerTitleCn = navConfig?.title?.text || "奇夸克";
 const footerLogo = navConfig?.logo?.url || SITE_LOGO_URL;
@@ -94,13 +89,11 @@ const hasSidebarSection = (key: string) => sidebarSectionKeys.includes(key);
 
 const postsTotal = Array.isArray(posts) ? posts.length : 0;
 const dynamicTotal = dtData.length;
-const toolsTotal = Array.isArray(toolData?.categories)
-  ? toolData.categories.reduce((sum: number, cat: any) => sum + (cat.tools?.length || 0), 0)
-  : 0;
-const gamesTotal = Object.values(gameData || {}).flat().length;
-const projectsTotal = Array.isArray(projectData?.categories)
-  ? projectData.categories.reduce((sum: number, cat: any) => sum + (cat.projects?.length || 0), 0)
-  : 0;
+const { tool, games, a } = featureRegistry.directories;
+const countEntries = (groups: { items: unknown[] }[]) => groups.reduce((total, group) => total + group.items.length, 0);
+const toolsTotal = countEntries(tool);
+const gamesTotal = countEntries(games);
+const projectsTotal = countEntries(a);
 
 const showDynamicNum = typeof homeConfig.showDynamicNum === "number" ? homeConfig.showDynamicNum : 3;
 const dynamicEntries = dtData.slice(0, showDynamicNum).map((entry: any) => ({
@@ -222,7 +215,7 @@ const interactiveHomeConfig = {
         )}
         <nav class="home-launchers" aria-label="常用入口">
           {launchers.map(item => (
-            <a class="home-launcher" href={item.href}>
+            <a class="home-launcher tactile-surface" href={item.href}>
               <span class="home-launcher-icon"><InterfaceIcon name={item.icon} /></span>
               <span class="home-launcher-name">{item.title}</span>
               <span class="home-launcher-count">{item.count}</span>
@@ -464,7 +457,7 @@ const interactiveHomeConfig = {
         )}
       </aside>
     </div>
-    <div class="home-module-toast" data-home-module-toast inert>
+    <div class="home-module-toast glass-surface glass-popover" data-home-module-toast inert>
       <span role="status" data-home-module-status></span>
       <a href="/settings/#home-display" aria-label="在首页设置中重新显示此模块">首页设置</a>
       <button type="button" data-home-module-undo>撤销</button>

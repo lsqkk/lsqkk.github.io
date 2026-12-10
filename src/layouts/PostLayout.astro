@@ -138,7 +138,7 @@ try {
           <button class="post-description-trigger" type="button" popovertarget="post-description" aria-label="文章简介">
             <span aria-hidden="true">i</span>
           </button>
-          <div class="post-description-body" id="post-description" popover="auto" tabindex="0" aria-label="文章简介">
+          <div class="post-description-body glass-surface glass-popover" id="post-description" popover="auto" tabindex="0" aria-label="文章简介">
             <p>{postDescription}</p>
           </div>
         </>}
@@ -211,7 +211,7 @@ try {
           </a>
         </div>
       </div><!-- /.post-main-column -->
-      <aside class="post-sidebar-group" id="post-sidebar" aria-label="文章目录和相关阅读">
+      <aside class="post-sidebar-group glass-surface" id="post-sidebar" aria-label="文章目录和相关阅读">
         <button class="post-sidebar-close" type="button" aria-label="关闭文章目录">×</button>
         <div class="post-sidebar-scroll">
         {headings.length > 0 && <nav class="post-toc-box" aria-label="文章目录">
@@ -352,7 +352,7 @@ try {
 
     <div class="post-fab-stack">
       <button class="fab-btn sidebar-toggle" type="button" onclick="toggleSidebar()" aria-label="打开目录" aria-expanded="false" aria-controls="post-sidebar">☰</button>
-      <button class="back-to-top" type="button" aria-label="回到顶部" aria-hidden="true" tabindex="-1" inert>
+      <button class="back-to-top glass-surface" type="button" aria-label="回到顶部" aria-hidden="true" tabindex="-1" inert>
         <InterfaceIcon name="arrow-up" />
         <span class="back-to-top-text">回到顶部</span>
       </button>

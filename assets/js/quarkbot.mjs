@@ -150,7 +150,7 @@ export function mountBot({ loadScript, practice }) {
     launcher.title = '找 QuarkBot 聊聊';
     if (!practice) launcher.innerHTML = botFace;
     const panel = document.createElement('dialog');
-    panel.className = 'quark-site-dialog quark-bot-panel quark-bot-chat';
+    panel.className = 'quark-site-dialog quark-bot-panel quark-bot-chat glass-surface glass-popover';
     panel.setAttribute('data-dialog-motion', '');
     panel.setAttribute('aria-labelledby', 'quark-bot-title');
     if (!practice) {

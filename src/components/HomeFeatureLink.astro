@@ -1,0 +1,67 @@
+---
+import InterfaceIcon from './InterfaceIcon.astro';
+
+interface Props {
+  id: string;
+  href: string;
+  title: string;
+  description?: string;
+  category: string;
+  icon: string;
+  featured?: boolean;
+  shortcut?: boolean;
+  hidden?: boolean;
+}
+const { id, href, title, description, category, icon, featured = false, shortcut = false, hidden = false } = Astro.props;
+const external = /^https?:\/\//.test(href);
+const labelId = (featured ? 'spotlight-' : shortcut ? 'shortcut-' : 'recommendation-') + id;
+const showDescription = !shortcut && Boolean(description || external);
+---
+<a class:list={['home-feature', 'tactile-surface', { 'home-feature-spotlight': featured, 'home-feature-shortcut': shortcut }]}
+  href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}
+  aria-labelledby={labelId} aria-describedby={showDescription ? labelId + '-detail' : undefined}
+  data-home-feature={featured ? id : undefined}
+  data-feature-shortcut={shortcut ? id : undefined}
+  data-shortcut-category={shortcut ? category : undefined} hidden={hidden}>
+  <span class="home-feature-icon"><InterfaceIcon name={icon} /></span>
+  <div class="home-feature-copy">
+    {featured && <span class="home-feature-category">{category}</span>}
+    <h3 id={labelId}>{title}</h3>
+    {showDescription && <p id={labelId + '-detail'}>{description}{external && <span class="home-feature-external">在新标签页打开</span>}</p>}
+  </div>
+  <span class="home-feature-arrow" aria-hidden="true"><InterfaceIcon name={external ? 'external' : 'chevron-right'} /></span>
+</a>
+
+<style>
+  .home-feature {
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:start; gap:10px;
+    min-width:0; padding:10px 6px; border-block-start:1px solid var(--line);
+    color:var(--text-main); text-decoration:none;
+  }
+  .home-feature[hidden] { display:none; }
+  .home-feature:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-2px; }
+  .home-feature-icon {
+    display:grid; place-items:center; width:26px; height:26px; color:var(--accent);
+  }
+  .home-feature-icon svg { width:17px; height:17px; }
+  .home-feature-copy { min-width:0; }
+  .home-feature-copy h3 { margin:0; overflow-wrap:anywhere; font:670 .89rem/1.35 var(--interface-font); }
+  .home-feature-copy p { margin:4px 0 0; color:var(--text-subtle); font:.78rem/1.55 var(--interface-font); }
+  .home-feature-category, .home-feature-external { color:var(--text-subtle); font:600 .72rem/1.5 var(--interface-font); }
+  .home-feature-external { display:block; margin-top:3px; }
+  .home-feature-shortcut { align-items:center; gap:7px; padding:6px 5px; min-height:34px; border:0; }
+  .home-feature-shortcut .home-feature-icon { width:26px; height:26px; }
+  .home-feature-shortcut .home-feature-copy h3 { font-size:.78rem; }
+  .home-feature-arrow { align-self:center; display:grid; place-items:center; color:var(--text-subtle); }
+  .home-feature-arrow svg { width:16px; height:16px; }
+  .home-feature:is(:hover,:focus-visible) .home-feature-arrow { color:var(--accent); }
+  .home-feature-spotlight { align-items:center; gap:13px; min-height:108px; box-sizing:border-box; padding:15px; border:0; }
+  .home-feature-spotlight .home-feature-copy h3 { margin-top:2px; font-size:clamp(1.08rem, 3.6cqi, 1.35rem); }
+  .home-feature-spotlight .home-feature-icon { width:32px; height:32px; }
+  .home-feature-spotlight .home-feature-icon svg { width:21px; height:21px; }
+  .home-feature-spotlight .home-feature-arrow { width:26px; height:26px; }
+  @media (prefers-reduced-motion:no-preference) {
+    :global(html:not([data-motion="reduce"]) body:not(.reduce-motion)) .home-feature-arrow { transition:translate 160ms var(--ease-out), color 160ms ease-out; }
+    :global(html:not([data-motion="reduce"]) body:not(.reduce-motion)) .home-feature:hover .home-feature-arrow { translate:2px 0; }
+  }
+</style>

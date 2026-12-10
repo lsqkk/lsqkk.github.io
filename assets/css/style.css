@@ -31,10 +31,6 @@ html {
     width: 100%;
 }
 
-body.sidebar-open {
-    overflow: hidden;
-}
-
 * {
     box-sizing: border-box;
     margin: 0;

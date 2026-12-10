@@ -5,7 +5,7 @@ interface Props {
 
 const { id } = Astro.props;
 ---
-<dialog id={id} class="app-dialog confirm-dialog" aria-labelledby={id + '-title'} aria-describedby={id + '-message'}>
+<dialog id={id} class="app-dialog confirm-dialog glass-surface glass-popover" aria-labelledby={id + '-title'} aria-describedby={id + '-message'}>
   <form method="dialog">
     <h2 id={id + '-title'} data-confirm-title></h2>
     <p id={id + '-message'} data-confirm-message></p>
@@ -24,10 +24,8 @@ const { id } = Astro.props;
     margin: auto;
     padding: clamp(16px, 4vw, 24px);
     color: var(--text-main);
-    background: var(--surface-overlay);
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-soft);
     font-family: var(--interface-font, system-ui);
   }
   h2 { margin: 0; font-size: 1.15rem; line-height: 1.4; overflow-wrap: anywhere; }

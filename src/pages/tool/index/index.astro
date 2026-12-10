@@ -1,6 +1,7 @@
 ---
 import CatalogLayout from '../../../layouts/CatalogLayout.astro';
-import data from '../../../../assets/pages/tool/tool.json';
-const groups = data.categories.map(group => ({name:group.name,items:group.tools.map(item=>({name:item.name,href:item.url.startsWith('/')||/^https?:/.test(item.url)?item.url:'/tool/'+item.url,description:item.description,tags:item.tags}))}));
+import registry from '../../../../assets/data/features.json';
+import { getFeatureGroups } from '../../../../assets/js/feature-catalog.mjs';
+const groups = getFeatureGroups(registry, 'tool');
 ---
 <CatalogLayout title="工具箱" description="奇夸克的在线工具目录，包含文字处理、学习辅助、图像和音频工具。" groups={groups} />
