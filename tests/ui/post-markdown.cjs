@@ -21,6 +21,7 @@ try {
 const base = process.env.BASE_URL || "http://127.0.0.1:4321";
 const article = "/posts/2023/2204/";
 const discussionArticle = "/posts/2026/2631/";
+const descriptionArticle = "/posts/2026/2629/";
 const attachment = "/assets/pdf/exam/高数下复习手册.pdf";
 const longLine = `const answer = "${"long text ".repeat(30)}";`;
 const plantSource = "读者 -> 文章 : 查看图表";
@@ -125,26 +126,65 @@ async function checkInitialReadingUi(browser) {
   }
 }
 
+async function checkArticleDescription(page) {
+  await page.goto(base + descriptionArticle, { waitUntil: "domcontentloaded" });
+  const trigger = page.getByRole("button", { name: "文章简介" });
+  const description = page.locator("#post-description");
+  const cover = page.locator(".post-hero");
+  const meta = page.locator(".post-meta");
+  const initialMetaY = (await meta.boundingBox()).y;
+  const buttonBounds = await trigger.boundingBox();
+  const coverBounds = await cover.boundingBox();
+  const topInset = buttonBounds.y - coverBounds.y;
+  const rightInset = coverBounds.x + coverBounds.width - (buttonBounds.x + buttonBounds.width);
+  assert(topInset >= 12 && Math.abs(topInset - rightInset) <= 1);
+
+  await trigger.press("Enter");
+  await description.waitFor();
+  assert.match(await description.locator("p").textContent(), /《咬文嚼字》/);
+  const panelBounds = await description.boundingBox();
+  assert(Math.abs(buttonBounds.x - (panelBounds.x + panelBounds.width) - 8) <= 1);
+  assert(Math.abs(panelBounds.y - buttonBounds.y) <= 1);
+  assert.equal((await meta.boundingBox()).y, initialMetaY);
+  await page.keyboard.press("Escape");
+  await description.waitFor({ state: "hidden" });
+
+  // Reproduce the top of the trigger approaching the fixed navigation bar.
+  await trigger.evaluate((button) => {
+    const header = document.querySelector("body > .header");
+    const delta = button.getBoundingClientRect().top - header.offsetHeight + 5;
+    window.scrollBy({ top: delta, behavior: "instant" });
+    document.querySelector("#post-description p").textContent = "长简介会在浮层里换行和滚动。".repeat(180);
+    button.click();
+  });
+  await description.waitFor();
+  assert(await description.evaluate((node) => {
+    const bounds = node.getBoundingClientRect();
+    const nav = document.querySelector("body > .header").getBoundingClientRect();
+    const button = document.querySelector(".post-description-trigger").getBoundingClientRect();
+    const point = document.elementFromPoint(bounds.left + 8, bounds.top + 8);
+    return node.matches(":popover-open") && bounds.top >= nav.bottom + 7
+      && bounds.top < button.bottom && bounds.bottom <= innerHeight - 11
+      && bounds.left >= 11 && bounds.right <= document.documentElement.clientWidth - 11
+      && node.contains(point) && node.scrollHeight > node.clientHeight;
+  }));
+  await page.mouse.click(4, 4);
+  await description.waitFor({ state: "hidden" });
+}
+
 async function checkArticleDiscussion(page, width) {
   await page.emulateMedia({ reducedMotion: width === 320 ? "reduce" : "no-preference" });
   await page.goto(base + discussionArticle, { waitUntil: "domcontentloaded" });
-  const description = page.locator(".post-description");
-  const summary = description.locator("summary");
-  await summary.press("Enter");
-  await description.locator("p").waitFor();
-  assert.match(await description.locator("p").textContent(), /从徐峥与《囧妈》/);
-  await page.waitForFunction(() => {
-    const bounds = document.querySelector(".post-description-body").getBoundingClientRect();
-    const cover = document.querySelector(".post-hero").getBoundingClientRect();
-    const nav = document.querySelector(".header").getBoundingClientRect();
-    return bounds.height > 0 && bounds.top >= Math.max(cover.bottom, nav.bottom)
-      && bounds.left >= 0 && bounds.right <= innerWidth;
-  });
-  await summary.press("Space");
-  assert.equal(await description.getAttribute("open"), null);
-
   const paragraph = page.locator(".post-content p").filter({ hasText: "关于这部电影的讨论又多了起来" }).first();
   await paragraph.scrollIntoViewIfNeeded();
+  const layout = () => page.locator(".post-layout-wrap").evaluate((node) => {
+    const { x, width } = node.getBoundingClientRect();
+    return { x, width };
+  });
+  const initialLayout = await layout();
+  if (width === 1440) {
+    assert(await page.evaluate(() => innerWidth > document.documentElement.clientWidth));
+  }
   const dialog = page.locator("dialog.post-annotation-modal");
   await dialog.waitFor({ state: "attached" });
   await dialog.evaluate((node) => {
@@ -168,6 +208,7 @@ async function checkArticleDiscussion(page, width) {
   const comment = page.getByRole("button", { name: "评论这段" });
   await comment.press("Enter");
   await page.getByRole("dialog", { name: "段落讨论" }).waitFor();
+  assert.deepEqual(await layout(), initialLayout);
   if (width !== 320) await page.locator('dialog[data-entered="true"]').waitFor();
   assert.equal(await dialog.locator("blockquote").textContent(), selection);
   assert(await dialog.getByText("评论 0").isVisible());
@@ -191,6 +232,7 @@ async function checkArticleDiscussion(page, width) {
   assert.equal(await dialog.getByRole("button", { name: "绿色" }).getAttribute("aria-pressed"), "true");
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
+  assert.deepEqual(await layout(), initialLayout);
   if (width !== 320) assert.equal(await dialog.getAttribute("data-exited"), "true");
   assert(await paragraph.evaluate((node) => node === document.activeElement));
 
@@ -209,7 +251,7 @@ async function main() {
     fileURL: pathToFileURL(path.resolve("posts/fixture.md")),
   })).code;
 
-  const browser = await playwright.chromium.launch();
+  const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
     await checkInitialReadingUi(browser);
     for (const width of [320, 1440]) {
@@ -384,6 +426,7 @@ async function main() {
       await files.last().getByRole("button", { name: "预览 四套模拟题" }).click();
       assert(await files.last().locator("iframe").isVisible());
       assert.equal(await files.first().locator("iframe").getAttribute("src"), null);
+      await checkArticleDescription(page);
       await checkArticleDiscussion(page, width);
       assert.deepEqual(pageErrors, []);
       await context.close();

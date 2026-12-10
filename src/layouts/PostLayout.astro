@@ -134,14 +134,14 @@ try {
         ) : (
           <h1 class="post-title-main">{postTitle}</h1>
         )}
-        {postDescription && <details class="post-description" data-disclosure-motion>
-          <summary class="post-description-trigger" aria-label="文章简介">
+        {postDescription && <>
+          <button class="post-description-trigger" type="button" popovertarget="post-description" aria-label="文章简介">
             <span aria-hidden="true">i</span>
-          </summary>
-          <div class="post-description-body">
+          </button>
+          <div class="post-description-body" id="post-description" popover="auto" tabindex="0" aria-label="文章简介">
             <p>{postDescription}</p>
           </div>
-        </details>}
+        </>}
       </div>
       <div class="post-meta">
         <div class="post-meta-left">

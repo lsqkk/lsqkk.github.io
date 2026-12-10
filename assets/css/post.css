@@ -1,3 +1,7 @@
+html:has(body.post-layout-page) {
+    scrollbar-gutter: stable;
+}
+
 .post-layout-wrap .morenpost {
     max-width: 800px;
     margin: 20px 0;
@@ -83,7 +87,6 @@
     place-items: center;
     width: 36px;
     height: 36px;
-    list-style: none;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-md);
     background: var(--surface);
@@ -92,9 +95,8 @@
     cursor: pointer;
 }
 
-.post-description-trigger::-webkit-details-marker { display: none; }
 .post-description-trigger:is(:hover, :focus-visible),
-.post-description[open] > .post-description-trigger {
+.post-description-trigger:has(+ :popover-open) {
     border-color: var(--accent);
     color: var(--accent);
 }
@@ -104,13 +106,29 @@
     outline-offset: 2px;
 }
 
-.post-hero:not(.is-image-missing) + .post-description > .post-description-trigger { top: 12px; }
+.post-hero:not(.is-image-missing) + .post-description-trigger {
+    --description-inset: clamp(12px, 2vw, 18px);
+    inset-block-start: var(--description-inset);
+    inset-inline-end: var(--description-inset);
+}
 
 .post-description-body {
+    position: fixed;
+    inset: auto;
+    top: var(--description-top, max(68px, 10vh));
+    bottom: var(--description-bottom, auto);
+    left: var(--description-left, 12px);
+    box-sizing: border-box;
+    width: var(--description-width, min(22rem, calc(100vw - 24px)));
+    max-height: var(--description-height, calc(100dvh - 24px));
+    margin: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
     padding: 0.6rem 0.85rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
     border-radius: var(--radius-md);
-    background: var(--surface-soft);
+    background: var(--surface);
+    box-shadow: var(--shadow-main);
     color: var(--text-main);
     font-size: 0.92rem;
     line-height: 1.65;
@@ -118,6 +136,7 @@
 }
 
 .post-description-body p { margin: 0; }
+.post-description-body:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 .post-content>h1:first-child {
     display: none;

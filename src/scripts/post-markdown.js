@@ -2,6 +2,68 @@ import { copyText } from "../../assets/js/clipboard.mjs";
 
 const content = document.querySelector(".post-content");
 
+function initPostDescription() {
+  const panel = document.getElementById("post-description");
+  const trigger = document.querySelector(".post-description-trigger");
+  if (!panel || !trigger) return;
+
+  const viewport = window.visualViewport;
+  function position() {
+    const gap = 8;
+    const margin = 12;
+    const anchor = trigger.getBoundingClientRect();
+    const navigation = document.querySelector("body > .header");
+    const leftEdge = (viewport?.offsetLeft ?? 0) + margin;
+    const rightEdge = Math.min(document.documentElement.clientWidth, leftEdge - margin + (viewport?.width ?? innerWidth)) - margin;
+    const topEdge = Math.max((viewport?.offsetTop ?? 0) + margin, (navigation?.offsetHeight ?? 0) + gap);
+    const bottomEdge = (viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight) - margin;
+    if (anchor.bottom <= topEdge || anchor.top >= bottomEdge || anchor.right <= leftEdge || anchor.left >= rightEdge) return false;
+
+    const leftSpace = anchor.left - gap - leftEdge;
+    const rightSpace = rightEdge - anchor.right - gap;
+    let width;
+    let x;
+    let top;
+    let bottom = bottomEdge;
+    let above = false;
+
+    if (Math.max(leftSpace, rightSpace) >= 180) {
+      const useLeft = leftSpace >= 180;
+      width = Math.min(352, useLeft ? leftSpace : rightSpace);
+      x = useLeft ? anchor.left - gap - width : anchor.right + gap;
+      top = Math.max(topEdge, Math.min(anchor.top, bottomEdge - 120));
+    } else {
+      width = Math.min(352, rightEdge - leftEdge);
+      x = Math.max(leftEdge, Math.min(anchor.right - width, rightEdge - width));
+      const belowStart = Math.max(topEdge, anchor.bottom + gap);
+      const aboveEnd = anchor.top - gap;
+      above = aboveEnd - topEdge > bottomEdge - belowStart;
+      top = above ? topEdge : belowStart;
+      if (above) bottom = aboveEnd;
+    }
+
+    if (bottom <= top || width <= 0) return false;
+    panel.style.setProperty("--description-width", `${width}px`);
+    panel.style.setProperty("--description-left", `${x}px`);
+    panel.style.setProperty("--description-top", above ? "auto" : `${top}px`);
+    panel.style.setProperty("--description-bottom", above ? `${innerHeight - bottom}px` : "auto");
+    panel.style.setProperty("--description-height", `${bottom - top}px`);
+    return true;
+  }
+
+  panel.addEventListener("beforetoggle", (event) => {
+    if (event.newState === "open" && !position()) event.preventDefault();
+  });
+
+  const update = () => {
+    if (panel.matches(":popover-open") && !position()) panel.hidePopover();
+  };
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  viewport?.addEventListener("scroll", update);
+  viewport?.addEventListener("resize", update);
+}
+
 function initFilePreviews() {
   const sizes = new Map();
   const sizeUnits = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
@@ -188,6 +250,7 @@ function initDiagrams() {
 }
 
 if (content) {
+  initPostDescription();
   initFilePreviews();
   initCodeBlocks();
   initDiagrams();
