@@ -1,5 +1,7 @@
 ---
 import PageMetadata from "../components/PageMetadata.astro";
+import SiteNavigation from "../components/SiteNavigation.astro";
+import type { MarkdownHeading } from "astro";
 interface Props {
   pageTitle: string;
   postTitle: string;
@@ -11,6 +13,7 @@ interface Props {
   mdFile: string;
   coverUrl: string;
   currentPostPath: string;
+  headings: MarkdownHeading[];
   prevPostTitle: string;
   prevPostUrl: string;
   nextPostTitle: string;
@@ -28,6 +31,7 @@ const {
   mdFile,
   coverUrl,
   currentPostPath,
+  headings,
   prevPostTitle,
   prevPostUrl,
   nextPostTitle,
@@ -84,6 +88,7 @@ try {
     <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g, "\\u003c")}></script>
     <link rel="stylesheet" href="/assets/css/cursor.css" />
     <link rel="stylesheet" href="/assets/css/basic.css" />
+    <link rel="stylesheet" href="/assets/css/nav.css" />
     <link rel="stylesheet" href="/assets/css/style.css" />
     <link rel="stylesheet" href="/assets/css/post.css" />
     <script is:inline src="/assets/js/post-cover.js"></script>
@@ -93,22 +98,22 @@ try {
     <link rel="stylesheet" href="/assets/css/reading-compass.css" />
     <link rel="stylesheet" href="/assets/css/reading-desk.css" />
     <link rel="stylesheet" href="/assets/css/fa-local.css" />
-    <script is:inline src="/assets/js/nav.js"></script>
+    <SiteNavigation />
     <script is:inline src="/assets/js/copyright-injector.js"></script>
     <script is:inline async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" defer></script>
-    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/KaTeX/0.16.9/katex.min.css" />
+    <link id="post-math-style" rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/KaTeX/0.16.9/katex.min.css" media="print" onload="this.media = 'all'" />
   </head>
 
   <body class="luxury-body post-layout-page">
     <LuxuryBackground />
     <script is:inline src="/assets/js/cursor-trail.js" defer></script>
-    <script is:inline src="/assets/js/app-dialog.js"></script>
-    <script id="dynamic-gallery-script" is:inline src="/assets/js/dynamic-gallery.js"></script>
+    <script is:inline defer src="/assets/js/app-dialog.js"></script>
+    <script id="dynamic-gallery-script" is:inline defer src="/assets/js/dynamic-gallery.js"></script>
     <div class="sidebar-backdrop" onclick="toggleSidebar()"></div>
     <div class="post-layout-wrap">
       <div class="post-main-column">
       <div class="morenpost">
-      <div class="post-header">
+      <div class="post-header" id="post-start" tabindex="-1">
         {coverUrl ? (
           <div class="post-hero">
             <img
@@ -177,10 +182,6 @@ try {
         data-columns={JSON.stringify(columns)}
         data-post-title={postTitle}
         data-description={postDescription}
-        data-prev-title={prevPostTitle}
-        data-prev-url={prevPostUrl}
-        data-next-title={nextPostTitle}
-        data-next-url={nextPostUrl}
       >
         {columns.length > 0 && <div class="article-columns" aria-label="所属专栏">
           <InterfaceIcon name="book" />
@@ -227,42 +228,38 @@ try {
       <aside class="post-sidebar-group" id="post-sidebar" aria-label="文章目录和相关阅读">
         <button class="post-sidebar-close" type="button" aria-label="关闭文章目录">×</button>
         <div class="post-sidebar-scroll">
-        <div class="post-toc-box" id="postTocBox">
+        {headings.length > 0 && <nav class="post-toc-box" aria-label="文章目录">
           <div class="sidebar-content">
-            <div class="sidebar-main-content" id="postTocContent">
-              <div class="toc-skeleton">
-                <div class="toc-skeleton-header">
-                  <div class="toc-skeleton-eyebrow skeleton-block"></div>
-                  <div class="toc-skeleton-title-row">
-                    <div class="toc-skeleton-title skeleton-block"></div>
-                    <div class="toc-skeleton-count skeleton-block"></div>
+            <div class="sidebar-main-content">
+              <div class="toc-shell">
+                <div class="toc-header">
+                  <div class="toc-title-row">
+                    <h4 class="toc-title"><InterfaceIcon name="list" />目录</h4>
+                    <span class="toc-count">{headings.length}</span>
                   </div>
                 </div>
-                <div class="toc-skeleton-list">
-                  <div class="toc-skeleton-item"><div class="toc-skeleton-line toc-skeleton-h1 skeleton-block"></div></div>
-                  <div class="toc-skeleton-item"><div class="toc-skeleton-line toc-skeleton-h1 skeleton-block"></div></div>
-                  <div class="toc-skeleton-item toc-skeleton-item-nested"><div class="toc-skeleton-line toc-skeleton-h2 skeleton-block"></div></div>
-                  <div class="toc-skeleton-item toc-skeleton-item-nested"><div class="toc-skeleton-line toc-skeleton-h2 skeleton-block"></div></div>
-                  <div class="toc-skeleton-item toc-skeleton-item-nested2"><div class="toc-skeleton-line toc-skeleton-h3 skeleton-block"></div></div>
-                  <div class="toc-skeleton-item"><div class="toc-skeleton-line toc-skeleton-h1 skeleton-block"></div></div>
-                  <div class="toc-skeleton-item toc-skeleton-item-nested"><div class="toc-skeleton-line toc-skeleton-h2 skeleton-block"></div></div>
-                  <div class="toc-skeleton-item"><div class="toc-skeleton-line toc-skeleton-h1 skeleton-block" style="width: 55%;"></div></div>
+                <div class="toc-list-wrap">
+                  {headings.map(({ depth, slug, text }) => (
+                    <div class={`toc-item h${depth}`} data-heading={slug}>
+                      <a href={`#${encodeURIComponent(slug)}`}><span class="toc-item-text">{slug === "footnote-label" ? "参考文献" : text}</span></a>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
           </div>
-        </div>
-        <div class="post-nav-box" id="postNavBox">
+        </nav>}
+        {(prevPostUrl || nextPostUrl) && <div class="post-nav-box" id="postNavBox">
           <div class="sidebar-content">
             <div class="sidebar-main-content">
               <div class="nav-arrows-container" id="navArrowsContainer">
                 <div class="nav-arrows-title">前后文章</div>
-                <a id="prevPost" class="nav-arrow nav-arrow-prev">← 加载中...</a>
-                <a id="nextPost" class="nav-arrow nav-arrow-next">加载中... →</a>
+                {prevPostUrl && <a id="prevPost" class="nav-arrow nav-arrow-prev" href={prevPostUrl}>← {prevPostTitle}</a>}
+                {nextPostUrl && <a id="nextPost" class="nav-arrow nav-arrow-next" href={nextPostUrl}>{nextPostTitle} →</a>}
               </div>
             </div>
           </div>
-        </div>
+        </div>}
         <div class="post-related-box is-empty" id="postRelatedBox">
           <div class="sidebar-content">
             <div class="sidebar-main-content">
@@ -288,13 +285,13 @@ try {
       </div>
       </aside>
     </div><!-- /.post-layout-wrap -->
-    <script is:inline defer src="https://cdn.bootcdn.net/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-    <script is:inline defer src="https://cdn.bootcdn.net/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
-    <script is:inline src="/assets/js/comment-shared.js"></script>
-    <script is:inline src="/assets/js/comment-render-shared.js"></script>
-    <script is:inline src="/assets/js/firebase-ready.js"></script>
+    <script is:inline defer src="/assets/js/katex.min.js"></script>
+    <script is:inline defer src="/assets/js/auto-render.min.js"></script>
+    <script is:inline defer src="/assets/js/comment-shared.js"></script>
+    <script is:inline defer src="/assets/js/comment-render-shared.js"></script>
+    <script is:inline defer src="/assets/js/firebase-ready.js"></script>
     <script is:inline id="post-annotation-script" defer src="/assets/js/post-annotation.js"></script>
-    <script is:inline src="/assets/js/post-standalone.js"></script>
+    <script is:inline defer src="/assets/js/post-standalone.js"></script>
     <script is:inline defer src="/assets/js/reading-compass.js"></script>
     <script is:inline type="module" src="/assets/js/post-reading-desk.js"></script>
     <script is:inline>
@@ -369,8 +366,8 @@ try {
 
     <div class="post-fab-stack">
       <button class="fab-btn sidebar-toggle" type="button" onclick="toggleSidebar()" aria-label="打开目录" aria-expanded="false" aria-controls="post-sidebar">☰</button>
-      <button class="fab-btn back-to-top" type="button" aria-label="回到顶部">
-        <span class="back-to-top-icon">↑</span>
+      <button class="back-to-top" type="button" aria-label="回到顶部" aria-hidden="true" tabindex="-1" inert>
+        <InterfaceIcon name="arrow-up" />
         <span class="back-to-top-text">回到顶部</span>
       </button>
     </div>

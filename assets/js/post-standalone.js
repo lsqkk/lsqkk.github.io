@@ -6,7 +6,6 @@
 
 // 1. 初始化入口
 document.addEventListener('DOMContentLoaded', async () => {
-    initPostUI();
     wrapPostTables();
     initSidebarToggle();
     initBackToTop();
@@ -20,23 +19,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     void initPostGallery();
 
-    // 如果 KaTeX 已经加载，渲染公式；否则等待加载
-    if (window.renderMathInElement) {
-        renderMath();
-    } else {
-        window.addEventListener('load', renderMath);
+    // The article and its navigation are ready before the math stylesheet.
+    const mathStyle = document.querySelector('link#post-math-style');
+    if (mathStyle instanceof HTMLLinkElement) {
+        if (mathStyle.media === 'all') renderMath();
+        else mathStyle.addEventListener('load', renderMath, { once: true });
     }
-
-    // 生成目录并添加导航
-    generateTOC();
     initTOCSpy();
-    addPostNavigationFromData();
-
-    // 显示侧边栏内容 — TOC 内容由 generateTOC 填充
-    const tocContent = document.getElementById('postTocContent');
-    if (tocContent instanceof HTMLElement) {
-        tocContent.style.opacity = '1';
-    }
 
     // 初始化动态侧栏遮罩（渐隐效果）
     updateSidebarMask();
@@ -140,7 +129,7 @@ async function initPostGallery() {
 
     const content = document.querySelector('.post-content');
     if (!content) return;
-    const images = Array.from(content.querySelectorAll('img'));
+    const images = Array.from(content.querySelectorAll('img:not(.post-inline-card-image)'));
     if (!images.length) return;
 
     const urls = images.map((img) => img.currentSrc || img.src).filter(Boolean);
@@ -196,26 +185,21 @@ function initSidebarToggle() {
 
 function initBackToTop() {
     const button = document.querySelector('.back-to-top');
-    if (!(button instanceof HTMLElement)) return;
+    if (!(button instanceof HTMLButtonElement)) return;
     const updateVisibility = () => {
-        if (window.scrollY > 240) {
-            button.setAttribute('aria-hidden', 'false');
-            button.tabIndex = 0;
-            button.style.opacity = '1';
-            button.style.pointerEvents = 'auto';
-            button.style.transform = 'translateY(0)';
-        } else {
-            button.setAttribute('aria-hidden', 'true');
-            button.tabIndex = -1;
-            button.style.opacity = '0';
-            button.style.pointerEvents = 'none';
-            button.style.transform = 'translateY(6px)';
-        }
+        const hidden = window.scrollY <= 240;
+        if (button.inert === hidden) return;
+        button.inert = hidden;
+        button.setAttribute('aria-hidden', String(hidden));
+        button.tabIndex = hidden ? -1 : 0;
     };
     updateVisibility();
     window.addEventListener('scroll', updateVisibility, { passive: true });
     button.addEventListener('click', () => {
-        window.scrollTo({ top: 0, behavior: document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+        const reduceMotion = document.documentElement.dataset.motion === 'reduce' ||
+            document.body.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document.getElementById('post-start')?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' });
     });
 }
 
@@ -260,30 +244,6 @@ function updateSidebarMask() {
     if (mobileEl) applyScrollMask(mobileEl);
 }
 
-// 2. 渲染元数据和基础 UI
-function initPostUI() {
-    const tagsContainer = document.getElementById('post-tags-container');
-    if (!(tagsContainer instanceof HTMLElement)) return;
-    const date = tagsContainer.getAttribute('data-date');
-    const wordCount = parseInt(tagsContainer.getAttribute('data-word-count') || '0', 10);
-
-    // 显示日期
-    if (date) {
-        const postDate = document.getElementById('post-date');
-        if (postDate) {
-            postDate.textContent = `发表于 ${date}`;
-        }
-    }
-
-    // 显示字数和预计阅读时间
-    const readTime = Math.ceil(wordCount / 400);
-    const postWordcount = document.getElementById('post-wordcount');
-    if (postWordcount) {
-        postWordcount.textContent = `${wordCount}字 · ${readTime}min`;
-    }
-
-}
-
 // 3. 渲染数学公式 (KaTeX)
 function renderMath() {
     const content = document.getElementById('content');
@@ -300,88 +260,33 @@ function renderMath() {
     });
 }
 
-// 4. 生成目录 (TOC) — 单独在 toc-box 中
-function generateTOC() {
-    const tocContainer = document.getElementById('postTocContent');
-    if (!tocContainer) return;
-
-    var headings = Array.from(document.querySelectorAll('.post-content h1, .post-content h2, .post-content h3, .post-content h4'))
-        .filter(function (heading) { return heading.getClientRects().length > 0; });
-
-    var tocBox = document.getElementById('postTocBox');
-    if (headings.length === 0) {
-        // No headings — hide TOC box entirely
-        if (tocBox) tocBox.classList.add('is-empty');
-        return;
-    }
-
-    // Show TOC box (remove empty state if previously set)
-    if (tocBox) tocBox.classList.remove('is-empty');
-
-    var html = [
-        '<div class="toc-shell">',
-        '  <div class="toc-header">',
-        '    <div class="toc-title-row">',
-        '      <h4 class="toc-title"><svg class="interface-icon" width="16" height="16" aria-hidden="true"><use href="/assets/img/interface-icons.svg#list"></use></svg>目录</h4>',
-        '      <span class="toc-count">' + headings.length + '</span>',
-        '    </div>',
-        '  </div>',
-        '  <div class="toc-list-wrap">'
-    ].join('\n');
-
-    headings.forEach(function (heading, index) {
-        var level = heading.tagName.toLowerCase();
-        var id = heading.id || 'heading-' + index;
-        heading.id = id;
-        html += [
-            '<div class="toc-item ' + level + '" data-heading="' + id + '">',
-            '  <a href="#' + encodeURIComponent(id) + '">',
-            '    <span class="toc-item-text">' + heading.textContent.replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char])) + '</span>',
-            '  </a>',
-            '</div>'
-        ].join('\n');
-    });
-
-    html += '</div></div>';
-
-    tocContainer.innerHTML = html;
-}
-
 function initTOCSpy() {
-    const headings = Array.from(document.querySelectorAll('.post-content h1, .post-content h2, .post-content h3, .post-content h4'))
-        .filter((heading) => heading.getClientRects().length > 0);
-    const tocItems = Array.from(document.querySelectorAll('.toc-item'));
-    if (!headings.length || !tocItems.length) return;
+    const entries = Array.from(document.querySelectorAll('.post-toc-box .toc-item'), (item) => ({
+        item,
+        heading: document.getElementById(item.getAttribute('data-heading') || ''),
+    }));
+    if (!entries.length) return;
 
-    const headingMap = new Map();
-    tocItems.forEach((item) => {
-        if (!(item instanceof HTMLElement)) return;
-        const id = item.getAttribute('data-heading');
-        if (!id) return;
-        headingMap.set(id, item);
-    });
-
+    let activeItem;
     const updateActive = () => {
-        let activeId = headings[0].id;
-        const threshold = 140;
-        for (const heading of headings) {
+        let nextItem;
+        for (const { heading, item } of entries) {
+            if (!heading) continue;
             const rect = heading.getBoundingClientRect();
-            if (rect.top <= threshold) {
-                activeId = heading.id;
-            } else {
-                break;
-            }
-        }
-        tocItems.forEach((item) => item.classList.remove('active'));
-        const activeItem = headingMap.get(activeId);
-        if (activeItem) {
-            activeItem.classList.add('active');
+            if (!rect.width && !rect.height) continue;
+            nextItem ??= item;
+            if (rect.top > 140) break;
+            nextItem = item;
         }
 
-        // Auto-scroll sidebar to keep active item in view
-        if (activeItem) {
-            scrollActiveTocIntoView(activeItem);
-        }
+        if (activeItem === nextItem) return;
+        activeItem?.classList.remove('active');
+        activeItem?.querySelector('a')?.removeAttribute('aria-current');
+        activeItem = nextItem;
+        if (!activeItem) return;
+        activeItem.classList.add('active');
+        activeItem.querySelector('a')?.setAttribute('aria-current', 'location');
+        scrollActiveTocIntoView(activeItem);
     };
 
     updateActive();
@@ -409,38 +314,6 @@ function scrollActiveTocIntoView(activeItem) {
         scrollContainer.scrollTop += relBottom - containerRect.height + padding;
     } else if (relTop < padding) {
         scrollContainer.scrollTop += relTop - padding;
-    }
-}
-
-// 5. 侧边栏导航逻辑（使用构建期注入的数据，不再请求 posts.json）
-function addPostNavigationFromData() {
-    const tagsContainer = document.getElementById('post-tags-container');
-    const prevBtn = document.getElementById('prevPost');
-    const nextBtn = document.getElementById('nextPost');
-
-    if (!(tagsContainer instanceof HTMLElement) ||
-        !(prevBtn instanceof HTMLAnchorElement) ||
-        !(nextBtn instanceof HTMLAnchorElement)) {
-        return;
-    }
-
-    const prevTitle = tagsContainer.getAttribute('data-prev-title') || '';
-    const prevUrl = tagsContainer.getAttribute('data-prev-url') || '';
-    const nextTitle = tagsContainer.getAttribute('data-next-title') || '';
-    const nextUrl = tagsContainer.getAttribute('data-next-url') || '';
-
-    if (prevTitle && prevUrl) {
-        prevBtn.innerHTML = `← ${prevTitle}`;
-        prevBtn.href = prevUrl;
-    } else {
-        prevBtn.style.display = 'none';
-    }
-
-    if (nextTitle && nextUrl) {
-        nextBtn.innerHTML = `${nextTitle} →`;
-        nextBtn.href = nextUrl;
-    } else {
-        nextBtn.style.display = 'none';
     }
 }
 

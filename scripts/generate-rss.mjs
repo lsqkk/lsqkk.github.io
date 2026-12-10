@@ -52,6 +52,7 @@ function extractExcerpt(markdown) {
   const clean = markdown
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/`[^`]*`/g, " ")
+    .replace(/<\/?filepreview\b[^>]*>/gi, " ")
     .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
     .replace(/\[[^\]]*\]\([^)]+\)/g, " ")
     .replace(/^#{1,6}\s+/gm, "")

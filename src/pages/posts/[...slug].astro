@@ -79,7 +79,7 @@ const columns = postColumns(post);
 const wordCount = post.body.trim().length;
 const mdFile = post.id.split("/").pop() || post.id;
 
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
 const pageTitle = `${title} - ${SITE_TITLE}`;
 ---
 <PostLayout
@@ -93,6 +93,7 @@ const pageTitle = `${title} - ${SITE_TITLE}`;
   mdFile={mdFile}
   coverUrl={coverUrl}
   currentPostPath={currentPostPath}
+  headings={headings.filter(({ depth, slug }) => depth <= 4 && Boolean(slug))}
   prevPostTitle={previous?.title ?? ""}
   prevPostUrl={previous?.url ?? ""}
   nextPostTitle={next?.title ?? ""}

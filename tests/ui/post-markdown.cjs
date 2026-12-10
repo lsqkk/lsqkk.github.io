@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
+const { statSync } = require("node:fs");
 const { createRequire } = require("node:module");
 const path = require("node:path");
 const { inflateRawSync } = require("node:zlib");
@@ -19,6 +20,7 @@ try {
 
 const base = process.env.BASE_URL || "http://127.0.0.1:4321";
 const article = "/posts/2023/2204/";
+const attachment = "/assets/pdf/exam/高数下复习手册.pdf";
 const longLine = `const answer = "${"long text ".repeat(30)}";`;
 const plantSource = "读者 -> 文章 : 查看图表";
 const markdown = `
@@ -49,7 +51,78 @@ ${plantSource}
 ~~~plantuml
 invalid diagram
 ~~~
+
+<div id="card" title="文字卡片" intro="没有封面的静态卡片"></div>
+<filepreview src="/assets/测试.PDF?rev=2#page=2" size="旧尺寸"></filepreview>
+<filepreview src="/assets/测试.PDF?rev=2" title="同一附件"></filepreview>
+<filepreview src="/assets/未知大小.zip"></filepreview>
+<filepreview src="https://example.com/path/extra.zip?download=1" title="外站附件" size="10 KB"></filepreview>
 `;
+
+async function checkInitialReadingUi(browser) {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: "no-preference",
+  });
+  let release;
+  const pending = new Promise((resolve) => { release = resolve; });
+  try {
+    await context.route("**/*", async (route) => {
+      const url = route.request().url();
+      if (url.endsWith("/katex.min.css")) {
+        await pending;
+        return route.fulfill({ contentType: "text/css", body: "" });
+      }
+      if (url.endsWith("/assets/js/post-standalone.js")) await pending;
+      return url.startsWith(base + "/") ? route.continue() : route.abort();
+    });
+    const page = await context.newPage();
+    await page.goto(base + "/posts/ml/1/", { waitUntil: "commit" });
+    const toc = page.getByRole("navigation", { name: "文章目录" });
+    const links = toc.getByRole("link");
+    await links.first().waitFor();
+    await page.locator(".header").waitFor();
+    assert.notEqual(await page.evaluate(() => document.readyState), "complete");
+    assert.equal(await page.locator(".toc-skeleton").count(), 0);
+    assert(await page.locator("#prevPost[href], #nextPost[href]").first().isVisible());
+    assert(await links.evaluateAll((anchors) => anchors.every((anchor) =>
+      document.getElementById(decodeURIComponent(anchor.hash.slice(1))),
+    )));
+
+    release();
+    await page.locator(".post-content .katex").first().waitFor();
+    await toc.locator('a[aria-current="location"]').waitFor();
+
+    const backToTop = page.locator(".back-to-top");
+    assert(await backToTop.isHidden());
+    assert.equal(await backToTop.getAttribute("tabindex"), "-1");
+    const transitionVisibility = (top) => backToTop.evaluate((button, y) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Missing opacity transition")), 2000);
+      const onEnd = (event) => {
+        if (event.target !== button || event.propertyName !== "opacity") return;
+        clearTimeout(timer);
+        button.removeEventListener("transitionend", onEnd);
+        resolve(getComputedStyle(button).visibility);
+      };
+      button.addEventListener("transitionend", onEnd);
+      window.scrollTo({ top: y, behavior: "instant" });
+    }), top);
+    assert.equal(await transitionVisibility(700), "visible");
+    assert.equal(await backToTop.getAttribute("tabindex"), "0");
+    assert.equal(await transitionVisibility(0), "hidden");
+    assert.equal(await backToTop.getAttribute("tabindex"), "-1");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.evaluate(() => window.scrollTo({ top: 700, behavior: "instant" }));
+    await backToTop.waitFor();
+    await backToTop.press("Enter");
+    await page.waitForFunction(() => window.scrollY === 0);
+    assert(await page.locator("#post-start").evaluate((node) => document.activeElement === node));
+  } finally {
+    release();
+    await context.close();
+  }
+}
 
 async function main() {
   const { createMarkdownProcessor } = await import("@astrojs/markdown-remark");
@@ -61,6 +134,7 @@ async function main() {
 
   const browser = await playwright.chromium.launch();
   try {
+    await checkInitialReadingUi(browser);
     for (const width of [320, 1440]) {
       const context = await browser.newContext({
         viewport: { width, height: 900 },
@@ -68,6 +142,7 @@ async function main() {
         permissions: ["clipboard-read", "clipboard-write"],
       });
       let renderedPlantSource;
+      let attachmentChecks = 0;
       await context.route("**/*", async (route) => {
         const url = route.request().url();
         if (url === base + article + "?fixture") {
@@ -90,6 +165,14 @@ async function main() {
             headers: { "access-control-allow-origin": "*" },
             body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="100"><rect width="600" height="100" fill="blue"/></svg>',
           });
+        }
+        if (route.request().method() === "HEAD") {
+          const pathname = decodeURIComponent(new URL(url).pathname);
+          if (pathname === "/assets/测试.PDF") {
+            attachmentChecks += 1;
+            return route.fulfill({ headers: { "content-length": "1536", "content-type": "application/pdf" } });
+          }
+          if (pathname === "/assets/未知大小.zip") return route.fulfill({ status: 405 });
         }
         return url.startsWith(base + "/") ? route.continue() : route.abort();
       });
@@ -160,13 +243,77 @@ async function main() {
       await brokenPlant.scrollIntoViewIfNeeded();
       await brokenPlant.getByText("图表渲染失败，已展开源码。").waitFor();
       assert.equal(await brokenPlant.locator("pre:visible").textContent(), "invalid diagram");
+
+      const fileSizes = page.locator("[data-file-size]");
+      await fileSizes.nth(1).waitFor();
+      assert.equal(await fileSizes.nth(0).textContent(), "1.5 KiB");
+      assert.equal(await fileSizes.nth(1).textContent(), "1.5 KiB");
+      assert.equal(attachmentChecks, 1);
+      assert.equal(await fileSizes.nth(2).isHidden(), true);
+      assert.equal(await fileSizes.nth(3).textContent(), "10 KB");
+      assert.equal(await page.getByRole("link", { name: "打开文件 外站附件" }).getAttribute("target"), "_blank");
+      const sampleFrame = page.locator(".post-file-preview-frame").first();
+      assert.equal(await sampleFrame.getAttribute("data-src"), "/assets/测试.PDF?rev=2#page=2");
+      assert.equal(await sampleFrame.getAttribute("src"), null);
+      assert(await page.getByText("文字卡片").isVisible());
+
+      await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
+      await page.goto(base + "/posts/ml/1/", { waitUntil: "domcontentloaded" });
+      const card = page.locator("a.post-inline-card");
+      await card.scrollIntoViewIfNeeded();
+      const beforeHover = await card.boundingBox();
+      await card.hover();
+      assert.deepEqual(await card.boundingBox(), beforeHover);
+      assert.deepEqual(await card.evaluate((node) => {
+        const style = getComputedStyle(node);
+        return [style.boxShadow, style.backdropFilter, style.transform];
+      }), ["none", "none", "none"]);
+      assert.equal(await card.locator("h3").count(), 0);
+      assert.equal(await card.getAttribute("aria-haspopup"), null);
+      assert.match(await card.getAttribute("href"), /^https:\/\//);
+      assert(await page.locator(".post-note.is-tip").first().isVisible());
+
+      await page.goto(base + "/posts/2026/2611/", { waitUntil: "domcontentloaded" });
+      const disclosure = page.locator(".post-disclosure");
+      assert(await disclosure.locator("ul").isHidden());
+      await disclosure.locator("summary").press("Enter");
+      assert(await disclosure.locator("ul").isVisible());
+      await disclosure.locator("summary").press("Space");
+      assert(await disclosure.locator("ul").isHidden());
+
+      const size = page.locator("[data-file-size]");
+      await size.waitFor();
+      const kib = statSync(path.resolve(attachment.slice(1))).size / 1024;
+      assert.equal(await size.textContent(), `${new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 }).format(kib)} KiB`);
+      const preview = page.locator(".post-file-preview-toggle");
+      const frame = page.locator(".post-file-preview-frame");
+      assert.equal(await frame.getAttribute("src"), null);
+      const downloadLink = page.getByRole("link", { name: /^下载 / });
+      const [download] = await Promise.all([page.waitForEvent("download"), downloadLink.press("Enter")]);
+      assert.equal(download.suggestedFilename(), attachment.split("/").at(-1));
+      assert.equal(await preview.getAttribute("aria-expanded"), "false");
+      await preview.press("Space");
+      assert.equal(await preview.getAttribute("aria-expanded"), "true");
+      assert.equal(decodeURI(await frame.getAttribute("src")), attachment + "#view=FitH");
+      assert(await frame.isVisible());
+      assert(await page.getByRole("link", { name: "在新窗口打开 PDF" }).isVisible());
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await page.getByRole("button", { name: /^收起 / }).press("Enter");
+      assert(await frame.isHidden());
+
+      await page.goto(base + "/posts/2026/2614/", { waitUntil: "domcontentloaded" });
+      const files = page.locator(".post-file-preview");
+      assert.equal(await files.count(), 2);
+      await files.last().getByRole("button", { name: "预览 四套模拟题" }).click();
+      assert(await files.last().locator("iframe").isVisible());
+      assert.equal(await files.first().locator("iframe").getAttribute("src"), null);
       assert.deepEqual(pageErrors, []);
       await context.close();
     }
   } finally {
     await browser.close();
   }
-  console.log("Article Markdown UI passed at 320px and 1440px");
+  console.log("Article Markdown and embeds passed at 320px and 1440px");
 }
 
 main().catch((error) => {

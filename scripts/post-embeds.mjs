@@ -12,269 +12,171 @@ function createElement(tagName, properties = {}, children = []) {
   return { type: "element", tagName, properties, children };
 }
 
-export function rehypePostCard() {
-  const visit = (node, parent = null, index = -1) => {
-    if (!node || typeof node !== "object") return;
+function renderCard(properties) {
+  const title = toText(properties.title) || "未命名卡片";
+  const intro = toText(properties.intro || properties.summary);
+  const tag = toText(properties.tag);
+  const description = toText(properties.description);
+  const href = toText(properties.href || properties.link);
+  const image = toText(properties.image || properties.img || properties.src);
 
-    if (node.type === "element" && node.properties) {
-      const id = toText(node.properties.id);
-      if (id === "card" && parent && index >= 0) {
-        const title = toText(node.properties.title) || "未命名卡片";
-        const intro = toText(node.properties.intro || node.properties.summary);
-        const tag = toText(node.properties.tag);
-        const description = toText(node.properties.description);
-        const href = toText(node.properties.href || node.properties.link);
-        const image = toText(node.properties.image || node.properties.img || node.properties.src);
-        const metaChildren = [];
+  const meta = [];
+  for (const [kind, value] of [["tag", tag], ["description", description]]) {
+    if (value) meta.push(createElement("span", { className: ["post-inline-card-chip", `is-${kind}`] }, [createTextNode(value)]));
+  }
 
-        if (tag) {
-          metaChildren.push(
-            createElement("span", { className: ["post-inline-card-chip", "is-tag"] }, [createTextNode(tag)]),
-          );
-        }
-        if (description) {
-          metaChildren.push(
-            createElement(
-              "span",
-              { className: ["post-inline-card-chip", "is-description"] },
-              [createTextNode(description)],
-            ),
-          );
-        }
+  const body = [];
+  if (meta.length) body.push(createElement("div", { className: ["post-inline-card-meta"] }, meta));
+  body.push(createElement("div", { className: ["post-inline-card-title"] }, [createTextNode(title)]));
+  if (intro) body.push(createElement("p", { className: ["post-inline-card-intro"] }, [createTextNode(intro)]));
 
-        const bodyChildren = [];
-        if (metaChildren.length > 0) {
-          bodyChildren.push(createElement("div", { className: ["post-inline-card-meta"] }, metaChildren));
-        }
-        bodyChildren.push(
-          createElement("h3", { className: ["post-inline-card-title"] }, [createTextNode(title)]),
-        );
-        if (intro) {
-          bodyChildren.push(
-            createElement("p", { className: ["post-inline-card-intro"] }, [createTextNode(intro)]),
-          );
-        }
+  const children = [];
+  if (image) {
+    children.push(createElement("div", { className: ["post-inline-card-media"] }, [
+      createElement("img", {
+        className: ["post-inline-card-image"],
+        src: image,
+        alt: "",
+        loading: "lazy",
+        decoding: "async",
+        referrerPolicy: "no-referrer",
+      }),
+    ]));
+  }
+  children.push(createElement("div", { className: ["post-inline-card-body"] }, body));
+  if (href) {
+    children.push(createElement("span", {
+      className: ["post-inline-card-arrow"],
+      ariaHidden: "true",
+    }, [createTextNode("→")]));
+  }
 
-        const cardChildren = [];
-        if (image) {
-          cardChildren.push(
-            createElement("div", { className: ["post-inline-card-media"] }, [
-              createElement("img", {
-                className: ["post-inline-card-image"],
-                src: image,
-                alt: title,
-                loading: "lazy",
-                decoding: "async",
-                referrerpolicy: "no-referrer",
-              }),
-            ]),
-          );
-        }
-        cardChildren.push(createElement("div", { className: ["post-inline-card-body"] }, bodyChildren));
-
-        const tagName = href ? "a" : "div";
-        const properties = {
-          className: ["post-inline-card", href ? "is-link" : "is-static"],
-        };
-        if (href) properties.href = href;
-
-        parent.children[index] = createElement(tagName, properties, cardChildren);
-        return;
-      }
-    }
-
-    if (Array.isArray(node.children)) {
-      node.children.forEach((child, childIndex) => visit(child, node, childIndex));
-    }
-  };
-
-  return (tree) => {
-    visit(tree);
-  };
+  return createElement(href ? "a" : "div", {
+    className: ["post-inline-card"],
+    ...(href ? { href } : {}),
+  }, children);
 }
 
-export function rehypeFilePreview() {
+function renderFilePreview(properties, id) {
+  const src = toText(properties.src);
+  let url;
+  try {
+    if (src && !/^[?#]/.test(src)) url = new URL(src, "https://post-file.invalid/");
+  } catch {
+    // Invalid references use the same message as missing ones.
+  }
+  if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+    return createElement("div", { className: ["post-file-preview-error"] }, [
+      createTextNode("文件预览：请填写有效的文件地址"),
+    ]);
+  }
+
+  const fileName = url.pathname.split("/").at(-1) || "附件";
+  let decodedName = fileName;
+  try {
+    decodedName = decodeURIComponent(fileName);
+  } catch {
+    // Keep the original name if it contains incomplete escapes.
+  }
+  const extension = /\.([a-z0-9]{1,12})$/i.exec(decodedName)?.[1].toLowerCase();
+  const fileType = extension?.toUpperCase() || "文件";
+  const title = toText(properties.title) || decodedName;
+  const legacySize = toText(properties.size);
+  const isPdf = extension === "pdf";
+  const isExternal = /^(?:[a-z][a-z0-9+.-]*:|[\\/]{2})/i.test(src);
+  const action = isExternal ? "打开文件" : "下载";
+  const panelId = `post-file-preview-${id}`;
+  const openTarget = { target: "_blank", rel: ["noopener", "noreferrer"] };
+
+  const info = createElement("div", { className: ["post-file-preview-info"] }, [
+    createElement("div", { className: ["post-file-preview-name"] }, [createTextNode(title)]),
+    createElement("div", { className: ["post-file-preview-meta"] }, [
+      createTextNode(fileType),
+      createElement("span", { dataFileSize: "", hidden: !legacySize }, [createTextNode(legacySize)]),
+    ]),
+  ]);
+  const actions = [];
+  if (isPdf) {
+    actions.push(createElement("button", {
+      type: "button",
+      className: ["post-file-preview-toggle"],
+      ariaControls: panelId,
+      ariaExpanded: "false",
+      ariaLabel: `预览 ${title}`,
+      hidden: true,
+    }, [createTextNode("预览")]));
+  }
+  actions.push(createElement("a", {
+    className: ["post-file-preview-download"],
+    href: src,
+    ...(isExternal ? openTarget : { download: "" }),
+    ariaLabel: `${action} ${title}`,
+  }, [createTextNode(action)]));
+
+  const children = [
+    createElement("div", { className: ["post-file-preview-header"] }, [
+      info,
+      createElement("div", { className: ["post-file-preview-actions"] }, actions),
+    ]),
+  ];
+  if (isPdf) {
+    children.push(createElement("div", {
+      id: panelId,
+      className: ["post-file-preview-body"],
+      hidden: true,
+    }, [
+      createElement("iframe", {
+        className: ["post-file-preview-frame"],
+        dataSrc: url.hash ? src : `${src}#view=FitH`,
+        title,
+        referrerPolicy: "no-referrer",
+      }),
+      createElement("a", { className: ["post-file-preview-open"], href: src, ...openTarget }, [
+        createTextNode("在新窗口打开 PDF"),
+      ]),
+    ]));
+  }
+
+  return createElement("div", { className: ["post-file-preview"] }, children);
+}
+
+const noteTypes = new Map([
+  ["info", { title: "信息", icon: "i" }],
+  ["warning", { title: "注意", icon: "!" }],
+  ["tip", { title: "提示", icon: "*" }],
+  ["danger", { title: "警告", icon: "!" }],
+]);
+
+function renderNote(node) {
+  const requestedType = toText(node.properties?.type);
+  const type = noteTypes.has(requestedType) ? requestedType : "info";
+  const { title, icon } = noteTypes.get(type);
+  return createElement("div", { className: ["post-note", `is-${type}`] }, [
+    createElement("div", { className: ["post-note-header"] }, [
+      createElement("span", { className: ["post-note-icon"], ariaHidden: "true" }, [createTextNode(icon)]),
+      createElement("span", { className: ["post-note-title"] }, [createTextNode(toText(node.properties?.title) || title)]),
+    ]),
+    createElement("div", { className: ["post-note-body"] }, node.children),
+  ]);
+}
+
+export function rehypePostEmbeds() {
   return (tree) => {
-    let hasFilePreview = false;
-
-    const visit = (node, parent = null, index = -1) => {
-      if (!node || typeof node !== "object") return;
-
-      if (node.type === "element" && node.tagName === "filepreview" && parent && index >= 0) {
-        hasFilePreview = true;
-        const src = toText(node.properties?.src);
-        const title = toText(node.properties?.title);
-        const rawSize = toText(node.properties?.size);
-
-        if (!src) {
-          parent.children[index] = createElement("div", { className: ["post-file-preview-error"] }, [
-            createTextNode("文件预览：缺少 src 属性"),
-          ]);
-          return;
-        }
-
-        // ── Derive file type from src extension ──
-        const ext = src.split(".").pop().toLowerCase();
-        const fileType = ext || "file";
-        const typeUpper = fileType.toUpperCase();
-
-        // ── Display name ──
-        const fileName = src.split("/").pop();
-        const displayName = title || fileName;
-
-        // ── URL-encode for non-ASCII characters ──
-        const encodedSrc = src
-          .split("/")
-          .map((part) => {
-            try {
-              return encodeURIComponent(decodeURIComponent(part));
-            } catch {
-              return encodeURIComponent(part);
-            }
-          })
-          .join("/");
-
-        // ── Build viewer content ──
-        const isPdf = fileType === "pdf";
-        let viewerChildren;
-        if (isPdf) {
-          viewerChildren = [
-            createElement("iframe", {
-              className: ["post-file-preview-frame"],
-              "data-src": encodedSrc + "#view=FitH",
-              loading: "lazy",
-              title: displayName,
-              referrerpolicy: "no-referrer",
-            }),
-          ];
+    let previewCount = 0;
+    function visit(parent) {
+      parent.children?.forEach((node, index) => {
+        if (node.type !== "element") return;
+        const properties = node.properties || {};
+        if (toText(properties.id) === "card") {
+          parent.children[index] = renderCard(properties);
+        } else if (node.tagName === "filepreview") {
+          parent.children[index] = renderFilePreview(properties, ++previewCount);
         } else {
-          viewerChildren = [
-            createElement("div", { className: ["post-file-preview-placeholder"] }, [
-              createTextNode(`此 ${typeUpper} 文件暂不支持在线预览，请下载后查看。`),
-            ]),
-          ];
+          visit(node);
+          if (node.tagName === "note") parent.children[index] = renderNote(node);
         }
-
-        const viewer = createElement("div", { className: ["post-file-preview-viewer"] }, viewerChildren);
-        const body = createElement("div", { className: ["post-file-preview-body"], "data-fp-body": "" }, [
-          viewer,
-        ]);
-
-        // ── Header ──
-        const iconText = createElement("span", { className: ["post-file-preview-icon-text"] }, [createTextNode(typeUpper)]);
-        const icon = createElement("div", { className: ["post-file-preview-icon"] }, [iconText]);
-
-        const nameEl = createElement("span", { className: ["post-file-preview-name"] }, [createTextNode(displayName)]);
-        const metaParts = [`${typeUpper} 文档`];
-        if (rawSize) metaParts.push(`· ${rawSize}`);
-        const metaEl = createElement("span", { className: ["post-file-preview-meta"] }, [
-          createTextNode(metaParts.join(" ")),
-        ]);
-        const info = createElement("div", { className: ["post-file-preview-info"] }, [nameEl, metaEl]);
-
-        // ── Actions ──
-        const toggleLabel = createElement("span", { className: ["post-file-preview-toggle-label"] }, [
-          createTextNode("展开预览"),
-        ]);
-        const toggleArrow = createElement("span", { className: ["post-file-preview-toggle-arrow"] }, [
-          createTextNode("▶"),
-        ]);
-        const toggleEl = createElement("span", { className: ["post-file-preview-toggle"] }, [toggleLabel, toggleArrow]);
-
-        const downloadLink = createElement("a", {
-          className: ["post-file-preview-download"],
-          href: encodedSrc,
-          download: "",
-          "aria-label": "下载文件",
-        }, [createTextNode("下载")]);
-
-        const actions = createElement("div", { className: ["post-file-preview-actions"] }, [toggleEl, downloadLink]);
-        const header = createElement(
-          "div",
-          {
-            className: ["post-file-preview-header"],
-            "data-fp-toggle": "",
-            role: "button",
-            tabindex: "0",
-            "aria-expanded": "false",
-          },
-          [icon, info, actions],
-        );
-
-        // ── Root ──
-        parent.children[index] = createElement(
-          "div",
-          { className: ["post-file-preview"], "data-fp-root": "" },
-          [header, body],
-        );
-        return;
-      }
-
-      if (Array.isArray(node.children)) {
-        node.children.forEach((child, childIndex) => visit(child, node, childIndex));
-      }
-    };
-
-    visit(tree);
-
-    // ── Inject the shared toggle script once per post ──
-    if (hasFilePreview) {
-      const scriptCode =
-        '!function(){var d=document;function t(e){var h=e.type==="click"?e.target.closest("[data-fp-toggle]"):e.target.closest("[data-fp-toggle]");if(!h)return;if(e.type==="keydown"&&e.key!=="Enter"&&e.key!==" ")return;if(e.type==="keydown")e.preventDefault();if(e.target.closest(".post-file-preview-download"))return;var r=h.closest("[data-fp-root]");if(!r)return;var b=r.querySelector("[data-fp-body]");var x=r.classList.toggle("is-expanded");h.setAttribute("aria-expanded",x);if(x){var f=b.querySelector("iframe[data-src]");if(f){f.src=f.dataset.src;f.removeAttribute("data-src")}}requestAnimationFrame(function(){b.style.maxHeight=x?b.scrollHeight+"px":"0px"})}d.addEventListener("click",t);d.addEventListener("keydown",t)}();';
-      tree.children.push({
-        type: "element",
-        tagName: "script",
-        properties: { "data-fp-init": "" },
-        children: [{ type: "text", value: scriptCode }],
       });
     }
-  };
-}
-
-export function rehypeNote() {
-  return (tree) => {
-    const visit = (node, parent = null, index = -1) => {
-      if (!node || typeof node !== "object") return;
-
-      if (
-        node.type === "element" &&
-        node.tagName === "note" &&
-        parent && index >= 0
-      ) {
-        const type = toText(node.properties?.type) || "info";
-        const title = toText(node.properties?.title);
-
-        const validTypes = ["info", "warning", "tip", "danger"];
-        const noteType = validTypes.includes(type) ? type : "info";
-
-        const iconMap = { info: "i", warning: "!", tip: "*", danger: "!" };
-        const icon = iconMap[noteType] || "i";
-
-        // ── Header ──
-        const iconEl = createElement("span", { className: ["post-note-icon"] }, [createTextNode(icon)]);
-        const titleText = title || { info: "信息", warning: "注意", tip: "提示", danger: "警告" }[noteType];
-        const titleEl = createElement("span", { className: ["post-note-title"] }, [createTextNode(titleText)]);
-
-        const headerChildren = [iconEl, titleEl];
-        const header = createElement("div", { className: ["post-note-header"] }, headerChildren);
-
-        // ── Body ──
-        const body = createElement("div", { className: ["post-note-body"] }, node.children || []);
-
-        // ── Root ──
-        parent.children[index] = createElement(
-          "div",
-          { className: ["post-note", `is-${noteType}`] },
-          [header, body],
-        );
-        return;
-      }
-
-      if (Array.isArray(node.children)) {
-        node.children.forEach((child, childIndex) => visit(child, node, childIndex));
-      }
-    };
-
     visit(tree);
   };
 }

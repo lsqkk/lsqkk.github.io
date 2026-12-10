@@ -2,6 +2,63 @@ import { copyText } from "../../assets/js/clipboard.mjs";
 
 const content = document.querySelector(".post-content");
 
+function initFilePreviews() {
+  const sizes = new Map();
+  const sizeUnits = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
+  const numberFormat = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 1 });
+
+  async function readSize(url) {
+    try {
+      const response = await fetch(url, { method: "HEAD", mode: "same-origin" });
+      const length = response.headers.get("content-length");
+      const encoding = response.headers.get("content-encoding");
+      const type = response.headers.get("content-type")?.split(";")[0].trim();
+      if (!response.ok || !length || !/^\d+$/.test(length)) return;
+      if (encoding && encoding !== "identity") return;
+      if (type === "text/html" && !/\.html?$/i.test(url.pathname)) return;
+
+      const bytes = Number(length);
+      if (!Number.isSafeInteger(bytes)) return;
+      const unit = bytes === 0 ? 0 : Math.floor(Math.log2(bytes) / 10);
+      return `${numberFormat.format(bytes / 1024 ** unit)} ${sizeUnits[unit]}`;
+    } catch {
+      // Keep the legacy size, if any, when the host cannot provide one.
+    }
+  }
+
+  for (const file of content.querySelectorAll(".post-file-preview")) {
+    const toggle = file.querySelector(".post-file-preview-toggle");
+    if (toggle) {
+      const panel = document.getElementById(toggle.getAttribute("aria-controls"));
+      const frame = panel.querySelector("iframe");
+      toggle.addEventListener("click", () => {
+        const expanded = panel.hidden;
+        panel.hidden = !expanded;
+        toggle.setAttribute("aria-expanded", String(expanded));
+        toggle.textContent = expanded ? "收起" : "预览";
+        toggle.setAttribute("aria-label", `${expanded ? "收起" : "预览"} ${frame.title}`);
+        if (expanded && frame.dataset.src) {
+          frame.src = frame.dataset.src;
+          delete frame.dataset.src;
+        }
+      });
+      toggle.hidden = false;
+    }
+
+    const size = file.querySelector("[data-file-size]");
+    const link = file.querySelector(".post-file-preview-download");
+    const url = new URL(link.href);
+    if (url.origin !== location.origin) continue;
+    url.hash = "";
+    if (!sizes.has(url.href)) sizes.set(url.href, readSize(url));
+    sizes.get(url.href).then((value) => {
+      if (!value) return;
+      size.textContent = value;
+      size.hidden = false;
+    });
+  }
+}
+
 function initCodeBlocks() {
   for (const block of content.querySelectorAll(".post-code-block")) {
     const code = block.querySelector("pre > code");
@@ -131,6 +188,7 @@ function initDiagrams() {
 }
 
 if (content) {
+  initFilePreviews();
   initCodeBlocks();
   initDiagrams();
 }

@@ -5,7 +5,7 @@ import sitemap from "@astrojs/sitemap";
 import sitemapCompat from "./scripts/sitemap-compat.mjs";
 import directoryPages from "./scripts/directory-pages.mjs";
 import sitePagesIndex from "./scripts/site-pages-index.mjs";
-import { rehypePostCard, rehypeFilePreview, rehypeNote } from "./scripts/post-embeds.mjs";
+import { rehypePostEmbeds } from "./scripts/post-embeds.mjs";
 import optimizeStatic from "./scripts/optimize-static.mjs";
 import { diagramLanguages, rehypePostMarkdown } from "./scripts/post-markdown.mjs";
 import retiredPages from "./src/config/retired-pages.json" with { type: "json" };
@@ -54,7 +54,7 @@ export default defineConfig({
     remarkRehype: {
       allowDangerousHtml: true,
     },
-    rehypePlugins: [rehypeRaw, rehypePostCard, rehypeFilePreview, rehypeNote, rehypePostMarkdown],
+    rehypePlugins: [rehypeRaw, rehypePostEmbeds, rehypePostMarkdown],
   },
   build: {
     format: "file",
