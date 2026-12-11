@@ -298,7 +298,7 @@ async function verifyHomepageModules(browser) {
 
         const showcase = page.locator('[data-home-module="homeShowcase"]');
         const panels = showcase.locator('[data-home-feature]');
-        const shown = showcase.locator('[data-home-feature]:visible');
+        const shown = showcase.locator('[data-home-feature]:not([inert]):visible');
         const visited = new Set();
         const shortcuts = showcase.locator('[data-feature-shortcuts] a');
         const shortcutIds = await shortcuts.evaluateAll(links => links.map(link => link.dataset.featureShortcut));

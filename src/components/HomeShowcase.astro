@@ -42,8 +42,9 @@ const fallbackShortcuts = orderedCategories
     <HomeModuleClose name="homeShowcase" />
   </header>
 
-  <div class="showcase-spotlight">
+  <div class="showcase-spotlight" data-feature-spotlight>
     {orderedFeatures.map((feature, index) => <HomeFeatureLink {...feature} featured hidden={index !== 0} />)}
+    <span class="showcase-sweep" data-feature-sweep aria-hidden="true" hidden></span>
   </div>
   <div class="showcase-shortcuts" data-feature-shortcuts>
     {fallbackShortcuts.map(feature => <HomeFeatureLink {...feature} shortcut />)}
@@ -130,6 +131,8 @@ const fallbackShortcuts = orderedCategories
 <script>
   const features = Array.from(document.querySelectorAll<HTMLElement>('[data-home-feature]'));
   const nextFeature = document.querySelector<HTMLButtonElement>('[data-feature-next]')!;
+  const spotlight = document.querySelector<HTMLElement>('[data-feature-spotlight]')!;
+  const wave = spotlight.querySelector<HTMLElement>('[data-feature-sweep]')!;
   const announcement = document.querySelector<HTMLElement>('[data-feature-announcement]')!;
   const shortcuts = document.querySelector<HTMLElement>('[data-feature-shortcuts]')!;
   const template = document.querySelector<HTMLTemplateElement>('[data-feature-shortcut-options]')!;
@@ -169,15 +172,63 @@ const fallbackShortcuts = orderedCategories
     features[currentFeature].hidden = false;
   }
   let remaining = candidates.filter(index => index !== currentFeature);
+  let finishSweep: (() => void) | undefined;
+
+  function sweep(outgoing: HTMLElement, incoming: HTMLElement) {
+    // Match the leading edge of the sweep ribbon so it masks the reveal.
+    const edgeOffsets = [-3, -1.8, -.6, 0, -.8, -2.5, -4, -4.5, -3.7, -2, -.6];
+    const reveal = (edge: number) => {
+      const points = edgeOffsets.map((offset, index) => `${edge + offset}% ${index * 10}%`);
+      return `polygon(0 0, ${points.join(', ')}, 0 100%)`;
+    };
+    const timing = { duration: 540, easing: 'cubic-bezier(.28,.05,.28,1)', fill: 'both' } as const;
+
+    outgoing.inert = true;
+    incoming.setAttribute('data-feature-incoming', '');
+    wave.hidden = false;
+
+    const cardAnimation = incoming.animate([
+      { clipPath: reveal(-5) },
+      { clipPath: reveal(130) },
+    ], timing);
+    const waveAnimation = wave.animate([
+      { transform: 'translateX(-105%)' },
+      { transform: 'translateX(30%)' },
+    ], timing);
+
+    const finish = () => {
+      finishSweep = undefined;
+      outgoing.hidden = true;
+      outgoing.inert = false;
+      incoming.removeAttribute('data-feature-incoming');
+      wave.hidden = true;
+      cardAnimation.cancel();
+      waveAnimation.cancel();
+    };
+    finishSweep = finish;
+    void waveAnimation.finished.then(() => {
+      if (finishSweep === finish) finish();
+    }, () => {});
+  }
 
   function drawFeature() {
+    finishSweep?.();
     const last = currentFeature;
     const newRound = remaining.length === 0;
     if (newRound) remaining = candidates.filter(index => index !== last);
-    features[last].hidden = true;
     currentFeature = remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0];
-    features[currentFeature].hidden = false;
-    announcement.textContent = features[currentFeature].querySelector('h3')!.textContent;
+    const outgoing = features[last];
+    const incoming = features[currentFeature];
+    incoming.hidden = false;
+    if (typeof wave.animate === 'function' &&
+        matchMedia('(prefers-reduced-motion: no-preference)').matches &&
+        document.documentElement.dataset.motion !== 'reduce' &&
+        !document.body.classList.contains('reduce-motion')) {
+      sweep(outgoing, incoming);
+    } else {
+      outgoing.hidden = true;
+    }
+    announcement.textContent = incoming.querySelector('h3')!.textContent;
     if (newRound) remaining.push(last);
   }
 
@@ -287,7 +338,19 @@ const fallbackShortcuts = orderedCategories
   .showcase-actions button:hover, .showcase-browser-header button:hover, .showcase-filters button:hover { background:var(--surface-soft); color:var(--text-main); }
   .showcase-actions button span { color:var(--text-subtle); font-size:.73rem; font-variant-numeric:tabular-nums; }
   .showcase-actions button svg { width:14px; height:14px; }
-  .showcase-spotlight { min-width:0; }
+  .showcase-spotlight { position:relative; display:grid; grid-template-columns:minmax(0,1fr); min-width:0; overflow:clip; isolation:isolate; }
+  .showcase-spotlight > :global([data-home-feature]) { grid-area:1 / 1; }
+  .showcase-spotlight > :global([data-feature-incoming]) { z-index:1; background:var(--surface-strong); }
+  .showcase-sweep {
+    position:absolute; inset:0; z-index:2; pointer-events:none;
+    clip-path:polygon(78% 0,97% 0,98.2% 10%,99.4% 20%,100% 30%,99.2% 40%,97.5% 50%,
+      96% 60%,95.5% 70%,96.3% 80%,98% 90%,99.4% 100%,82% 100%,79.5% 90%,77% 80%,
+      76% 70%,76.5% 60%,78.8% 50%,81.3% 40%,83% 30%,83% 20%,81.5% 10%);
+    background:linear-gradient(100deg, transparent 76%, var(--accent-soft) 84%,
+      color-mix(in srgb, var(--accent) 56%, transparent) 94%,
+      color-mix(in srgb, var(--accent-2) 65%, var(--surface-strong)) 99%, var(--surface-strong) 100%);
+    backdrop-filter:blur(2px) saturate(1.25);
+  }
   .showcase-shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:4px 9px; border-top:1px solid var(--line); }
   @container (max-width:440px) { .showcase-shortcuts { grid-template-columns:minmax(0,1fr); } }
   .showcase-announcement { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); margin:0; }
