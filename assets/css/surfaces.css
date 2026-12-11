@@ -35,6 +35,28 @@
     }
 }
 
+/* Floating surfaces keep their own content and layout while the backdrop is enhanced. */
+:root { --floating-glass-light: 1.08; --floating-glass-scrim: rgb(8 13 23 / 20%); }
+:root[data-site-resolved-theme="dark"] { --floating-glass-light: 1.02; --floating-glass-scrim: rgb(8 13 23 / 26%); }
+
+.qc-dialog { --floating-glass-base: var(--qc-paper); }
+#map-dialog { --floating-glass-base: var(--map-surface); }
+:is(#multiline-modal, #history-modal, #shutdown-dialog) { --floating-glass-base: var(--terminal-surface); }
+
+@media (forced-colors: none) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+    [data-floating-glass] {
+        /* Some tools set an opaque dialog background by ID. */
+        background-color: color-mix(in srgb, var(--floating-glass-base, var(--surface-overlay, var(--surface))) var(--floating-glass-fill, 62%), transparent) !important;
+        -webkit-backdrop-filter: blur(5px) brightness(var(--floating-glass-light));
+        backdrop-filter: var(--lg-filter-url, blur(0px)) blur(5px) brightness(var(--floating-glass-light));
+    }
+
+    dialog[data-floating-glass]::backdrop { background-color: var(--floating-glass-scrim) !important; }
+    .gallery-modal[data-floating-glass] .gallery-modal-main {
+        background-color: color-mix(in srgb, var(--surface-soft) 20%, transparent);
+    }
+}
+
 /* A small light edge and press response for ordinary, opaque links. */
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
     .tactile-surface:hover {

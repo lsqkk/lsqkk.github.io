@@ -49,7 +49,7 @@ const availableModules = homeModules.filter(module => !('sidebar' in module) ||
         <div class="settings-panel">
         <section id="appearance" class="settings-section">
           <h2>外观与阅读</h2>
-          <div class="settings-rows settings-appearance-fields">
+          <div class="settings-appearance-fields">
             <label class="setting-field">
               <span>主题</span>
               <select id="settingTheme" data-preference="theme">
@@ -80,8 +80,24 @@ const availableModules = homeModules.filter(module => !('sidebar' in module) ||
             </label>
             <label class="toggle-card">
               <input id="settingCursorTrail" class="app-switch" type="checkbox" role="switch" data-preference="cursorTrail" />
-              <span><strong>指针轨迹</strong><small>鼠标跟随光效</small></span>
+              <span>指针轨迹</span>
             </label>
+          </div>
+          <div class="settings-floating-glass" role="group" aria-labelledby="floating-glass-label">
+            <label class="toggle-card">
+              <input class="app-switch" type="checkbox" role="switch" data-preference="floatingGlassEnabled" checked />
+              <span><strong id="floating-glass-label">浮层显示增强</strong></span>
+            </label>
+            <div class="settings-glass-sliders">
+              <label class="setting-field settings-slider">
+                <span>浮层透明度 <span data-range-value aria-hidden="true">38%</span></span>
+                <input type="range" min="0" max="55" value="38" data-preference="floatingGlassTransparency" />
+              </label>
+              <label class="setting-field settings-slider">
+                <span>浮层折射强度 <span data-range-value aria-hidden="true">60%</span></span>
+                <input type="range" min="0" max="100" value="60" data-preference="floatingGlassRefraction" />
+              </label>
+            </div>
           </div>
           <div class="settings-home-display" id="home-display">
             <h3>首页模块</h3>

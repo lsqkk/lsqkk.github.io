@@ -32,7 +32,8 @@ export default defineConfig({
           if (!document.documentElement.hasAttribute('data-system-theme') && (theme === 'light' || theme === 'dark')) document.documentElement.dataset.siteTheme = theme;
           if (motion === 'reduce') document.documentElement.dataset.motion = 'reduce';
         } catch {}`);
-        injectScript("page", `const entry = '/assets/js/site-services.mjs'; import(/* @vite-ignore */ entry);
+        injectScript("page", `import '/src/scripts/floating-glass.js';
+          const entry = '/assets/js/site-services.mjs'; import(/* @vite-ignore */ entry);
           const controls = '/assets/js/interaction.mjs'; import(/* @vite-ignore */ controls);`);
       },
     },

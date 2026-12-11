@@ -14,17 +14,33 @@ byId('settingLanguage').replaceChildren(...[
 ].map(([value, label]) => new Option(label, value)));
 byId('settingFont').replaceChildren(...preferences.getFonts().map(({ label, id }) => new Option(label, id)));
 
+function showRangeValue(field) {
+    const value = `${field.value}%`;
+    field.closest('label').querySelector('[data-range-value]').textContent = value;
+    field.setAttribute('aria-valuetext', value);
+}
+
+function readField(field) {
+    if (field.type === 'checkbox') return field.checked;
+    return field.type === 'range' ? field.valueAsNumber : field.value;
+}
+
 function showPreferences(values) {
     for (const field of fields) {
         const value = values[field.dataset.preference];
         if (field.type === 'checkbox') field.checked = value;
-        else field.value = value;
+        else {
+            field.value = value;
+            if (field.type === 'range') {
+                field.disabled = !values.floatingGlassEnabled;
+                showRangeValue(field);
+            }
+        }
     }
 }
 
 function readPreferences() {
-    return Object.fromEntries(fields.map((field) => [field.dataset.preference,
-        field.type === 'checkbox' ? field.checked : field.value]));
+    return Object.fromEntries(fields.map((field) => [field.dataset.preference, readField(field)]));
 }
 
 async function commit(patch, restored = false) {
@@ -64,9 +80,9 @@ window.addEventListener('quark-user-updated', showSyncHint);
 window.addEventListener(preferences.eventName, (event) => showPreferences(event.detail));
 void preferences.loadRemote();
 for (const field of fields) {
+    if (field.type === 'range') field.addEventListener('input', () => showRangeValue(field));
     field.addEventListener('change', () => {
-        const value = field.type === 'checkbox' ? field.checked : field.value;
-        void preferences.update({ [field.dataset.preference]: value }, { sync: false });
+        void preferences.update({ [field.dataset.preference]: readField(field) }, { sync: false });
         setStatus('settingsStatus', isLoggedIn() ? '已在本机生效，可同步到账号' : '已保存到本机');
     });
 }

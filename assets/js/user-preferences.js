@@ -10,6 +10,9 @@
         font: 'xwwk',
         theme: 'system',
         motion: 'system',
+        floatingGlassEnabled: true,
+        floatingGlassTransparency: 38,
+        floatingGlassRefraction: 60,
         cursorTrail: false,
         readingSize: 'normal',
         homeWorkbench: true,
@@ -84,9 +87,16 @@
         if (!['system', 'light', 'dark'].includes(next.theme)) next.theme = DEFAULTS.theme;
         if (!['normal', 'large', 'extra'].includes(next.readingSize)) next.readingSize = DEFAULTS.readingSize;
         if (!MOTION_VALUES.has(next.motion)) next.motion = DEFAULTS.motion;
+        next.floatingGlassTransparency = normalizePercent(base.floatingGlassTransparency ?? base.homeGlassTransparency, DEFAULTS.floatingGlassTransparency, 55);
+        next.floatingGlassRefraction = normalizePercent(base.floatingGlassRefraction ?? base.homeGlassRefraction, DEFAULTS.floatingGlassRefraction, 100);
         next.cursorTrail = typeof base.cursorTrail === 'boolean' ? base.cursorTrail : DEFAULTS.cursorTrail;
         next.language = String(next.language || DEFAULTS.language);
         return next;
+    }
+
+    /** @param {number} value @param {number} fallback @param {number} max */
+    function normalizePercent(value, fallback, max) {
+        return Number.isFinite(value) ? Math.min(max, Math.max(0, Math.round(value))) : fallback;
     }
 
     function loadLocal() {
