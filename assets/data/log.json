@@ -4,8 +4,63 @@
     "content": "基于仓库 `commits` 记录整理，部分更新可能不及时。\n\n查看完整仓库 `commits` 记录，请前往[博客仓库](https://github.com/lsqkk/lsqkk.github.io)"
   },
   {
+    "date": "2026-12-11",
+    "entries": [
+      {
+        "type": "更新",
+        "description": "添加首页推荐卡 Sweep 转场",
+        "commit": "18d4c2"
+      },
+      {
+        "type": "优化",
+        "description": "全站浮层玻璃效果和外观设置",
+        "commit": "9b38af"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-10",
+    "entries": [
+      {
+        "type": "优化",
+        "description": "功能发现和毛玻璃界面，修复浮窗滚动与退出布局",
+        "commit": "4f6926"
+      },
+      {
+        "type": "修复",
+        "description": "恢复文章简介浮层并消除弹窗横移",
+        "commit": "758635"
+      },
+      {
+        "type": "优化",
+        "description": "修复文章简介布局并更新段落讨论",
+        "commit": "94b9ec"
+      },
+      {
+        "type": "优化",
+        "description": "更新文章组件与首屏阅读体验",
+        "commit": "adc3d4"
+      },
+      {
+        "type": "更新",
+        "description": "统一工具工作台、文件选择与确认交互",
+        "commit": "890a89"
+      }
+    ]
+  },
+  {
     "date": "2026-12-09",
     "entries": [
+      {
+        "type": "更新",
+        "description": "重构站点通用控件与页面元数据",
+        "commit": "ffbc5a"
+      },
+      {
+        "type": "优化",
+        "description": "统一 Quark 发布流程并精简站点构建",
+        "commit": "5796e3"
+      },
       {
         "type": "更新",
         "description": "Streamline site builds and split XJTU photo game",

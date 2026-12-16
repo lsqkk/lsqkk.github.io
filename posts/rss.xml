@@ -6,7 +6,40 @@
     <link>https://lsqkk.github.io/</link>
     <atom:link href="https://lsqkk.github.io/posts/rss.xml" rel="self" type="application/rss+xml" />
     <language>zh-cn</language>
-    <lastBuildDate>Tue, 08 Dec 2026 16:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 15 Dec 2026 16:00:00 GMT</lastBuildDate>
+    <item>
+      <title>请具体地看看你窗外的世界</title>
+      <link>https://lsqkk.github.io/posts/2026/2635</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2635</guid>
+      <pubDate>Tue, 15 Dec 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[从一张关于 Skydive 的截图说起。AI 学会了人的工作，怎么倒要人来证明自己还有用？]]></description>
+      <category>AI</category>
+      <category>技术</category>
+      <category>人本主义</category>
+      <category>随笔</category>
+    </item>
+    <item>
+      <title>喜欢流行音乐，妨碍文化工业批判吗？</title>
+      <link>https://lsqkk.github.io/posts/2026/2634</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2634</guid>
+      <pubDate>Sun, 13 Dec 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[从阿多诺对流行音乐的批判谈起，聊聊算法时代的文化消费、人的创造力，以及文化批判究竟意味着什么。]]></description>
+      <category>文化</category>
+      <category>文化工业</category>
+      <category>音乐</category>
+      <category>西方马克思主义</category>
+    </item>
+    <item>
+      <title>当一个人的才华被闲置——从董卿的淡出谈起</title>
+      <link>https://lsqkk.github.io/posts/2026/2633</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2633</guid>
+      <pubDate>Thu, 10 Dec 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[从董卿淡出公众视野谈起，讨论舆论风险的自我强化、组织的避责机制、个人责任的边界，以及一个人实现自身价值的机会如何被悄无声息地剥夺。]]></description>
+      <category>公共文化</category>
+      <category>社会观察</category>
+      <category>主体性</category>
+      <category>舆论</category>
+    </item>
     <item>
       <title>当我们不再需要电影院</title>
       <link>https://lsqkk.github.io/posts/2026/2631</link>
@@ -438,37 +471,6 @@
       <description><![CDATA[WebRTC 零服务器信令技术实现 《再创式学习方法与技术创新训练》课程论文 一、 绪论与工程矛盾分析 1.1 项目背景与问题的提出 在数字化协作日益频繁的今天，文件传输已成为跨设备交互的基础需求。但是，审视现有的技术方案，用户往往在便捷性、隐私性与成本之间左右为难。中心化云端存储虽然功能强大，但其带宽限制与付费门槛阻碍了高频即时传输；依赖即时通讯软件的传输方式则强制要求用户进行社交绑定，在公共演示或临时协作场景中极易造成隐私泄露。We]]></description>
       <category>网站开发</category>
       <category>论文</category>
-    </item>
-    <item>
-      <title>当代大学生后现代解构主义思潮分析</title>
-      <link>https://lsqkk.github.io/posts/2025/2516</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2516</guid>
-      <pubDate>Sun, 12 Oct 2025 16:00:00 GMT</pubDate>
-      <description><![CDATA[当代大学生后现代解构主义思潮分析 当代大学生是互联网信息浪潮中成长起来的第一代“数字原住民”，所处的环境价值观多元碰撞，这也导致他们对传统、权威式的说教天然地保持敏感。 在这样的背景下，后现代解构主义“反对常规、打破标签”的精神内核恰好与他们追求个性、拒绝被单一标准定义的深层需求相契合，由此催生了后现代解构主义思潮（下文简称“解构思潮”）的形成。源自德里达哲学的解构理论也随网络亚文化广泛渗透进Z世代大学生（下文年轻人、大学生、“他们”等]]></description>
-      <category>哲学</category>
-      <category>社会理论</category>
-      <category>网络文化</category>
-      <category>论文</category>
-    </item>
-    <item>
-      <title>《异见时刻》| 金斯伯格与真正的自由</title>
-      <link>https://lsqkk.github.io/posts/2025/2515</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2515</guid>
-      <pubDate>Fri, 20 Jun 2025 16:00:00 GMT</pubDate>
-      <description><![CDATA[《异见时刻》| 金斯伯格与真正的自由 很久没完整地读完一本实体书了，《异见时刻：“声名狼藉”的金斯伯格大法官》应该是预科二以来的第一本。 这本书讲的是美国最高法院大法官鲁思·巴德·金斯伯格（Ruth Bader Ginsburg）的故事，之所以会买这本书，是偶然刷到一个介绍她的视频，看到评论区很多人推荐了它。 那会我对法律、女权甚至美国最高法院都谈不上有多么了解，甚至对「金斯伯格」这个名字都只是浅浅听过。 美最高法院大法官金斯伯格去世，]]></description>
-      <category>书评</category>
-      <category>身份与平等</category>
-      <category>美国政治</category>
-    </item>
-    <item>
-      <title>人非NPC，世界不是独角戏</title>
-      <link>https://lsqkk.github.io/posts/2025/2514</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2514</guid>
-      <pubDate>Thu, 12 Jun 2025 16:00:00 GMT</pubDate>
-      <description><![CDATA[人非NPC，世界不是独角戏 走出幻象，看见人群 有人觉得，“这个世界除了我，其他人都是NPC”，希望通过创造“战场”来证明自我，强调“敌对”带来的动力，并最终导向一种“现实是用实力说话”的自我封闭逻辑。 这类观点的核心，说白了，就是主观唯心主义：世界以“我”为中心，别人只是道具、背景板、经验值，是一种人为把人群异化为“可用之物”的思维方式。 这种说法看起来激进、冷峻、清醒，甚至带着一点被现实打磨后的“世故”。 不可否认，这也确实是一种干]]></description>
-      <category>哲学</category>
-      <category>社会理论</category>
-      <category>随笔</category>
     </item>
   </channel>
 </rss>
