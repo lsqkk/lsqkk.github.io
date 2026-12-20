@@ -6,7 +6,17 @@
     <link>https://lsqkk.github.io/</link>
     <atom:link href="https://lsqkk.github.io/posts/rss.xml" rel="self" type="application/rss+xml" />
     <language>zh-cn</language>
-    <lastBuildDate>Sat, 19 Dec 2026 16:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 20 Dec 2026 16:00:00 GMT</lastBuildDate>
+    <item>
+      <title>如果他没有那么好呢？</title>
+      <link>https://lsqkk.github.io/posts/2026/2637</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2637</guid>
+      <pubDate>Sun, 20 Dec 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[从《心诉》、完美受害者与模范少数族裔谈起：为什么我们总需要一个足够好的人，才能理直气壮地维护他的权利？]]></description>
+      <category>社会观察</category>
+      <category>文化评论</category>
+      <category>平等</category>
+    </item>
     <item>
       <title>三块钱的算力，与技术平权之后</title>
       <link>https://lsqkk.github.io/posts/2026/2636</link>
@@ -462,16 +472,6 @@
       <description><![CDATA[西安交通大学 C 程序设计期末试题]]></description>
       <category>程序设计</category>
       <category>复习</category>
-    </item>
-    <item>
-      <title>《信息哲学概论》课程论文</title>
-      <link>https://lsqkk.github.io/posts/2025/2517</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2517</guid>
-      <pubDate>Mon, 15 Dec 2025 16:00:00 GMT</pubDate>
-      <description><![CDATA[《信息哲学概论》课程论文 一种信息哲学的进路从符号主义与联结主义的融合审视人工智能的智能涌现 摘要 人工智能是否具备以及如何具备智能，是信息时代核心的哲学追问之一。当前主流观点往往将智能的标尺锚定于外在的、拟人化的“实践”能力，认为当人工智能系统能够生成图像、视频或驱动实体行动时，便标志着智能的涌现。本文试图从信息哲学的基本框架出发，对此主流视角进行批判性反思。信息哲学将信息视为区别于物质与能量的基本存在范畴，为我们理解智能的本质提供了]]></description>
-      <category>哲学</category>
-      <category>科技与社会</category>
-      <category>论文</category>
     </item>
   </channel>
 </rss>
