@@ -6,7 +6,17 @@
     <link>https://lsqkk.github.io/</link>
     <atom:link href="https://lsqkk.github.io/posts/rss.xml" rel="self" type="application/rss+xml" />
     <language>zh-cn</language>
-    <lastBuildDate>Tue, 15 Dec 2026 16:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 19 Dec 2026 16:00:00 GMT</lastBuildDate>
+    <item>
+      <title>三块钱的算力，与技术平权之后</title>
+      <link>https://lsqkk.github.io/posts/2026/2636</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2636</guid>
+      <pubDate>Sat, 19 Dec 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[当 AI 让越来越多的想法变得可行，决定它们能否成为现实的，是什么？]]></description>
+      <category>AI</category>
+      <category>技术平权</category>
+      <category>社会观察</category>
+    </item>
     <item>
       <title>请具体地看看你窗外的世界</title>
       <link>https://lsqkk.github.io/posts/2026/2635</link>
@@ -461,15 +471,6 @@
       <description><![CDATA[《信息哲学概论》课程论文 一种信息哲学的进路从符号主义与联结主义的融合审视人工智能的智能涌现 摘要 人工智能是否具备以及如何具备智能，是信息时代核心的哲学追问之一。当前主流观点往往将智能的标尺锚定于外在的、拟人化的“实践”能力，认为当人工智能系统能够生成图像、视频或驱动实体行动时，便标志着智能的涌现。本文试图从信息哲学的基本框架出发，对此主流视角进行批判性反思。信息哲学将信息视为区别于物质与能量的基本存在范畴，为我们理解智能的本质提供了]]></description>
       <category>哲学</category>
       <category>科技与社会</category>
-      <category>论文</category>
-    </item>
-    <item>
-      <title>WebRTC 零服务器信令技术实现</title>
-      <link>https://lsqkk.github.io/posts/2025/2518</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/2025/2518</guid>
-      <pubDate>Mon, 15 Dec 2025 16:00:00 GMT</pubDate>
-      <description><![CDATA[WebRTC 零服务器信令技术实现 《再创式学习方法与技术创新训练》课程论文 一、 绪论与工程矛盾分析 1.1 项目背景与问题的提出 在数字化协作日益频繁的今天，文件传输已成为跨设备交互的基础需求。但是，审视现有的技术方案，用户往往在便捷性、隐私性与成本之间左右为难。中心化云端存储虽然功能强大，但其带宽限制与付费门槛阻碍了高频即时传输；依赖即时通讯软件的传输方式则强制要求用户进行社交绑定，在公共演示或临时协作场景中极易造成隐私泄露。We]]></description>
-      <category>网站开发</category>
       <category>论文</category>
     </item>
   </channel>
