@@ -6,7 +6,16 @@
     <link>https://lsqkk.github.io/</link>
     <atom:link href="https://lsqkk.github.io/posts/rss.xml" rel="self" type="application/rss+xml" />
     <language>zh-cn</language>
-    <lastBuildDate>Sun, 20 Dec 2026 16:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 21 Dec 2026 16:00:00 GMT</lastBuildDate>
+    <item>
+      <title>我们生活在同一个今天吗？</title>
+      <link>https://lsqkk.github.io/posts/2026/2638</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2638</guid>
+      <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[关于技术革命的预览权、大学生的时间错位，以及那些尚未被未来改变的生活。]]></description>
+      <category>人工智能</category>
+      <category>社会</category>
+    </item>
     <item>
       <title>如果他没有那么好呢？</title>
       <link>https://lsqkk.github.io/posts/2026/2637</link>
@@ -460,15 +469,6 @@
       <link>https://lsqkk.github.io/posts/c-programming-exams/XJTU计算机25级C程序设计期末考试</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/c-programming-exams/XJTU计算机25级C程序设计期末考试</guid>
       <pubDate>Tue, 23 Dec 2025 16:00:00 GMT</pubDate>
-      <description><![CDATA[西安交通大学 C 程序设计期末试题]]></description>
-      <category>程序设计</category>
-      <category>复习</category>
-    </item>
-    <item>
-      <title>XJTU自动化25级C程序设计期末考试</title>
-      <link>https://lsqkk.github.io/posts/c-programming-exams/XJTU自动化25级C程序设计期末考试</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/c-programming-exams/XJTU自动化25级C程序设计期末考试</guid>
-      <pubDate>Mon, 22 Dec 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[西安交通大学 C 程序设计期末试题]]></description>
       <category>程序设计</category>
       <category>复习</category>
