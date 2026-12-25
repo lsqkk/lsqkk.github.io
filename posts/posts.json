@@ -1,5 +1,20 @@
 [
     {
+        "title": "世界尚未完成",
+        "description": "2026 年终总结",
+        "file": "2026/2639.md",
+        "date": "2026-12-26",
+        "tags": [
+            "个人",
+            "随笔"
+        ],
+        "columns": [
+            "阶段总结"
+        ],
+        "wordCount": 5803,
+        "cover": "https://www.bing.com/th?id=OHR.LittleReindeer_ZH-CN2132257653_1920x1080.jpg"
+    },
+    {
         "title": "我们生活在同一个今天吗？",
         "description": "关于技术革命的预览权、大学生的时间错位，以及那些尚未被未来改变的生活。",
         "file": "2026/2638.md",

@@ -6,7 +6,16 @@
     <link>https://lsqkk.github.io/</link>
     <atom:link href="https://lsqkk.github.io/posts/rss.xml" rel="self" type="application/rss+xml" />
     <language>zh-cn</language>
-    <lastBuildDate>Mon, 21 Dec 2026 16:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 16:00:00 GMT</lastBuildDate>
+    <item>
+      <title>世界尚未完成</title>
+      <link>https://lsqkk.github.io/posts/2026/2639</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2639</guid>
+      <pubDate>Fri, 25 Dec 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[2026 年终总结]]></description>
+      <category>个人</category>
+      <category>随笔</category>
+    </item>
     <item>
       <title>我们生活在同一个今天吗？</title>
       <link>https://lsqkk.github.io/posts/2026/2638</link>
@@ -463,15 +472,6 @@
       <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[香橙派AI Pro综合开发笔记 4 10. 服务器Nginx配置与管理 10.1 概述 Nginx是一个高性能的HTTP和反向代理服务器，在本项目中承担了托管网站（WordPress）的核心任务。在基于ARM架构的香橙派上部署Nginx，需要特别注意其与现有服务（如CasaOS网关）的兼容性与资源协调。 10.2 安装与基础配置 通过包管理器安装Nginx是最佳实践： 安装后，关键目录结构如下： : 主配置目录。 : 主配置文件。 : ]]></description>
       <category>服务器运维</category>
-    </item>
-    <item>
-      <title>XJTU计算机25级C程序设计期末考试</title>
-      <link>https://lsqkk.github.io/posts/c-programming-exams/XJTU计算机25级C程序设计期末考试</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/c-programming-exams/XJTU计算机25级C程序设计期末考试</guid>
-      <pubDate>Tue, 23 Dec 2025 16:00:00 GMT</pubDate>
-      <description><![CDATA[西安交通大学 C 程序设计期末试题]]></description>
-      <category>程序设计</category>
-      <category>复习</category>
     </item>
   </channel>
 </rss>
