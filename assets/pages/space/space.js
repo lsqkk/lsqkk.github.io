@@ -134,48 +134,34 @@
   }
 
   function setAvatar(url, name) {
-    if (el.avatar instanceof HTMLImageElement) {
-      if (url) {
-        el.avatar.src = url;
-        el.avatar.style.display = 'block';
-        el.avatar.classList.remove('loaded');
-        el.avatar.addEventListener('load', function () {
-          el.avatar.classList.add('loaded');
-          if (el.avatarFallback) el.avatarFallback.style.display = 'none';
-        }, { once: true });
-        el.avatar.addEventListener('error', function () {
-          el.avatar.style.display = 'none';
-          if (el.avatarFallback) el.avatarFallback.style.display = 'flex';
-        }, { once: true });
-      } else {
-        el.avatar.style.display = 'none';
-      }
-    }
-    if (el.avatarFallback instanceof HTMLElement) {
-      var letter = name ? name.slice(0, 1).toUpperCase() : 'Q';
-      el.avatarFallback.textContent = letter;
-      el.avatarFallback.style.display = url ? 'none' : 'flex';
-    }
+    const img = el.avatar;
+    const fallback = el.avatarFallback;
+    fallback.textContent = String(name || 'Q').slice(0, 1).toUpperCase();
+    if (url && img.getAttribute('src') === url) return;
+    img.style.display = 'none';
+    fallback.style.display = 'flex';
+    img.onload = function () {
+      img.classList.add('loaded');
+      img.style.display = 'block';
+      fallback.style.display = 'none';
+    };
+    img.onerror = () => img.removeAttribute('src');
+    if (url) img.src = url;
+    else img.removeAttribute('src');
   }
 
   function setBannerBackground(url) {
-    if (!el.bannerBg || !el.bannerImg) return;
-    if (url) {
-      el.bannerImg.src = url;
-      el.bannerImg.classList.remove('loaded');
-      el.bannerBg.classList.add('has-image');
-      el.bannerImg.addEventListener('load', function () {
-        el.bannerImg.classList.add('loaded');
-      }, { once: true });
-      el.bannerImg.addEventListener('error', function () {
-        el.bannerBg.classList.remove('has-image');
-        el.bannerImg.style.display = 'none';
-      }, { once: true });
-    } else {
-      el.bannerBg.classList.remove('has-image');
-      el.bannerImg.classList.remove('loaded');
-      el.bannerImg.removeAttribute('src');
+    const img = el.bannerImg;
+    if (url && img.getAttribute('src') === url) return;
+    function toggle(visible) {
+      el.bannerBg.classList.toggle('has-image', visible);
+      img.classList.toggle('loaded', visible);
     }
+    toggle(false);
+    img.onload = () => toggle(true);
+    img.onerror = () => img.removeAttribute('src');
+    if (url) img.src = url;
+    else img.removeAttribute('src');
   }
 
   function setSignature(text) {
@@ -279,7 +265,14 @@
   async function resolveUser(identifier) {
     if (!identifier) return null;
     var parsed = normalizeIdentifier(identifier);
-    var activity = await loadActivityCache();
+    // Prefer the account node. Older profiles may still use a device UID.
+    const key = /^[a-z0-9_-]+$/i.test(parsed.identifier) ? parsed.identifier.toLowerCase() : '';
+    const [direct, full] = await Promise.all([
+      key && fetchDb('user_activity/' + key + '/profile'),
+      parsed.loginType === 'local' && key && fetchDb('qb_users/' + parsed.login.toLowerCase()).catch(() => null)
+    ]);
+    var activity = direct && matchLogin(direct, parsed.login, parsed.loginType)
+      ? { [key]: {profile: direct} } : await loadActivityCache();
     var entries = Object.entries(activity || {});
     var matchedUid = '';
     var matchedProfile = null;
@@ -304,10 +297,9 @@
     // Enrich local user profiles with full data from qb_users
     // (activity cache profile may lack signature, backgroundImage, etc.)
     if (matchedProfile && parsed.login && parsed.loginType === 'local') {
-      var full = await fetchDb('qb_users/' + parsed.login.toLowerCase()).catch(function () { return null; });
       if (full) {
         matchedProfile.nickname = full.nickname || matchedProfile.nickname || parsed.login;
-        matchedProfile.avatarUrl = full.avatarUrl || matchedProfile.avatarUrl || '';
+        matchedProfile.avatarUrl = full.avatarUrl ?? matchedProfile.avatarUrl ?? '';
         matchedProfile.signature = full.signature || '';
         matchedProfile.backgroundImage = full.backgroundImage || '';
         matchedProfile.province = full.province || matchedProfile.province;
@@ -317,7 +309,7 @@
     }
 
     if (!matchedProfile && parsed.login && parsed.loginType === 'local') {
-      var qb = await fetchDb('qb_users/' + parsed.login.toLowerCase()).catch(function () { return null; });
+      var qb = full;
       if (qb) {
         matchedProfile = {
           login: parsed.login,
@@ -346,7 +338,7 @@
       loginType: loginType,
       identifier: identifierOut,
       profile: matchedProfile,
-      raw: activity[matchedUid] || {}
+      raw: matchedUid === key && direct ? null : activity[matchedUid] || {}
     };
   }
 
@@ -775,7 +767,7 @@
       var raw = localStorage.getItem('qsp_' + id);
       if (!raw) return null;
       var d = JSON.parse(raw);
-      if (Date.now() - d._ts > 300000) { localStorage.removeItem('qsp_' + id); return null; }
+      if (Date.now() - d._ts > 7 * 86400000) { localStorage.removeItem('qsp_' + id); return null; }
       return d;
     } catch (e) { return null; }
   }
@@ -786,7 +778,25 @@
   }
 
   async function loadProfile() {
-    var rawIdentifier = params.get('user') || '';
+    const viewer = getLoginProfile();
+    const ownId = viewer?.login ? getAccountIdentifier(viewer.login, viewer.loginType) : '';
+    var rawIdentifier = params.get('user') || ownId;
+    const own = !!ownId && rawIdentifier === ownId;
+    const mine = document.getElementById('mySpace');
+    function showMine(show) {
+      mine.hidden = !show;
+      el.selfActions.hidden = !show;
+      if (!show) return;
+      document.title = document.title.replace('用户主页', '我的主页');
+      window.dispatchEvent(new Event('space:mine'));
+    }
+    showMine(own);
+    window.addEventListener('storage', event => {
+      if (event.key === null || ['qb_user', 'github_user', 'quark_login_type'].includes(event.key)) {
+        const next = getLoginProfile();
+        if ((next?.login ? getAccountIdentifier(next.login, next.loginType) : '') !== ownId) location.reload();
+      }
+    });
     if (!rawIdentifier) {
       SKELETON_TEXT_FIELDS.forEach(function (key) { removeSkeletonText(el[key]); });
       SKELETON_LISTS.forEach(function (key) { hideSkeletonList(el[key]); });
@@ -795,25 +805,29 @@
     }
 
     // Render cached profile immediately (stale-while-revalidate)
-    var cached = getProfileCache(rawIdentifier);
-    if (cached) {
-      SKELETON_TEXT_FIELDS.forEach(function (key) { removeSkeletonText(el[key]); });
-      SKELETON_LISTS.forEach(function (key) { hideSkeletonList(el[key]); });
-      if (cached.nickname !== undefined) setText(el.nickname, cached.nickname);
-      if (cached.loginType !== undefined) setText(el.loginType, cached.loginType);
-      if (cached.registerAt !== undefined) setText(el.registerAt, cached.registerAt);
-      if (cached.signature !== undefined) setSignature(cached.signature);
-      if (cached.bgImage !== undefined) setBannerBackground(cached.bgImage);
-      if (cached.avatarUrl !== undefined) setAvatar(cached.avatarUrl, cached.nickname || '');
-      if (cached.badgeHtml !== undefined && el.badgeDisplay) el.badgeDisplay.innerHTML = cached.badgeHtml;
+    const cached = getProfileCache(rawIdentifier);
+    const stored = own && window.QuarkUserProfile?.getStoredProfile();
+    const fresh = stored && stored.login === viewer.login && stored.loginType === viewer.loginType
+      && (!cached || stored.updatedAt > cached._ts);
+    const preview = fresh ? stored : cached || (own && viewer);
+    if (preview) {
+      const name = preview.nickname || viewer?.login || rawIdentifier;
+      setText(el.nickname, name);
+      setAvatar(preview.avatarUrl, name);
+      setSignature(preview.signature);
+      setBannerBackground(preview.backgroundImage || preview.bgImage);
+      if (cached) {
+        setText(el.loginType, cached.loginType);
+        setText(el.registerAt, cached.registerAt);
+      }
     }
-
     try {
       var result = await resolveUser(rawIdentifier);
       if (!result) {
         SKELETON_TEXT_FIELDS.forEach(function (key) { removeSkeletonText(el[key]); });
         SKELETON_LISTS.forEach(function (key) { hideSkeletonList(el[key]); });
-        setText(el.nickname, '未找到用户');
+        if (!preview) setText(el.nickname, '未找到用户');
+        else setText(el.registerAt, '暂时无法更新资料');
         return;
       }
 
@@ -832,7 +846,7 @@
         setText(el.login, result.identifier || '—');
       }
       setText(el.loginType, '类型：' + (result.loginType === 'local' ? '站内账号' : 'GitHub'));
-      setText(el.registerAt, '注册时间：' + formatDate(profile.createdAt || profile.updatedAt || 0));
+      setText(el.registerAt, profile.createdAt ? '注册时间：' + formatDate(profile.createdAt) : '');
 
       // Signature
       setSignature(profile.signature || '');
@@ -843,29 +857,6 @@
       var locationText = [profile.province, profile.city].filter(Boolean).join(' ');
       if (canDisplay('showLocation')) setText(el.locationSummary, locationText || '—');
 
-      var activity = await loadActivityCache();
-      var userData = currentUid ? activity[currentUid] || {} : {};
-      var events = userData && userData.events ? Object.values(userData.events) : [];
-      var logins = userData && userData.logins ? Object.values(userData.logins) : [];
-      var latestEvent = events.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); })[0];
-      var latestLogin = logins.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); })[0];
-      var lastSeenTs = latestEvent && latestEvent.ts ? latestEvent.ts : (latestLogin && latestLogin.ts ? latestLogin.ts : 0);
-
-      if (currentUid) {
-        var presence = await fetchDb('presence/' + currentUid).catch(function () { return null; });
-        if (presence && presence.lastSeen) {
-          lastSeenTs = Math.max(lastSeenTs || 0, presence.lastSeen);
-        }
-      }
-
-      if (canDisplay('showLastSeen')) setText(el.lastSeenSummary, formatAgo(lastSeenTs));
-
-      var recentPageTitle = latestEvent ? (latestEvent.title || latestEvent.path || '-') : '-';
-      if (canDisplay('showRecentPage')) setText(el.recentPageSummary, recentPageTitle || '—');
-
-      var recentEvents = events.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); }).slice(0, 5);
-      if (!el.recentTab.hidden) renderRecent(recentEvents);
-
       setAvatar(profile.avatarUrl || profile.avatar || '', profile.nickname || result.login);
 
       // Show badge
@@ -873,37 +864,85 @@
         el.badgeDisplay.innerHTML = renderBadge(result.identifier);
       }
 
-      if (el.selfActions) {
-        el.selfActions.hidden = !isSelfUser;
-      }
+      showMine(isSelfUser);
 
       // Save to local cache for instant load next visit
       setProfileCache(rawIdentifier, {
         nickname: profile.nickname || result.login,
         loginType: '类型：' + (result.loginType === 'local' ? '站内账号' : 'GitHub'),
-        registerAt: '注册时间：' + formatDate(profile.createdAt || profile.updatedAt || 0),
+        registerAt: profile.createdAt ? '注册时间：' + formatDate(profile.createdAt) : '',
         signature: profile.signature || '',
         bgImage: profile.backgroundImage || '',
-        avatarUrl: profile.avatarUrl || profile.avatar || '',
-        badgeHtml: el.badgeDisplay ? el.badgeDisplay.innerHTML : ''
+        avatarUrl: profile.avatarUrl || profile.avatar || ''
       });
 
-      // Load data for tabs
-      if (currentPrivacy.showActivity !== false) await loadActivity(result.login, result.loginType);
-      if (currentPrivacy.showDynamic !== false) await loadDynamicComments(result.login, result.loginType);
-      if (currentPrivacy.showPostComments !== false) await loadPostComments(result.login, result.loginType);
-      if (currentPrivacy.showOj !== false) await loadOjDiscussions(result.login, result.loginType);
-      if (currentUid) {
-        await loadStickies(currentUid);
-        await loadLikes(currentUid);
+      toggleStickiesForm();
+      const args = [result.login, result.loginType];
+      void Promise.allSettled([
+        currentPrivacy.showActivity !== false && loadActivity(...args),
+        currentPrivacy.showDynamic !== false && loadDynamicComments(...args),
+        currentPrivacy.showPostComments !== false && loadPostComments(...args),
+        currentPrivacy.showOj !== false && loadOjDiscussions(...args),
+        currentUid && loadStickies(currentUid),
+        currentUid && loadLikes(currentUid)
+      ]);
+
+      var userData = result.raw;
+      if (!userData) {
+        const base = 'user_activity/' + currentUid;
+        const [events, logins] = await Promise.all([
+          fetchDb(base + '/events', { limitToLast: 50 }).catch(() => null),
+          fetchDb(base + '/logins', { limitToLast: 1 }).catch(() => null)
+        ]);
+        userData = {events, logins};
+      }
+      var events = userData && userData.events ? Object.values(userData.events) : [];
+      var logins = userData && userData.logins ? Object.values(userData.logins) : [];
+      var latestEvent = events.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); })[0];
+      var latestLogin = logins.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); })[0];
+      var lastSeenTs = latestEvent && latestEvent.ts ? latestEvent.ts : (latestLogin && latestLogin.ts ? latestLogin.ts : 0);
+
+      if (canDisplay('showLastSeen')) {
+        setText(el.lastSeenSummary, formatAgo(lastSeenTs));
+        if (currentUid) fetchDb('presence/' + currentUid).then(presence => {
+          if (presence?.lastSeen > lastSeenTs) setText(el.lastSeenSummary, formatAgo(presence.lastSeen));
+        }).catch(() => {});
       }
 
-      toggleStickiesForm();
+      const seen = new Set();
+      const recent = events.filter(item => {
+        if (typeof item.path !== 'string' || !/^\/(?![\/\\])/.test(item.path)) return false;
+        const url = new URL(item.path, location.origin);
+        const key = url.pathname.replace(/\/$/, '') || '/';
+        if (url.origin !== location.origin || key === '/space' || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      if (canDisplay('showRecentPage')) setText(el.recentPageSummary, recent[0]?.title || recent[0]?.path || '—');
+      if (!el.recentTab.hidden) renderRecent(recent.slice(0, isSelfUser ? 20 : 5));
+      if (isSelfUser && recent.length) {
+        const list = document.getElementById('mineRecent');
+        list.parentElement.hidden = false;
+        for (const item of recent.slice(0, 3)) {
+          const link = document.createElement('a');
+          link.href = item.path;
+          link.textContent = item.title || item.path;
+          const time = document.createElement('small');
+          time.textContent = formatAgo(item.ts);
+          link.append(time);
+          list.append(link);
+        }
+        document.getElementById('mineMore').onclick = () => {
+          el.recentTab.click();
+          el.recentTab.focus();
+        };
+      }
+
     } catch (error) {
       console.error('加载用户失败:', error);
       SKELETON_TEXT_FIELDS.forEach(function (key) { removeSkeletonText(el[key]); });
       SKELETON_LISTS.forEach(function (key) { hideSkeletonList(el[key]); });
-      setText(el.nickname, '加载失败');
+      if (!preview) setText(el.nickname, '加载失败');
     }
   }
 
@@ -912,6 +951,7 @@
       if (el.searchCard) el.searchCard.style.display = 'none';
       return;
     }
+    document.getElementById('spaceTabs-tab-overview').click();
     if (el.searchCard) el.searchCard.style.display = 'block';
     showSkeletonList(el.list);
     try {
@@ -1005,9 +1045,6 @@
     }, 25000);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  // Loaded after the page markup, independent of the remote Firebase scripts.
+  init();
 })();

@@ -1,4 +1,11 @@
 ---
+import PocketShelf from "../../components/PocketShelf.astro";
+import catalog from "../../../assets/data/features.json";
+const tools = [
+  [catalog.features.decision, "对比方案，调整各项权重"],
+  [catalog.features.markdown, "把拾页摘录整理成文"],
+  [catalog.features.oj, "练习编程，查看提交记录"],
+] as const;
 import Tabs from "../../components/Tabs.astro";
 import TabPanel from "../../components/TabPanel.astro";
 import type { TabGroup } from "../../components/tabs";
@@ -46,12 +53,12 @@ const speechTabs: TabGroup = {
     <script is:inline define:vars={{ navConfig }}>
       window.__NAV_CONFIG__ = navConfig;
     </script>
-    <script is:inline src="__API_BASE__/api/firebase-config?v=1"></script>
-    <script is:inline src="/assets/js/firebase-ready.js"></script>
+    <script is:inline defer src="__API_BASE__/api/firebase-config?v=1"></script>
+    <script is:inline defer src="/assets/js/firebase-ready.js"></script>
     <script is:inline src="/assets/js/comment-shared.js"></script>
     <script is:inline src="/assets/js/user-profile.js"></script>
-    <script is:inline src="/assets/js/nav.js"></script>
-    <script is:inline src="/assets/js/cursor-trail.js"></script>
+    <script is:inline defer src="/assets/js/nav.js"></script>
+    <script is:inline defer src="/assets/js/cursor-trail.js"></script>
   </head>
   <body class="space-body luxury-body">
     <LuxuryBackground />
@@ -97,7 +104,7 @@ const speechTabs: TabGroup = {
               </button>
               <div class="space-like-status" id="spaceLikeStatus">点赞</div>
               <div class="space-self-actions" id="spaceSelfActions" hidden>
-                <a class="space-action-btn" href="/a/account"><i class="fa-solid fa-user"></i> 账号中心</a>
+                <a class="space-action-btn" href="/a/account"><i class="fa-solid fa-user"></i> 编辑资料</a>
                 <button class="space-action-btn" id="spaceLogoutBtn"><i class="fa-solid fa-sign-out-alt"></i> 退出</button>
               </div>
             </div>
@@ -110,7 +117,7 @@ const speechTabs: TabGroup = {
           <div class="space-subbar-right">
             <div class="space-search" id="spaceSearchWrap">
               <i class="fa-solid fa-search space-search-icon"></i>
-              <input type="text" id="spaceSearchInput" placeholder="搜索用户..." />
+              <input type="text" id="spaceSearchInput" aria-label="搜索用户" placeholder="搜索用户..." />
               <button id="spaceSearchBtn" class="space-search-btn">搜索</button>
             </div>
           </div>
@@ -122,6 +129,50 @@ const speechTabs: TabGroup = {
 
         <!-- ========== Overview tab ========== -->
         <TabPanel group={spaceTabs} tab="overview" class="space-panel" as="section">
+          <!-- Search results (shown when searching) -->
+          <div id="spaceSearchCard" style="display:none; ">
+            <div class="space-panel-header" style="margin-bottom:0; padding-bottom:0; border-bottom:none;">
+              <h2><i class="fa-solid fa-users"></i> 搜索结果</h2>
+            </div>
+            <div class="space-divider-list" id="spaceSearchList"></div>
+          </div>
+          <div id="mySpace" hidden>
+            <div class="mine-heading">
+              <h2>我的主页</h2>
+              <span>阅读与随行架保存在此浏览器</span>
+            </div>
+            <div class="mine-grid">
+              <section class="mine-card mine-desk">
+                <div class="mine-heading">
+                  <h3><i class="fa-solid fa-book-open"></i> 拾页阅读桌</h3>
+                  <a href="/desk/">打开拾页 →</a>
+                </div>
+                <div id="mineReading"></div>
+                <nav aria-label="拾页快捷入口">
+                  <a id="mineQueue" href="/desk/#queue">待读</a>
+                  <a id="mineNotes" href="/desk/#notes">摘录</a>
+                  <a href="/desk/#paths">主题路线</a>
+                </nav>
+              </section>
+              <section class="mine-card">
+                <div class="mine-heading">
+                  <h3><i class="fa-regular fa-bookmark"></i> 随行架</h3>
+                  <a href="/tool/">逛工具箱 →</a>
+                </div>
+                <PocketShelf embedded />
+              </section>
+            </div>
+            <section class="mine-history" hidden>
+              <div class="mine-heading"><h3>最近浏览</h3><button id="mineMore">更多记录 →</button></div>
+              <div id="mineRecent"></div>
+            </section>
+            <h3>站内新体验</h3>
+            <div class="mine-tools">
+              {tools.map(([tool, description]) => (
+                <a href={tool.href} data-pocket-visit><strong>{tool.name} ↗</strong><span>{description}</span></a>
+              ))}
+            </div>
+          </div>
           <div class="space-panel-header">
             <h2><i class="fa-solid fa-chart-simple"></i> 数据概览</h2>
           </div>
@@ -152,13 +203,7 @@ const speechTabs: TabGroup = {
             </div>
           </div>
 
-          <!-- Search results (shown when searching) -->
-          <div id="spaceSearchCard" style="display:none; margin-top:16px;">
-            <div class="space-panel-header" style="margin-bottom:0; padding-bottom:0; border-bottom:none;">
-              <h2><i class="fa-solid fa-users"></i> 搜索结果</h2>
-            </div>
-            <div class="space-divider-list" id="spaceSearchList"></div>
-          </div>
+
         </TabPanel>
 
         <!-- ========== Speech tab (站内发言, merged) ========== -->
@@ -240,6 +285,7 @@ const speechTabs: TabGroup = {
 
     </div>
 
+    <script is:inline type="module" src="/assets/pages/space/mine.js"></script>
     <script is:inline src="/assets/pages/space/space.js"></script>
   </body>
 </html>

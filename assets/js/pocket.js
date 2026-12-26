@@ -1,7 +1,10 @@
 import { POCKET_KEY, readPocket, changePocket } from './pocket-store.mjs';
 
 const shelf = document.querySelector('[data-pocket-shelf]');
-if (shelf) {
+if (shelf?.closest('#mySpace[hidden]')) window.addEventListener('space:mine', initShelf, {once: true});
+else if (shelf) initShelf();
+
+function initShelf() {
   const manifest = JSON.parse(shelf.querySelector('[data-pocket-manifest]').textContent);
   const entries = new Map(manifest.map(item => [item.path, item]));
   const valid = new Set(entries.keys());

@@ -23,7 +23,8 @@
       <pubDate>Mon, 21 Dec 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[关于技术革命的预览权、大学生的时间错位，以及那些尚未被未来改变的生活。]]></description>
       <category>人工智能</category>
-      <category>社会</category>
+      <category>科技与社会</category>
+      <category>社会观察</category>
     </item>
     <item>
       <title>如果他没有那么好呢？</title>
@@ -32,8 +33,8 @@
       <pubDate>Sun, 20 Dec 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从《心诉》、完美受害者与模范少数族裔谈起：为什么我们总需要一个足够好的人，才能理直气壮地维护他的权利？]]></description>
       <category>社会观察</category>
-      <category>文化评论</category>
-      <category>平等</category>
+      <category>文化观察</category>
+      <category>身份与平等</category>
     </item>
     <item>
       <title>三块钱的算力，与技术平权之后</title>
@@ -41,8 +42,8 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2636</guid>
       <pubDate>Sat, 19 Dec 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[当 AI 让越来越多的想法变得可行，决定它们能否成为现实的，是什么？]]></description>
-      <category>AI</category>
-      <category>技术平权</category>
+      <category>人工智能</category>
+      <category>科技与社会</category>
       <category>社会观察</category>
     </item>
     <item>
@@ -51,9 +52,8 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2635</guid>
       <pubDate>Tue, 15 Dec 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从一张关于 Skydive 的截图说起。AI 学会了人的工作，怎么倒要人来证明自己还有用？]]></description>
-      <category>AI</category>
-      <category>技术</category>
-      <category>人本主义</category>
+      <category>人工智能</category>
+      <category>科技与社会</category>
       <category>随笔</category>
     </item>
     <item>
@@ -62,10 +62,10 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2634</guid>
       <pubDate>Sun, 13 Dec 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从阿多诺对流行音乐的批判谈起，聊聊算法时代的文化消费、人的创造力，以及文化批判究竟意味着什么。]]></description>
-      <category>文化</category>
-      <category>文化工业</category>
+      <category>文化观察</category>
+      <category>文化产业</category>
       <category>音乐</category>
-      <category>西方马克思主义</category>
+      <category>马克思主义</category>
     </item>
     <item>
       <title>当一个人的才华被闲置——从董卿的淡出谈起</title>
@@ -73,10 +73,10 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2633</guid>
       <pubDate>Thu, 10 Dec 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从董卿淡出公众视野谈起，讨论舆论风险的自我强化、组织的避责机制、个人责任的边界，以及一个人实现自身价值的机会如何被悄无声息地剥夺。]]></description>
-      <category>公共文化</category>
+      <category>文化观察</category>
       <category>社会观察</category>
-      <category>主体性</category>
-      <category>舆论</category>
+      <category>社会理论</category>
+      <category>公共讨论</category>
     </item>
     <item>
       <title>当我们不再需要电影院</title>
@@ -96,9 +96,8 @@
       <pubDate>Mon, 07 Dec 2026 16:00:00 GMT</pubDate>
       <description><![CDATA[从《欢迎来龙餐馆》到纽约华人厨师梁杰财遇害事件，从模范少数族裔的迷思到永远的外国人，从沉默的个体到发声的共同体。关于Chinese Lives Matter，以及我们为什么无法置身于公共生活之外。]]></description>
       <category>社会观察</category>
-      <category>种族歧视</category>
-      <category>公共参与</category>
-      <category>主体性</category>
+      <category>身份与平等</category>
+      <category>公共讨论</category>
     </item>
     <item>
       <title>谁需要证明自己是美国人？</title>

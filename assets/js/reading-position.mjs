@@ -22,9 +22,13 @@ export function resumeHref(path) {
     return readingPosition(path) ? pathOf(path) + '?resume=1' : path;
 }
 
+export function readingHistory(limit = 3) {
+    return entries().sort((a, b) => b[1].time - a[1].time).slice(0, limit)
+        .map(([path, { title, fraction }]) => ({ href: path + '?resume=1', title, fraction }));
+}
+
 export function recentReading() {
-    const recent = entries().sort((a, b) => b[1].time - a[1].time)[0];
-    return recent && { href: resumeHref(recent[0]), title: recent[1].title };
+    return readingHistory(1)[0];
 }
 
 export function trackReading(post, content) {

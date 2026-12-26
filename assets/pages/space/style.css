@@ -87,7 +87,7 @@
 .space-shell {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 100px 20px 60px;
+  padding: 22px 20px 60px;
   position: relative;
   z-index: 1;
 }
@@ -919,7 +919,7 @@
 }
 
 @media (max-width: 640px) {
-  .space-shell { padding: 80px 12px 40px; }
+  .space-shell { padding: 12px 12px 40px; }
   .space-banner-bg { min-height: 180px; }
   .space-avatar-img-wrap { width: 72px; height: 72px; }
   .space-avatar-fallback { font-size: 24px; }
@@ -928,4 +928,81 @@
   .overview-grid { grid-template-columns: 1fr; }
   .space-panel { padding: 14px 12px; }
   .speech-subtab { font-size: 11.5px; padding: 6px 10px; }
+}
+
+/* Personal workspace */
+.space-banner-bg:not(.has-image), #mySpace[hidden] { display: none; }
+.space-banner-bg.has-image { min-height: clamp(130px, 21vw, 245px); }
+.space-banner-bg:not(.has-image) + .space-banner {
+  background: radial-gradient(ellipse at 5% 0%, var(--accent-soft), transparent 70%);
+}
+.space-banner-bg.has-image + .space-banner .space-avatar-wrap { margin-top: -66px; }
+.space-nickname, .space-handle, .space-signature { overflow-wrap: anywhere; }
+.space-signature { white-space: normal; }
+.space-tabs, .speech-subtabs, .space-banner-main { max-width: 100%; }
+.space-search input { min-width: 0; }
+#mySpace { margin-bottom: 28px; color: var(--text-main); }
+.mine-heading, .mine-desk nav, #mineReading a {
+  display: flex; align-items: center; gap: 10px; justify-content: space-between;
+}
+.mine-heading { flex-wrap: wrap; }
+#mySpace h2, #mySpace h3 { margin: 0; color: inherit; }
+#mySpace h2 { font-size: 21px; }
+#mySpace h3 { font-size: 16px; }
+#mySpace i { color: var(--accent); margin-right: 5px; }
+#mySpace a { text-decoration: none; }
+.mine-heading > span, .mine-tools span, #mySpace small {
+  color: var(--text-subtle); font-size: 12px; font-weight: 400;
+}
+.mine-heading a, #mineMore, .mine-desk nav a {
+  color: var(--accent); font: inherit; font-size: 13px; background: none;
+  border: none; padding: 6px 0; cursor: pointer;
+}
+.mine-grid, .mine-tools, #mineRecent {
+  display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin: 12px 0 22px;
+}
+.mine-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.mine-card, .mine-tools a, #mineRecent a {
+  border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--surface); padding: 18px; min-width: 0;
+}
+.mine-desk {
+  display: flex; flex-direction: column;
+  background: linear-gradient(115deg, var(--accent-soft), var(--surface));
+}
+#mineReading { margin: 10px 0 14px; }
+#mineReading a, .mine-tools a, #mineRecent a {
+  color: inherit; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere;
+}
+#mineReading a { padding: 9px 0; border-bottom: 1px solid var(--line); }
+#mineReading small { flex-shrink: 0; }
+.mine-desk nav { justify-content: flex-start; margin-top: auto; flex-wrap: wrap; }
+.mine-desk nav a { border-radius: 10px; padding: 8px 12px; background: var(--surface-strong); }
+#mySpace .pocket-shelf { margin: 0; padding: 0; border: none; }
+#mySpace .pocket-items { grid-template-columns: repeat(auto-fit,minmax(min(100%,175px),1fr)); max-height: 215px; overflow-y: auto; }
+#mySpace .pocket-switch { display: flex; gap: 16px; }
+.mine-tools a, #mineRecent a { display: flex; flex-direction: column; gap: 5px; padding: 13px 16px; }
+#mySpace a:hover, #mineMore:hover { color: var(--accent); text-decoration: underline; }
+@media (max-width: 760px) {
+  .mine-grid, .mine-tools, #mineRecent { grid-template-columns: 1fr; gap: 8px; }
+  .mine-card { padding: 13px; }
+  .space-banner-inner { gap: 12px; padding: 18px 12px; }
+  .mine-desk nav { gap: 6px; }
+  .mine-desk nav a { padding: 8px; }
+  #mineRecent a { flex-direction: row; justify-content: space-between; }
+  #mineRecent small { flex-shrink: 0; }
+}
+
+.space-banner-actions:has(.space-self-actions:not([hidden])) .space-like-status { display: none; }
+.space-banner-actions:has(.space-self-actions:not([hidden])) .space-like-btn {
+  background: var(--accent-soft); color: var(--accent); padding: 7px 14px;
+}
+.space-meta-row:empty { display: none; }
+#spaceSearchCard { margin-bottom: 18px; }
+@media (max-width: 760px) {
+  .space-banner-inner { display: grid; grid-template-columns: auto minmax(0,1fr); text-align: left; }
+  .space-banner-actions { grid-column: 1/-1; }
+  .space-name-row, .space-meta-row { justify-content: flex-start; }
+  .space-signature { text-align: left; }
+  .space-self-actions { margin: 0; }
 }
