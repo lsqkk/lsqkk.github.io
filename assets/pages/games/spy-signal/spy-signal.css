@@ -1945,8 +1945,9 @@ body.ss-modal-open * {
 
 /* 出错 / 被拒：换成警示色，和"哦我点错了"这一声配合 */
 .ss-toast.is-warn {
+  --floating-glass-base: color-mix(in srgb, var(--ss-negative) 18%, var(--surface-overlay));
   border-color: color-mix(in srgb, var(--ss-negative) 55%, transparent);
-  background: color-mix(in srgb, var(--ss-negative) 18%, var(--surface-overlay));
+  background: var(--floating-glass-base);
   color: var(--text-main);
 }
 

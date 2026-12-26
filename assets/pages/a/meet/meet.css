@@ -254,7 +254,7 @@
 .qm-dialog label.qm-check { display: flex; gap: 8px; align-items: center; }
 .qm-dialog-actions, .qm-dialog .qm-primary { margin-top: 14px; }
 .qm-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.qm-app .qm-toast { position: fixed; z-index: 1100; inset: auto auto 16px 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 28px); padding: 10px 16px; background: var(--qm-video); color: var(--qm-video-ink); border: 1px solid var(--qm-video-line); border-radius: var(--radius-lg); font-size: .9rem; }
+.qm-app .qm-toast { --floating-glass-base: var(--surface-strong); position: fixed; z-index: 1100; inset: auto auto max(16px, env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 28px); padding: 10px 16px; background: var(--surface-strong); color: var(--text-main); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-main); font-size: .9rem; }
 @media (max-width: 850px) {
     .qm-workspace.has-panel { grid-template-columns: minmax(0, 1fr); }
     .qm-workspace.has-panel .qm-stage { min-height: 320px; }

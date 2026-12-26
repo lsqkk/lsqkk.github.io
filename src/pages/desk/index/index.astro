@@ -115,7 +115,7 @@ const routeData = routes.map(({ id, title, steps }) => ({ id, title, urls: steps
       <div id="desk-notes-list"></div>
     </section>
     <footer class="desk-footer"><a href="/">← {SITE_TITLE}</a><div class="desk-backup"><button type="button" id="desk-export-json">备份 JSON</button><label for="desk-import" class="desk-import-label">导入备份<input type="file" id="desk-import" accept=".json,application/json" /></label><small>清单和摘录保存在此浏览器。更换设备前可导出备份，导入时会合并已有内容。</small></div></footer>
-    <div class="desk-toast" role="status" aria-live="polite" id="desk-status" hidden></div>
+    <div class="desk-toast" data-glass-surface role="status" aria-live="polite" id="desk-status" hidden></div>
   </main>
   <script is:inline type="application/json" id="desk-data" set:html={JSON.stringify({articles,routes:routeData}).replace(/</g,'\\u003c')}></script>
   <script is:inline type="module" src="/assets/js/reading-desk.js"></script>

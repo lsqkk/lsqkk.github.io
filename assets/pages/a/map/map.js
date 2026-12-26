@@ -228,6 +228,7 @@ function showPlace(place, { zoom = true } = {}) {
     card.append(el('strong', place.name), el('p', coordinateText(place.point), 'map-muted'), placeActions(place));
     const popup = document.createElement('div');
     popup.className = 'map-3d-popup';
+    popup.dataset.glassSurface = '';
     popup.append(card, button('关闭', () => popup.remove(), 'map-quiet'));
     document.querySelector('.map-3d-popup')?.remove();
     $('map-3d').append(popup);
@@ -236,7 +237,8 @@ function showPlace(place, { zoom = true } = {}) {
   const content = el('div');
   content.append(el('strong', place.name), el('p', place.note || coordinateText(place.point), 'map-muted'), placeActions(place));
   const point = [place.point[0], nearestLongitude(place.point[1], map.getCenter().lng)];
-  L.popup({ maxWidth: 280, autoPan: false }).setLatLng(point).setContent(content).openOn(map);
+  const popup = L.popup({ maxWidth: 280, autoPan: false }).setLatLng(point).setContent(content).openOn(map);
+  popup.getElement().querySelector('.leaflet-popup-content-wrapper').dataset.glassSurface = '';
 }
 
 function nameDialog(title, value, callback) {

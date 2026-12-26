@@ -134,7 +134,7 @@ const toolbar = [
                     </section>
                 </aside>
             </div>
-            <footer class="qm-toolbar" aria-label="会议控制">
+            <footer class="qm-toolbar" data-glass-surface="positioned" aria-label="会议控制">
                 {toolbar.map(([action, icon, label]) => (
                     <button type="button" id={`room-${action}`} aria-pressed="false">
                         <i class={`fas ${icon}`} aria-hidden="true"></i><span>{label}</span>
@@ -176,7 +176,7 @@ const toolbar = [
                 </div>
             </form>
         </dialog>
-        <p id="meet-toast" class="qm-toast" role="status" hidden></p>
+        <p id="meet-toast" class="qm-toast" data-glass-surface role="status" hidden></p>
     </main>
     <template id="tile-template">
         <article class="qm-tile">

@@ -842,12 +842,12 @@ function showEmptyState() {
   if (history.children.length === 0) {
     history.innerHTML = `
       <div class="empty-state">
-        <h2>AI Chat</h2>
-        <p>开始一段新的对话<br>在下方输入你的消息</p>
+        <span class="qai-empty-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-9l-5 4v-4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="M8 11h8"/></svg>
+        </span>
+        <h2>今天想聊些什么？</h2>
         <div class="shortcuts">
-          <kbd>Enter</kbd> 发送 · <kbd>Shift+Enter</kbd> 换行<br>
-          点击 <kbd>📎</kbd> 上传文件<br>
-          左侧 <kbd>人格</kbd> 可管理系统提示词
+          <span><kbd>Enter</kbd> 发送</span><span><kbd>Shift + Enter</kbd> 换行</span>
         </div>
       </div>
     `;
@@ -1488,6 +1488,7 @@ function addCopyButton(parent, text, contentEl) {
   copyDropdownBtn.textContent = '▼';
   const copyMenu = document.createElement('div');
   copyMenu.className = 'dropdown-menu';
+  copyMenu.dataset.glassSurface = '';
 
   const copyFormats = [
     { key: 'markdown', label: '复制 Markdown' },
@@ -1534,6 +1535,7 @@ function addCopyButton(parent, text, contentEl) {
   dloadDropdownBtn.textContent = '▼';
   const dloadMenu = document.createElement('div');
   dloadMenu.className = 'dropdown-menu';
+  dloadMenu.dataset.glassSurface = '';
 
   const dloadFormats = [
     { key: 'markdown', label: '下载 Markdown (.md)' },
@@ -1953,6 +1955,7 @@ function addMessageControls() {
     regenDropdownBtn.textContent = '▼';
     const regenMenu = document.createElement('div');
     regenMenu.className = 'dropdown-menu';
+    regenMenu.dataset.glassSurface = '';
     const regenStyles = [
       { key: '', label: '重新生成' },
       { key: '更详细', label: '更详细' },
@@ -2162,23 +2165,18 @@ function showToast(msg) {
   if (!toast) {
     toast = document.createElement('div');
     toast.id = 'toast';
-    toast.style.cssText = `
-      position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
-      background: var(--text-main); color: var(--bg-main);
-      padding: 10px 24px; border-radius: 8px; font-size: 13px;
-      z-index: 9999; opacity: 0; transition: opacity 0.3s;
-      pointer-events: none; max-width: 80vw; text-align: center;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-    `;
+    toast.className = 'qai-toast';
+    toast.dataset.glassSurface = '';
+    toast.setAttribute('role', 'status');
     document.body.appendChild(toast);
   }
 
   toast.textContent = msg;
-  toast.style.opacity = '1';
+  toast.hidden = false;
 
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
-    toast.style.opacity = '0';
+    toast.hidden = true;
   }, 2500);
 }
 

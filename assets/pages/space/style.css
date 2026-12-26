@@ -448,7 +448,7 @@
 
 .space-search:focus-within .space-search-btn { display: block; }
 
-/* ── Content panels (glass) ── */
+/* ── Content panels ── */
 .space-content {
   margin-top: 18px;
 }
@@ -941,11 +941,22 @@
 .space-signature { white-space: normal; }
 .space-tabs, .speech-subtabs, .space-banner-main { max-width: 100%; }
 .space-search input { min-width: 0; }
-#mySpace { margin-bottom: 28px; color: var(--text-main); }
+.space-panel:is(.space-overview, .space-recent-panel) {
+  background: transparent;
+  border: 0;
+  padding-inline: clamp(4px, 2vw, 20px);
+}
+.space-overview .overview-item {
+  background: transparent;
+  border-radius: 0;
+  padding: 4px 0 12px;
+}
+#mySpace { margin-bottom: 32px; color: var(--text-main); }
 .mine-heading, .mine-desk nav, #mineReading a {
   display: flex; align-items: center; gap: 10px; justify-content: space-between;
 }
 .mine-heading { flex-wrap: wrap; }
+.mine-page-heading { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 #mySpace h2, #mySpace h3 { margin: 0; color: inherit; }
 #mySpace h2 { font-size: 21px; }
 #mySpace h3 { font-size: 16px; }
@@ -958,39 +969,52 @@
   color: var(--accent); font: inherit; font-size: 13px; background: none;
   border: none; padding: 6px 0; cursor: pointer;
 }
-.mine-grid, .mine-tools, #mineRecent {
-  display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin: 12px 0 22px;
-}
-.mine-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
-.mine-card, .mine-tools a, #mineRecent a {
-  border: 1px solid var(--line); border-radius: var(--radius-md);
-  background: var(--surface); padding: 18px; min-width: 0;
-}
-.mine-desk {
-  display: flex; flex-direction: column;
-  background: linear-gradient(115deg, var(--accent-soft), var(--surface));
-}
-#mineReading { margin: 10px 0 14px; }
-#mineReading a, .mine-tools a, #mineRecent a {
+.mine-grid, .mine-tools { display: grid; gap: 14px; margin: 14px 0 28px; }
+.mine-grid { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: clamp(22px, 4vw, 58px); }
+.mine-section { min-width: 0; }
+.mine-section + .mine-section { border-inline-start: 1px solid var(--line); padding-inline-start: clamp(20px, 4vw, 48px); }
+#mineReading { margin: 4px 0 10px; }
+#mineReading a, .mine-tools a {
   color: inherit; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere;
 }
 #mineReading a { padding: 9px 0; border-bottom: 1px solid var(--line); }
+#mineReading a > span { min-width: 0; }
 #mineReading small { flex-shrink: 0; }
-.mine-desk nav { justify-content: flex-start; margin-top: auto; flex-wrap: wrap; }
-.mine-desk nav a { border-radius: 10px; padding: 8px 12px; background: var(--surface-strong); }
+.mine-desk nav { justify-content: flex-start; flex-wrap: wrap; gap: 14px; }
+.mine-desk nav a { padding-block: 7px; }
 #mySpace .pocket-shelf { margin: 0; padding: 0; border: none; }
 #mySpace .pocket-items { grid-template-columns: repeat(auto-fit,minmax(min(100%,175px),1fr)); max-height: 215px; overflow-y: auto; }
 #mySpace .pocket-switch { display: flex; gap: 16px; }
-.mine-tools a, #mineRecent a { display: flex; flex-direction: column; gap: 5px; padding: 13px 16px; }
+.mine-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 22px; margin-top: 8px; }
+.mine-tools a { display: flex; flex-direction: column; gap: 3px; padding: 10px 0; border-top: 1px solid var(--line); }
+.mine-history { margin-bottom: 28px; }
+.mine-history > .mine-heading { margin-bottom: 4px; }
+.space-history { max-width: 850px; color: var(--text-subtle); }
+.space-history-day + .space-history-day { margin-top: 20px; }
+.space-history-day h3 { margin: 0; padding: 8px 0; color: var(--text-subtle); font-size: 13px; font-weight: 650; }
+.space-history-link {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-main);
+  text-decoration: none;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.space-history-link:hover, .space-history-link:focus-visible { background: var(--surface-soft); color: var(--accent); }
+.space-history-link i { color: var(--accent); text-align: center; }
+.space-history-link time { color: var(--text-subtle); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #mySpace a:hover, #mineMore:hover { color: var(--accent); text-decoration: underline; }
 @media (max-width: 760px) {
-  .mine-grid, .mine-tools, #mineRecent { grid-template-columns: 1fr; gap: 8px; }
-  .mine-card { padding: 13px; }
+  .mine-grid, .mine-tools { grid-template-columns: minmax(0, 1fr); }
+  .mine-section + .mine-section { border-inline-start: 0; border-top: 1px solid var(--line); padding: 14px 0 0; }
   .space-banner-inner { gap: 12px; padding: 18px 12px; }
-  .mine-desk nav { gap: 6px; }
-  .mine-desk nav a { padding: 8px; }
-  #mineRecent a { flex-direction: row; justify-content: space-between; }
-  #mineRecent small { flex-shrink: 0; }
+  .mine-tools { gap: 0; }
+  .space-history-link { padding-inline: 2px; }
 }
 
 .space-banner-actions:has(.space-self-actions:not([hidden])) .space-like-status { display: none; }

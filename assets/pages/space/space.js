@@ -370,20 +370,50 @@
     }).join('');
   }
 
-  function renderRecent(events) {
-    if (!(el.recentList instanceof HTMLElement)) return;
-    hideSkeletonList(el.recentList);
+  function renderRecent(list, events, groupByDate = false) {
+    hideSkeletonList(list);
+    list.replaceChildren();
     if (!events.length) {
-      el.recentList.textContent = '暂无浏览记录';
+      list.textContent = '暂无浏览记录';
       return;
     }
-    el.recentList.innerHTML = events.map(function (item, i) {
-      return '<div class="space-row" style="--i:' + i + '">' +
-        '<strong>' + escapeHtml(item.title || '未命名页面') + '</strong>' +
-        '<div>' + formatDateTime(item.ts) + '</div>' +
-        '<a href="' + escapeAttr(item.path || '#') + '">' + escapeHtml(item.path || '链接') + '</a>' +
-        '</div>';
-    }).join('');
+
+    let day;
+    let rows = list;
+    for (const item of events) {
+      const date = new Date(item.ts);
+      const hasDate = item.ts && !Number.isNaN(date.getTime());
+      const dateLabel = hasDate ? formatDate(item.ts) : '日期未知';
+      if (groupByDate && dateLabel !== day) {
+        day = dateLabel;
+        rows = document.createElement('section');
+        rows.className = 'space-history-day';
+        const heading = document.createElement('h3');
+        heading.textContent = dateLabel;
+        rows.append(heading);
+        list.append(rows);
+      }
+
+      const link = document.createElement('a');
+      link.className = 'space-history-link';
+      link.href = item.path;
+      const icon = document.createElement('i');
+      const isArticle = item.path.startsWith('/posts/');
+      icon.className = isArticle ? 'fa-regular fa-file-lines' : 'fa-regular fa-clock';
+      icon.setAttribute('aria-hidden', 'true');
+      const title = document.createElement('span');
+      title.textContent = String(item.title || '').replace(/\s+[·–—-]\s+奇夸克$/, '').trim() || item.path;
+      const time = document.createElement('time');
+      if (hasDate) {
+        time.dateTime = date.toISOString();
+        time.title = formatDateTime(item.ts);
+        time.textContent = groupByDate
+          ? date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+          : formatAgo(date.getTime());
+      }
+      link.append(icon, title, time);
+      rows.append(link);
+    }
   }
 
   // ── Badge display ──
@@ -919,19 +949,11 @@
         return true;
       });
       if (canDisplay('showRecentPage')) setText(el.recentPageSummary, recent[0]?.title || recent[0]?.path || '—');
-      if (!el.recentTab.hidden) renderRecent(recent.slice(0, isSelfUser ? 20 : 5));
+      if (!el.recentTab.hidden) renderRecent(el.recentList, recent.slice(0, isSelfUser ? 20 : 5), true);
       if (isSelfUser && recent.length) {
         const list = document.getElementById('mineRecent');
         list.parentElement.hidden = false;
-        for (const item of recent.slice(0, 3)) {
-          const link = document.createElement('a');
-          link.href = item.path;
-          link.textContent = item.title || item.path;
-          const time = document.createElement('small');
-          time.textContent = formatAgo(item.ts);
-          link.append(time);
-          list.append(link);
-        }
+        renderRecent(list, recent.slice(0, 3));
         document.getElementById('mineMore').onclick = () => {
           el.recentTab.click();
           el.recentTab.focus();

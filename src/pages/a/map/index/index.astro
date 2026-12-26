@@ -47,7 +47,7 @@ const layers = [
     {Object.entries(icons).map(([key, path]) => <symbol id={`icon-${key}`} viewBox="0 0 24 24"><path d={path} /></symbol>)}
   </svg>
   <main class="map-app" id="map-app">
-    <aside class="map-sidebar" aria-label="地图工作区">
+    <aside class="map-sidebar" data-glass-surface="positioned" aria-label="地图工作区">
       <header class="map-brand">
         <a class="map-brand-mark" href="/a/" aria-label="返回应用目录"><svg aria-hidden="true"><use href="#icon-map"></use></svg></a>
         <h1>夸克地图</h1>
@@ -135,29 +135,29 @@ const layers = [
       <div id="map-3d" aria-label="三维地形" hidden></div>
       <div class="map-top-controls">
         <details id="layers" class="map-layer-menu">
-          <summary><svg aria-hidden="true"><use href="#icon-layers"></use></svg><span id="layer-name">标准地图</span></summary>
-          <div class="map-layer-options">
+          <summary data-glass-surface><svg aria-hidden="true"><use href="#icon-layers"></use></svg><span id="layer-name">标准地图</span></summary>
+          <div class="map-layer-options" data-glass-surface>
             {layers.map(({ id, name }) => <button type="button" data-layer={id} aria-pressed={id === "vector"}><span class={`map-layer-swatch swatch-${id}`} aria-hidden="true"></span>{name}</button>)}
           </div>
         </details>
-        <button id="toggle-3d" class="map-float-button" type="button" aria-pressed="false" title="切换三维地形"><svg aria-hidden="true"><use href="#icon-cube"></use></svg><span>3D</span></button>
+        <button id="toggle-3d" class="map-float-button" data-glass-surface type="button" aria-pressed="false" title="切换三维地形"><svg aria-hidden="true"><use href="#icon-cube"></use></svg><span>3D</span></button>
       </div>
-      <div class="map-side-controls" aria-label="地图操作">
+      <div class="map-side-controls" data-glass-surface aria-label="地图操作">
         <button id="locate" type="button" aria-label="定位到我" title="定位到我"><svg aria-hidden="true"><use href="#icon-locate"></use></svg></button>
         <button id="zoom-in" type="button" aria-label="放大" title="放大">+</button>
         <button id="zoom-out" type="button" aria-label="缩小" title="缩小">−</button>
         <button id="share-view" type="button" aria-label="分享当前视图" title="分享当前视图"><svg aria-hidden="true"><use href="#icon-link"></use></svg></button>
       </div>
-      <div id="map-notice" class="map-notice" role="status" hidden></div>
-      <div id="pick-bar" class="map-pick-bar" hidden>
+      <div id="map-notice" class="map-notice" data-glass-surface role="status" hidden></div>
+      <div id="pick-bar" class="map-pick-bar" data-glass-surface hidden>
         <span id="pick-hint"></span><button id="cancel-pick" type="button">退出</button>
       </div>
       <div class="map-readout">
-        <output id="map-coordinates" aria-label="地图中心坐标"></output>
+        <output id="map-coordinates" data-glass-surface aria-label="地图中心坐标"></output>
         <span id="map-scale"></span>
       </div>
       <div id="map-credit" class="map-credit"></div>
-      <div id="map-loading" class="map-loading" role="status">正在加载地图…</div>
+      <div id="map-loading" class="map-loading" data-glass-surface role="status">正在加载地图…</div>
       <noscript><p class="map-loading">请启用 JavaScript 以使用地图。</p></noscript>
     </section>
   </main>

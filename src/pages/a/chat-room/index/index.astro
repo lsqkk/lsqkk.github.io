@@ -10,7 +10,7 @@ import { SITE_TITLE } from "@siteConfig";
   tailScripts={["/assets/js/user-profile.js", "/assets/js/firebase-ready.js", "/assets/pages/a/chat-room/chat.js"]}
 >
   <div class="qc-layout">
-    <aside class="qc-rail" id="chatRail">
+    <aside class="qc-rail" id="chatRail" data-glass-surface="positioned">
       <nav class="qc-nav" aria-label="站点"><a href="/a/">实验室</a><a href="/blog/lyb/">留言板</a><button id="closeChatRail" class="qc-rail-close" type="button" aria-label="关闭房间列表">×</button></nav>
       <div class="qc-brand"><span aria-hidden="true" class="qc-mark"><i class="fas fa-comments"></i></span><h1>夸克聊天室</h1></div>
       <form id="roomForm" class="qc-room-form">
@@ -64,7 +64,7 @@ import { SITE_TITLE } from "@siteConfig";
           <button id="sendMessage" type="submit" class="qc-primary">发送</button>
         </div>
       </form>
-      <p id="chatFeedback" class="qc-feedback" role="status" hidden></p>
+      <p id="chatFeedback" class="qc-feedback" data-glass-surface role="status" hidden></p>
     </main>
   </div>
   <dialog data-dialog-motion class="qc-dialog" id="profileDialog">

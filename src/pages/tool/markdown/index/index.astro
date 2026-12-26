@@ -33,7 +33,7 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
     </header>
 
     <main class="workspace-layout">
-        <aside class="sidebar" id="sidebar" hidden>
+        <aside class="sidebar" id="sidebar" data-glass-surface="positioned" hidden>
             <div class="toolbar sidebar-header">
                 <h2>本地笔记</h2>
                 <button id="refreshNotes" type="button">刷新</button>
@@ -72,7 +72,7 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
               </div>
               <details class="workspace-file-menu" id="workspace-file-menu">
                 <summary>文档操作</summary>
-                <div class="workspace-file-actions">
+                <div class="workspace-file-actions" data-glass-surface>
                     <button type="button" id="import-btn">导入文件</button>
                     <button type="button" id="copy-source-btn">复制源码</button>
                     <button type="button" id="sample-btn">载入示例</button>
@@ -96,7 +96,7 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
             </div>
         </section>
     </main>
-    <div id="toast" class="toast" role="status"><span id="toast-message"></span></div>
+    <div id="toast" class="toast" data-glass-surface role="status"><span id="toast-message"></span></div>
 
     <dialog data-dialog-motion id="document-action-dialog" aria-labelledby="document-action-title" aria-describedby="document-action-message">
         <form method="dialog" class="document-action-form">

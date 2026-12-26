@@ -33,7 +33,7 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 
     <!-- 密码解锁对话框 -->
     <div class="password-dialog" id="passwordDialog">
-        <div class="password-box">
+        <div class="password-box" data-glass-surface>
             <h3 class="password-title">去除水印</h3>
             <p>请输入密码以去除水印</p>
             <input type="password" class="password-input" id="passwordInput" placeholder="请输入密码">
@@ -46,7 +46,7 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
     </div>
 
     <!-- 侧栏展开/收起按钮 -->
-    <button class="panel-fab" id="panelToggleBtn" type="button" aria-controls="leftPanel" aria-expanded="false" aria-label="展开或收起侧栏">
+    <button class="panel-fab" data-glass-surface id="panelToggleBtn" type="button" aria-controls="leftPanel" aria-expanded="false" aria-label="展开或收起侧栏">
         <i class="fas fa-list"></i>
     </button>
 
@@ -69,7 +69,7 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
                 <i class="fas fa-search search-icon"></i>
                 <input type="text" class="search-input" id="searchInput" aria-label="搜索地点或贡献者" placeholder="搜索地点或贡献者...">
             </div>
-            <div class="map-card">
+            <div class="map-card" data-glass-surface="positioned">
                 <div class="map-header">
                     <span>校园矢量路标图</span>
                     <div class="map-actions">

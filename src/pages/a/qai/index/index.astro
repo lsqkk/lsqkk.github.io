@@ -37,9 +37,9 @@ const settingsTabs: TabGroup = {
 <body class="qai-body">
   <div id="main-container">
     <!-- ===== 侧栏 ===== -->
-    <aside id="sidebar">
+    <aside id="sidebar" aria-label="会话列表" data-glass-surface="positioned">
       <div id="sidebar-header">
-        <span class="brand-text">Q-AI WebUI</span>
+        <a class="brand-text" href="/tool/" title="返回工具箱"><img src={SITE_LOGO_URL} width="27" height="27" alt="" /> Q-AI WebUI</a>
         <div class="sidebar-header-actions">
           <button id="sidebar-close-mobile" class="icon-btn sidebar-close-btn" title="收起侧栏">
             <svg viewBox="0 0 24 24" width="18" height="18">
@@ -108,7 +108,7 @@ const settingsTabs: TabGroup = {
     <main id="chat-container">
       <header id="chat-header">
         <div class="header-left">
-          <button id="sidebar-toggle" class="icon-btn">
+          <button id="sidebar-toggle" class="icon-btn" aria-label="展开或收起会话列表" aria-controls="sidebar">
             <svg viewBox="0 0 24 24" width="22" height="22">
               <path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
             </svg>
@@ -140,7 +140,7 @@ const settingsTabs: TabGroup = {
         </div>
         <div id="input-wrapper">
           <!-- Command autocomplete -->
-          <div id="cmd-autocomplete" class="cmd-autocomplete" style="display:none"></div>
+          <div id="cmd-autocomplete" class="cmd-autocomplete" data-glass-surface style="display:none"></div>
 
           <button id="file-btn" class="icon-btn" title="上传文件">
             <svg viewBox="0 0 24 24" width="20" height="20">
@@ -149,7 +149,7 @@ const settingsTabs: TabGroup = {
           </button>
           <input type="file" id="file-input" accept=".txt,.md,.py,.js,.html,.css,.json,.csv,.yaml,.yml,.xml" style="display:none" multiple>
 
-          <textarea id="user-input" placeholder="输入消息（Shift+Enter换行，/ 触发命令）" rows="1"></textarea>
+          <textarea id="user-input" aria-label="消息" placeholder="输入消息，或键入 / 使用命令" rows="1"></textarea>
 
           <button id="template-quick-btn" class="icon-btn" title="插入提示词模板" style="display:none">
             <svg viewBox="0 0 24 24" width="18" height="18">
@@ -182,7 +182,7 @@ const settingsTabs: TabGroup = {
 
   <!-- ===== 设置弹窗（多标签） ===== -->
   <div id="settings-modal" class="modal">
-    <div class="modal-content modal-lg">
+    <div class="modal-content modal-lg" data-glass-surface>
       <div class="modal-header">
         <h3>设置 / Settings</h3>
         <button class="modal-close icon-btn" id="close-settings">✕</button>
@@ -385,7 +385,7 @@ const settingsTabs: TabGroup = {
 
   <!-- ===== 人格管理弹窗 ===== -->
   <div id="persona-modal" class="modal">
-    <div class="modal-content modal-lg">
+    <div class="modal-content modal-lg" data-glass-surface>
       <div class="modal-header">
         <h3>人格管理 / Personas</h3>
         <button class="modal-close icon-btn" id="close-persona">✕</button>
@@ -429,7 +429,7 @@ const settingsTabs: TabGroup = {
 
   <!-- ===== 提示词模板弹窗 ===== -->
   <div id="templates-modal" class="modal">
-    <div class="modal-content modal-lg">
+    <div class="modal-content modal-lg" data-glass-surface>
       <div class="modal-header">
         <h3>提示词模板 / Prompt Templates</h3>
         <button class="modal-close icon-btn" id="close-templates">✕</button>
@@ -471,7 +471,7 @@ const settingsTabs: TabGroup = {
 
   <!-- ===== 星标消息弹窗 ===== -->
   <div id="starred-modal" class="modal">
-    <div class="modal-content modal-lg">
+    <div class="modal-content modal-lg" data-glass-surface>
       <div class="modal-header">
         <h3>星标消息 / Starred Messages</h3>
         <button class="modal-close icon-btn" id="close-starred">✕</button>
@@ -484,7 +484,7 @@ const settingsTabs: TabGroup = {
 
   <!-- ===== 分类管理弹窗 ===== -->
   <div id="categories-modal" class="modal">
-    <div class="modal-content">
+    <div class="modal-content" data-glass-surface>
       <div class="modal-header">
         <h3>管理分类 / Manage Categories</h3>
         <button class="modal-close icon-btn" id="close-categories">✕</button>
@@ -498,7 +498,7 @@ const settingsTabs: TabGroup = {
 
   <!-- ===== 备注弹窗 ===== -->
   <div id="note-modal" class="modal">
-    <div class="modal-content">
+    <div class="modal-content" data-glass-surface>
       <div class="modal-header">
         <h3>添加备注 / Add Note</h3>
         <button class="modal-close icon-btn" id="close-note-modal">✕</button>

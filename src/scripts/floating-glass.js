@@ -1,12 +1,18 @@
-const surfaceSelector = 'dialog, [popover], .glass-popover:not([data-pocket-shelf]), .back-to-top';
+const surfaceSelector = 'dialog, [popover], .glass-popover:not([data-pocket-shelf]), .back-to-top, [data-glass-surface]';
+const overlayPositions = new Set(['absolute', 'fixed', 'sticky']);
 const allowed = matchMedia('(forced-colors: none) and (prefers-reduced-motion: no-preference) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference)');
 const surfaces = new Map();
 let engine;
 let frame;
 
 function isVisible(surface) {
-    return !surface.closest('[hidden], [inert], dialog:not([open]), [popover]:not(:popover-open), [data-dropdown-closing]') &&
-        surface.getClientRects().length > 0 && getComputedStyle(surface).visibility === 'visible';
+    if (surface.closest('[hidden], [inert], dialog:not([open]), [popover]:not(:popover-open), [data-dropdown-closing]')) return false;
+    const closedDetails = surface.closest('details:not([open])');
+    if (closedDetails && surface.closest('summary')?.parentElement !== closedDetails) return false;
+    if (!surface.getClientRects().length || surface.checkVisibility?.() === false) return false;
+    const style = getComputedStyle(surface);
+    return style.visibility === 'visible' &&
+        (surface.dataset.glassSurface !== 'positioned' || overlayPositions.has(style.position));
 }
 
 async function enableRefraction(surface, state) {
@@ -56,13 +62,17 @@ function containsSurface(node) {
 }
 
 new MutationObserver((records) => {
-    if (records.some((record) => record.type === 'attributes' ? containsSurface(record.target) :
-        [...record.addedNodes, ...record.removedNodes].some(containsSurface))) scheduleRefresh();
+    if (records.some((record) => {
+        if (record.type === 'childList') return [...record.addedNodes, ...record.removedNodes].some(containsSurface);
+        const { target, attributeName } = record;
+        if (attributeName === 'style') return target.hasAttribute('data-glass-surface');
+        return surfaces.has(target) || containsSurface(target);
+    })) scheduleRefresh();
 }).observe(document.body, {
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ['class', 'open', 'popover', 'hidden', 'inert', 'data-dropdown-closing']
+    attributeFilter: ['class', 'open', 'popover', 'hidden', 'inert', 'data-dropdown-closing', 'data-glass-surface', 'style']
 });
 
 document.addEventListener('toggle', (event) => {

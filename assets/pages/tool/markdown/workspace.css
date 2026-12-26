@@ -1,4 +1,5 @@
 body.markdown-workspace {
+    --floating-glass-base: var(--workspace-surface);
     --workspace-line: var(--line);
     --workspace-ink: var(--text-main);
     --workspace-muted: var(--text-subtle);

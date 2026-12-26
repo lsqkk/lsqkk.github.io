@@ -128,7 +128,7 @@ const speechTabs: TabGroup = {
       <div class="space-content" id="spaceContent">
 
         <!-- ========== Overview tab ========== -->
-        <TabPanel group={spaceTabs} tab="overview" class="space-panel" as="section">
+        <TabPanel group={spaceTabs} tab="overview" class="space-panel space-overview" as="section">
           <!-- Search results (shown when searching) -->
           <div id="spaceSearchCard" style="display:none; ">
             <div class="space-panel-header" style="margin-bottom:0; padding-bottom:0; border-bottom:none;">
@@ -137,12 +137,12 @@ const speechTabs: TabGroup = {
             <div class="space-divider-list" id="spaceSearchList"></div>
           </div>
           <div id="mySpace" hidden>
-            <div class="mine-heading">
+            <div class="mine-heading mine-page-heading">
               <h2>我的主页</h2>
               <span>阅读与随行架保存在此浏览器</span>
             </div>
             <div class="mine-grid">
-              <section class="mine-card mine-desk">
+              <section class="mine-section mine-desk">
                 <div class="mine-heading">
                   <h3><i class="fa-solid fa-book-open"></i> 拾页阅读桌</h3>
                   <a href="/desk/">打开拾页 →</a>
@@ -154,7 +154,7 @@ const speechTabs: TabGroup = {
                   <a href="/desk/#paths">主题路线</a>
                 </nav>
               </section>
-              <section class="mine-card">
+              <section class="mine-section">
                 <div class="mine-heading">
                   <h3><i class="fa-regular fa-bookmark"></i> 随行架</h3>
                   <a href="/tool/">逛工具箱 →</a>
@@ -164,7 +164,7 @@ const speechTabs: TabGroup = {
             </div>
             <section class="mine-history" hidden>
               <div class="mine-heading"><h3>最近浏览</h3><button id="mineMore">更多记录 →</button></div>
-              <div id="mineRecent"></div>
+              <div id="mineRecent" class="space-history"></div>
             </section>
             <h3>站内新体验</h3>
             <div class="mine-tools">
@@ -252,12 +252,12 @@ const speechTabs: TabGroup = {
         </TabPanel>
 
         <!-- ========== Recent tab ========== -->
-        <TabPanel group={spaceTabs} tab="recent" class="space-panel" as="section">
+        <TabPanel group={spaceTabs} tab="recent" class="space-panel space-recent-panel" as="section">
           <div class="space-panel-header">
             <h2><i class="fa-solid fa-clock-rotate-left"></i> 最近浏览</h2>
             <span>最近访问的页面</span>
           </div>
-          <div class="space-divider-list skeleton-placeholder" id="spaceRecentList"></div>
+          <div class="space-history skeleton-placeholder" id="spaceRecentList"></div>
         </TabPanel>
       </div>
 
