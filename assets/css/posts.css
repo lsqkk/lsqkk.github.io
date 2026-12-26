@@ -466,9 +466,9 @@ html:has(.posts-index-page) { scrollbar-gutter:stable; }
   .posts-index-filters > summary { display:flex; gap:24px; min-height:44px; align-items:center; padding:0 12px; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--surface); font-size:12px; list-style:none; cursor:pointer; }
   .posts-index-filters > summary::-webkit-details-marker { display:none; }
   .posts-index-filters[open] > summary { color:var(--accent); border-color:var(--accent); }
-  .posts-index-filters[open] > .posts-fold-panel { position:relative; background:var(--surface-overlay); }
+  .posts-index-filters[open] > .posts-fold-panel { position:relative; }
   .posts-index-filters[open] { position:absolute; top:0; right:0; width:min(460px,100%); padding:0 16px 14px; border:1px solid var(--line-strong); border-radius:var(--radius-md); background:var(--surface-overlay); z-index:20; box-sizing:border-box; max-height:60dvh; overflow-y:auto; scrollbar-gutter:stable; }
-  .posts-index-filters[open] > summary { margin:0 -16px; border:0; padding-inline:16px; justify-content:space-between; }
+  .posts-index-filters[open] > summary { position:sticky; top:0; z-index:1; margin:0 -16px; border:0; border-bottom:1px solid var(--line); border-radius:0; padding-inline:16px; justify-content:space-between; }
   .posts-index-filters .posts-fold-toggle { padding-block:12px; }
   .posts-index-rail .tag-btn { min-height:38px; }
 }

@@ -16,6 +16,46 @@ if([390,1440].includes(width))await page.screenshot({path:path.resolve('test-res
 await page.goto(base+'/a/360/manage',{waitUntil:'domcontentloaded'});await page.waitForTimeout(150);check('manage fits '+width+' '+theme,await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));check('manage shares background',await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor===getComputedStyle(el).getPropertyValue('--page-bg').trim()||getComputedStyle(el).backgroundColor!=='rgba(0, 0, 0, 0)'));
 if([390,1440].includes(width))await page.screenshot({path:path.resolve('test-results/ui-polish/360-manage-'+width+'-'+theme+'.png'),fullPage:true});await ctx.close();
 }
+// Check the map layout without depending on an external tile or script provider.
+const mapContext = await browser.newContext();
+await mapContext.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
+const mapPage = await mapContext.newPage();
+await mapPage.goto(base + '/a/map/', { waitUntil: 'domcontentloaded' });
+const mapLayout = () => mapPage.evaluate(() => {
+  const sidebar = document.querySelector('.map-sidebar').getBoundingClientRect();
+  const content = ['.map-brand', '#search-form', '.map-tabs', '.map-pane-scroll']
+    .map(selector => document.querySelector(selector).getBoundingClientRect());
+  return { top: sidebar.top, bottom: sidebar.bottom, height: sidebar.height,
+    contentFits: content.every(rect => rect.top >= sidebar.top && rect.bottom <= sidebar.bottom + 1),
+    contentHeight: content.at(-1).height };
+});
+for (const [width, height] of [[1440, 820], [1000, 480], [999, 620], [390, 760], [390, 380]]) {
+  await mapPage.setViewportSize({ width, height });
+  const expanded = await mapLayout();
+  check('map controls fit inside the expanded panel at ' + width + '×' + height,
+    expanded.contentFits && expanded.contentHeight > 0 && expanded.bottom <= height);
+  if (width >= 1000) {
+    check('floating map workspace uses the viewport height', expanded.top === 14 && expanded.bottom === height - 26);
+  }
+  await mapPage.evaluate(() => {
+    document.querySelector('#pane-explore').hidden = true;
+    document.querySelector('#pane-directions').hidden = false;
+  });
+  check('changing map tabs keeps the workspace height stable', (await mapLayout()).height === expanded.height);
+  await mapPage.evaluate(() => {
+    document.querySelector('#workspace').hidden = true;
+    document.querySelector('#map-app').classList.add('is-collapsed');
+  });
+  if (width >= 1000 || width <= 680) check('collapsed map workspace fits the launcher', (await mapLayout()).height < 112);
+  await mapPage.evaluate(() => {
+    document.querySelector('#workspace').hidden = false;
+    document.querySelector('#map-app').classList.remove('is-collapsed');
+    document.querySelector('#pane-directions').hidden = true;
+    document.querySelector('#pane-explore').hidden = false;
+  });
+}
+await mapContext.close();
+
 // Use the real local translation engine with deterministic service responses.
 const ctx=await browser.newContext({viewport:{width:1440,height:900}});let attempts=0;
 await ctx.route('**/*',async r=>{const u=r.request().url();if(u.startsWith(base))return r.continue();if(u.includes('/translate.json')){attempts++;const d=new URLSearchParams(r.request().postData());const texts=JSON.parse(d.get('text'));return r.fulfill({contentType:'application/json',body:JSON.stringify(attempts===1?{result:0,info:'rate limit',from:d.get('from'),to:d.get('to')}:{result:1,info:'SUCCESS',from:d.get('from'),to:d.get('to'),text:texts.map((_,i)=>'Translated passage '+i)})})}return r.abort()});

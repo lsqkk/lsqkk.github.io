@@ -144,6 +144,7 @@ export function renderChatDock(options) {
     class: `ss-chat-fab${options.open ? " is-open" : ""}`,
     type: "button",
     attrs: {
+      "data-glass-surface": "",
       "aria-label": unreadTotal > 0 ? `房间聊天，${unreadTotal} 条未读` : "房间聊天",
       "aria-expanded": options.open ? "true" : "false",
     },
@@ -208,7 +209,7 @@ export function renderChatDock(options) {
   // 输入框里的 ESC 会走两遍（关掉又打开）。
   const panel = el("section", {
     class: `ss-chat-panel${isTeam ? ` is-team${teamTone}` : ""}`,
-    attrs: { "aria-label": "房间聊天" },
+    attrs: { "aria-label": "房间聊天", "data-glass-surface": "" },
     // 点一下消息本身就算"我看到了"（清红点、收掉"以下是 N 条新消息"）。
     //
     // 三个刻意的限制：

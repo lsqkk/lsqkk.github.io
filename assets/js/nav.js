@@ -599,6 +599,7 @@ function translationStatus(message, failed = false) {
     if (!status) {
         status = document.createElement('div');
         status.className = 'translation-status';
+        status.dataset.glassSurface = '';
         status.setAttribute('role', 'status');
         status.setAttribute('aria-live', 'polite');
         document.body.append(status);

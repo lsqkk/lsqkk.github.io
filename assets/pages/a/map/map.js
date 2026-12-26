@@ -195,6 +195,7 @@ function openPane(name, { preservePick = false } = {}) {
     $(control.getAttribute('aria-controls')).hidden = !active;
   });
   togglePanel(true);
+  $('workspace').scrollTop = 0;
   document.querySelector('.map-pane-scroll').scrollTop = 0;
   renderOverlays();
 }

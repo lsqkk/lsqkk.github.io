@@ -2345,6 +2345,7 @@ body.ss-modal-open * {
   flex-direction: column;
   width: min(368px, calc(100vw - 40px));
   height: min(58vh, 486px);
+  height: min(58dvh, 486px);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
   background: var(--surface-overlay);

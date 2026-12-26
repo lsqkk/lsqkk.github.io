@@ -13,7 +13,13 @@ if(post&&content) {
   const resume=resumeHref(post.url);
   if(!isResuming&&resume!==post.url&&scrollY<120&&!location.hash){const back=document.createElement('a');back.href=resume;back.textContent='回到上次位置';bar.append(back);}
   const tools=document.querySelector('[data-post-reading-tools]');if(tools)tools.prepend(bar);else content.before(bar);
-  const toast=document.createElement('div');toast.className='desk-post-toast';toast.role='status';toast.setAttribute('aria-live','polite');toast.hidden=true;document.body.append(toast);
+  const toast = document.createElement('div');
+  toast.className = 'desk-post-toast';
+  toast.dataset.glassSurface = '';
+  toast.role = 'status';
+  toast.setAttribute('aria-live', 'polite');
+  toast.hidden = true;
+  document.body.append(toast);
   let selected=null,timer;
   function tell(message,success=false){toast.replaceChildren(document.createTextNode(message));if(success){const a=document.createElement('a');a.href='/desk/#notes';a.textContent='写下想法 ↗';toast.append(a);}toast.hidden=false;clearTimeout(timer);timer=setTimeout(()=>toast.hidden=true,6500);}
   function sync(){const saved=desk.read().queue.some(item=>item.url.split('#')[0]===post.url);save.querySelector('span').textContent=saved?'已加入待读':'加入待读';save.setAttribute('aria-pressed',String(saved));}
