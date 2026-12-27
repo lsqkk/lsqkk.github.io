@@ -423,23 +423,49 @@ function mountConversation(panel, loadScript, workspace, practice) {
 
     const updateToolStep = (message, event) => {
         const box = ensureStepsContainer(message);
-        let pill = box.querySelector(`[data-step-id="${CSS.escape(event.id)}"]`);
-        if (!pill) {
-            pill = document.createElement('span');
-            pill.className = 'quark-tool-pill';
-            pill.dataset.stepId = event.id;
+        let step = box.querySelector(`[data-step-id="${CSS.escape(event.id)}"]`);
+        if (!step) {
+            step = document.createElement('details');
+            step.className = 'quark-tool-step';
+            step.dataset.stepId = event.id;
+            const summary = document.createElement('summary');
+            summary.className = 'quark-tool-pill';
             const icon = document.createElement('i');
             icon.className = 'quark-tool-icon';
             icon.setAttribute('aria-hidden', 'true');
             const text = document.createElement('span');
-            pill.append(icon, text);
-            box.append(pill);
+            text.className = 'quark-tool-label';
+            const timing = document.createElement('time');
+            timing.className = 'quark-tool-time';
+            summary.append(icon, text, timing);
+            const body = document.createElement('div');
+            body.className = 'quark-tool-inspector';
+            step.append(summary, body);
+            box.append(step);
         }
-        pill.dataset.state = event.state;
-        const text = pill.querySelector('span');
-        text.textContent = event.state === 'running'
+        step.dataset.state = event.state;
+        const summary = step.querySelector('summary');
+        summary.dataset.state = event.state;
+        step.querySelector('.quark-tool-label').textContent = event.state === 'running'
             ? `${event.label}…`
             : `${event.label}${event.detail ? ` · ${event.detail}` : ''}`;
+        const timeEl = step.querySelector('.quark-tool-time');
+        if (Number.isFinite(event.durationMs)) {
+            timeEl.textContent = event.durationMs >= 1000
+                ? `${(event.durationMs / 1000).toFixed(1)}s`
+                : `${event.durationMs}ms`;
+        } else {
+            timeEl.textContent = '';
+        }
+        const inspector = step.querySelector('.quark-tool-inspector');
+        const sections = [];
+        if (event.args && Object.keys(event.args).length) {
+            sections.push(`参数：${JSON.stringify(event.args, null, 2)}`);
+        }
+        if (event.resultPreview) {
+            sections.push(`返回：${event.resultPreview}`);
+        }
+        inspector.textContent = sections.join('\n\n') || '无额外参数';
     };
 
     const ensureThinkingBlock = (message) => {
@@ -489,10 +515,10 @@ function mountConversation(panel, loadScript, workspace, practice) {
         enhanceCodeBlocks(output, { streaming });
     }
 
-    function finishReply(message, { text, reasoning = '', sources = [], trace = [], elapsed, kind }, queryForRegen) {
+    function finishReply(message, { text, reasoning = '', sources = [], trace = [], elapsed, usage, kind }, queryForRegen) {
         message.classList.remove('is-streaming');
-        message.querySelectorAll('.quark-tool-pill[data-state="running"]').forEach((pill) => {
-            pill.dataset.state = 'done';
+        message.querySelectorAll('.quark-tool-step[data-state="running"], .quark-tool-pill[data-state="running"]').forEach((el) => {
+            el.dataset.state = 'done';
         });
         const thinkEl = message.querySelector('.quark-bot-thinking');
         if (thinkEl) {
@@ -508,7 +534,7 @@ function mountConversation(panel, loadScript, workspace, practice) {
         }
         renderReply(message, text, sources, false);
         if (kind === 'model' || sources.length || trace.length) {
-            appendRunDetails(message, { trace, sources, elapsed }, { showElapsed: kind === 'model' });
+            appendRunDetails(message, { trace, sources, elapsed, usage }, { showElapsed: kind === 'model' });
         }
         if (kind === 'search') message.querySelector('details.quark-run-details')?.setAttribute('open', '');
         if (kind !== 'model' && kind !== 'stopped') return;
@@ -813,6 +839,19 @@ function mountConversation(panel, loadScript, workspace, practice) {
         let streamReasoning = '';
         let renderFrame = 0;
         let interrupted = false;
+        const runStartedAt = performance.now();
+        let activePhase = '正在请求模型…';
+        const statusTimer = setInterval(() => {
+            if (!run.signal.aborted) {
+                const sec = ((performance.now() - runStartedAt) / 1000).toFixed(1);
+                status.textContent = `${activePhase} · ${sec}s`;
+            }
+        }, 200);
+        const setPhase = (text) => {
+            activePhase = text;
+            const sec = ((performance.now() - runStartedAt) / 1000).toFixed(1);
+            status.textContent = `${text} · ${sec}s`;
+        };
         const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 42;
         const scheduleReply = () => {
             if (renderFrame || !pending?.isConnected) return;
@@ -945,7 +984,7 @@ function mountConversation(panel, loadScript, workspace, practice) {
                     return response;
                 } : undefined,
                 retryRequests: !freeMode,
-                onProgress: (message) => { status.textContent = message; },
+                onProgress: (message) => { setPhase(message); },
                 onToolEvent: (event) => {
                     if (!requestMessage.isConnected) return;
                     pending ??= addMessage('assistant', '');
@@ -961,6 +1000,7 @@ function mountConversation(panel, loadScript, workspace, practice) {
                     thinkEl.classList.add('is-active');
                     thinkEl.querySelector('summary span').textContent = '正在思考…';
                     thinkEl.querySelector('.quark-thinking-body').textContent = reasoning;
+                    setPhase('正在思考…');
                     if (nearBottom()) log.scrollTop = log.scrollHeight;
                 },
                 onText: (text) => {
@@ -969,7 +1009,7 @@ function mountConversation(panel, loadScript, workspace, practice) {
                     pending.classList.add('is-streaming');
                     streamText = text;
                     scheduleReply();
-                    status.textContent = '正在输出…';
+                    setPhase('正在输出…');
                 }
             });
             if (!requestMessage.isConnected) return;
@@ -979,8 +1019,8 @@ function mountConversation(panel, loadScript, workspace, practice) {
             cancelAnimationFrame(renderFrame);
             const follow = nearBottom();
             const message = pending || addMessage('assistant', '');
-            const { text, reasoning, sources, trace, elapsed } = result;
-            savedReply = { kind: interrupted ? 'stopped' : 'model', text, ...(reasoning ? { reasoning } : {}), sources, trace, elapsed };
+            const { text, reasoning, sources, trace, elapsed, usage } = result;
+            savedReply = { kind: interrupted ? 'stopped' : 'model', text, ...(reasoning ? { reasoning } : {}), ...(usage ? { usage } : {}), sources, trace, elapsed };
             finishReply(message, savedReply, query);
             if (!interrupted && document.hidden) {
                 window.QuarkNotices?.push?.({
@@ -1011,6 +1051,7 @@ function mountConversation(panel, loadScript, workspace, practice) {
                 if (quotaTip.hidden && !/额度已用完/.test(message)) failure.append(retry);
             }
         } finally {
+            clearInterval(statusTimer);
             cancelAnimationFrame(renderFrame);
             if (savedSessionId && savedReply) {
                 try {

@@ -142,7 +142,7 @@
                 padding: 12px 24px;
                 border-radius: 10px;
                 box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-                z-index: 999999;
+                z-index: 9990;
                 font-size: 14px;
                 transition: opacity 0.3s;
                 opacity: 0;

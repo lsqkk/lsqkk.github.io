@@ -395,10 +395,11 @@ quark-bot-trigger[hidden], .quark-site-dialog [hidden] { display: none !importan
     font-size: .86rem;
 }
 
-/* Top-layer non-blocking Toast (popover="manual") */
+/* Fixed toast positioned BELOW nav bar & BELOW custom cursor (z-index: 9999) */
 .quark-notice-toast {
     position: fixed;
-    inset: 16px 16px auto auto;
+    inset: 72px 16px auto auto;
+    z-index: 9990;
     margin: 0;
     padding: 11px 13px;
     max-width: min(360px, calc(100vw - 24px));
@@ -409,11 +410,10 @@ quark-bot-trigger[hidden], .quark-site-dialog [hidden] { display: none !importan
     border-radius: 13px;
     background: var(--glass-fill, var(--surface));
     color: var(--text-main);
-    box-shadow: 0 10px 32px #00000024;
+    box-shadow: 0 10px 32px #0000001e;
     font: 13.5px/1.45 var(--interface-font, var(--site-font-family, system-ui));
     pointer-events: none;
 }
-.quark-notice-toast:popover-open,
 .quark-notice-toast.is-visible {
     display: flex;
     animation: quark-toast-in .22s ease-out;
@@ -548,12 +548,42 @@ quark-bot-trigger[hidden], .quark-site-dialog [hidden] { display: none !importan
     to { opacity: 0; }
 }
 
-/* Live Tool-Call Step Pills */
+/* Live Expandable Tool-Call Step Pills */
 .quark-bot-steps {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
     margin: 4px 0 8px;
+}
+.quark-tool-step {
+    max-width: 100%;
+    border-radius: 10px;
+}
+.quark-tool-step summary {
+    list-style: none;
+    cursor: pointer;
+}
+.quark-tool-step summary::-webkit-details-marker { display: none; }
+.quark-tool-time {
+    margin-left: 4px;
+    opacity: .68;
+    font-size: .7rem;
+    font-variant-numeric: tabular-nums;
+}
+.quark-tool-inspector {
+    margin-top: 4px;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface-soft);
+    color: var(--text-subtle);
+    font: .72rem/1.45 ui-monospace, Consolas, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 180px;
+    overflow: auto;
+    scrollbar-width: thin;
 }
 .quark-tool-pill {
     display: inline-flex;

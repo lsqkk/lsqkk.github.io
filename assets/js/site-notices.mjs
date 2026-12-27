@@ -201,7 +201,6 @@ function ensureToast() {
     toastEl = document.createElement('aside');
     toastEl.id = 'quark-notice-toast';
     toastEl.className = 'quark-notice-toast glass-surface glass-popover';
-    toastEl.setAttribute('popover', 'manual');
     toastEl.setAttribute('role', 'status');
     toastEl.setAttribute('aria-live', 'polite');
     toastEl.innerHTML = `
@@ -224,7 +223,6 @@ function ensureToast() {
 function hideToast() {
     clearTimeout(toastTimer);
     if (!toastEl) return;
-    try { toastEl.hidePopover?.(); } catch {}
     toastEl.classList.remove('is-visible');
 }
 
@@ -244,10 +242,6 @@ export function showToast(item, duration = 6000) {
     } else {
         linkEl.hidden = true;
     }
-    try {
-        if (el.matches(':popover-open')) el.hidePopover();
-        el.showPopover?.();
-    } catch {}
     el.classList.add('is-visible');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(hideToast, duration);
