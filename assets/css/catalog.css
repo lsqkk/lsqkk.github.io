@@ -218,7 +218,7 @@
 .catalog-section-head p { font:.82rem/1.4 var(--interface-font); }
 .catalog-grid { --catalog-columns:2; grid-template-columns:repeat(var(--catalog-columns),minmax(0,1fr)); }
 .catalog-games .catalog-grid { --catalog-columns:3; }
-.catalog-card { border-radius:14px; }
+.catalog-card { border-radius:var(--radius-xl); }
 .catalog-card:not(:has(.game-cover)) { flex-direction:row; align-items:flex-start; gap:12px; padding:15px; }
 .catalog-card-icon { width:42px; height:42px; }
 .catalog-item .catalog-card:not(:has(.game-cover)) .catalog-card-body { padding:0; }
@@ -230,7 +230,7 @@
 .catalog-pin { top:8px; right:7px; width:36px; height:36px; border-radius:9px; background:var(--surface-strong); }
 .catalog-rail { padding:0; border:0; }
 .catalog-pocket-disclosure > .pocket-shelf,
-.catalog-page .catalog-rail .pocket-shelf[data-empty="true"] { padding:16px; border:1px solid var(--line); border-radius:15px; }
+.catalog-page .catalog-rail .pocket-shelf[data-empty="true"] { padding:16px; border:1px solid var(--line); border-radius:var(--radius-xl); }
 .catalog-page[data-catalog-view="list"] .catalog-card { align-items:center; padding-right:48px; }
 .catalog-page[data-catalog-view="list"] .catalog-card h3 { padding-right:0; }
 

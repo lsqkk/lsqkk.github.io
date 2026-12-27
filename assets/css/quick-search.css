@@ -5,7 +5,7 @@
     margin: clamp(12px, 11vh, 96px) auto auto;
     padding: 0;
     border: 1px solid var(--line-strong);
-    border-radius: 17px;
+    border-radius: var(--radius-xl);
     color: var(--text-main);
     overflow: hidden;
     flex-direction: column;
@@ -68,7 +68,7 @@
 .quick-search footer a { display: inline-flex; align-items: center; min-height: 32px; color: var(--accent); text-decoration: none; font-weight: 650; }
 .quick-search footer a:hover { text-decoration: underline; }
 @media (max-width: 600px) {
-    .quick-search { margin-top: max(12px, env(safe-area-inset-top)); max-height: min(75dvh, 610px); border-radius: 15px; }
+    .quick-search { margin-top: max(12px, env(safe-area-inset-top)); max-height: min(75dvh, 610px); border-radius: var(--radius-xl); }
     .quick-search footer { justify-content: flex-end; }
     .quick-search footer span { display: none; }
 }

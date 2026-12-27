@@ -6,14 +6,14 @@
     --stage-highlight: #e7c98b;
     display: flex; position: relative; min-width: 0; min-height: 388px; flex-direction: column;
     justify-content: space-between; gap: 20px; padding: clamp(21px, 4.2vw, 47px);
-    overflow: hidden; border: 1px solid #44413a; border-radius: 17px;
+    overflow: hidden; border: 1px solid #44413a; border-radius: var(--radius-xl);
     background: #20201e; color: var(--stage-ink);
 }
 .remote-stage-caption { display: flex; align-items: center; gap: 9px; color: var(--stage-highlight); font-size: .82rem; font-weight: 620; }
 .remote-stage h2 { position: relative; margin: 0; max-width: 22ch; font-size: clamp(29px, 5vw, 57px); line-height: 1.21; font-weight: 630; letter-spacing: -.045em; }
 .remote-stage-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 15px; border-top: 1px solid #575149; color: var(--stage-muted); font-size: .8rem; }
 .remote-stage-footer span { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--stage-highlight); }
-.remote-pair { display: grid; align-content: center; min-width: 0; padding: clamp(19px, 4vw, 35px); border: 1px solid var(--line); border-radius: 17px; background: var(--surface); }
+.remote-pair { display: grid; align-content: center; min-width: 0; padding: clamp(19px, 4vw, 35px); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); }
 .remote-pair h2 { margin: 0 0 9px; font-size: clamp(19px,3vw,25px); line-height: 1.25; }
 .remote-pair p, .remote-pair label, .remote-pair li { color: var(--text-subtle); font-size: .87rem; line-height: 1.6; }
 .remote-pair p { margin: 0 0 15px; }

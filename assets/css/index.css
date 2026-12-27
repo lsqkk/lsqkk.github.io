@@ -182,7 +182,7 @@ body.home-page .sidebar-welcome-panel {
     inset: -6px;
     border-radius: 50%;
     border: 2px solid transparent;
-    transition: all 0.45s ease;
+    transition: border-color 0.45s ease, transform 0.45s ease, opacity 0.45s ease;
     pointer-events: none;
 }
 

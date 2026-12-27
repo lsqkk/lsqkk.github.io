@@ -5,7 +5,7 @@
     --search-accent: var(--accent);
 }
 
-.search-body main.search-shell { margin: 88px auto 60px; width: min(940px, calc(100% - 2 * var(--page-gutter))); box-sizing: border-box; border-radius: 17px; }
+.search-body main.search-shell { margin: 88px auto 60px; width: min(940px, calc(100% - 2 * var(--page-gutter))); box-sizing: border-box; border-radius: var(--radius-xl); }
 .search-shell > .search-page-title { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 0; text-align: left; font: 710 clamp(1.7rem,3vw,2.45rem)/1.2 var(--interface-font); letter-spacing: -.05em; }
 .search-page-title > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
 .site-search-field { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 0 10px; color: var(--text-subtle); border: 1px solid var(--line); background: var(--surface-soft); border-radius: 9px; }

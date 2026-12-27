@@ -425,7 +425,7 @@
     padding: 8px 14px;
     background: color-mix(in srgb, var(--text-main) 5%, transparent);
     border: 0;
-    border-radius: 16px 16px 4px 16px;
+    border-radius: 12px 12px 4px 12px;
     line-height: 1.55;
 }
 .quark-bot-workspace .quark-bot-page-chat .quark-bot-message.is-user > small {
@@ -444,7 +444,7 @@
 .quark-bot-workspace .quark-bot-page-chat .quark-bot-form {
     margin: 4px max(18px, calc((100% - 780px) / 2)) 6px;
     padding: 10px 12px 9px 14px;
-    border-radius: 16px;
+    border-radius: var(--radius-xl);
     border: 1px solid var(--line-strong);
     background: var(--surface);
     box-shadow: 0 4px 20px #00000008, 0 1px 2px #00000005;

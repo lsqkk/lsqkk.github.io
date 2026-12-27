@@ -86,8 +86,8 @@ body.quark-chat {
 .qc-own .qc-body { justify-items: end; }
 .qc-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 12px; overflow-wrap: anywhere; }
 .qc-meta time { color: var(--qc-muted); }
-.qc-bubble { display: grid; gap: 7px; min-width: 0; max-width: 100%; padding: 9px 13px; background: var(--qc-panel); border: 1px solid var(--qc-border); border-radius: 4px 14px 14px; }
-.qc-own .qc-bubble { background: var(--qc-own); border-radius: 14px 4px 14px 14px; }
+.qc-bubble { display: grid; gap: 7px; min-width: 0; max-width: 100%; padding: 9px 13px; background: var(--qc-panel); border: 1px solid var(--qc-border); border-radius: 4px 12px 12px; }
+.qc-own .qc-bubble { background: var(--qc-own); border-radius: 12px 4px 12px 12px; }
 .qc-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .quark-chat .qc-quote { min-height: 0; padding: 4px 8px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--qc-border); color: var(--qc-muted); font-size: 12px; }
 .quark-chat .qc-photo { padding: 0; overflow: hidden; background: transparent; }

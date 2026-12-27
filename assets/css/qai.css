@@ -2527,7 +2527,7 @@ body:not(.bubble-mode) #chat-history > :is(.user-msg, .bot-msg) { padding: 16px 
 #input-wrapper {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 17px;
+  border-radius: var(--radius-xl);
   padding: 7px 9px;
   box-shadow: var(--shadow-soft);
 }
@@ -2575,7 +2575,7 @@ body:not(.bubble-mode) #chat-history > :is(.user-msg, .bot-msg) { padding: 16px 
   color: var(--text-main);
   background: var(--surface-strong);
   border: 1px solid var(--line);
-  border-radius: 19px;
+  border-radius: 12px;
   box-shadow: var(--shadow-main);
 }
 .modal-header { border-bottom: 1px solid var(--line); }
@@ -2601,7 +2601,7 @@ body:not(.bubble-mode) #chat-history > :is(.user-msg, .bot-msg) { padding: 16px 
   width: 53px;
   height: 53px;
   margin-bottom: 16px;
-  border-radius: 17px;
+  border-radius: var(--radius-xl);
   color: var(--accent);
   background: var(--accent-soft);
 }

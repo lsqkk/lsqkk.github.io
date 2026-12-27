@@ -18,7 +18,7 @@ body.feature-test.dark-mode {
   overflow: hidden;
   padding: clamp(28px, 6vw, 70px);
   background: var(--test-hero);
-  border-radius: 22px 22px 6px 6px;
+  border-radius: var(--radius-xl) var(--radius-xl) var(--radius-md) var(--radius-md);
   color: #f0fff7;
 }
 .test-hero::after {
@@ -37,9 +37,8 @@ body.feature-test.dark-mode {
   min-height: 245px;
   flex-direction: column;
   padding: clamp(17px, 2.5vw, 28px);
-  border: 1px solid var(--line-strong);
-  border-radius: 8px 8px 18px 18px;
-  border-top: 4px solid var(--test-accent);
+  border: 1px solid color-mix(in srgb, var(--test-accent) 32%, var(--line-strong));
+  border-radius: var(--radius-xl);
   background: var(--surface-strong);
   color: var(--text-main);
   text-decoration: none;
@@ -57,7 +56,7 @@ body.feature-test.dark-mode {
 .test-session-header a { color: var(--test-accent); font-size: .88rem; font-weight: 600; text-decoration: none; }
 .test-session-header h1 { margin: 12px 0 4px; font-size: clamp(1.6rem, 4.6vw, 2.8rem); }
 .test-session-header p { color: var(--text-subtle); margin: 0 0 18px; }
-.test-paper { background: var(--surface-strong); border: 1px solid var(--line); border-radius: 20px; padding: clamp(16px, 4vw, 34px); }
+.test-paper { background: var(--surface-strong); border: 1px solid var(--line); border-radius: var(--radius-xl); padding: clamp(16px, 4vw, 34px); }
 .test-paper progress { display: block; width: 100%; height: 10px; margin: 6px 0 15px; accent-color: var(--test-accent); }
 .test-map { display: flex; flex-wrap: wrap; gap: 5px; }
 .test-shell button {

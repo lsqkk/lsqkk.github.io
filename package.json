@@ -33,6 +33,8 @@
     "test:ui:layout": "node tests/ui/layout-density.cjs",
     "test:ui:post": "node tests/ui/post-markdown.cjs",
     "check:docs": "node scripts/verify-docs.mjs",
+    "audit:ui": "node scripts/audit-ui.mjs",
+    "audit:ui:all": "node scripts/audit-ui.mjs --group=all --json=test-results/ui-audit/report.json",
     "demo:capture": "node scripts/capture-demo.cjs"
   },
   "devDependencies": {

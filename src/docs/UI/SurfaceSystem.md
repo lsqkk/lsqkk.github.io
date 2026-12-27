@@ -1,21 +1,50 @@
-# 表面与主题令牌
+# 表面与浮层玻璃系统
 
-`assets/css/tokens.css` 是颜色、表面、描边、圆角与动效参数的来源。`basic.css` 引入令牌，生产构建会展开本地公共 CSS import。
+本站采用**实色内容层 + 轻透浮层玻璃**的双层材质体系：
+
+- `assets/css/tokens.css`：定义颜色、表面、描边、圆角、阴影与动效的基础语义令牌（浅色、系统深色与手动深色三处同步）。
+- `assets/css/surfaces.css`：定义浮层玻璃（`.glass-surface`、`.glass-bar`、`.glass-popover`、`[data-floating-glass]`）与轻触感反馈（`.tactile-surface`）。
+- `src/scripts/floating-glass.js`：统一管理浮层玻璃的可见性、透明度偏好、可选折射引擎（`xcyberpunkx0-liquid-glass.mjs`）以及系统无障碍降级。
+
+## 令牌表（`assets/css/tokens.css`）
 
 | 变量族 | 用途 |
 | --- | --- |
 | `--page-bg`、`--bg-tint` | 页面底色 |
-| `--surface`、`--surface-strong`、`--surface-soft` | 内容、浮层与次级表面 |
-| `--text-main`、`--text-subtle`、`--text-soft` | 文字层级 |
-| `--line`、`--line-strong`、`--line-soft` | 描边与分隔 |
-| `--accent`、`--accent-soft`、`--focus-ring` | 交互与键盘焦点 |
-| `--ok*`、`--warn*`、`--danger*`、`--violet*` | 有语义的状态反馈 |
-| `--radius-xs` 至 `--radius-xl` | 2、4、6、8、10px 圆角 |
-| `--shadow-main`、`--shadow-soft` | 轻量浮层阴影 |
-| `--duration-fast`、`--duration-normal`、`--ease-out` | 状态过渡 |
+| `--surface`、`--surface-strong`、`--surface-soft`、`--surface-card`、`--surface-overlay` | 内容、浮层与次级实色表面 |
+| `--text-main`、`--text-subtle`、`--text-soft`、`--text-inverse` | 文字层级 |
+| `--line`、`--line-strong`、`--line-soft` | 描边与分隔线 |
+| `--accent`、`--accent-2`、`--accent-soft`、`--focus-ring` | 交互强调与键盘焦点 |
+| `--ok*`、`--warn*`、`--danger*`、`--violet*` | 语义状态反馈 |
+| `--radius-xs` 至 `--radius-xl` | `2 / 4 / 6 / 8 / 10px` 圆角令牌 |
+| `--radius-full` | `999px`（仅用于头像、状态圆点、纯图标圆钮、开关或胶囊标签） |
+| `--shadow-main`、`--shadow-soft`、`--shadow-xs` | 轻量浮起提示 |
+| `--duration-fast`、`--duration-normal`、`--ease-out` | `150ms / 240ms` 状态过渡 |
 
-主题在根令牌、系统深色媒体查询和 `body.dark-mode` 兼容规则中定义。页面只消费变量，不重新硬编码整套深色配色。用户偏好中的主题字段已移除，正常浏览跟随系统。
+## 何时使用实色，何时使用浮层玻璃
 
-旧代码中的 `--glass-bg*`、`--glass-edge*` 等变量保留为实色表面的兼容映射；变量名不代表页面采用模糊玻璃。新代码直接使用 `--surface*` 与 `--line*`。
+| 材质 | 适用范围 | 实现方式 |
+| --- | --- | --- |
+| **实色表面**（默认） | 正文、文章卡片、目录卡片、表单面板、表格、列表行、页脚 | `--surface*` + `1px solid var(--line)`，无 `backdrop-filter`、无重阴影 |
+| **浮层玻璃**（仅浮层） | 顶栏、导航下拉菜单、快捷搜索、通知中心、批注与简介浮层、对话框（`dialog`）、`[popover]`、手机目录抽屉、回到顶部按钮、工具悬浮工作栏 | `.glass-surface` / `.glass-bar` / `.glass-popover` / `[data-glass-surface]`，由 `floating-glass.js` 统一接管 |
+| **触感反馈** | 目录卡片、首页入口等可点击实色表面 | `.tactile-surface`（极轻左上角微光 + 按下 `scale: .99`） |
 
-`LuxuryBackground.astro` 保留组件名以兼容现有页面，实际渲染实色的 `--page-bg`，同时提供导航 hover 数据。默认页面没有电影海报背景、渐变画布或持续背景动画。
+> 禁止在普通文档流（`position: static` / 普通内容卡片）上直接手写 `backdrop-filter`。所有模糊玻璃材质必须归口到 `surfaces.css` 与 `floating-glass.js`。
+
+## 浮层玻璃的用户偏好与降级
+
+`floating-glass.js` 监听以下条件，任一不满足时自动退化为实色表面：
+
+- 系统 `prefers-reduced-transparency: reduce`
+- 系统 `forced-colors: active`
+- 系统 `prefers-contrast: more`
+- 站内 `floatingGlassEnabled === false` 或 `data-motion="reduce"`
+
+折射强度由用户设置 `floatingGlassRefraction` 控制，透明度由 `floatingGlassTransparency` 映射到 `--floating-glass-fill`。各工具对话框若自身设置了底色变量，可通过 `--floating-glass-base` 接入统一浮层玻璃（例如 `.qc-dialog`、`#map-dialog`、`#multiline-modal`）。
+
+## 历史兼容说明
+
+- 旧样式中仍被引用的 `--glass-bg*`、`--glass-edge*` 变量在 `tokens.css` 中映射为实色表面令牌，仅作兼容用途；**新代码请直接使用 `--surface*`、`--line*` 与 `surfaces.css` 的标准类**。
+- `LuxuryBackground.astro` 保留组件名以兼容现有页面，实际输出实色 `--page-bg` 并提供导航 hover 数据。
+- `dark-mode.css` 已合并至 `tokens.css` 并删除源文件，页面只需引入 `basic.css`。
+- 不要在深色模式之外硬编码 `#fff` / `#f8fafc` 等浅色卡片底色，防止深色模式出现刺眼白块。

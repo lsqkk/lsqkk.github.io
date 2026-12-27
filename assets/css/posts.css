@@ -483,7 +483,7 @@ html:has(.posts-index-page) { scrollbar-gutter:stable; }
 .posts-index-header .posts-rss:hover { color:var(--accent); border-color:var(--accent); }
 .posts-index-header .posts-rss svg, .posts-index-rail .interface-icon { width:16px; height:16px; }
 .posts-index-layout { gap:28px; }
-.posts-index-main { padding:18px 20px; border:1px solid var(--line); border-radius:16px; background:var(--surface-strong); }
+.posts-index-main { padding:18px 20px; border:1px solid var(--line); border-radius:var(--radius-xl); background:var(--surface-strong); }
 .posts-local-search { display:flex; gap:8px; margin:0 0 12px; }
 .posts-search-field { display:flex; align-items:center; gap:8px; flex:1; min-width:0; padding:0 11px; border:1px solid var(--line); border-radius:9px; background:var(--surface-soft); color:var(--text-subtle); }
 .posts-search-field:focus-within { border-color:var(--accent); }

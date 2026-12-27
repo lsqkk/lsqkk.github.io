@@ -380,10 +380,9 @@ html:has(body.post-layout-page) {
 .post-content .post-paper-card {
     margin: 1.35rem 0 1.65rem;
     padding: 1.05rem 1.15rem 1rem;
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
     border-radius: var(--radius-md);
-    background: var(--surface);
+    background: var(--surface-soft);
     color: var(--text-main);
     font-family: var(--interface-font);
 }

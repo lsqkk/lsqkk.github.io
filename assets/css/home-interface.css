@@ -149,7 +149,7 @@ body.home-page .main-content > .desk-home {
     margin: 0;
     padding: 18px 20px;
     border: 1px solid var(--line);
-    border-radius: 16px;
+    border-radius: var(--radius-xl);
     background: var(--surface-strong);
 }
 

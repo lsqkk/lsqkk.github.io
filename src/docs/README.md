@@ -33,4 +33,4 @@
 
 ## 验证范围
 
-生产构建执行产物校验；单测覆盖 sitemap、阅读工作台状态和谍报风云规则；浏览器用例覆盖布局与交互。在线服务仍需要独立验收。测试命令以根目录 `package.json` 为准，`npm run check:docs` 检查维护文档和 README 的本地链接、API 文件引用及 DEMO 文件。
+生产构建执行产物校验；单测覆盖 sitemap、阅读工作台状态和谍报风云规则；浏览器用例覆盖布局与交互。在线服务仍需要独立验收。测试命令以根目录 `package.json` 为准，`npm run check:docs` 检查维护文档和 README 的本地链接、API 文件引用及 DEMO 文件，`npm run audit:ui` 对主要页面与工具执行一键 UI 规范审查。

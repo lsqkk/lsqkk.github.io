@@ -467,7 +467,7 @@
         padding: 10px;
         color: var(--text-main);
         border: 1px solid var(--line-strong);
-        border-radius: 16px;
+        border-radius: var(--radius-xl);
         visibility: hidden;
         opacity: 0;
         pointer-events: none;
@@ -786,7 +786,7 @@ html[data-motion="reduce"] :is(.mobile-nav-menu, .hamburger-menu, .hamburger-men
         block-size: 32px;
     }
 }
-.nav-hover-menu.nav-hover-body, .nav-hover-item .nav-hover-menu { border-radius:13px; }
+.nav-hover-menu.nav-hover-body, .nav-hover-item .nav-hover-menu { border-radius:var(--radius-xl); }
 .nav-hover-section-title { display:flex; align-items:center; gap:7px; padding-inline:9px; font:640 .74rem/1.5 var(--interface-font); letter-spacing:0; }
 .nav-hover-section-title .interface-icon { width:15px; height:15px; color:var(--accent); }
 .nav-hover-list a { display:flex; align-items:center; gap:7px; margin-block:2px; padding:7px 9px; border-radius:7px; font:540 .86rem/1.45 var(--interface-font); overflow-wrap:anywhere; }

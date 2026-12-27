@@ -48,7 +48,7 @@ body.tool-studio {
 .studio-heading h1 { font-size: clamp(28px, 5vw, 44px); font-weight: 690; margin: 0; letter-spacing: -.045em; line-height: 1.15; }
 .studio-heading p, .studio-panel p { color: var(--text-subtle); line-height: 1.55; }
 .studio-heading p { margin: 7px 0 0; font-size: .92rem; }
-.studio-panel { min-width: 0; padding: clamp(15px, 3vw, 24px); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.studio-panel { min-width: 0; padding: clamp(15px, 3vw, 24px); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); }
 .studio-panel h2 { margin: 0; font-size: 1.13rem; font-weight: 680; }
 .studio-panel p { font-size: .87rem; }
 .studio-columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 15px; align-items: start; }

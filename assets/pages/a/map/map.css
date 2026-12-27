@@ -86,7 +86,7 @@ button:disabled { cursor: default; opacity: .48; }
 .map-brand-mark {
   width: 40px;
   height: 40px;
-  border-radius: 13px;
+  border-radius: var(--radius-xl);
   display: grid;
   place-items: center;
   background: var(--map-accent);
@@ -276,7 +276,7 @@ body:has(.map-app.is-collapsed) .quark-bot-launcher { left: 80px; }
   right: 16px;
   padding: 3px;
   border: 1px solid var(--map-line);
-  border-radius: 14px;
+  border-radius: var(--radius-xl);
   background: var(--map-surface);
   box-shadow: var(--map-shadow);
 }
@@ -320,7 +320,7 @@ body:has(.map-app.is-collapsed) .quark-bot-launcher { left: 80px; }
   color: var(--map-ink);
   background: var(--map-surface);
   border: 1px solid var(--map-line);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: var(--map-shadow);
   text-align: left;
 }
@@ -337,7 +337,7 @@ body:has(.map-app.is-collapsed) .quark-bot-launcher { left: 80px; }
   width: min(420px, calc(100% - 32px));
   padding: 22px;
   border: 1px solid var(--map-line);
-  border-radius: 14px;
+  border-radius: var(--radius-xl);
   color: var(--map-ink);
   background: var(--map-surface);
   box-shadow: var(--map-shadow);
@@ -354,7 +354,7 @@ body:has(.map-app.is-collapsed) .quark-bot-launcher { left: 80px; }
     inset: 14px auto 26px 14px;
     width: var(--map-panel-width);
     border: 1px solid var(--map-line);
-    border-radius: 19px;
+    border-radius: 12px;
     box-shadow: var(--map-shadow);
   }
   .map-app.is-collapsed .map-sidebar { width: 56px; bottom: auto; }
@@ -371,7 +371,7 @@ body:has(.map-app.is-collapsed) .quark-bot-launcher { left: 80px; }
 @media (max-width: 680px) {
   .map-app, .map-app.is-collapsed { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(150px, 1fr) minmax(0, 46dvh); }
   .map-app.is-collapsed { grid-template-rows: minmax(150px, 1fr) auto; }
-  .map-sidebar { grid-row: 2; margin-top: -10px; border: 1px solid var(--map-line); border-radius: 17px 17px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .map-sidebar { grid-row: 2; margin-top: -10px; border: 1px solid var(--map-line); border-radius: 12px 12px 0 0; padding-bottom: env(safe-area-inset-bottom); }
   .map-stage { grid-row: 1; }
   .map-brand, .is-collapsed .map-brand { flex-direction: row; padding: 8px 14px; gap: 8px; }
   .is-collapsed .map-brand h1 { display: block; }

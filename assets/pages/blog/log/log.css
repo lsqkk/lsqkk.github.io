@@ -732,7 +732,7 @@ body { background: var(--page-bg); }
 .log-page .log-sidebar {
   padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-xl);
   background: var(--surface-strong);
   box-shadow: var(--shadow-soft);
 }

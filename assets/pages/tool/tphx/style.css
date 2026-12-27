@@ -20,7 +20,7 @@ body { margin: 0; background: var(--page); color: var(--ink); }
 h1 { margin: 0; font-size: clamp(2rem, 4.5vw, 3.65rem); line-height: 1.14; letter-spacing: -.045em; }
 .intro p { margin: .7rem 0 0; color: var(--muted); }
 .workspace { display: grid; grid-template-columns: minmax(220px, 275px) minmax(0, 1fr); gap: 14px; align-items: start; }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: clamp(14px, 2.5vw, 24px); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-xl); padding: clamp(14px, 2.5vw, 24px); }
 h2 { margin: 0 0 1rem; font-size: 1.15rem; }
 label, summary { display: block; font-weight: 650; }
 summary { display: list-item; cursor: pointer; }

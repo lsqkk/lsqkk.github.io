@@ -24,14 +24,14 @@
 
   /* 文字 */
   --text-main: #15181d;
-  --text-subtle: #5a6472;
-  --text-soft: #7b8593;
+  --text-subtle: #4f5966;
+  --text-soft: #5f6978;
   --text-inverse: #ffffff;
 
   /* 强调色 */
-  --accent: #2563eb;
+  --accent: #1d4ed8;
   --accent-2: #0f9d94;
-  --accent-soft: rgba(37, 99, 235, 0.09);
+  --accent-soft: rgba(29, 78, 216, 0.08);
   --focus-ring: #2563eb;
 
   /* 语义色：低饱和，避免刺眼 */
