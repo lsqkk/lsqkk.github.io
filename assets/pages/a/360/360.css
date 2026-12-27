@@ -6,7 +6,7 @@
             --dark-bg: rgba(44, 62, 80, 0.95);
             --shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
             --border-radius: var(--radius-md);
-            --transition: all 0.3s ease;
+            --transition: color , background-color , border-color , opacity , transform ;
             --glass-bg: rgba(255, 255, 255, 0.72);
             --glass-border: var(--line);
             --panel-text: var(--text-main);

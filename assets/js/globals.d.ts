@@ -37,7 +37,13 @@ interface Window {
   renderNavUserProfile?: () => void;
   searchBlog?: (query: string) => void;
   initPostAnnotations?: () => void;
-  QuarkDialog?: { bind: (dialog: HTMLDialogElement) => (opener?: HTMLElement | null) => void };
+  QuarkDialog?: {
+    bind: (dialog: HTMLDialogElement) => (opener?: HTMLElement | null) => void;
+    bindConfirmation: (dialog: HTMLDialogElement) => (options: { title: string; message: string; confirmLabel: string; cancelLabel?: string; danger?: boolean }, opener?: HTMLElement | null) => Promise<boolean>;
+    alert: (optionsOrMessage: string | { title?: string; message?: string; confirmLabel?: string; opener?: HTMLElement | null }, opener?: HTMLElement | null) => Promise<void>;
+    confirm: (optionsOrMessage: string | { title?: string; message?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean; opener?: HTMLElement | null }, opener?: HTMLElement | null) => Promise<boolean>;
+    prompt: (optionsOrMessage: string | { title?: string; message?: string; defaultValue?: string; placeholder?: string; inputType?: string; inputLabel?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean; required?: boolean; requiredMessage?: string; selectAll?: boolean; validate?: (value: string) => string | null | undefined; opener?: HTMLElement | null }, defaultValueOrOpener?: string | HTMLElement | null, opener?: HTMLElement | null) => Promise<string | null>;
+  };
 
   /* Comment system */
   CommentShared?: Record<string, any>;

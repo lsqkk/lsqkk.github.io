@@ -55,7 +55,7 @@ body {
     border-radius: var(--radius-sm);
     background: var(--surface-soft);
     border: 1px solid var(--line);
-    transition: all 0.2s ease;
+    transition: opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .sd-step.is-active {
@@ -69,7 +69,7 @@ body {
     height: 18px;
     border-radius: 50%;
     background: var(--accent);
-    color: #fff;
+    color: var(--text-inverse, #fff);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -138,7 +138,7 @@ body {
 
 .sd-btn.sd-primary {
     background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    color: #fff;
+    color: var(--text-inverse, #fff);
     border-color: transparent;
     font-weight: 500;
 }
@@ -156,7 +156,7 @@ body {
 .sd-btn.is-active {
     background: var(--accent);
     border-color: var(--accent);
-    color: #fff;
+    color: var(--text-inverse, #fff);
     font-weight: 500;
 }
 

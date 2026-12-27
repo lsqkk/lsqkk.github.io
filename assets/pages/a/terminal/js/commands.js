@@ -265,7 +265,7 @@ class CommandManager {
                 case 'del':
                 case 'unlink':
                 case '删除':
-                    return this.delete(args);
+                    return await this.delete(args);
                 case 'clear':
                 case 'cls':
                 case '清屏':
@@ -505,7 +505,7 @@ class CommandManager {
         this.storage.createDirectory('/', path, flags.has('p'));
     }
 
-    delete(args) {
+    async delete(args) {
         if (args[0] === '自定义输出' || args[0] === '自定义跳转') {
             if (!args[1]) throw new Error('请提供自定义指令名称');
             const remove = args[0] === '自定义输出' ? 'deleteCustomOutput' : 'deleteCustomRedirect';
@@ -518,7 +518,7 @@ class CommandManager {
         if (flags.has('f') && !this.storage.fileExists(path)) return 0;
         this.storage.validateRemoval(path);
         if (this.storage.isDirectory(path) && !flags.has('r')) throw new Error('删除目录需要 -r，空目录可用 rmdir');
-        if ((flags.has('r') || flags.has('i')) && !confirm(`删除 ${path}？`)) return 1;
+        if ((flags.has('r') || flags.has('i')) && !await window.QuarkDialog.confirm({ title: '删除确认', message: `删除 ${path}？`, confirmLabel: '删除', danger: true })) return 1;
         this.storage.deletePath(path);
         return 0;
     }

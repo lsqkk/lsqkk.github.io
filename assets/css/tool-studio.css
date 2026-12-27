@@ -53,7 +53,7 @@ body.tool-studio {
 .studio-panel p { font-size: .87rem; }
 .studio-columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 15px; align-items: start; }
 .studio-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
-.studio-shell :where(button, a, summary, input, textarea, select):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+.studio-shell :where(button, a, summary, input, textarea, select):focus-visible { outline: 2px solid color-mix(in srgb, var(--focus-ring, var(--accent)) 82%, transparent); outline-offset: 2px; }
 .studio-shell :where(.studio-button, .studio-primary, .studio-quiet) {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 41px; padding: 7px 13px;
     background: var(--surface); color: var(--text-main); font: inherit; font-size: .87rem; font-weight: 630;

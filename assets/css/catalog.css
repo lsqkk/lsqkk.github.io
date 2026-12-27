@@ -10,7 +10,7 @@
 .catalog-hero > p { max-width:650px; margin:0; color:var(--text-subtle); font-size:16px; line-height:1.85; }
 .catalog-toolbar { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:28px 0; }
 .catalog-search { display:flex; align-items:center; gap:12px; width:100%; max-width:520px; padding:0 16px; border:1px solid var(--line-strong); border-radius:var(--radius-md); background:var(--surface-strong); transition:border-color .2s; }
-.catalog-search:focus-within { border-color:var(--accent); outline:3px solid var(--accent-soft); }
+.catalog-search:focus-within { border-color:var(--accent); outline:2px solid color-mix(in srgb, var(--focus-ring, var(--accent)) 30%, transparent); outline-offset:0; }
 .catalog-search svg { width:18px; height:18px; flex-shrink:0; color:var(--text-subtle); }
 .catalog-search input { min-width:0; width:100%; height:48px; padding:0; color:var(--text-main); background:transparent; border:0; outline:0; font-size:14px; }
 .catalog-search input::placeholder { color:var(--text-subtle); }
@@ -99,7 +99,7 @@
 /* Stay steady under the pointer; categories form a swipeable index. */
 .catalog-wrap { padding-inline:max(var(--page-gutter), env(safe-area-inset-left)); }
 .catalog-card:hover { transform:none; box-shadow:none; border-color:var(--accent); }
-.catalog-card:focus-visible { outline-offset:3px; border-color:var(--accent); }
+.catalog-card:focus-visible { outline:2px solid color-mix(in srgb, var(--focus-ring, var(--accent)) 82%, transparent); outline-offset:2px; border-color:var(--accent); }
 .catalog-categories { overscroll-behavior-x:contain; scrollbar-width:thin; }
 .catalog-card-body { min-width:0; }
 .catalog-result { font-variant-numeric:tabular-nums; }

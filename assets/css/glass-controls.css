@@ -1,0 +1,411 @@
+/* ============================================================
+   统一浮层玻璃控件样式：QuarkDialog / glass-select / glass-tooltip
+   材质与 backdrop-filter 统一由 assets/css/surfaces.css 托管。
+   ============================================================ */
+
+/* ── Top-layer 光标安全：避免启用自定义光标时 dialog/popover 内丢失指针 ── */
+dialog:is([open], :modal),
+dialog:is([open], :modal) *,
+[popover]:popover-open,
+[popover]:popover-open * {
+    cursor: auto !important;
+}
+
+dialog:is([open], :modal) :is(button, a, [role="option"], [role="button"], summary, label),
+[popover]:popover-open :is(button, a, [role="option"], [role="button"], summary, label) {
+    cursor: pointer !important;
+}
+
+dialog:is([open], :modal) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea),
+[popover]:popover-open :is(input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea) {
+    cursor: text !important;
+}
+
+/* ── 统一 QuarkDialog（alert / confirm / prompt） ── */
+.quark-system-dialog {
+    box-sizing: border-box;
+    width: min(420px, calc(100% - 2 * var(--page-gutter, 16px)));
+    max-height: calc(100% - 2 * var(--page-gutter, 16px));
+    margin: auto;
+    padding: clamp(16px, 4vw, 22px);
+    color: var(--text-main);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-xl, 10px);
+    font-family: var(--interface-font, var(--site-font-family, system-ui, sans-serif));
+    overflow: auto;
+}
+
+.quark-dialog-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.quark-dialog-head h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+    line-height: 1.4;
+    color: var(--text-main);
+    overflow-wrap: anywhere;
+}
+
+.quark-dialog-close {
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    margin: -4px -6px 0 0;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md, 6px);
+    background: transparent;
+    color: var(--text-subtle);
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.quark-dialog-close:hover {
+    background: var(--surface-soft);
+    color: var(--text-main);
+}
+
+.quark-dialog-message {
+    margin: 10px 0 0;
+    color: var(--text-subtle);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.quark-dialog-field {
+    margin-top: 14px;
+}
+
+.quark-dialog-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    color: var(--text-main);
+    background: var(--surface-soft);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md, 6px);
+    font: inherit;
+    font-size: 0.92rem;
+    transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.quark-dialog-input:hover {
+    border-color: var(--text-soft);
+}
+
+.quark-dialog-input:focus-visible {
+    outline: none;
+    background: var(--surface-strong);
+    border-color: var(--focus-ring, var(--accent));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring, var(--accent)) 22%, transparent);
+}
+
+.quark-dialog-input[aria-invalid="true"] {
+    border-color: var(--danger);
+}
+
+.quark-dialog-error {
+    margin: 6px 0 0;
+    font-size: 0.8rem;
+    color: var(--danger);
+}
+
+.quark-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.quark-dialog-btn {
+    min-height: 36px;
+    padding: 7px 14px;
+    color: var(--text-main);
+    background: var(--surface-strong);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md, 6px);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.quark-dialog-btn:hover {
+    border-color: var(--accent);
+    background: var(--surface-soft);
+}
+
+.quark-dialog-confirm {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong));
+    font-weight: 600;
+}
+
+.quark-dialog-confirm:hover {
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface-strong));
+}
+
+.quark-system-dialog[data-danger] .quark-dialog-confirm {
+    color: var(--danger);
+    background: var(--danger-soft);
+    border-color: color-mix(in srgb, var(--danger) 48%, var(--line-strong));
+}
+
+.quark-system-dialog[data-danger] .quark-dialog-confirm:hover {
+    background: color-mix(in srgb, var(--danger) 16%, var(--surface-strong));
+}
+
+@media (max-width: 640px) {
+    .quark-dialog-btn {
+        min-height: 42px;
+        padding: 9px 16px;
+    }
+}
+
+/* ── 统一 glass-select 下拉组件 ── */
+.glass-select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    max-width: 100%;
+}
+
+.glass-select-wrap.is-block {
+    display: flex;
+    width: 100%;
+}
+
+.glass-select-native {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    pointer-events: none !important;
+    opacity: 0 !important;
+}
+
+.glass-select-trigger {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    padding: 6px 10px 6px 12px;
+    color: var(--text-main);
+    background: var(--surface-strong);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md, 6px);
+    font: inherit;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.glass-select-trigger:hover:not(:disabled) {
+    border-color: var(--text-soft);
+    background: var(--surface-soft);
+}
+
+.glass-select-wrap.is-open .glass-select-trigger {
+    border-color: var(--focus-ring, var(--accent));
+}
+
+.glass-select-trigger:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.glass-select-value {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.glass-select-chevron {
+    flex: 0 0 auto;
+    display: inline-flex;
+    color: var(--text-subtle);
+    transition: transform 160ms var(--ease-out, ease-out);
+}
+
+.glass-select-wrap.is-open .glass-select-chevron {
+    transform: rotate(180deg);
+}
+
+.glass-select-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 4px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: var(--text-main);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg, 8px);
+    font-family: var(--interface-font, var(--site-font-family, system-ui, sans-serif));
+    font-size: 0.875rem;
+    z-index: 2147483000;
+}
+
+.glass-select-menu.is-fallback-open {
+    display: block;
+}
+
+.glass-select-menu:not(:popover-open):not(.is-fallback-open) {
+    display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) .glass-select-menu {
+        opacity: 0;
+        translate: 0 -4px;
+        transition: opacity 130ms ease-out, translate 150ms var(--ease-out, ease-out),
+            display 150ms allow-discrete, overlay 150ms allow-discrete;
+    }
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) .glass-select-menu:popover-open {
+        opacity: 1;
+        translate: 0 0;
+    }
+    @starting-style {
+        :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) .glass-select-menu:popover-open {
+            opacity: 0;
+            translate: 0 -4px;
+        }
+    }
+}
+
+.glass-select-group-label {
+    padding: 6px 10px 3px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-soft);
+    letter-spacing: 0.02em;
+}
+
+.glass-select-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm, 4px);
+    color: var(--text-main);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 110ms ease, color 110ms ease;
+}
+
+.glass-select-option.is-active,
+.glass-select-option:hover:not([aria-disabled="true"]) {
+    background: var(--accent-soft);
+    color: var(--text-main);
+}
+
+.glass-select-option.is-selected {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.glass-select-option[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.glass-select-option-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.glass-select-check {
+    flex: 0 0 auto;
+    font-size: 0.85rem;
+    width: 14px;
+    text-align: center;
+}
+
+@media (max-width: 640px) {
+    .glass-select-trigger {
+        min-height: 40px;
+        font-size: 16px;
+    }
+    .glass-select-option {
+        min-height: 40px;
+        font-size: 0.94rem;
+    }
+}
+
+/* ── 统一 glass-tooltip 浮层提示 ── */
+.glass-tooltip {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 5px 9px;
+    max-width: min(280px, calc(100vw - 16px));
+    color: var(--text-main);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md, 6px);
+    font-family: var(--interface-font, var(--site-font-family, system-ui, sans-serif));
+    font-size: 0.78rem;
+    line-height: 1.4;
+    pointer-events: none;
+    white-space: normal;
+    word-break: break-word;
+    z-index: 2147483100;
+}
+
+.glass-tooltip[hidden],
+.glass-tooltip:not(:popover-open):not(.is-visible) {
+    display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) .glass-tooltip {
+        opacity: 0;
+        transition: opacity 120ms ease-out;
+    }
+    :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) .glass-tooltip.is-visible {
+        opacity: 1;
+    }
+}
+
+@media (forced-colors: active) {
+    .quark-system-dialog,
+    .glass-select-menu,
+    .glass-tooltip {
+        border: 2px solid CanvasText;
+        background: Canvas;
+        color: CanvasText;
+    }
+}

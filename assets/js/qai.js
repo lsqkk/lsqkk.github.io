@@ -581,8 +581,8 @@ function renderProfilesList() {
   });
 }
 
-function saveCurrentAsProfile() {
-  const name = prompt('为当前预设命名：');
+async function saveCurrentAsProfile() {
+  const name = await window.QuarkDialog.prompt({ title: '保存预设', message: '为当前预设命名：', required: true, confirmLabel: '保存' });
   if (!name) return;
 
   const s = C.getSettings();
@@ -635,10 +635,10 @@ function loadProfile(id) {
   showToast(`已加载预设"${profile.name}"`);
 }
 
-function deleteProfile(id) {
+async function deleteProfile(id) {
   const profile = C.getProfiles().find(p => p.id === id);
   if (!profile) return;
-  if (!confirm(`确定删除预设"${profile.name}"？`)) return;
+  if (!await window.QuarkDialog.confirm({ title: '删除预设', message: `确定删除预设"${profile.name}"？`, confirmLabel: '删除', danger: true })) return;
 
   C.deleteProfile(id);
   renderProfilesList();
@@ -762,12 +762,12 @@ function applyPersona() {
   closePersonaModal();
 }
 
-function deletePersona() {
+async function deletePersona() {
   const existingId = byId('persona-name-input').dataset.personaId;
   if (!existingId) return;
 
   const persona = C.getPersonas().find(p => p.id === existingId);
-  if (!persona || !confirm(`确定删除人格"${persona.name}"？`)) return;
+  if (!persona || !await window.QuarkDialog.confirm({ title: '删除人格', message: `确定删除人格"${persona.name}"？`, confirmLabel: '删除', danger: true })) return;
 
   C.deletePersona(existingId);
   clearPersonaEditor();
@@ -2213,7 +2213,7 @@ function hideStopButton() {
 
 const COMMANDS = {
   '/new': { description: '新建对话', handler: () => { createNewChat(); showToast('已创建新对话'); } },
-  '/clear': { description: '清空当前对话', handler: () => { if (confirm('确定清空当前对话？')) createNewChat(); } },
+  '/clear': { description: '清空当前对话', handler: async () => { if (await window.QuarkDialog.confirm({ title: '清空对话', message: '确定清空当前对话？', confirmLabel: '清空', danger: true })) createNewChat(); } },
   '/settings': { description: '打开设置', handler: openConnectionSettings },
   '/persona': { description: '打开人格管理', handler: () => openPersonaModal() },
   '/templates': { description: '打开提示词模板', handler: () => openTemplatesModal() },
@@ -2506,8 +2506,8 @@ function renderCategoriesManageList() {
   });
 }
 
-function addCategory() {
-  const name = prompt('输入新分类名称：');
+async function addCategory() {
+  const name = await window.QuarkDialog.prompt({ title: '新建分类', message: '输入新分类名称：', required: true, confirmLabel: '创建' });
   if (!name || !name.trim()) return;
   const cats = getCategories();
   const newCat = {
@@ -2894,14 +2894,14 @@ function applyTemplateToChat(template, args) {
   showToast('已应用模板: ' + template.name);
 }
 
-function deleteTemplate() {
+async function deleteTemplate() {
   const existingId = byId('template-name-input').dataset.templateId;
   if (!existingId) { showToast('请先选择要删除的模板'); return; }
 
   const templates = getTemplates();
   const template = templates.find(t => t.id === existingId);
   if (!template) return;
-  if (!confirm('确定删除模板"' + template.name + '"？')) return;
+  if (!await window.QuarkDialog.confirm({ title: '删除模板', message: '确定删除模板"' + template.name + '"？', confirmLabel: '删除', danger: true })) return;
 
   const newTemplates = templates.filter(t => t.id !== existingId);
   saveTemplates(newTemplates);
@@ -3100,11 +3100,11 @@ exportChats = async function() {
     const parsed = JSON.parse(data);
     if (!parsed.length) { showToast('没有可导出的对话'); return; }
 
-    const password = prompt('请输入导出加密密码（留空则不加密）：');
+    const password = await window.QuarkDialog.prompt({ title: '导出加密', message: '请输入导出加密密码（留空则不加密）：', inputType: 'password', confirmLabel: '继续' });
     let finalData;
     let ext = '.json';
     if (password) {
-      const confirmPwd = prompt('请再次输入密码确认：');
+      const confirmPwd = await window.QuarkDialog.prompt({ title: '确认密码', message: '请再次输入密码确认：', inputType: 'password', confirmLabel: '确定' });
       if (password !== confirmPwd) { showToast('两次密码输入不一致'); return; }
       const encrypted = await encryptData(parsed, password);
       finalData = JSON.stringify({ encrypted, version: 1, type: 'encrypted-chats' }, null, 2);
@@ -3138,7 +3138,7 @@ importChats = async function(file) {
 
       // Check if encrypted
       if (raw.type === 'encrypted-chats' && raw.encrypted) {
-        const password = prompt('请输入解密密码：');
+        const password = await window.QuarkDialog.prompt({ title: '解密对话', message: '请输入解密密码：', inputType: 'password', confirmLabel: '导入' });
         if (!password) { showToast('需要密码才能导入'); return; }
         const decrypted = await decryptData(raw.encrypted, password);
         if (!Array.isArray(decrypted)) throw new Error('解密后数据格式错误');
@@ -3304,10 +3304,10 @@ function updateSelectionUI() {
   byId('sel-select-all').indeterminate = checkedCbs > 0 && checkedCbs < totalCbs;
 }
 
-function deleteSelectedChats() {
+async function deleteSelectedChats() {
   if (guardRun()) return;
   if (selectedChatIndices.size === 0) { showToast('请先选择对话'); return; }
-  if (!confirm(`确定删除选中的 ${selectedChatIndices.size} 个对话？`)) return;
+  if (!await window.QuarkDialog.confirm({ title: '删除对话', message: `确定删除选中的 ${selectedChatIndices.size} 个对话？`, confirmLabel: '删除', danger: true })) return;
 
   const chats = JSON.parse(localStorage.getItem('deepseekChats') || '[]');
   const sorted = [...selectedChatIndices].sort((a, b) => b - a);
@@ -3375,11 +3375,11 @@ async function exportSelectedChats() {
     return;
   }
 
-  const password = prompt('请输入导出加密密码（留空则不加密）：');
+  const password = await window.QuarkDialog.prompt({ title: '导出加密', message: '请输入导出加密密码（留空则不加密）：', inputType: 'password', confirmLabel: '继续' });
   let finalData;
   let ext = '.json';
   if (password) {
-    const confirmPwd = prompt('请再次输入密码确认：');
+    const confirmPwd = await window.QuarkDialog.prompt({ title: '确认密码', message: '请再次输入密码确认：', inputType: 'password', confirmLabel: '确定' });
     if (password !== confirmPwd) { showToast('两次密码输入不一致'); return; }
     const encrypted = await encryptData(data, password);
     finalData = JSON.stringify({ encrypted, version: 1, type: 'encrypted-chats' }, null, 2);

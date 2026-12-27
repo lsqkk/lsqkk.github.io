@@ -172,7 +172,7 @@ function addTask(event) {
     tasks.push(task);
     localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(tasks));
 
-    alert('任务已添加!');
+    void window.QuarkDialog.alert('任务已添加!');
     document.getElementById('add-task-form').reset();
     loadTasks();
 }
@@ -202,8 +202,8 @@ function editTask(index) {
     toggleForm('todo-form', addButton);
 }
 
-function deleteTask(index) {
-    if (confirm('确定要删除这个任务吗？')) {
+async function deleteTask(index) {
+    if (await window.QuarkDialog.confirm({ title: '删除任务', message: '确定要删除这个任务吗？', confirmLabel: '删除', danger: true })) {
         const tasks = JSON.parse(localStorage.getItem(STORAGE_KEYS.TASKS));
         tasks.splice(index, 1);
         localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(tasks));
@@ -269,7 +269,7 @@ function addTimeLog(event) {
     timeLogs.push(timeLog);
     localStorage.setItem(STORAGE_KEYS.TIME_LOGS, JSON.stringify(timeLogs));
 
-    alert('时间记录已添加!');
+    void window.QuarkDialog.alert('时间记录已添加!');
     document.getElementById('add-time-log-form').reset();
     loadTimeLogs();
 }
@@ -294,8 +294,8 @@ function editTimeLog(index) {
     toggleForm('time-log-form', addButton);
 }
 
-function deleteTimeLog(index) {
-    if (confirm('确定要删除这个时间记录吗？')) {
+async function deleteTimeLog(index) {
+    if (await window.QuarkDialog.confirm({ title: '删除记录', message: '确定要删除这个时间记录吗？', confirmLabel: '删除', danger: true })) {
         const timeLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.TIME_LOGS));
         timeLogs.splice(index, 1);
         localStorage.setItem(STORAGE_KEYS.TIME_LOGS, JSON.stringify(timeLogs));
@@ -362,7 +362,7 @@ function addFlag(event) {
     flags.push(flag);
     localStorage.setItem(STORAGE_KEYS.FLAGS, JSON.stringify(flags));
 
-    alert('FLAG已立下!');
+    void window.QuarkDialog.alert('FLAG已立下!');
     document.getElementById('add-flag-form').reset();
     loadFlags();
 }
@@ -394,8 +394,8 @@ function editFlag(index) {
     toggleForm('flag-form', addButton);
 }
 
-function deleteFlag(index) {
-    if (confirm('确定要删除这个FLAG吗？')) {
+async function deleteFlag(index) {
+    if (await window.QuarkDialog.confirm({ title: '删除 FLAG', message: '确定要删除这个FLAG吗？', confirmLabel: '删除', danger: true })) {
         const flags = JSON.parse(localStorage.getItem(STORAGE_KEYS.FLAGS));
         flags.splice(index, 1);
         localStorage.setItem(STORAGE_KEYS.FLAGS, JSON.stringify(flags));
@@ -468,7 +468,7 @@ function addTimer(event) {
     timers.push(timer);
     localStorage.setItem(STORAGE_KEYS.TIMERS, JSON.stringify(timers));
 
-    alert('提醒已设置!');
+    void window.QuarkDialog.alert('提醒已设置!');
     document.getElementById('add-timer-form').reset();
     loadTimers();
 }
@@ -492,8 +492,8 @@ function editTimer(index) {
     toggleForm('timer-form', addButton);
 }
 
-function deleteTimer(index) {
-    if (confirm('确定要删除这个提醒吗？')) {
+async function deleteTimer(index) {
+    if (await window.QuarkDialog.confirm({ title: '删除提醒', message: '确定要删除这个提醒吗？', confirmLabel: '删除', danger: true })) {
         const timers = JSON.parse(localStorage.getItem(STORAGE_KEYS.TIMERS));
         timers.splice(index, 1);
         localStorage.setItem(STORAGE_KEYS.TIMERS, JSON.stringify(timers));

@@ -28,7 +28,9 @@
 - 复制按钮用 `CopyButton.astro`，传入固定文本或只读输入框 ID，并指定反馈文字与 `role="status"` 区域的 ID。已有工具栏可直接调用 `assets/js/clipboard.mjs` 的 `copyText`，根据返回值更新自己的反馈。
 - 原生 `details` 可加 `data-disclosure-motion` 过渡内容高度和透明度。浮层式折叠菜单继续使用自身的定位和过渡，浏览器缺少内容尺寸插值时仍可直接开合。
 - `dialog[data-dialog-motion]` 和 `.app-dialog` 共用进入与退出过渡，并由 `floating-glass.js` 接管浮层玻璃，沿用原生弹窗的关闭和焦点管理。导航浮层从触发按钮附近展开，快速切换分类时即时停用旧菜单。
-- 二次确认使用 `ConfirmDialog.astro`。在页面脚本之前加载 `assets/js/app-dialog.js`，用 `QuarkDialog.bindConfirmation(dialog)` 取得确认函数。传入标题、后果和明确的按钮文字，等待用户确认后再执行操作。取消按钮默认聚焦，Esc 和点击遮罩均返回取消。涉及网络会话或跨标签页状态时，确认后重新核对当前对象。
+- 二次确认与输入交互统一使用 `QuarkDialog`（`assets/js/app-dialog.js`，支持 `alert()` / `confirm()` / `prompt()` / `bindConfirmation()`）。`ConfirmDialog.astro` 与编程式系统弹窗均复用 `data-dialog-motion` 与浮层玻璃样式，支持 Enter 提交（含校验）、Esc 与点击遮罩取消、关闭后焦点恢复，严禁使用原生 `alert` / `confirm` / `prompt`。
+- 全站 `<select>` 由 `assets/js/glass-select.mjs` 自动渐进增强为 `[popover]` Listbox 菜单，支持方向键、`Home`/`End`、`Enter`/`Space`、`Esc` 与类型前缀检索；悬停提示由 `assets/js/glass-tooltip.mjs` 统一接管并遵循减少动态效果偏好。
+- 全站 `:focus-visible` 统一采用 `2px` 柔和聚焦环（`color-mix(in srgb, var(--focus-ring, var(--accent)) 82%, transparent)` + `outline-offset: 2px`），避免厚重硬边与框套框双层轮廓。
 - 社区分页组件可传入 `panel`，翻页时按方向带入新内容，焦点随原有逻辑回到列表标题。
 
 ## 减少动态效果

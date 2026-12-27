@@ -182,14 +182,14 @@ async function start() {
             input: (data.input_format || '').slice(0, 1000), output: (data.output_format || '').slice(0, 1000),
             sampleInput: sampleInput.slice(0, 450), sampleOutput: sampleOutput.slice(0, 450),
         }),
-        insertCode(code, name) {
+        async insertCode(code, name) {
             const selected = languages[language.value][1];
             if (![selected, ...(aliases[selected] || [])].includes(name.toLowerCase())) {
-                window.alert('这段代码与当前编辑语言不匹配。请选择对应语言后再填入。');
+                await window.QuarkDialog.alert('这段代码与当前编辑语言不匹配。请选择对应语言后再填入。');
                 return false;
             }
             if (!code.trim() || code.length > 16000 || activeRun) return false;
-            if (!window.confirm('将这段 AI 代码替换到当前编辑器并保存为草稿？请检查代码后自行运行。')) return false;
+            if (!await window.QuarkDialog.confirm({ title: '替换代码', message: '将这段 AI 代码替换到当前编辑器并保存为草稿？请检查代码后自行运行。', confirmLabel: '替换' })) return false;
             setSource(code);
             persistDraft();
             requestAnimationFrame(() => richEditor ? richEditor.focus() : editor.focus());

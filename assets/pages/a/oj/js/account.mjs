@@ -425,7 +425,7 @@ export function mountOjSolutions(host, { account, problemId, languages }) {
     const submit = element('button', '发布题解', 'is-primary');
     submit.type = 'submit';
     const withdraw = button('撤下题解', async () => {
-        if (!window.confirm('要撤下这篇公开题解吗？')) return;
+        if (!await window.QuarkDialog.confirm({ title: '撤下题解', message: '要撤下这篇公开题解吗？', confirmLabel: '撤下', danger: true })) return;
         await update('题解已撤下。', () => account.withdraw(problemId));
     });
     actions.append(submit, withdraw);

@@ -227,7 +227,7 @@ body.dark-mode .heatmap-cell.level-2 { opacity: 0.85; }
     margin-bottom: 1.5rem;
     border: 1px solid var(--line);
     box-shadow: none;
-    transition: all 0.3s ease;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
     cursor: pointer;
     color: var(--text-main);
     position: relative;
@@ -405,7 +405,7 @@ h1.title {
     margin-right: 0;
     vertical-align: middle;
     line-height: 1.4;
-    transition: all 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.25s var(--ease-out, ease-out);
 }
 
 .tag:hover {
@@ -414,33 +414,33 @@ h1.title {
 }
 
 .tag.update {
-    background: linear-gradient(135deg, var(--accent), var(--accent));
-    color: white;
-    border: 1px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .tag.optimize {
-    background: linear-gradient(135deg, var(--ok), var(--ok));
-    color: white;
-    border: 1px solid var(--ok);
+    background: var(--ok-soft);
+    color: var(--ok);
+    border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent);
 }
 
 .tag.add {
-    background: linear-gradient(135deg, var(--violet), var(--violet));
-    color: white;
-    border: 1px solid var(--violet);
+    background: var(--violet-soft);
+    color: var(--violet);
+    border: 1px solid color-mix(in srgb, var(--violet) 30%, transparent);
 }
 
 .tag.fix {
-    background: linear-gradient(135deg, var(--danger), var(--danger));
-    color: white;
-    border: 1px solid var(--danger);
+    background: var(--danger-soft);
+    color: var(--danger);
+    border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
 }
 
 .tag.default {
-    background: linear-gradient(135deg, #95a5a6, #7f8c8d);
-    color: white;
-    border: 1px solid #7f8c8d;
+    background: var(--surface-soft);
+    color: var(--text-subtle);
+    border: 1px solid var(--line-strong);
 }
 
 .entry-hash a[href*="/commit/"] {
@@ -462,7 +462,7 @@ h1.title {
     border: 1px solid rgba(255, 255, 255, 0.2);
     font-size: 0.9em;
     font-weight: 500;
-    transition: all 0.3s ease;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
     margin: 4px 0;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }

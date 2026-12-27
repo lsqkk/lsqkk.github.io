@@ -193,7 +193,7 @@ window.adminLogin = async function () {
     const password = passwordInput.value.trim();
 
     if (!password) {
-        alert('请输入管理员密码');
+        await window.QuarkDialog.alert('请输入管理员密码');
         return;
     }
 
@@ -216,7 +216,7 @@ window.adminLogin = async function () {
         if (response.ok && result.success && result.token) {
             isAdmin = true;
             setAdminToken(result.token);
-            alert('管理员登录成功');
+            await window.QuarkDialog.alert('管理员登录成功');
             passwordInput.value = '';
             updateAdminUI();
 
@@ -230,12 +230,12 @@ window.adminLogin = async function () {
             }
         } else {
             // 登录失败
-            alert('密码错误: ' + (result.error || ''));
+            await window.QuarkDialog.alert('密码错误: ' + (result.error || ''));
         }
 
     } catch (e) {
         console.error('登录过程出错:', e);
-        alert('登录过程发生错误，请检查网络或稍后再试。');
+        await window.QuarkDialog.alert('登录过程发生错误，请检查网络或稍后再试。');
     }
 }
 
@@ -274,7 +274,7 @@ window.likeDiscussion = function (discussionId) {
         loadSingleDiscussion(discussionId);
     }).catch(error => {
         console.error("点赞失败:", error);
-        alert("点赞失败，请重试");
+        void window.QuarkDialog.alert("点赞失败，请重试");
     });
 }
 
@@ -301,7 +301,7 @@ window.likeReply = function (discussionId, replyId) {
         loadSingleDiscussion(discussionId);
     }).catch(error => {
         console.error("点赞失败:", error);
-        alert("点赞失败，请重试");
+        void window.QuarkDialog.alert("点赞失败，请重试");
     });
 }
 
@@ -310,48 +310,48 @@ window.likeReply = function (discussionId, replyId) {
 /**
  * 删除讨论帖（管理员）
  */
-window.deleteDiscussion = function (discussionId) {
+window.deleteDiscussion = async function (discussionId) {
     if (!isAdmin) {
-        alert('无权限删除讨论帖');
+        await window.QuarkDialog.alert('无权限删除讨论帖');
         return;
     }
 
-    if (!confirm('确定要删除这个讨论帖吗？此操作不可恢复。')) {
+    if (!await window.QuarkDialog.confirm({ title: '删除讨论帖', message: '确定要删除这个讨论帖吗？此操作不可恢复。', confirmLabel: '删除', danger: true })) {
         return;
     }
 
     discussionsRef.child(discussionId).remove()
         .then(() => {
-            alert('讨论帖已删除');
+            void window.QuarkDialog.alert('讨论帖已删除');
             showListView(); // 返回列表视图
         })
         .catch(error => {
             console.error("删除失败:", error);
-            alert("删除失败: " + error.message);
+            void window.QuarkDialog.alert("删除失败: " + error.message);
         });
 }
 
 /**
  * 删除回复（管理员）
  */
-window.deleteReply = function (discussionId, replyId) {
+window.deleteReply = async function (discussionId, replyId) {
     if (!isAdmin) {
-        alert('无权限删除回复');
+        await window.QuarkDialog.alert('无权限删除回复');
         return;
     }
 
-    if (!confirm('确定要删除这条回复吗？')) {
+    if (!await window.QuarkDialog.confirm({ title: '删除回复', message: '确定要删除这条回复吗？', confirmLabel: '删除', danger: true })) {
         return;
     }
 
     discussionsRef.child(discussionId).child('replies').child(replyId).remove()
         .then(() => {
-            alert('回复已删除');
+            void window.QuarkDialog.alert('回复已删除');
             loadSingleDiscussion(discussionId); // 重新加载详情
         })
         .catch(error => {
             console.error("删除失败:", error);
-            alert("删除失败: " + error.message);
+            void window.QuarkDialog.alert("删除失败: " + error.message);
         });
 }
 
@@ -460,13 +460,13 @@ window.submitNewDiscussion = function () {
     const currentProblemId = problemId.value.trim();
 
     if (!currentNickname || !currentTitle || !currentContent || !currentProblemId) {
-        alert('请填写昵称、主题、内容和关联题目 ID');
+        void window.QuarkDialog.alert('请填写昵称、主题、内容和关联题目 ID');
         return;
     }
 
     const parsedProblemId = parseInt(currentProblemId);
     if (isNaN(parsedProblemId) || parsedProblemId <= 0) {
-        alert('关联题目 ID 必须是有效的数字');
+        void window.QuarkDialog.alert('关联题目 ID 必须是有效的数字');
         return;
     }
 
@@ -490,7 +490,7 @@ window.submitNewDiscussion = function () {
 
     discussionsRef.push(discussion)
         .then(() => {
-            alert('讨论发布成功！');
+            void window.QuarkDialog.alert('讨论发布成功！');
             // 清空表单
             title.value = '';
             content.value = '';
@@ -498,7 +498,7 @@ window.submitNewDiscussion = function () {
             loadDiscussionsList();
         })
         .catch(error => {
-            alert("发布讨论失败：" + error.message);
+            void window.QuarkDialog.alert("发布讨论失败：" + error.message);
         });
 }
 
@@ -512,7 +512,7 @@ function loadSingleDiscussion(discussionId) {
     discussionsRef.child(discussionId).once('value').then(snapshot => {
         const discussion = snapshot.val();
         if (!discussion) {
-            alert('讨论帖不存在。');
+            void window.QuarkDialog.alert('讨论帖不存在。');
             showListView();
             return;
         }
@@ -706,7 +706,7 @@ window.submitReply = function (discussionId, parentReplyId) {
     const content = replyContent.value.trim();
 
     if (!content) {
-        alert('请输入回复内容');
+        void window.QuarkDialog.alert('请输入回复内容');
         return;
     }
 
@@ -720,7 +720,7 @@ window.submitReply = function (discussionId, parentReplyId) {
         nickname = nicknameInput.value.trim() || nickname;
         if (!nickname) {
             if (!isLoggedUser) {
-                alert('请先填写昵称');
+                void window.QuarkDialog.alert('请先填写昵称');
                 return;
             }
             nickname = loginName || '访客';
@@ -749,13 +749,13 @@ window.submitReply = function (discussionId, parentReplyId) {
     // 保存到Firebase
     discussionsRef.child(discussionId).child('replies').child(replyId).set(reply)
         .then(() => {
-            alert('回复发布成功！');
+            void window.QuarkDialog.alert('回复发布成功！');
             replyContent.value = '';
             resetReplyInput(discussionId);
             loadSingleDiscussion(discussionId); // 重新加载详情
         })
         .catch(error => {
-            alert("发布回复失败：" + error.message);
+            void window.QuarkDialog.alert("发布回复失败：" + error.message);
         });
 }
 

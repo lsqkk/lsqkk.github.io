@@ -341,7 +341,7 @@ find("share").addEventListener("click", async (event) => {
     find("share-status").textContent = "直播间链接已复制";
     label.textContent = "链接已复制";
   } catch {
-    window.prompt("复制直播间链接", url);
+    await window.QuarkDialog.prompt({ title: '复制直播间链接', defaultValue: url, confirmLabel: '完成' });
   }
 });
 

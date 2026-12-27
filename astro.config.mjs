@@ -26,6 +26,12 @@ export default defineConfig({
           interactionStyle.rel = 'stylesheet';
           interactionStyle.href = '/assets/css/interaction.css';
           document.head.append(interactionStyle);
+          if (!document.querySelector('script[src="/assets/js/app-dialog.js"]')) {
+            const dialogScript = document.createElement('script');
+            dialogScript.src = '/assets/js/app-dialog.js';
+            dialogScript.defer = true;
+            document.head.append(dialogScript);
+          }
         `);
         injectScript("head-inline", `try {
           const { theme, motion } = JSON.parse(localStorage.getItem('quark_site_preferences') || '{}');
@@ -34,7 +40,9 @@ export default defineConfig({
         } catch {}`);
         injectScript("page", `import '/src/scripts/floating-glass.js';
           const entry = '/assets/js/site-services.mjs'; import(/* @vite-ignore */ entry);
-          const controls = '/assets/js/interaction.mjs'; import(/* @vite-ignore */ controls);`);
+          const controls = '/assets/js/interaction.mjs'; import(/* @vite-ignore */ controls);
+          const glassSelect = '/assets/js/glass-select.mjs'; import(/* @vite-ignore */ glassSelect);
+          const glassTooltip = '/assets/js/glass-tooltip.mjs'; import(/* @vite-ignore */ glassTooltip);`);
       },
     },
   }, sitemap({

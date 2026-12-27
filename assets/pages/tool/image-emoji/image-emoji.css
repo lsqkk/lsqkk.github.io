@@ -98,7 +98,7 @@ main {
 
 .hero p {
     font-size: 1.1rem;
-    color: var(--dark-gray);
+    color: var(--text-subtle);
     max-width: 700px;
     margin: 0 auto 1.5rem;
     text-shadow: none;
@@ -117,7 +117,7 @@ main {
         inset 0 -1px 1px rgba(0, 0, 0, 0.05);
     margin-bottom: 2rem;
     border: 1px solid rgba(255, 255, 255, 0.2);
-    transition: all 0.3s ease;
+    transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
 }
 
 .container:hover {
@@ -173,7 +173,7 @@ input[type="range"]::-webkit-slider-thumb {
     background: var(--surface-strong);
     border-radius: 50%;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3),
         inset 0 1px 1px rgba(255, 255, 255, 0.8);
     border: 2px solid rgba(255, 255, 255, 0.3);
@@ -261,7 +261,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
     /* 胶囊按钮增强液态感 */
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
     border: none;
     font-size: 1rem;
     text-shadow: none;
@@ -370,7 +370,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
     text-align: center;
     margin-bottom: 0.5rem;
     font-weight: 500;
-    color: var(--dark-gray);
+    color: var(--text-subtle);
     text-shadow: none;
 }
 
@@ -400,7 +400,7 @@ footer {
 }
 
 .footer-links a {
-    color: var(--dark-gray);
+    color: var(--text-subtle);
     text-decoration: none;
     transition: color 0.3s, transform 0.3s;
     text-shadow: none;
@@ -412,7 +412,7 @@ footer {
 }
 
 .copyright {
-    color: var(--dark-gray);
+    color: var(--text-subtle);
     font-size: 0.9rem;
     text-shadow: none;
 }

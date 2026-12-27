@@ -679,7 +679,7 @@
         if (!isValid) { setText(el.badgeTip, '需要管理员登录'); return; }
         var userInput = el.badgeUserInput instanceof HTMLInputElement ? el.badgeUserInput.value.trim() : '';
         if (!userInput) { setText(el.badgeTip, '请填写用户标识'); return; }
-        if (!confirm('确定移除 ' + userInput + ' 的标识？')) return;
+        if (!await window.QuarkDialog.confirm({ title: '移除标识', message: '确定移除 ' + userInput + ' 的标识？', confirmLabel: '移除', danger: true }, el.removeBadgeBtn || undefined)) return;
         setText(el.badgeTip, '正在移除...');
         try {
             await badgeDbRemove('user_badges/' + userInput);

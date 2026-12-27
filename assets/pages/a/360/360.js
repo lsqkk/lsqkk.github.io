@@ -282,7 +282,7 @@ function startSouthCalibration(type, scene) {
 
 function applySouthFromPreview(type, id) {
     if (!previewViewer || typeof previewViewer.getYaw !== 'function') {
-        alert('请先打开预览并对齐南方向');
+        void window.QuarkDialog.alert('请先打开预览并对齐南方向');
         return;
     }
     const yaw = normalizeYaw(previewViewer.getYaw());
@@ -761,10 +761,10 @@ function setupEventListeners() {
                 navigator.clipboard.writeText(link).then(() => {
                     setUploadStatus('下载链接已复制');
                 }).catch(() => {
-                    window.prompt('复制下载链接：', link);
+                    void window.QuarkDialog.prompt({ title: '复制下载链接', defaultValue: link, confirmLabel: '完成' });
                 });
             } else {
-                window.prompt('复制下载链接：', link);
+                void window.QuarkDialog.prompt({ title: '复制下载链接', defaultValue: link, confirmLabel: '完成' });
             }
         });
     }
@@ -803,7 +803,7 @@ function setupEventListeners() {
 
 function handleFileSelected(file) {
     if (!file || !file.type.startsWith('image/')) {
-        alert('请上传图片文件');
+        void window.QuarkDialog.alert('请上传图片文件');
         return;
     }
     uploadFile = file;
@@ -1303,11 +1303,11 @@ async function approvePending(id, lat, lng, southYaw, blockEl) {
     const item = pendingData.find((p) => p.id === id);
     if (!item) return;
     if (Number.isNaN(lat) || Number.isNaN(lng)) {
-        alert('请填写经纬度');
+        await window.QuarkDialog.alert('请填写经纬度');
         return;
     }
     if (Number.isNaN(southYaw)) {
-        alert('请校准南向');
+        await window.QuarkDialog.alert('请校准南向');
         return;
     }
     const southVal = southYaw;
@@ -1343,11 +1343,11 @@ async function deletePending(id) {
 async function updateSceneCoords(id, lat, lng, southYaw) {
     if (!isAdmin) return;
     if (Number.isNaN(lat) || Number.isNaN(lng)) {
-        alert('请填写经纬度');
+        await window.QuarkDialog.alert('请填写经纬度');
         return;
     }
     if (Number.isNaN(southYaw)) {
-        alert('请校准南向');
+        await window.QuarkDialog.alert('请校准南向');
         return;
     }
     const southVal = southYaw;
@@ -1438,7 +1438,7 @@ async function updateSceneInfo(id, payload) {
 
 async function deleteScene(id) {
     if (!isAdmin) return;
-    const ok = confirm('确定要删除该场景吗？');
+    const ok = await window.QuarkDialog.confirm({ title: '删除场景', message: '确定要删除该场景吗？', confirmLabel: '删除', danger: true });
     if (!ok) return;
     await database.ref(`${DB_SCENES}/${id}`).remove();
 }
@@ -1524,7 +1524,7 @@ async function verifyAdminSession() {
 async function adminLogin() {
     const password = (el.adminPassword?.value || '').trim();
     if (!password) {
-        alert('请输入管理员密码');
+        await window.QuarkDialog.alert('请输入管理员密码');
         return;
     }
 
@@ -1548,11 +1548,11 @@ async function adminLogin() {
             setAdminStatus('管理员已登录');
             updateAdminUI();
         } else {
-            alert('密码错误');
+            await window.QuarkDialog.alert('密码错误');
         }
     } catch (error) {
         console.error('管理员登录失败:', error);
-        alert('登录失败，请稍后重试');
+        await window.QuarkDialog.alert('登录失败，请稍后重试');
     } finally {
         if (el.adminLoginBtn) {
             el.adminLoginBtn.disabled = false;

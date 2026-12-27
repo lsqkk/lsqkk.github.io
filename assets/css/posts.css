@@ -541,7 +541,7 @@ html:has(.posts-index-page) { scrollbar-gutter:stable; }
 .posts-index-page #posts .post-title a:is(:hover,:focus-visible) { text-decoration-color:var(--text-soft); }
 .posts-index-page #posts .post-title a::after { border-radius:10px; }
 .posts-index-page #posts .post-title a:focus-visible { outline:0; }
-.posts-index-page #posts .post-title a:focus-visible::after { outline:2px solid var(--focus-ring); outline-offset:3px; }
+.posts-index-page #posts .post-title a:focus-visible::after { outline:2px solid color-mix(in srgb, var(--focus-ring, var(--accent)) 82%, transparent); outline-offset:2px; }
 .post-topics { display:flex; flex-wrap:wrap; gap:5px; }
 .post-topics a { position:relative; z-index:1; color:var(--text-subtle); font:650 .74rem/1.35 var(--interface-font); text-decoration:none; }
 .post-topics a:hover { color:var(--accent); }

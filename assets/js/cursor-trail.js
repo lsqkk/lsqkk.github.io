@@ -85,10 +85,13 @@ document.addEventListener('DOMContentLoaded', function () {
     const style = document.createElement('style');
     style.id = 'cursor-hide-style';
     style.textContent = `
-      /* Native modal dialogs sit above the page cursor in the browser top layer. */
-      :where(html:not(:has(dialog:modal))), :where(html:not(:has(dialog:modal))) * { cursor: none !important; }
+      /* Native modal dialogs and open popovers sit above the page cursor in the browser top layer. */
+      :where(html:not(:has(dialog:modal, [popover]:popover-open))),
+      :where(html:not(:has(dialog:modal, [popover]:popover-open))) * { cursor: none !important; }
       dialog:modal::backdrop { cursor: auto; }
-      body:has(dialog:modal) :is(.custom-cursor, .cursor-follower, .cursor-particle, .cursor-burst-particle) {
+      dialog:is([open], :modal), dialog:is([open], :modal) *,
+      [popover]:popover-open, [popover]:popover-open * { cursor: auto !important; }
+      body:has(dialog:modal, [popover]:popover-open) :is(.custom-cursor, .cursor-follower, .cursor-particle, .cursor-burst-particle) {
         display: none !important;
       }
       .popup-overlay * { cursor: auto !important; }

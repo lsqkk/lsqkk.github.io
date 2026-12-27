@@ -768,7 +768,7 @@ body.dark-mode .sidebar-backdrop {
     color: var(--accent);
     border: none;
     cursor: pointer;
-    transition: all 0.3s;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
     font-size: 0.9em;
 }
 

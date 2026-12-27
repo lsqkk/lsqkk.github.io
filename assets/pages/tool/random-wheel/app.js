@@ -725,12 +725,12 @@ const uiManager = {
         const color = elements.optionColor.value;
 
         if (!text) {
-            alert('请输入选项名称');
+            void window.QuarkDialog.alert('请输入选项名称');
             return;
         }
 
         if (!Number.isFinite(weight) || weight <= 0 || weight > 1e9) {
-            alert('请输入有效的权重值（大于0）');
+            void window.QuarkDialog.alert('请输入有效的权重值（大于0）');
             return;
         }
 
@@ -811,7 +811,7 @@ const uiManager = {
         const preset = elements.presetOptions.value;
 
         if (!name) {
-            alert('请输入转盘名称');
+            void window.QuarkDialog.alert('请输入转盘名称');
             return;
         }
 
@@ -910,7 +910,7 @@ const uiManager = {
         const wheel = state.wheels.find(item => item.id === wheelId);
         if (!wheel || state.isSpinning) return;
         if (state.wheels.length <= 1) {
-            alert('至少需要保留一个转盘');
+            await window.QuarkDialog.alert('至少需要保留一个转盘', opener);
             return;
         }
 
@@ -1109,7 +1109,7 @@ const uiManager = {
     // 导出结果
     exportResults: function () {
         if (!state.results.length && !state.wheels.some(wheel => wheel.roster)) {
-            alert('没有可导出的结果');
+            void window.QuarkDialog.alert('没有可导出的结果');
             return;
         }
 
@@ -1130,7 +1130,7 @@ const uiManager = {
     // 导出JSON
     exportWheelsJson: function () {
         if (state.wheels.length === 0) {
-            alert('没有可导出的转盘数据');
+            void window.QuarkDialog.alert('没有可导出的转盘数据');
             return;
         }
 

@@ -23,7 +23,7 @@
 .pocket-empty { margin:0; padding:14px 0; color:var(--text-subtle); font-size:12px; line-height:1.8; }
 .pocket-status { margin:8px 0 0; color:var(--accent); font-size:12px; }
 .pocket-status:empty { display:none; }
-.pocket-shelf :is(a,button):focus-visible { outline:2px solid var(--focus-ring); outline-offset:3px; }
+.pocket-shelf :is(a,button):focus-visible { outline:2px solid color-mix(in srgb, var(--focus-ring, var(--accent)) 82%, transparent); outline-offset:2px; }
 .pocket-compact { margin:10px 0 28px; padding:24px 0; }
 .pocket-compact .pocket-items { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .pocket-compact .pocket-heading h2 small { display:none; }

@@ -349,7 +349,7 @@ function generateWordCloud() {
 // 下载文件
 function downloadFile(type) {
     if (!analysisResults.words || analysisResults.words.length === 0) {
-        alert('请先完成分析');
+        void window.QuarkDialog.alert('请先完成分析');
         return;
     }
 

@@ -233,7 +233,7 @@ quark-bot-trigger[hidden], .quark-site-dialog [hidden] { display: none !importan
     font-weight: 700;
     line-height: 15px;
     text-align: center;
-    color: #fff;
+    color: var(--text-inverse, #fff);
     background: var(--accent);
     box-shadow: 0 0 0 1.5px var(--surface);
 }

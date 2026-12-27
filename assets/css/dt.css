@@ -42,7 +42,7 @@ body.dynamic-page {
     font-size: .82rem;
 }
 .dynamic-status { margin: 10px 0 20px; }
-.dynamic-page :is(a, button, select, h2):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+.dynamic-page :is(a, button, select, h2):focus-visible { outline: 2px solid color-mix(in srgb, var(--focus-ring, var(--accent)) 82%, transparent); outline-offset: 2px; }
 .dynamic-month-group + .dynamic-month-group { margin-top: clamp(26px, 5vw, 48px); }
 .dynamic-month-title {
     margin: 0 0 10px;

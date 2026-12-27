@@ -877,7 +877,7 @@ pre {
 .post-tag-link {
     text-decoration: none;
     border: 1px solid transparent;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
     border-bottom: none;
     color: inherit;
 }

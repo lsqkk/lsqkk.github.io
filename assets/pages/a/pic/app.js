@@ -589,8 +589,8 @@ copyRecent.addEventListener('click', () => {
     void copyContent(value, message => { recentStatus.textContent = message; });
 });
 downloadLinks.addEventListener('click', () => downloadText(batchCodes()));
-clearHistory.addEventListener('click', () => {
-    if (!window.confirm('清空当前浏览器的上传历史？云端图片仍可通过原链接访问。')) return;
+clearHistory.addEventListener('click', async () => {
+    if (!await window.QuarkDialog.confirm({ title: '清空历史', message: '清空当前浏览器的上传历史？云端图片仍可通过原链接访问。', confirmLabel: '清空', danger: true }, clearHistory)) return;
     updateHistory(() => []);
     historySearch.value = '';
     favoritesOnly = false;

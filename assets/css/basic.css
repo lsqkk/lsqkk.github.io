@@ -212,9 +212,48 @@ body.dark-mode .user-badge {
 
 
 /* Keyboard interaction and comfortable form controls across the site. */
-:where(a, button, input, textarea, select, [tabindex]):focus-visible { outline:3px solid var(--focus-ring, var(--accent)); outline-offset:4px; }
+:where(a, button, input, textarea, select, summary, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--focus-ring, var(--accent)) 82%, transparent);
+    outline-offset: 2px;
+}
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]), textarea):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--focus-ring, var(--accent)) 72%, transparent);
+    outline-offset: 0;
+}
 button, input, textarea, select { font:inherit; }
 input, textarea, select { accent-color:var(--accent); }
+:where(input[type="color"]) {
+    padding: 2px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md, 6px);
+    background: var(--surface-strong);
+    cursor: pointer;
+}
+:where(input[type="file"])::file-selector-button {
+    margin-right: 10px;
+    padding: 5px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md, 6px);
+    background: var(--surface-soft);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+}
+:where(input[type="file"])::file-selector-button:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+:where(input[type="range"]) {
+    height: 6px;
+    border-radius: var(--radius-full, 999px);
+    background: var(--line);
+    cursor: pointer;
+}
+:where(input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"], input[type="week"]) {
+    color-scheme: inherit;
+}
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }
 
 .catalog-page > .header-placeholder, .feature-page > .header-placeholder, .home-page > .header-placeholder { display:none; }

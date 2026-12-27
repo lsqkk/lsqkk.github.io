@@ -31,6 +31,15 @@
 
 > 禁止在普通文档流（`position: static` / 普通内容卡片）上直接手写 `backdrop-filter`。所有模糊玻璃材质必须归口到 `surfaces.css` 与 `floating-glass.js`。
 
+## 统一浮层玻璃控件（`assets/css/glass-controls.css`）
+
+本站通过 `astro.config.mjs` 全局注入以下浮层玻璃交互组件，彻底替代破坏产品感的系统原生控件：
+
+- **`QuarkDialog`（`assets/js/app-dialog.js`）**：提供 `alert()`、`confirm()`、`prompt()` 与既有 `bind()` / `bindConfirmation()`，统一使用 `.app-dialog.quark-system-dialog.glass-surface.glass-popover` 与 `data-dialog-motion`，禁止在业务代码中调用浏览器原生 `alert()` / `confirm()` / `prompt()`。
+- **`glass-select`（`assets/js/glass-select.mjs`）**：自动渐进增强普通 `<select>` 为触发按钮 + top-layer `[popover]` Listbox 浮层菜单，保持底层 `<select>` 同步并派发 `input`/`change` 事件；特殊场景可通过 `data-native-select` 显式豁免。
+- **`glass-tooltip`（`assets/js/glass-tooltip.mjs`）**：全局委托接管 `[title]` / `[data-tooltip]`，悬停约 280ms 或键盘 `:focus-visible` 时显示浮层玻璃提示，将原生 `title` 暂存至 `data-quark-tooltip` 以防双重弹出，并为纯图标按钮自动补齐 `aria-label`。
+- **Top-layer 光标安全**：启用自定义光标模式时，`dialog:is([open], :modal)` 与 `[popover]:popover-open` 及其内部元素强制恢复可见指针，并隐藏底层自定义光标粒子。
+
 ## 浮层玻璃的用户偏好与降级
 
 `floating-glass.js` 监听以下条件，任一不满足时自动退化为实色表面：

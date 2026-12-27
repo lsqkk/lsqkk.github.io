@@ -125,8 +125,8 @@ byId('testAI').onclick = async () => {
         setStatus('aiStatus', result.ok ? '连接成功' : `连接失败：${result.error}`);
     } finally { button.disabled = false; }
 };
-byId('clearAIKey').onclick = () => {
-    if (!window.confirm('清除本机当前密钥和所有模型预设中的密钥？')) return;
+byId('clearAIKey').onclick = async () => {
+    if (!await window.QuarkDialog.confirm({ title: '清除密钥', message: '清除本机当前密钥和所有模型预设中的密钥？', confirmLabel: '清除', danger: true }, byId('clearAIKey'))) return;
     try {
         config.clearCredentials();
         showConnection();

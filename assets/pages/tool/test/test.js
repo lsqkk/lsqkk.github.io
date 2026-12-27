@@ -259,8 +259,8 @@
         });
         const restart = create('button', '清空并重做');
         restart.type = 'button';
-        restart.addEventListener('click', () => {
-            if (!window.confirm('清空这份测试的所有答案？')) return;
+        restart.addEventListener('click', async () => {
+            if (!await window.QuarkDialog.confirm({ title: '清空并重做', message: '清空这份测试的所有答案？', confirmLabel: '清空', danger: true }, restart)) return;
             answers.fill(null);
             confidence.fill(null);
             finished = false;

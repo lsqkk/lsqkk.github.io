@@ -1,5 +1,5 @@
 body.music-page {
-    --audio-radius: 16px;
+    --audio-radius: var(--radius-xl, 10px);
     --audio-ink: #e1f0f4;
     --audio-muted: #a7bdca;
     --audio-bg: #101c26;

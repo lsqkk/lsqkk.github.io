@@ -641,12 +641,12 @@
             if (submitBtn instanceof HTMLElement && textInput instanceof HTMLTextAreaElement) {
                 submitBtn.addEventListener('click', async () => {
                     if (!passCooldown(cooldownKey('comment_cd'), COMMENT_COOLDOWN_MS)) {
-                        alert('评论过于频繁，请稍后再试');
+                        await window.QuarkDialog.alert('评论过于频繁，请稍后再试', submitBtn);
                         return;
                     }
                     const text = textInput.value.trim();
                     if (!text) {
-                        alert('评论内容不能为空');
+                        await window.QuarkDialog.alert('评论内容不能为空', submitBtn);
                         return;
                     }
                     const nickname = isLoggedUser

@@ -68,7 +68,7 @@ function startQuiz() {
         });
     });
 
-    if (masterPool.length === 0) return alert("该范围内没有题目，请重新选择");
+    if (masterPool.length === 0) { void window.QuarkDialog.alert("该范围内没有题目，请重新选择"); return; }
     document.getElementById('config-ui').classList.add('hidden');
     document.getElementById('quiz-ui').classList.remove('hidden');
     nextQuestion();

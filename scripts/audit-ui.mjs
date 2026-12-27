@@ -155,6 +155,53 @@ function walkCssFiles(dir, out = []) {
   return out;
 }
 
+function walkScriptFiles(dir, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'vendor' || entry.name === 'node_modules') continue;
+      walkScriptFiles(full, out);
+    } else if (/\.(js|mjs|ts|astro)$/i.test(entry.name) && !entry.name.endsWith('.min.js') && entry.name !== 'app-dialog.js') {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+function runStaticJsAudit() {
+  const issues = [];
+  const files = [
+    ...walkScriptFiles(path.join(ROOT, 'assets/js')),
+    ...walkScriptFiles(path.join(ROOT, 'assets/pages')),
+    ...walkScriptFiles(path.join(ROOT, 'src')),
+  ];
+  const dialogRe = /(?<![.\w])(?:alert|confirm|prompt)\s*\(|window\.(?:alert|confirm|prompt)\s*\(/;
+  for (const file of files) {
+    const rel = path.relative(ROOT, file).replace(/\\/g, '/');
+    const content = fs.readFileSync(file, 'utf8');
+    const lines = content.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmed = line.trim();
+      if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue;
+      if (trimmed.includes('QuarkDialog.')) continue;
+      if (dialogRe.test(line)) {
+        issues.push({
+          source: 'static-js',
+          route: rel,
+          rule: 'no-native-dialog',
+          severity: 'error',
+          selector: `${rel}:${i + 1}`,
+          message: '禁止使用浏览器原生 alert/confirm/prompt，请改用 QuarkDialog',
+          snippet: trimmed.slice(0, 140),
+        });
+      }
+    }
+  }
+  return issues;
+}
+
 function runStaticCssAudit() {
   const issues = [];
   const files = [
@@ -233,6 +280,19 @@ function runStaticCssAudit() {
           severity: 'warn',
           selector: `${rel}:${i + 1}`,
           message: '浮层玻璃应统一收口至 assets/css/surfaces.css 与 floating-glass.js',
+          snippet: trimmed.slice(0, 140),
+        });
+      }
+
+      // 5. Overly thick focus outline (>= 3px solid)
+      if (/:focus-visible\b/i.test(line) && /outline\s*:\s*([3-9]|\d{2,})px\s+solid/i.test(line)) {
+        issues.push({
+          source: 'static-css',
+          route: rel,
+          rule: 'focus-ring-quality',
+          severity: 'warn',
+          selector: `${rel}:${i + 1}`,
+          message: '焦点环过粗（≥3px 实线），建议收敛为 2px 柔和描边 + outline-offset: 2px',
           snippet: trimmed.slice(0, 140),
         });
       }
@@ -356,9 +416,9 @@ function evaluatePageInBrowser({ thresholds, theme }) {
   function isPillOrCircle(rect, radius) {
     const minDim = Math.min(rect.width, rect.height);
     const ratio = Math.max(rect.width, rect.height) / Math.max(1, minDim);
-    // True circles (avatars, dials, orbits, icons) and pills
-    if (ratio <= 1.25 && radius >= minDim * 0.45) return true;
-    if (rect.height <= 42 && radius >= rect.height * 0.45) return true;
+    // True circles (avatars, dials, orbits, orbs, icons) and pills
+    if (ratio <= 1.35 && radius >= minDim * 0.4) return true;
+    if (rect.height <= 44 && radius >= rect.height * 0.45) return true;
     return false;
   }
 
@@ -530,8 +590,16 @@ function evaluatePageInBrowser({ thresholds, theme }) {
 
     // 9. Text contrast (WCAG AA heuristic; skip text layered over background-image/gradient/transparent fill)
     const directText = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim().length > 0).map((n) => n.textContent.trim()).join(' ');
-    const hasBgImage = style.backgroundImage && style.backgroundImage !== 'none';
-    const hasAncestorBgImage = el.parentElement && getComputedStyle(el.parentElement).backgroundImage !== 'none';
+    const hasBgImage = (style.backgroundImage && style.backgroundImage !== 'none')
+      || (style.webkitBackgroundClip === 'text' || style.backgroundClip === 'text');
+    let hasAncestorBgImage = false;
+    for (let anc = el.parentElement, steps = 0; anc && steps < 4; anc = anc.parentElement, steps++) {
+      const as = getComputedStyle(anc);
+      if (as.backgroundImage && as.backgroundImage !== 'none') {
+        const abg = parseRgba(as.backgroundColor);
+        if (!abg || abg.a < 0.85) { hasAncestorBgImage = true; break; }
+      }
+    }
     if (directText && rect.width >= 10 && rect.height >= 10 && !hasBgImage && !hasAncestorBgImage && !el.closest('button[disabled], input[disabled], .disabled, [aria-disabled="true"]')) {
       const fg = parseRgba(style.color);
       const bg = effectiveBg(el);
@@ -603,6 +671,35 @@ function evaluatePageInBrowser({ thresholds, theme }) {
       seenTransition.add(sel);
       push('transition-all', 'warn', sel, '计算样式为 transition-property: all，建议改为具体属性', 'all');
     }
+
+    // 15. Native unenhanced <select>
+    if (tag === 'SELECT' && isVisible(el) && !el.hasAttribute('data-glass-select-enhanced') && !el.hasAttribute('data-native-select') && !el.closest('[data-native-select]') && !el.multiple && !(el.size > 1)) {
+      push('no-native-select', 'warn', sel, '可见原生 <select> 未接入 glass-select 浮层增强（或标注 data-native-select）', el.name || el.id || '');
+    }
+
+    // 16. Native title tooltip attribute on visible elements
+    if (el.hasAttribute('title') && (el.getAttribute('title') || '').trim().length > 0 && !['IFRAME', 'STYLE', 'SCRIPT'].includes(tag) && isVisible(el)) {
+      push('no-native-title-tooltip', 'warn', sel, `元素仍依赖原生 title="${el.getAttribute('title').trim().slice(0, 24)}"，应由 glass-tooltip 接管`, el.getAttribute('title').trim());
+    }
+
+    // 17. Top-layer cursor safety when custom cursor mode is enabled
+    if (document.getElementById('cursor-hide-style') && el.matches('dialog[open], [popover]:popover-open') && style.cursor === 'none') {
+      push('cursor-top-layer-safe', 'error', sel, '启用自定义光标时 top-layer 弹窗/浮层 cursor 为 none，用户将丢失指针', 'none');
+    }
+
+    // 18. Popover clipping outside viewport
+    if (el.matches('[popover]:popover-open, .glass-popover.is-visible, .glass-select-menu:popover-open')) {
+      if (rect.right > vw + 2 || rect.left < -2 || rect.bottom > window.innerHeight + 2 || rect.top < -2) {
+        push('popover-clipping', 'warn', sel, `浮层超出视口边界（left=${Math.round(rect.left)}, top=${Math.round(rect.top)}, right=${Math.round(rect.right)}, bottom=${Math.round(rect.bottom)}）`, `${vw}x${window.innerHeight}`);
+      }
+    }
+
+    // 19. Mobile touch target check (compact viewports <= 420px)
+    if (vw <= 420 && (tag === 'BUTTON' || el.getAttribute('role') === 'button') && isVisible(el)) {
+      if (rect.height > 0 && rect.height < 30 && rect.width > 0 && rect.width < 160 && !el.closest('pre, code, .katex, p')) {
+        push('touch-target', 'warn', sel, `小屏触控按钮高度仅 ${Math.round(rect.height)}px（建议 ≥ 32px，理想 40-44px）`, `${Math.round(rect.height)}px`);
+      }
+    }
   }
 
   return issues;
@@ -627,10 +724,15 @@ async function main() {
   const allIssues = [];
   let suppressedCount = 0;
 
-  // Step 1: Static CSS scan
+  // Step 1: Static CSS & JS scan
   if (opts.staticCss) {
     const cssIssues = runStaticCssAudit();
     for (const issue of cssIssues) {
+      if (isAllowed(issue)) suppressedCount++;
+      else allIssues.push(issue);
+    }
+    const jsIssues = runStaticJsAudit();
+    for (const issue of jsIssues) {
       if (isAllowed(issue)) suppressedCount++;
       else allIssues.push(issue);
     }

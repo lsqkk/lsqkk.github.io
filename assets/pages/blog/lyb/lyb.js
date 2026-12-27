@@ -344,7 +344,7 @@ async function adminLogin() {
     const password = passwordInput.value.trim();
     /** @type {HTMLButtonElement | null} */
     const submitBtn = document.querySelector('.lyb-admin-btn[onclick="adminLogin()"]');
-    if (!password) { alert('请输入管理员密码'); return; }
+    if (!password) { await window.QuarkDialog.alert('请输入管理员密码'); return; }
 
     let originalText = '登录';
     if (submitBtn) { originalText = submitBtn.textContent || '登录'; submitBtn.disabled = true; submitBtn.textContent = '验证中...'; }
@@ -363,11 +363,11 @@ async function adminLogin() {
             updateAdminUI(true);
             passwordInput.value = '';
         } else {
-            alert('密码错误: ' + (result.error || ''));
+            await window.QuarkDialog.alert('密码错误: ' + (result.error || ''));
         }
     } catch (error) {
         console.error('登录过程出错:', error);
-        alert('登录失败：网络错误或验证服务异常，请稍后重试。');
+        await window.QuarkDialog.alert('登录失败：网络错误或验证服务异常，请稍后重试。');
     } finally {
         if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = originalText; }
     }
@@ -811,8 +811,8 @@ async function likeMessage(messageId) {
 // ---- Admin Delete ----
 
 async function deleteMessage(messageId) {
-    if (!isAdmin) { alert('无权限删除留言'); return; }
-    if (messagesRef && confirm('确定要删除这条留言吗？')) {
+    if (!isAdmin) { await window.QuarkDialog.alert('无权限删除留言'); return; }
+    if (messagesRef && await window.QuarkDialog.confirm({ title: '删除留言', message: '确定要删除这条留言吗？', confirmLabel: '删除', danger: true })) {
         try {
             await messagesRef.child(messageId).remove();
         } catch (error) {
@@ -824,7 +824,7 @@ async function deleteMessage(messageId) {
 }
 
 async function deleteReply(messageId, replyId) {
-    if (!isAdmin || !messagesRef || !confirm('确定要删除这条回复吗？')) return;
+    if (!isAdmin || !messagesRef || !await window.QuarkDialog.confirm({ title: '删除回复', message: '确定要删除这条回复吗？', confirmLabel: '删除', danger: true })) return;
     try {
         await messagesRef.child(messageId).child('replies').child(replyId).remove();
     } catch (error) {

@@ -658,10 +658,10 @@ function shareTestResult() {
         });
     } else if (navigator.clipboard) {
         navigator.clipboard.writeText(text)
-            .then(() => alert('结果已复制到剪贴板！'))
+            .then(() => window.QuarkDialog.alert('结果已复制到剪贴板！'))
             .catch(err => console.error('复制失败:', err));
     } else {
-        prompt('复制以下文本分享:', text);
+        void window.QuarkDialog.prompt({ title: '复制分享文本', defaultValue: text, confirmLabel: '完成' });
     }
 }
 

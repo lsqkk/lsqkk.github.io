@@ -69,8 +69,8 @@ export function setupCollaboration({ input, refresh, onExit, feedback }) {
             open.onclick = () => { codeInput.value = doc.id; connect(false); };
             const rename = document.createElement('button');
             rename.textContent = '重命名';
-            rename.onclick = () => {
-                const name = prompt('最近文档名称', doc.name || doc.id)?.trim();
+            rename.onclick = async () => {
+                const name = (await window.QuarkDialog.prompt({ title: '重命名文档', message: '最近文档名称', defaultValue: doc.name || doc.id, confirmLabel: '保存' }, rename))?.trim();
                 if (name) { doc.name = name; persistRecent(); }
             };
             const remove = document.createElement('button');
@@ -262,8 +262,8 @@ export function setupCollaboration({ input, refresh, onExit, feedback }) {
                 const item = document.createElement('li');
                 const button = document.createElement('button');
                 button.textContent = '恢复 ' + version.name + ' · ' + version.createdBy;
-                button.onclick = () => {
-                    if (active !== room || !confirm('将这个版本恢复为共享文档的当前内容？')) return;
+                button.onclick = async () => {
+                    if (active !== room || !await window.QuarkDialog.confirm({ title: '恢复版本', message: '将这个版本恢复为共享文档的当前内容？', confirmLabel: '恢复' }, button)) return;
                     input.value = version.content;
                     input.dispatchEvent(new Event('input'));
                     dialog.close();

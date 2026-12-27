@@ -559,8 +559,8 @@ function mountConversation(panel, loadScript, workspace, practice) {
                     const insert = document.createElement('button');
                     insert.type = 'button';
                     insert.textContent = '填入练习编辑器';
-                    insert.onclick = () => {
-                        if (practice.insertCode(block.textContent, block.className.slice(9))) panel.close();
+                    insert.onclick = async () => {
+                        if (await practice.insertCode(block.textContent, block.className.slice(9))) panel.close();
                     };
                     block.closest('.quark-code-block')?.after(insert) ?? block.parentElement.after(insert);
                 }
@@ -747,7 +747,7 @@ function mountConversation(panel, loadScript, workspace, practice) {
     remove.onclick = async () => {
         if (!current || controller) return;
         const action = workspace ? '删除' : '清空';
-        if (!window.confirm(`${action}「${current.title}」及其中的消息？`)) return;
+        if (!await window.QuarkDialog.confirm({ title: `${action}对话`, message: `${action}「${current.title}」及其中的消息？`, confirmLabel: action, danger: true }, remove)) return;
         const target = current.id;
         try {
             await updateSession(target, () => null);
@@ -770,7 +770,7 @@ function mountConversation(panel, loadScript, workspace, practice) {
         rename.onclick = async () => {
             if (!current || controller) return;
             const target = current.id;
-            const title = window.prompt('对话名称', current.title)?.trim().slice(0, 80);
+            const title = (await window.QuarkDialog.prompt({ title: '重命名对话', message: '输入新的对话名称', defaultValue: current.title, required: true, confirmLabel: '保存' }, rename))?.trim().slice(0, 80);
             if (!title) return;
             try {
                 const renamed = await updateSession(target, (session) => ({ ...session, title }));
