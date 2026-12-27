@@ -165,33 +165,66 @@ const readingChrono = isPaperColumn
             </div>
           </section>
 
-          <div class="paper-controls" role="region" aria-label="方向筛选">
-            <div class="paper-topic-filters" role="group" aria-label="按研究方向筛选">
-              <button type="button" class="tag-btn active" data-topic-filter="all" aria-pressed="true">
-                全部方向 <span class="paper-filter-count">{columnPosts.length}</span>
-              </button>
-              {sortedTopics.map(([topic, items]) => (
-                <button type="button" class="tag-btn" data-topic-filter={topic} aria-pressed="false">
-                  {topic} <span class="paper-filter-count">{items.length}</span>
+          <div class="paper-controls" role="region" aria-label="筛选与视图">
+            <div class="paper-controls-top">
+              <div class="paper-topic-filters" role="group" aria-label="按研究方向筛选">
+                <button type="button" class="tag-btn active" data-topic-filter="all" aria-pressed="true">
+                  全部方向 <span class="paper-filter-count">{columnPosts.length}</span>
                 </button>
-              ))}
+                {sortedTopics.map(([topic, items]) => (
+                  <button type="button" class="tag-btn" data-topic-filter={topic} aria-pressed="false">
+                    {topic} <span class="paper-filter-count">{items.length}</span>
+                  </button>
+                ))}
+              </div>
+              <div class="paper-view-tools">
+                <div class="paper-segmented" role="group" aria-label="展示模式">
+                  <button type="button" class="active" data-paper-view="group" aria-pressed="true">按方向</button>
+                  <button type="button" data-paper-view="timeline" aria-pressed="false">演进线</button>
+                </div>
+                <select class="paper-sort-select" data-paper-sort aria-label="排序方式">
+                  <option value="read-desc">阅读时间 ↓</option>
+                  <option value="read-asc">阅读顺序 ↑</option>
+                  <option value="pub-desc">发表年份 ↓</option>
+                  <option value="pub-asc">发表年份 ↑</option>
+                </select>
+              </div>
             </div>
+            <input class="paper-search-input" type="search" data-paper-search placeholder="检索标题、作者、会议、方向或摘要…" aria-label="检索论文笔记" />
           </div>
 
-          <div class="paper-groups">
+          <p class="paper-empty" data-paper-empty hidden>没有匹配的论文记录。</p>
+
+          <div class="paper-groups" data-paper-groups>
             {sortedTopics.map(([topic, items]) => {
               const sortedItems = [...items].sort((a, b) => b.date.localeCompare(a.date));
               return (
                 <section class="paper-group" data-topic-group={topic}>
                   <header class="paper-group-header">
                     <h2 class="paper-group-title">{topic}</h2>
-                    <span class="paper-group-count">{items.length} 篇</span>
+                    <span class="paper-group-count" data-group-count>{items.length} 篇</span>
                   </header>
                   <div class="paper-list">
                     {sortedItems.map((item) => {
                       const extLink = resolvePaperLink(item.paper);
+                      const searchText = [
+                        item.title,
+                        item.paper?.title,
+                        item.paper?.authors,
+                        item.paper?.venue,
+                        item.paper?.topic,
+                        item.paper?.takeaway,
+                        ...item.tags,
+                      ].filter(Boolean).join(" ").toLowerCase();
                       return (
-                        <article class="paper-row" data-paper-topic={topic}>
+                        <article
+                          class="paper-row"
+                          data-paper-row
+                          data-paper-topic={topic}
+                          data-read-date={item.date}
+                          data-pub-year={String(item.paper?.year || 0)}
+                          data-search={searchText}
+                        >
                           <div class="paper-row-side">
                             <time class="paper-row-date" datetime={item.date}>{item.date}</time>
                             {item.paper?.venue && <span class="paper-row-venue">{item.paper.venue}</span>}
@@ -236,6 +269,46 @@ const readingChrono = isPaperColumn
               );
             })}
           </div>
+
+          <ol class="paper-timeline" data-paper-timeline hidden>
+            {[...columnPosts]
+              .sort((a, b) => Number(a.paper?.year || 0) - Number(b.paper?.year || 0) || a.date.localeCompare(b.date))
+              .map((item) => {
+                const extLink = resolvePaperLink(item.paper);
+                const topic = item.paper?.topic?.trim() || "未分类方向";
+                const searchText = [
+                  item.title,
+                  item.paper?.title,
+                  item.paper?.authors,
+                  item.paper?.venue,
+                  topic,
+                  item.paper?.takeaway,
+                  ...item.tags,
+                ].filter(Boolean).join(" ").toLowerCase();
+                return (
+                  <li class="paper-tl-item" data-paper-tl-item data-paper-topic={topic} data-search={searchText}>
+                    <div class="paper-tl-marker" aria-hidden="true"></div>
+                    <div class="paper-tl-year">{item.paper?.year || item.date.slice(0, 4)}</div>
+                    <div class="paper-tl-card">
+                      <div class="paper-tl-meta">
+                        {item.paper?.venue && <span class="paper-row-venue">{item.paper.venue}</span>}
+                        <span class="paper-tl-topic">{topic}</span>
+                        <span class="paper-tl-read">读于 {item.date}</span>
+                      </div>
+                      <a class="paper-row-title" href={item.url}>{item.title}</a>
+                      {item.paper?.title && <div class="paper-row-origin">{item.paper.title}</div>}
+                      {item.paper?.takeaway && <p class="paper-row-takeaway">{item.paper.takeaway}</p>}
+                      <div class="paper-tl-links">
+                        <a class="paper-row-link is-note" href={item.url}>阅读笔记 →</a>
+                        {extLink && (
+                          <a class="paper-row-link" href={extLink.href} target="_blank" rel="noopener noreferrer">{extLink.label} ↗</a>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+          </ol>
         </div>
       ) : (
         <div id="posts">
@@ -277,22 +350,98 @@ const readingChrono = isPaperColumn
         (() => {
           const root = document.querySelector("[data-paper-archive]");
           if (!root) return;
-          const buttons = root.querySelectorAll("[data-topic-filter]");
+          const topicBtns = root.querySelectorAll("[data-topic-filter]");
+          const viewBtns = root.querySelectorAll("[data-paper-view]");
+          const sortSelect = root.querySelector("[data-paper-sort]");
+          const searchInput = root.querySelector("[data-paper-search]");
+          const groupsWrap = root.querySelector("[data-paper-groups]");
           const groups = root.querySelectorAll("[data-topic-group]");
-          buttons.forEach((btn) => {
+          const timeline = root.querySelector("[data-paper-timeline]");
+          const tlItems = root.querySelectorAll("[data-paper-tl-item]");
+          const emptyHint = root.querySelector("[data-paper-empty]");
+
+          let activeTopic = "all";
+          let activeView = "group";
+
+          function sortRows(list, mode) {
+            const rows = [...list.querySelectorAll("[data-paper-row]")];
+            rows.sort((a, b) => {
+              const ad = a.getAttribute("data-read-date") || "";
+              const bd = b.getAttribute("data-read-date") || "";
+              const ay = Number(a.getAttribute("data-pub-year") || 0);
+              const by = Number(b.getAttribute("data-pub-year") || 0);
+              if (mode === "read-asc") return ad.localeCompare(bd);
+              if (mode === "pub-desc") return by - ay || bd.localeCompare(ad);
+              if (mode === "pub-asc") return ay - by || ad.localeCompare(bd);
+              return bd.localeCompare(ad);
+            });
+            rows.forEach((row) => list.appendChild(row));
+          }
+
+          function apply() {
+            const q = (searchInput?.value || "").trim().toLowerCase();
+            const mode = sortSelect?.value || "read-desc";
+            let visibleTotal = 0;
+
+            groups.forEach((group) => {
+              const topic = group.getAttribute("data-topic-group") || "";
+              const topicOk = activeTopic === "all" || topic === activeTopic;
+              const list = group.querySelector(".paper-list");
+              if (list) sortRows(list, mode);
+
+              let groupVisible = 0;
+              group.querySelectorAll("[data-paper-row]").forEach((row) => {
+                const text = row.getAttribute("data-search") || "";
+                const match = topicOk && (!q || text.includes(q));
+                row.hidden = !match;
+                if (match) groupVisible++;
+              });
+              group.hidden = !topicOk || groupVisible === 0;
+              const countEl = group.querySelector("[data-group-count]");
+              if (countEl) countEl.textContent = `${groupVisible} 篇`;
+              if (activeView === "group") visibleTotal += groupVisible;
+            });
+
+            tlItems.forEach((item) => {
+              const topic = item.getAttribute("data-paper-topic") || "";
+              const text = item.getAttribute("data-search") || "";
+              const match = (activeTopic === "all" || topic === activeTopic) && (!q || text.includes(q));
+              item.hidden = !match;
+              if (activeView === "timeline" && match) visibleTotal++;
+            });
+
+            if (groupsWrap) groupsWrap.hidden = activeView !== "group";
+            if (timeline) timeline.hidden = activeView !== "timeline";
+            if (sortSelect) sortSelect.hidden = activeView !== "group";
+            if (emptyHint) emptyHint.hidden = visibleTotal > 0;
+          }
+
+          topicBtns.forEach((btn) => {
             btn.addEventListener("click", () => {
-              const target = btn.getAttribute("data-topic-filter") || "all";
-              buttons.forEach((b) => {
-                const active = b === btn;
-                b.classList.toggle("active", active);
-                b.setAttribute("aria-pressed", String(active));
+              activeTopic = btn.getAttribute("data-topic-filter") || "all";
+              topicBtns.forEach((b) => {
+                const on = b === btn;
+                b.classList.toggle("active", on);
+                b.setAttribute("aria-pressed", String(on));
               });
-              groups.forEach((group) => {
-                const topic = group.getAttribute("data-topic-group");
-                group.hidden = target !== "all" && topic !== target;
-              });
+              apply();
             });
           });
+
+          viewBtns.forEach((btn) => {
+            btn.addEventListener("click", () => {
+              activeView = btn.getAttribute("data-paper-view") || "group";
+              viewBtns.forEach((b) => {
+                const on = b === btn;
+                b.classList.toggle("active", on);
+                b.setAttribute("aria-pressed", String(on));
+              });
+              apply();
+            });
+          });
+
+          sortSelect?.addEventListener("change", apply);
+          searchInput?.addEventListener("input", apply);
         })();
       </script>
     )}

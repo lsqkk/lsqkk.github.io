@@ -236,6 +236,42 @@ function renderPaperCard(properties) {
     }, [createTextNode("PDF ↗")]));
   }
 
+  // Generate BibTeX entry for one-click copy
+  const firstAuthor = (authors.split(/[,&]| and /i)[0] || "paper").trim().replace(/\([^)]*\)/g, "").trim();
+  const citeLast = (firstAuthor.split(/\s+/).at(-1) || "ref").replace(/[^a-z0-9]/gi, "").toLowerCase();
+  const citeVenue = venue.replace(/[^a-z0-9]/gi, "").toLowerCase() || "paper";
+  const citeKey = `${citeLast}${year || ""}${citeVenue}`;
+  const cleanAuthors = authors.replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim().replace(/,\s*/g, " and ");
+  const bibLines = [
+    `@inproceedings{${citeKey},`,
+    `  title     = {${title}},`,
+    ...(cleanAuthors ? [`  author    = {${cleanAuthors}},`] : []),
+    ...(venue ? [`  booktitle = {${venue}},`] : []),
+    ...(year ? [`  year      = {${year}},`] : []),
+    ...(doi ? [`  doi       = {${doi}},`] : []),
+    ...(primaryUrl ? [`  url       = {${primaryUrl}},`] : []),
+    `}`,
+  ];
+  const bibtex = bibLines.join("\n");
+
+  actions.push(createElement("button", {
+    type: "button",
+    className: ["post-paper-action", "is-copy"],
+    dataCopyText: bibtex,
+    dataCopyLabel: "BibTeX",
+    ariaLabel: `复制 ${title} 的 BibTeX 引用`,
+  }, [createTextNode("BibTeX")]));
+
+  if (doi) {
+    actions.push(createElement("button", {
+      type: "button",
+      className: ["post-paper-action", "is-copy"],
+      dataCopyText: doi,
+      dataCopyLabel: "复制 DOI",
+      ariaLabel: `复制 DOI ${doi}`,
+    }, [createTextNode("复制 DOI")]));
+  }
+
   if (actions.length) {
     children.push(createElement("div", { className: ["post-paper-actions"] }, actions));
   }

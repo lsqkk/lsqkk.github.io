@@ -470,7 +470,7 @@ html:has(body.post-layout-page) {
     margin-top: 0.78rem;
 }
 
-.post-content a.post-paper-action {
+.post-content :is(a.post-paper-action, button.post-paper-action) {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
@@ -480,10 +480,9 @@ html:has(body.post-layout-page) {
     border-radius: var(--radius-xs);
     background: var(--surface-soft);
     color: var(--text-main);
-    font-size: 0.78rem;
-    font-weight: 600;
-    line-height: 1.3;
+    font: 600 0.78rem/1.3 var(--interface-font);
     text-decoration: none;
+    cursor: pointer;
     transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
 
@@ -493,14 +492,20 @@ html:has(body.post-layout-page) {
     color: var(--accent);
 }
 
-.post-content a.post-paper-action:is(:hover, :focus-visible) {
+.post-content :is(a.post-paper-action, button.post-paper-action):is(:hover, :focus-visible) {
     border-color: var(--accent);
     color: var(--accent);
     background: color-mix(in srgb, var(--accent) 12%, transparent);
     outline: 2px solid transparent;
 }
 
-.post-content a.post-paper-action:focus-visible {
+.post-content button.post-paper-action.is-copied {
+    border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+    background: color-mix(in srgb, var(--ok) 12%, transparent);
+    color: var(--ok);
+}
+
+.post-content :is(a.post-paper-action, button.post-paper-action):focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
 }

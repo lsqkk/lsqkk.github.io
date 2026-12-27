@@ -249,9 +249,34 @@ function initDiagrams() {
   systemTheme.addEventListener("change", refreshMermaid);
 }
 
+function initPaperCards() {
+  const buttons = content.querySelectorAll(".post-paper-card [data-copy-text]");
+  buttons.forEach((btn) => {
+    let timer;
+    btn.addEventListener("click", async () => {
+      const value = btn.getAttribute("data-copy-text") || "";
+      const baseLabel = btn.getAttribute("data-copy-label") || btn.textContent || "复制";
+      if (!value) return;
+      try {
+        await copyText(value);
+        btn.textContent = "已复制";
+        btn.classList.add("is-copied");
+      } catch {
+        btn.textContent = "复制失败";
+      }
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        btn.textContent = baseLabel;
+        btn.classList.remove("is-copied");
+      }, 1800);
+    });
+  });
+}
+
 if (content) {
   initPostDescription();
   initFilePreviews();
   initCodeBlocks();
   initDiagrams();
+  initPaperCards();
 }

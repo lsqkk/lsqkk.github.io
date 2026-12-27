@@ -228,11 +228,11 @@
       <category>历史</category>
     </item>
     <item>
-      <title>论文笔记：RPG²——运行时动态注入、调优与回滚（ASPLOS &apos;24）</title>
+      <title>论文笔记：RPG²——运行时动态预取注入、调优与回滚（ASPLOS &apos;24）</title>
       <link>https://lsqkk.github.io/posts/2026/2643</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2643</guid>
       <pubDate>Thu, 05 Nov 2026 16:00:00 GMT</pubDate>
-      <description><![CDATA[阅读 Yuxuan Zhang 等人的 ASPLOS 2024 论文：如何不改源码、在 C/C++ 进程运行过程中用 BOLT + OSR 动态插入软件预取、在线二分调优并在负优化时安全回滚。]]></description>
+      <description><![CDATA[Yuxuan Zhang 等人的 ASPLOS 2024 论文笔记：无需源码，结合 PEBS、BOLT 二进制改写、非托管语言 OSR 与在线三阶段调优实现可回滚的动态软件预取。]]></description>
       <category>论文阅读</category>
       <category>软件预取</category>
       <category>运行时优化</category>
@@ -240,11 +240,11 @@
       <category>OSR</category>
     </item>
     <item>
-      <title>论文笔记：APT-GET——用 LBR 给软件预取找准时机（EuroSys &apos;22）</title>
+      <title>论文笔记：APT-GET——基于 LBR 的软件预取时机建模（EuroSys &apos;22）</title>
       <link>https://lsqkk.github.io/posts/2026/2642</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2642</guid>
       <pubDate>Sun, 01 Nov 2026 16:00:00 GMT</pubDate>
-      <description><![CDATA[阅读 Saba Jamilan 等人的 EuroSys 2022 论文：为什么静态编译期预取（如 CGO &apos;17）经常发早或发晚，以及如何用 Intel LBR 采样建模算出最优预取距离与注入位置。]]></description>
+      <description><![CDATA[Saba Jamilan 等人的 EuroSys 2022 论文笔记：剖析静态编译期预取在时机与注入位置上的缺陷，介绍基于 Intel PEBS/LBR 的分布峰检测模型与 LLVM 注入实现。]]></description>
       <category>论文阅读</category>
       <category>软件预取</category>
       <category>Profile-Guided</category>
@@ -255,7 +255,7 @@
       <link>https://lsqkk.github.io/posts/2026/2641</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2641</guid>
       <pubDate>Mon, 26 Oct 2026 16:00:00 GMT</pubDate>
-      <description><![CDATA[阅读 Magnus Karlsson 等人的 HPCA 2000 论文：如何用 jump pointer 和连续内存中的 prefetch array 解决短链表与未知路径二叉树的指针追逐。]]></description>
+      <description><![CDATA[Magnus Karlsson 等人的 HPCA 2000 论文笔记：使用 jump pointer 与连续内存 prefetch array 解决短链表与未知路径二叉树的指针追逐，并分析带宽与维护开销。]]></description>
       <category>论文阅读</category>
       <category>软件预取</category>
       <category>指针追逐</category>
@@ -266,7 +266,7 @@
       <link>https://lsqkk.github.io/posts/2026/2640</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2640</guid>
       <pubDate>Sat, 24 Oct 2026 16:00:00 GMT</pubDate>
-      <description><![CDATA[阅读 Sam Ainsworth 与 Timothy M. Jones 的 CGO 2017 论文：如何在 LLVM IR 上用反向 DFS 自动生成安全且带交错距离的间接访存软件预取。]]></description>
+      <description><![CDATA[Sam Ainsworth 与 Timothy M. Jones 的 CGO 2017 论文笔记：基于 SSA 反向 DFS 的间接访存软件预取生成、越界保护、交错调度及跨微架构开销分析。]]></description>
       <category>论文阅读</category>
       <category>软件预取</category>
       <category>编译器优化</category>

@@ -633,18 +633,90 @@ html:has(.posts-index-page) { scrollbar-gutter:stable; }
 }
 
 .paper-controls {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.paper-controls-top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 24px;
 }
 
 .paper-topic-filters {
     display: flex;
     flex-wrap: wrap;
     gap: 7px;
+}
+
+.paper-view-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.paper-segmented {
+    display: inline-flex;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    background: var(--surface-soft);
+}
+
+.paper-segmented button {
+    min-height: 28px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: calc(var(--radius-xs) - 1px);
+    background: transparent;
+    color: var(--text-subtle);
+    font: 600 0.76rem/1 var(--interface-font);
+    cursor: pointer;
+}
+
+.paper-segmented button.active {
+    background: var(--surface-strong);
+    color: var(--accent);
+}
+
+.paper-sort-select {
+    min-height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    background: var(--surface);
+    color: var(--text-main);
+    font: 500 0.76rem/1 var(--interface-font);
+    cursor: pointer;
+}
+
+.paper-search-input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text-main);
+    font: 400 0.86rem/1.4 var(--interface-font);
+}
+
+.paper-search-input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.paper-empty {
+    margin: 24px 0;
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+    color: var(--text-subtle);
+    font-size: 0.9rem;
+    text-align: center;
 }
 
 .paper-filter-count {
@@ -658,8 +730,110 @@ html:has(.posts-index-page) { scrollbar-gutter:stable; }
     gap: 28px;
 }
 
-.paper-group[hidden] {
+.paper-groups[hidden],
+.paper-timeline[hidden],
+.paper-group[hidden],
+.paper-row[hidden],
+.paper-tl-item[hidden],
+.paper-sort-select[hidden] {
     display: none;
+}
+
+/* 演进时间线视图 */
+.paper-timeline {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    position: relative;
+}
+
+.paper-timeline::before {
+    content: "";
+    position: absolute;
+    left: 64px;
+    top: 10px;
+    bottom: 10px;
+    width: 1px;
+    background: var(--line-strong);
+}
+
+.paper-tl-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 52px 24px minmax(0, 1fr);
+    align-items: start;
+    gap: 0 12px;
+    padding-bottom: 22px;
+}
+
+.paper-tl-year {
+    padding-top: 12px;
+    text-align: right;
+    color: var(--text-main);
+    font-size: 0.92rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.paper-tl-marker {
+    position: relative;
+    z-index: 1;
+    width: 9px;
+    height: 9px;
+    margin: 16px auto 0;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: var(--surface-strong);
+}
+
+.paper-tl-card {
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+}
+
+.paper-tl-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.paper-tl-topic,
+.paper-tl-read {
+    color: var(--text-soft);
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.paper-tl-links {
+    display: flex;
+    gap: 14px;
+    margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+    .paper-timeline::before {
+        left: 6px;
+    }
+    .paper-tl-item {
+        grid-template-columns: 14px minmax(0, 1fr);
+        gap: 4px 10px;
+    }
+    .paper-tl-marker {
+        grid-row: 1 / span 2;
+        margin: 8px 0 0 2px;
+    }
+    .paper-tl-year {
+        grid-column: 2;
+        padding-top: 0;
+        text-align: left;
+    }
+    .paper-tl-card {
+        grid-column: 2;
+    }
 }
 
 .paper-group-header {
