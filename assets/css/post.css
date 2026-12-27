@@ -376,6 +376,166 @@ html:has(body.post-layout-page) {
     line-height: 1.4;
 }
 
+/* Academic paper reference card (<paper ...></paper>) */
+.post-content .post-paper-card {
+    margin: 1.35rem 0 1.65rem;
+    padding: 1.05rem 1.15rem 1rem;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text-main);
+    font-family: var(--interface-font);
+}
+
+.post-paper-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.45rem;
+    margin-bottom: 0.55rem;
+}
+
+.post-paper-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.16rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    background: var(--surface-soft);
+    color: var(--text-subtle);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+}
+
+.post-paper-chip.is-venue {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+    background: var(--accent-soft);
+}
+
+.post-paper-chip.is-kind {
+    margin-left: auto;
+    color: var(--text-soft);
+    background: transparent;
+}
+
+.post-paper-title {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 700;
+    line-height: 1.38;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+}
+
+.post-paper-title-link {
+    color: var(--text-main);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.post-paper-title-link:is(:hover, :focus-visible) {
+    color: var(--accent);
+    border-bottom-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    outline: none;
+}
+
+.post-paper-authors {
+    margin-top: 0.38rem;
+    color: var(--text-subtle);
+    font-size: 0.84rem;
+    line-height: 1.5;
+}
+
+.post-content .post-paper-summary {
+    margin: 0.6rem 0 0;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--line);
+    color: var(--text-main);
+    font-size: 0.88rem;
+    line-height: 1.65;
+    opacity: 0.9;
+}
+
+.post-paper-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.55rem;
+    margin-top: 0.78rem;
+}
+
+.post-content a.post-paper-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 30px;
+    padding: 0.25rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    background: var(--surface-soft);
+    color: var(--text-main);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.post-content a.post-paper-action.is-primary {
+    border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.post-content a.post-paper-action:is(:hover, :focus-visible) {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    outline: 2px solid transparent;
+}
+
+.post-content a.post-paper-action:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.post-paper-action-label {
+    padding-right: 0.35rem;
+    border-right: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+    font-size: 0.72rem;
+    letter-spacing: 0.03em;
+}
+
+.post-paper-action-id {
+    font-family: var(--mono-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    font-weight: 500;
+    font-size: 0.74rem;
+    overflow-wrap: anywhere;
+}
+
+.post-paper-action-arrow {
+    font-size: 0.8em;
+    opacity: 0.85;
+}
+
+@media (max-width: 520px) {
+    .post-content .post-paper-card {
+        padding: 0.9rem 0.95rem 0.88rem;
+    }
+    .post-paper-chip.is-kind {
+        margin-left: 0;
+    }
+    .post-paper-title {
+        font-size: 1.02rem;
+    }
+}
+
 .post-content .post-note {
     --note-color: var(--accent);
     padding: 0.75rem 0.9rem;

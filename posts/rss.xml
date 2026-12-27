@@ -228,6 +228,51 @@
       <category>历史</category>
     </item>
     <item>
+      <title>论文笔记：RPG²——运行时动态注入、调优与回滚（ASPLOS &apos;24）</title>
+      <link>https://lsqkk.github.io/posts/2026/2643</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2643</guid>
+      <pubDate>Thu, 05 Nov 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[阅读 Yuxuan Zhang 等人的 ASPLOS 2024 论文：如何不改源码、在 C/C++ 进程运行过程中用 BOLT + OSR 动态插入软件预取、在线二分调优并在负优化时安全回滚。]]></description>
+      <category>论文阅读</category>
+      <category>软件预取</category>
+      <category>运行时优化</category>
+      <category>BOLT</category>
+      <category>OSR</category>
+    </item>
+    <item>
+      <title>论文笔记：APT-GET——用 LBR 给软件预取找准时机（EuroSys &apos;22）</title>
+      <link>https://lsqkk.github.io/posts/2026/2642</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2642</guid>
+      <pubDate>Sun, 01 Nov 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[阅读 Saba Jamilan 等人的 EuroSys 2022 论文：为什么静态编译期预取（如 CGO &apos;17）经常发早或发晚，以及如何用 Intel LBR 采样建模算出最优预取距离与注入位置。]]></description>
+      <category>论文阅读</category>
+      <category>软件预取</category>
+      <category>Profile-Guided</category>
+      <category>LBR</category>
+    </item>
+    <item>
+      <title>论文笔记：链表与树的激进预取——Prefetch Arrays（HPCA &apos;00）</title>
+      <link>https://lsqkk.github.io/posts/2026/2641</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2641</guid>
+      <pubDate>Mon, 26 Oct 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[阅读 Magnus Karlsson 等人的 HPCA 2000 论文：如何用 jump pointer 和连续内存中的 prefetch array 解决短链表与未知路径二叉树的指针追逐。]]></description>
+      <category>论文阅读</category>
+      <category>软件预取</category>
+      <category>指针追逐</category>
+      <category>体系结构</category>
+    </item>
+    <item>
+      <title>论文笔记：间接访存的自动化软件预取（CGO &apos;17）</title>
+      <link>https://lsqkk.github.io/posts/2026/2640</link>
+      <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2640</guid>
+      <pubDate>Sat, 24 Oct 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[阅读 Sam Ainsworth 与 Timothy M. Jones 的 CGO 2017 论文：如何在 LLVM IR 上用反向 DFS 自动生成安全且带交错距离的间接访存软件预取。]]></description>
+      <category>论文阅读</category>
+      <category>软件预取</category>
+      <category>编译器优化</category>
+      <category>LLVM</category>
+    </item>
+    <item>
       <title>两个谢尔顿，两个世界</title>
       <link>https://lsqkk.github.io/posts/2026/2617</link>
       <guid isPermaLink="true">https://lsqkk.github.io/posts/2026/2617</guid>
@@ -438,38 +483,6 @@
       <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/0</guid>
       <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
       <description><![CDATA[香橙派AI Pro 综合开发笔记：从零搭建个人AI服务器 项目简介 这是一套由一名普通学生开发者，在宿舍环境中利用香橙派AI Pro开发板，从零开始搭建个人AI服务器的完整实战记录。香橙派AI Pro是一款基于昇腾AI处理器的边缘计算开发板，具备较强的本地AI推理能力和丰富的接口，非常适合作为学习、开发和轻量级个人服务器平台。 本系列笔记完全源于个人真实探索过程，记录了从开箱接线到复杂服务部署的每一个步骤，重点包含了大量实际操作中遇到的]]></description>
-      <category>服务器运维</category>
-    </item>
-    <item>
-      <title>香橙派AI Pro综合开发笔记 - 1</title>
-      <link>https://lsqkk.github.io/posts/OrangePi/1</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/1</guid>
-      <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
-      <description><![CDATA[香橙派AI Pro综合开发笔记 1 0. 系统初始化与基础连接 0.1 硬件连接与首次启动 1. 硬件准备 ：将存储有官方Ubuntu系统镜像的TF卡插入香橙派卡槽，通过HDMI线连接显示器，连接USB键盘鼠标，最后连接电源适配器。 2. 系统启动 ：上电后，系统将自动启动。首次启动可能需完成新用户创建、语言时区设置等初始化配置。默认用户通常为 ，部分镜像可能为 。 3. 网络连接（桌面环境） ： 点击桌面右上角网络图标，选择可用的Wi]]></description>
-      <category>服务器运维</category>
-    </item>
-    <item>
-      <title>香橙派AI Pro综合开发笔记 - 2</title>
-      <link>https://lsqkk.github.io/posts/OrangePi/2</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/2</guid>
-      <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
-      <description><![CDATA[香橙派AI Pro综合开发笔记 2 4. Docker容器化环境配置与管理 4.1 Docker引擎安装与验证 1. 安装Docker CE ：通过官方仓库安装稳定版本。 2. 验证安装 ： 成功运行将看到“Hello from Docker!”的欢迎信息。 4.2 解决Docker权限与网络问题 权限拒绝错误（Permission Denied） ：默认情况下，需 执行Docker命令。 解决方案 ：将当前用户加入 组，使其无需 。 ]]></description>
-      <category>服务器运维</category>
-    </item>
-    <item>
-      <title>香橙派AI Pro综合开发笔记 - 3</title>
-      <link>https://lsqkk.github.io/posts/OrangePi/3</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/3</guid>
-      <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
-      <description><![CDATA[香橙派AI Pro综合开发笔记 3 8. OLLAMA本地AI模型服务部署 概述 Ollama是一个用于在本地运行、管理和部署大型语言模型（LLM）的开源工具。它通过容器化部署，将模型的下载、加载和推理服务封装成简单的API，使得在边缘设备（如香橙派AI Pro）上运行LLM成为可能。本部分将详细阐述在CasaOS系统中部署Ollama的完整流程、配置细节、以及排查各类问题的系统化方法。 详细部署流程 1. 前期准备与环境确认 在开始部]]></description>
-      <category>服务器运维</category>
-    </item>
-    <item>
-      <title>香橙派AI Pro综合开发笔记 - 4</title>
-      <link>https://lsqkk.github.io/posts/OrangePi/4</link>
-      <guid isPermaLink="true">https://lsqkk.github.io/posts/OrangePi/4</guid>
-      <pubDate>Thu, 25 Dec 2025 16:00:00 GMT</pubDate>
-      <description><![CDATA[香橙派AI Pro综合开发笔记 4 10. 服务器Nginx配置与管理 10.1 概述 Nginx是一个高性能的HTTP和反向代理服务器，在本项目中承担了托管网站（WordPress）的核心任务。在基于ARM架构的香橙派上部署Nginx，需要特别注意其与现有服务（如CasaOS网关）的兼容性与资源协调。 10.2 安装与基础配置 通过包管理器安装Nginx是最佳实践： 安装后，关键目录结构如下： : 主配置目录。 : 主配置文件。 : ]]></description>
       <category>服务器运维</category>
     </item>
   </channel>

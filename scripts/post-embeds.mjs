@@ -140,6 +140,109 @@ function renderFilePreview(properties, id) {
   return createElement("div", { className: ["post-file-preview"] }, children);
 }
 
+function renderPaperCard(properties) {
+  const title = toText(properties.title) || "未命名论文";
+  const authors = toText(properties.authors);
+  const venue = toText(properties.venue);
+  const year = toText(properties.year);
+  const topic = toText(properties.topic);
+  const doi = toText(properties.doi).replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "");
+  const arxiv = toText(properties.arxiv).replace(/^https?:\/\/arxiv\.org\/abs\//i, "");
+  const rawUrl = toText(properties.url || properties.href || properties.link);
+  const code = toText(properties.code || properties.repo);
+  const pdf = toText(properties.pdf);
+  const summary = toText(properties.abstract || properties.summary || properties.takeaway);
+
+  const primaryUrl = rawUrl || (doi ? `https://doi.org/${doi}` : arxiv ? `https://arxiv.org/abs/${arxiv}` : "");
+  const linkKind = doi ? "DOI" : arxiv ? "arXiv" : primaryUrl ? "原文" : "";
+  const openTarget = { target: "_blank", rel: ["noopener", "noreferrer"] };
+
+  const chips = [];
+  if (venue) chips.push(createElement("span", { className: ["post-paper-chip", "is-venue"] }, [createTextNode(venue)]));
+  if (year) chips.push(createElement("span", { className: ["post-paper-chip", "is-year"] }, [createTextNode(year)]));
+  if (topic) chips.push(createElement("span", { className: ["post-paper-chip", "is-topic"] }, [createTextNode(topic)]));
+  if (linkKind) chips.push(createElement("span", { className: ["post-paper-chip", "is-kind"] }, [createTextNode(linkKind)]));
+
+  const children = [];
+  if (chips.length) {
+    children.push(createElement("div", { className: ["post-paper-meta"] }, chips));
+  }
+
+  const titleNode = primaryUrl
+    ? createElement("a", { className: ["post-paper-title-link"], href: primaryUrl, ...openTarget }, [createTextNode(title)])
+    : createTextNode(title);
+  children.push(createElement("div", { className: ["post-paper-title"] }, [titleNode]));
+
+  if (authors) {
+    children.push(createElement("div", { className: ["post-paper-authors"] }, [createTextNode(authors)]));
+  }
+  if (summary) {
+    children.push(createElement("p", { className: ["post-paper-summary"] }, [createTextNode(summary)]));
+  }
+
+  const actions = [];
+  if (doi) {
+    actions.push(createElement("a", {
+      className: ["post-paper-action", "is-primary"],
+      href: `https://doi.org/${doi}`,
+      ...openTarget,
+      ariaLabel: `通过 DOI 打开 ${title}`,
+    }, [
+      createElement("span", { className: ["post-paper-action-label"] }, [createTextNode("DOI")]),
+      createElement("span", { className: ["post-paper-action-id"] }, [createTextNode(doi)]),
+      createElement("span", { className: ["post-paper-action-arrow"], ariaHidden: "true" }, [createTextNode("↗")]),
+    ]));
+  } else if (arxiv) {
+    actions.push(createElement("a", {
+      className: ["post-paper-action", "is-primary"],
+      href: `https://arxiv.org/abs/${arxiv}`,
+      ...openTarget,
+      ariaLabel: `在 arXiv 打开 ${title}`,
+    }, [
+      createElement("span", { className: ["post-paper-action-label"] }, [createTextNode("arXiv")]),
+      createElement("span", { className: ["post-paper-action-id"] }, [createTextNode(arxiv)]),
+      createElement("span", { className: ["post-paper-action-arrow"], ariaHidden: "true" }, [createTextNode("↗")]),
+    ]));
+  } else if (primaryUrl) {
+    actions.push(createElement("a", {
+      className: ["post-paper-action", "is-primary"],
+      href: primaryUrl,
+      ...openTarget,
+    }, [
+      createTextNode("访问发布页"),
+      createElement("span", { className: ["post-paper-action-arrow"], ariaHidden: "true" }, [createTextNode("↗")]),
+    ]));
+  }
+
+  if (rawUrl && (doi || arxiv) && rawUrl !== `https://doi.org/${doi}` && rawUrl !== `https://arxiv.org/abs/${arxiv}`) {
+    actions.push(createElement("a", {
+      className: ["post-paper-action"],
+      href: rawUrl,
+      ...openTarget,
+    }, [createTextNode("发布页 ↗")]));
+  }
+  if (code) {
+    actions.push(createElement("a", {
+      className: ["post-paper-action"],
+      href: code,
+      ...openTarget,
+    }, [createTextNode("开源代码 / Artifact ↗")]));
+  }
+  if (pdf) {
+    actions.push(createElement("a", {
+      className: ["post-paper-action"],
+      href: pdf,
+      ...openTarget,
+    }, [createTextNode("PDF ↗")]));
+  }
+
+  if (actions.length) {
+    children.push(createElement("div", { className: ["post-paper-actions"] }, actions));
+  }
+
+  return createElement("figure", { className: ["post-paper-card"], role: "group", ariaLabel: `论文引用：${title}` }, children);
+}
+
 const noteTypes = new Map([
   ["info", { title: "信息", icon: "i" }],
   ["warning", { title: "注意", icon: "!" }],
@@ -171,6 +274,8 @@ export function rehypePostEmbeds() {
           parent.children[index] = renderCard(properties);
         } else if (node.tagName === "filepreview") {
           parent.children[index] = renderFilePreview(properties, ++previewCount);
+        } else if (node.tagName === "paper") {
+          parent.children[index] = renderPaperCard(properties);
         } else {
           visit(node);
           if (node.tagName === "note") parent.children[index] = renderNote(node);

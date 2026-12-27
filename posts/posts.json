@@ -347,6 +347,75 @@
         "cover": "https://cn.bing.com/th?id=OHR.CameraSquirrel_ZH-CN3580119980_1366x768.jpg"
     },
     {
+        "title": "论文笔记：RPG²——运行时动态注入、调优与回滚（ASPLOS '24）",
+        "description": "阅读 Yuxuan Zhang 等人的 ASPLOS 2024 论文：如何不改源码、在 C/C++ 进程运行过程中用 BOLT + OSR 动态插入软件预取、在线二分调优并在负优化时安全回滚。",
+        "file": "2026/2643.md",
+        "date": "2026-11-06",
+        "tags": [
+            "论文阅读",
+            "软件预取",
+            "运行时优化",
+            "BOLT",
+            "OSR"
+        ],
+        "columns": [
+            "论文阅读"
+        ],
+        "wordCount": 4987,
+        "cover": "https://www.bing.com/th?id=OHR.SantaStockings_ZH-CN9883648008_1920x1080.jpg"
+    },
+    {
+        "title": "论文笔记：APT-GET——用 LBR 给软件预取找准时机（EuroSys '22）",
+        "description": "阅读 Saba Jamilan 等人的 EuroSys 2022 论文：为什么静态编译期预取（如 CGO '17）经常发早或发晚，以及如何用 Intel LBR 采样建模算出最优预取距离与注入位置。",
+        "file": "2026/2642.md",
+        "date": "2026-11-02",
+        "tags": [
+            "论文阅读",
+            "软件预取",
+            "Profile-Guided",
+            "LBR"
+        ],
+        "columns": [
+            "论文阅读"
+        ],
+        "wordCount": 4616,
+        "cover": "https://www.bing.com/th?id=OHR.BNPsunrise_ZH-CN2905271043_1920x1080.jpg"
+    },
+    {
+        "title": "论文笔记：链表与树的激进预取——Prefetch Arrays（HPCA '00）",
+        "description": "阅读 Magnus Karlsson 等人的 HPCA 2000 论文：如何用 jump pointer 和连续内存中的 prefetch array 解决短链表与未知路径二叉树的指针追逐。",
+        "file": "2026/2641.md",
+        "date": "2026-10-27",
+        "tags": [
+            "论文阅读",
+            "软件预取",
+            "指针追逐",
+            "体系结构"
+        ],
+        "columns": [
+            "论文阅读"
+        ],
+        "wordCount": 4962,
+        "cover": "https://www.bing.com/th?id=OHR.GreenlandAurora_ZH-CN4310467098_1920x1080.jpg"
+    },
+    {
+        "title": "论文笔记：间接访存的自动化软件预取（CGO '17）",
+        "description": "阅读 Sam Ainsworth 与 Timothy M. Jones 的 CGO 2017 论文：如何在 LLVM IR 上用反向 DFS 自动生成安全且带交错距离的间接访存软件预取。",
+        "file": "2026/2640.md",
+        "date": "2026-10-25",
+        "tags": [
+            "论文阅读",
+            "软件预取",
+            "编译器优化",
+            "LLVM"
+        ],
+        "columns": [
+            "论文阅读"
+        ],
+        "wordCount": 5036,
+        "cover": "https://www.bing.com/th?id=OHR.EdinburghHoliday_ZH-CN6209444620_1920x1080.jpg"
+    },
+    {
         "title": "两个谢尔顿，两个世界",
         "description": "从《生活大爆炸》到《小谢尔顿》，聊聊一个天才如何从情景喜剧中的异类，变成一个有着具体情感与生活的人。",
         "file": "2026/2617.md",

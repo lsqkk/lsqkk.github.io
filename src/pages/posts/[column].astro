@@ -6,6 +6,19 @@ import { buildPostCaseMap, resolveCaseSlug } from "../../utils/post-case-map";
 import { extractTitle, normalizeDate, normalizeTags, postColumns, readPostCovers } from "../../utils/post-metadata";
 import columnDescriptions from "../../config/post-columns.json";
 
+interface PaperMeta {
+  title: string;
+  authors?: string;
+  venue?: string;
+  year?: number | string;
+  topic?: string;
+  doi?: string;
+  arxiv?: string;
+  url?: string;
+  code?: string;
+  takeaway?: string;
+}
+
 interface ColumnPost {
   title: string;
   date: string;
@@ -13,6 +26,7 @@ interface ColumnPost {
   wordCount: number;
   cover: string;
   url: string;
+  paper?: PaperMeta;
 }
 
 interface Props {
@@ -35,13 +49,14 @@ export async function getStaticPaths() {
     const columns = postColumns(post).filter((column) => !singleLevelPostSlugs.has(column));
     if (!columns.length) continue;
     const slug = resolveCaseSlug(post.id.replace(/\.md$/i, ""), caseMap);
-    const card = {
+    const card: ColumnPost = {
       title: extractTitle(post),
       date: normalizeDate(post.data.date),
       tags: normalizeTags(post.data.tags),
       wordCount: post.body.trim().length,
       cover: covers.get(post.id) || covers.get(`${post.id}.md`) || "",
       url: `/posts/${slug}`,
+      ...(post.data.paper ? { paper: post.data.paper } : {}),
     };
     for (const column of columns) {
       if (!columnMap.has(column)) columnMap.set(column, []);
@@ -58,6 +73,45 @@ export async function getStaticPaths() {
 const { column, columnPosts } = Astro.props;
 const description = (columnDescriptions as Record<string, string>)[column];
 const currentYear = new Date().getFullYear();
+
+const isPaperColumn = column === "论文阅读";
+
+function resolvePaperLink(paper?: PaperMeta): { href: string; label: string } | null {
+  if (!paper) return null;
+  if (paper.doi) {
+    const cleanDoi = paper.doi.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "");
+    return { href: `https://doi.org/${cleanDoi}`, label: `DOI` };
+  }
+  if (paper.arxiv) {
+    const cleanArxiv = paper.arxiv.replace(/^https?:\/\/arxiv\.org\/abs\//i, "");
+    return { href: `https://arxiv.org/abs/${cleanArxiv}`, label: `arXiv` };
+  }
+  if (paper.url) {
+    return { href: paper.url, label: "原文" };
+  }
+  return null;
+}
+
+const topicGroups = new Map<string, ColumnPost[]>();
+const pubYears: number[] = [];
+if (isPaperColumn) {
+  for (const item of columnPosts) {
+    const topic = item.paper?.topic?.trim() || "未分类方向";
+    if (!topicGroups.has(topic)) topicGroups.set(topic, []);
+    topicGroups.get(topic)?.push(item);
+    const y = Number(item.paper?.year);
+    if (Number.isFinite(y) && y > 1900) pubYears.push(y);
+  }
+}
+const sortedTopics = Array.from(topicGroups.entries());
+const yearRange = pubYears.length
+  ? Math.min(...pubYears) === Math.max(...pubYears)
+    ? `${pubYears[0]}`
+    : `${Math.min(...pubYears)} – ${Math.max(...pubYears)}`
+  : "";
+const readingChrono = isPaperColumn
+  ? [...columnPosts].sort((a, b) => a.date.localeCompare(b.date))
+  : [];
 ---
 
 <!DOCTYPE html>
@@ -81,40 +135,167 @@ const currentYear = new Date().getFullYear();
     <div class="posts-container">
       <h1 class="page-title">{column}</h1>
       {description && <p class="column-description">{description}</p>}
-      <p class="page-subtitle">专栏 · {columnPosts.length} 篇文章 · <a href="/posts/">全部文章</a></p>
-
-      <div id="posts">
-        {
-          columnPosts.map(({ title, date, tags, wordCount, cover, url }) => (
-              <a
-                class="post-item post-item-link column-post-item"
-                href={url}
-              >
-                <div class="post-item-body">
-                  <div class="post-title">{title}</div>
-                  <div class="post-date">{date}</div>
-                  <div class="post-tags">
-                    <span class="post-tag read-time">{wordCount}字·{Math.ceil(wordCount / 400)}min</span>
-                    {tags.map((tag) => <span class="post-tag">#{tag}</span>)}
-                  </div>
-                </div>
-                {cover && (
-                  <div class="post-cover-wrap">
-                    <img
-                      class="post-cover"
-                      src={cover}
-                      alt={title}
-                      loading="lazy"
-                      decoding="async"
-                      referrerpolicy="no-referrer"
-                    />
-                  </div>
-                )}
-              </a>
-          ))
+      <p class="page-subtitle">
+        {isPaperColumn
+          ? <>论文档案 · {columnPosts.length} 篇笔记 · {sortedTopics.length} 个方向 · <a href="/posts/">全部文章</a></>
+          : <>专栏 · {columnPosts.length} 篇文章 · <a href="/posts/">全部文章</a></>
         }
-      </div>
+      </p>
+
+      {isPaperColumn ? (
+        <div class="paper-archive" data-paper-archive>
+          <section class="paper-stats-strip" aria-label="阅读统计">
+            <div class="paper-stat">
+              <span class="paper-stat-value">{columnPosts.length}</span>
+              <span class="paper-stat-label">篇论文笔记</span>
+            </div>
+            <div class="paper-stat">
+              <span class="paper-stat-value">{sortedTopics.length}</span>
+              <span class="paper-stat-label">研究方向</span>
+            </div>
+            {yearRange && (
+              <div class="paper-stat">
+                <span class="paper-stat-value">{yearRange}</span>
+                <span class="paper-stat-label">论文发表跨度</span>
+              </div>
+            )}
+            <div class="paper-stat">
+              <span class="paper-stat-value">{readingChrono[0]?.date.slice(0, 7)} → {readingChrono.at(-1)?.date.slice(0, 7)}</span>
+              <span class="paper-stat-label">阅读时间线</span>
+            </div>
+          </section>
+
+          <div class="paper-controls" role="region" aria-label="方向筛选">
+            <div class="paper-topic-filters" role="group" aria-label="按研究方向筛选">
+              <button type="button" class="tag-btn active" data-topic-filter="all" aria-pressed="true">
+                全部方向 <span class="paper-filter-count">{columnPosts.length}</span>
+              </button>
+              {sortedTopics.map(([topic, items]) => (
+                <button type="button" class="tag-btn" data-topic-filter={topic} aria-pressed="false">
+                  {topic} <span class="paper-filter-count">{items.length}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="paper-groups">
+            {sortedTopics.map(([topic, items]) => {
+              const sortedItems = [...items].sort((a, b) => b.date.localeCompare(a.date));
+              return (
+                <section class="paper-group" data-topic-group={topic}>
+                  <header class="paper-group-header">
+                    <h2 class="paper-group-title">{topic}</h2>
+                    <span class="paper-group-count">{items.length} 篇</span>
+                  </header>
+                  <div class="paper-list">
+                    {sortedItems.map((item) => {
+                      const extLink = resolvePaperLink(item.paper);
+                      return (
+                        <article class="paper-row" data-paper-topic={topic}>
+                          <div class="paper-row-side">
+                            <time class="paper-row-date" datetime={item.date}>{item.date}</time>
+                            {item.paper?.venue && <span class="paper-row-venue">{item.paper.venue}</span>}
+                            {item.paper?.year && <span class="paper-row-year">{item.paper.year}</span>}
+                          </div>
+                          <div class="paper-row-main">
+                            <a class="paper-row-title" href={item.url}>{item.title}</a>
+                            {item.paper?.title && (
+                              <div class="paper-row-origin">{item.paper.title}</div>
+                            )}
+                            {item.paper?.authors && (
+                              <div class="paper-row-authors">{item.paper.authors}</div>
+                            )}
+                            {item.paper?.takeaway && (
+                              <p class="paper-row-takeaway">{item.paper.takeaway}</p>
+                            )}
+                            <div class="paper-row-footer">
+                              <span class="post-tag read-time">{item.wordCount}字·{Math.ceil(item.wordCount / 400)}min</span>
+                              {item.tags.filter((t) => t !== "论文阅读").map((tag) => (
+                                <span class="post-tag">#{tag}</span>
+                              ))}
+                              <span class="paper-row-actions">
+                                <a class="paper-row-link is-note" href={item.url}>阅读笔记 →</a>
+                                {extLink && (
+                                  <a class="paper-row-link" href={extLink.href} target="_blank" rel="noopener noreferrer">
+                                    {extLink.label} ↗
+                                  </a>
+                                )}
+                                {item.paper?.code && (
+                                  <a class="paper-row-link" href={item.paper.code} target="_blank" rel="noopener noreferrer">
+                                    代码 ↗
+                                  </a>
+                                )}
+                              </span>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div id="posts">
+          {
+            columnPosts.map(({ title, date, tags, wordCount, cover, url }) => (
+                <a
+                  class="post-item post-item-link column-post-item"
+                  href={url}
+                >
+                  <div class="post-item-body">
+                    <div class="post-title">{title}</div>
+                    <div class="post-date">{date}</div>
+                    <div class="post-tags">
+                      <span class="post-tag read-time">{wordCount}字·{Math.ceil(wordCount / 400)}min</span>
+                      {tags.map((tag) => <span class="post-tag">#{tag}</span>)}
+                    </div>
+                  </div>
+                  {cover && (
+                    <div class="post-cover-wrap">
+                      <img
+                        class="post-cover"
+                        src={cover}
+                        alt={title}
+                        loading="lazy"
+                        decoding="async"
+                        referrerpolicy="no-referrer"
+                      />
+                    </div>
+                  )}
+                </a>
+            ))
+          }
+        </div>
+      )}
     </div>
+
+    {isPaperColumn && (
+      <script is:inline>
+        (() => {
+          const root = document.querySelector("[data-paper-archive]");
+          if (!root) return;
+          const buttons = root.querySelectorAll("[data-topic-filter]");
+          const groups = root.querySelectorAll("[data-topic-group]");
+          buttons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const target = btn.getAttribute("data-topic-filter") || "all";
+              buttons.forEach((b) => {
+                const active = b === btn;
+                b.classList.toggle("active", active);
+                b.setAttribute("aria-pressed", String(active));
+              });
+              groups.forEach((group) => {
+                const topic = group.getAttribute("data-topic-group");
+                group.hidden = target !== "all" && topic !== target;
+              });
+            });
+          });
+        })();
+      </script>
+    )}
 
     <div class="copyright">© 2024 - {currentYear} 蓝色奇夸克 / {SITE_TITLE} All rights reserved</div>
   </body>

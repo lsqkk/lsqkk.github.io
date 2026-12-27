@@ -10,6 +10,18 @@ const posts = defineCollection({
     tags: z.union([z.array(z.string()), z.string()]).optional(),
     column: z.union([z.array(z.string()), z.string()]).optional(),
     columns: z.union([z.array(z.string()), z.string()]).optional(),
+    paper: z.object({
+      title: z.string(),
+      authors: z.string().optional(),
+      venue: z.string().optional(),
+      year: z.union([z.number(), z.string()]).optional(),
+      topic: z.string().optional(),
+      doi: z.string().optional(),
+      arxiv: z.string().optional(),
+      url: z.string().optional(),
+      code: z.string().optional(),
+      takeaway: z.string().optional(),
+    }).optional(),
   }),
 });
 
