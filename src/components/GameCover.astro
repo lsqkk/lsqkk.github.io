@@ -7,6 +7,7 @@ const key = href.replace(/\/$/,'').split('/').pop();
   {key === '5ziqi' ? <div class="cover-board"><i/><i/><i/><i/><i/></div> :
    key === 'spy-signal' ? <div class="cover-signal"><span>01</span><span>02</span><span>03</span><b>••• — •••</b></div> :
    key === 'xjtx' ? <svg class="cover-drawing" viewBox="0 0 200 120" fill="none" stroke="currentColor" stroke-width="2"><path d="m35 30 40-15 50 20 40-15v70l-40 15-50-20-40 15zM75 15v70m50-50v70"/><path d="M100 35c-22 0-20 25 0 41 20-16 22-41 0-41Z"/><circle cx="100" cy="49" r="5"/></svg> :
+   key === 'XJTU-model' ? <svg class="cover-drawing" viewBox="0 0 200 120" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M24 88 100 54l76 34-76 26z" opacity=".32"/><path d="m62 72 38-17 38 17v18l-38 14-38-14z"/><path d="m62 72 38 15 38-15M100 87v17"/><path d="M84 62V36l16-8 16 8v26"/><path d="m84 36 16 8 16-8M100 44v21"/><path d="M40 78V58l14-6 14 6v14M132 72V54l14-6 14 6v24" opacity=".68"/></svg> :
    key === 'dati' ? <div class="cover-quiz">?<span>A · B · C · D</span></div> :
    key === 'world-unfinished' ? <div class="cover-manuscript"><i/><i/><i/></div> :
    <div class="cover-quiz">{key === 'foxi-cow-sudoku' ? '▦' : '⚄'}</div>}

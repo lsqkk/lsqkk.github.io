@@ -278,6 +278,17 @@
         "description": "看照片，在地图上猜西安交大兴庆校区的拍摄位置。"
       }
     },
+    "xjtu-model": {
+      "name": "西交漫游",
+      "href": "/XJTU-model/",
+      "description": "在浏览器中漫游西安交通大学校园三维场景，探索建筑与校园空间。",
+      "icon": "game",
+      "home": {
+        "category": "游戏",
+        "title": "西交漫游",
+        "description": "在三维场景中漫游西安交大校园。"
+      }
+    },
     "foxi-cow-sudoku": {
       "name": "佛系消消消纯净版",
       "href": "/foxi-cow-sudoku/",
@@ -545,6 +556,17 @@
         "劳动史"
       ]
     },
+    "cenglinman": {
+      "name": "层林漫",
+      "href": "https://cenglinman.130923.xyz/",
+      "description": "理论研究·思想批判·现实分析。",
+      "icon": "book",
+      "tags": [
+        "理论研究",
+        "思想批判",
+        "现实分析"
+      ]
+    },
     "academic-homepage": {
       "name": "个人学术主页",
       "href": "/academic-homepage",
@@ -594,7 +616,7 @@
       "type": "app"
     },
     "my-library": {
-      "name": "藏书录",
+      "name": "在读",
       "href": "https://my-library.130923.xyz/",
       "description": "安卓私人书架应用，整理和查找自己的藏书。",
       "tags": [
@@ -656,7 +678,7 @@
       },
       {
         "name": "校园探索",
-        "items": ["xjtx"]
+        "items": ["xjtx", "xjtu-model"]
       },
       {
         "name": "休闲益智",
@@ -700,7 +722,7 @@
       },
       {
         "name": "学习与阅读",
-        "items": ["daily", "quarkdoc", "marxism", "the-communist"]
+        "items": ["daily", "quarkdoc", "marxism", "the-communist", "cenglinman"]
       },
       {
         "name": "网站与应用",
