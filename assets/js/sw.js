@@ -106,3 +106,22 @@ async function staleWhileRevalidate(event) {
   event.waitUntil(update.then(() => {}).catch(() => {}));
   return cached || update;
 }
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = event.notification.data?.url || '/';
+  event.waitUntil((async () => {
+    const resolved = new URL(targetUrl, self.location.origin).href;
+    const allClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of allClients) {
+      if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+        await client.focus();
+        if ('navigate' in client && targetUrl !== '/') {
+          await client.navigate(resolved).catch(() => {});
+        }
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(resolved);
+  })());
+});

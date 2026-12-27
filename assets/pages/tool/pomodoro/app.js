@@ -91,6 +91,14 @@
                     // Some browsers only allow notifications from a service worker.
                 }
             }
+            window.QuarkNotices?.push?.({
+                id: `pomo-done-${finishedAt}`,
+                kind: 'timer',
+                title: `${modes[state.mode]}时间结束${state.task.trim() ? ` · ${state.task.trim()}` : ''}`,
+                content: state.mode === 'focus' ? '本轮专注已记入记录。可以留条线索，再开始休息。' : '休息结束，可以开始下一轮专注。',
+                createdAt: finishedAt,
+                action: { label: '打开番茄钟', href: '/tool/pomodoro/' },
+            }, { browser: false });
             renderControls();
             renderDesk();
             notify(state.mode === 'focus' ? '本轮专注已记入记录。可以留条线索，再开始休息。' : '休息结束，可以开始下一轮专注。');

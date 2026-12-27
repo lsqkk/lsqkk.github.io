@@ -114,9 +114,16 @@ const availableModules = homeModules.filter(module => !('sidebar' in module) ||
         <section id="notifications" class="settings-section">
           <h2>通知与日程</h2>
           <div class="settings-rows">
+            <label class="toggle-card"><input class="app-switch" type="checkbox" role="switch" data-preference="noticeBrowserPush" /><span><strong>浏览器桌面通知</strong><small id="browserNotifyHint">允许在后台接收互动与定时提醒</small></span></label>
+            <div class="settings-row">
+              <button type="button" class="btn ghost" id="requestBrowserNotify">检查/授权浏览器通知</button>
+              <button type="button" class="btn ghost" id="testBrowserNotify">发送测试通知</button>
+              <button type="button" class="btn ghost" data-quark-notice-open>打开通知中心</button>
+            </div>
+            <label class="toggle-card"><input class="app-switch" type="checkbox" role="switch" data-preference="noticeSocial" /><span><strong>账号互动同步</strong><small>自动接收随心贴留言、主页点赞和留言板回复</small></span></label>
+            <label class="toggle-card"><input class="app-switch" type="checkbox" role="switch" data-preference="noticeTimers" /><span><strong>定时任务与专注提醒</strong><small>跨页面监控番茄钟和 QuarkBot 倒计时结束</small></span></label>
             <label class="toggle-card"><input class="app-switch" type="checkbox" role="switch" data-preference="noticePopups" /><span><strong>自动弹出通知</strong><small>每次日程只自动弹出一次</small></span></label>
             <label class="toggle-card"><input class="app-switch" type="checkbox" role="switch" data-preference="noticeCelebrations" /><span><strong>节日庆祝弹窗</strong><small>在节日当天显示庆祝通知</small></span></label>
-            <button type="button" class="btn ghost" data-quark-notice-open>打开通知中心</button>
             <details data-disclosure-motion class="settings-details">
               <summary>本机提醒</summary>
               <p>提醒按此设备的日期生效。</p>

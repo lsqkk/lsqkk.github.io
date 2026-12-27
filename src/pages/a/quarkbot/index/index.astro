@@ -22,35 +22,28 @@ import InterfaceIcon from '../../../../components/InterfaceIcon.astro';
   <body class="quark-bot-page">
     <a class="quark-bot-skip" href="#quarkbot-main">跳到 QuarkBot</a>
     <main class="quark-bot-workspace" id="quarkbot-main" data-quarkbot-workspace>
-      <nav class="quark-bot-breadcrumb" aria-label="当前位置">
-        <a href="/a/">实验室</a><span aria-hidden="true">/</span><span aria-current="page">QuarkBot</span>
-      </nav>
-      <header class="quark-bot-page-header">
-        <div class="quark-bot-page-title">
-          <span><InterfaceIcon name="bot" /></span>
-          <h1>QuarkBot</h1>
-        </div>
-        <div class="quark-bot-page-actions">
-          <a href="/a/qai/" title="模型参数、预设和附件"><InterfaceIcon name="settings" />QAI WebUI</a>
-          <button type="button" data-new-chat disabled><span aria-hidden="true">＋</span> 新建对话</button>
-        </div>
-      </header>
       <div class="quark-bot-layout">
-        <details class="quark-bot-library" open>
-          <summary>
+        <aside class="quark-bot-sidebar" data-sidebar>
+          <div class="quark-bot-sidebar-top">
+            <button type="button" class="quark-bot-new-btn" data-new-chat disabled>
+              <span aria-hidden="true">＋</span> 新建对话
+            </button>
+          </div>
+          <label class="quark-bot-library-search">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="m12 12 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input type="search" data-chat-filter aria-label="查找对话" placeholder="搜索对话…" autocomplete="off" />
+          </label>
+          <div class="quark-bot-sidebar-meta">
             <span>对话记录</span>
             <span class="quark-bot-count" data-chat-count aria-label="0 条对话">0</span>
-            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </summary>
-          <div class="quark-bot-library-inner">
-            <label class="quark-bot-library-search">
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="m12 12 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-              <input type="search" data-chat-filter aria-label="查找对话" placeholder="查找标题或原页面" autocomplete="off" />
-            </label>
-            <ul data-chat-list aria-label="对话列表"></ul>
-            <p>记录保存在此浏览器。</p>
           </div>
-        </details>
+          <ul data-chat-list aria-label="对话列表"></ul>
+          <div class="quark-bot-sidebar-foot">
+            <a href="/a/qai/" title="模型参数、预设和附件"><InterfaceIcon name="settings" /><span>QAI WebUI</span></a>
+            <a href="/settings/#ai" title="自定义模型连接"><span>连接设置</span></a>
+          </div>
+        </aside>
+        <div class="quark-bot-sidebar-backdrop" data-sidebar-close hidden></div>
         <section data-chat class="quark-bot-chat quark-bot-page-chat" aria-label="QuarkBot 对话">
           <p class="quark-bot-loading">正在打开会话…</p>
           <noscript>请启用 JavaScript 后使用 QuarkBot。</noscript>

@@ -17,6 +17,7 @@ const searchTool = {
 };
 
 export async function runHarness({ settings, body, useSearch, extraTools = [], signal, onProgress = () => {}, onText,
+    onReasoning, onToolEvent,
     requestChat = window.QuarkLLMConfig.requestChat, retryRequests = true }) {
     const config = window.QuarkLLMConfig;
     const messages = [...body.messages];
@@ -58,20 +59,26 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
     const definitions = [...tools.values()].map((tool) => tool.definition);
 
     async function execute(call) {
-        const tool = tools.get(call.function?.name);
+        const name = call.function?.name || 'tool';
+        const tool = tools.get(name);
         if (!tool) return { error: '此工具在本轮不可用。' };
         let args;
         try { args = JSON.parse(call.function.arguments || '{}'); } catch {}
         if (!args || typeof args !== 'object' || Array.isArray(args)) return { error: '工具参数必须是有效的 JSON 对象。' };
+        const label = tool.activity.replace(/^正在|…$/g, '');
         onProgress(tool.activity);
+        onToolEvent?.({ id: call.id || `${name}-${Date.now()}`, name, label, state: 'running', args });
         try {
             const { result, detail, receipt } = await tool.run(args);
-            if (detail) trace.push({ label: tool.activity.replace(/^正在|…$/g, ''), detail });
+            const summary = detail || (name === 'search_site' && Array.isArray(result?.results) ? `${result.results.length} 条结果` : '已完成');
+            if (detail) trace.push({ label, detail });
             if (receipt) receipts.push(receipt);
+            onToolEvent?.({ id: call.id || `${name}-${Date.now()}`, name, label, state: 'done', detail: summary });
             return result;
         } catch {
             if (signal?.aborted) throw signal.reason;
-            return { error: call.function?.name === 'search_site' ? '站点索引暂时无法加载。' : '站点工具暂时无法完成此操作。' };
+            onToolEvent?.({ id: call.id || `${name}-${Date.now()}`, name, label, state: 'error', detail: '执行失败' });
+            return { error: name === 'search_site' ? '站点索引暂时无法加载。' : '站点工具暂时无法完成此操作。' };
         }
     }
 
@@ -86,6 +93,7 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
             }
             if (response?.ok) return readChatCompletion(response, {
                 apiKey: settings.apiKey, signal, onUpdate: (update) => {
+                    if (update.reasoning_content) onReasoning?.(update.reasoning_content);
                     if (update.content) onText?.(accumulatedText(update.content));
                 }
             });

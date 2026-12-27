@@ -17,7 +17,18 @@ button:hover { border-color: var(--accent, #2563eb); }
 button:focus-visible { outline: 2px solid var(--focus-ring, #2563eb); outline-offset: 2px; }
 svg { display: block; width: 19px; height: 19px; }
 @media (max-width: 768px) {
-    button { inline-size: 42px; block-size: 44px; background: transparent; }
+    button {
+        inline-size: 38px;
+        block-size: 38px;
+        border-radius: 11px;
+        border: 1px solid color-mix(in srgb, var(--accent, #2563eb) 22%, transparent);
+        background: var(--accent-soft, #edf2ff);
+        color: var(--accent, #2563eb);
+        box-shadow: 0 2px 8px color-mix(in srgb, var(--accent, #2563eb) 16%, transparent);
+    }
+    button:active {
+        transform: scale(0.95);
+    }
 }
 .quark-bot-eyes { transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: no-preference) {

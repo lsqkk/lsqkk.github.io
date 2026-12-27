@@ -205,3 +205,51 @@ noticeForm.onsubmit = (event) => {
 byId('noticeCancel').onclick = resetEditor;
 resetEditor();
 renderSchedule();
+
+const browserNotifyHint = byId('browserNotifyHint');
+const requestNotifyBtn = byId('requestBrowserNotify');
+const testNotifyBtn = byId('testBrowserNotify');
+function renderBrowserNotifyState() {
+    if (!browserNotifyHint) return;
+    if (!('Notification' in window)) {
+        browserNotifyHint.textContent = '当前浏览器不支持系统通知 API';
+        if (requestNotifyBtn) requestNotifyBtn.disabled = true;
+        if (testNotifyBtn) testNotifyBtn.disabled = true;
+        return;
+    }
+    const perm = Notification.permission;
+    browserNotifyHint.textContent = perm === 'granted'
+        ? '已授权 · 离开页面也能收到互动与定时提醒'
+        : perm === 'denied'
+            ? '已被浏览器拦截 · 请在地址栏站点设置中允许通知'
+            : '尚未授权 · 点击下方按钮开启浏览器桌面通知';
+}
+renderBrowserNotifyState();
+requestNotifyBtn?.addEventListener('click', async () => {
+    const result = window.QuarkNotices?.requestPermission
+        ? await window.QuarkNotices.requestPermission()
+        : await Notification.requestPermission().catch(() => 'default');
+    renderBrowserNotifyState();
+    if (result === 'granted') {
+        window.QuarkNotices?.toast?.({ title: '浏览器桌面通知已开启', content: '站内互动与定时提醒已打通。' });
+    }
+});
+testNotifyBtn?.addEventListener('click', async () => {
+    if (!window.QuarkNotices?.notifyBrowser) {
+        if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('奇夸克测试通知', { body: '浏览器通知工作正常！' });
+        }
+        return;
+    }
+    const ok = await window.QuarkNotices.notifyBrowser({
+        title: '奇夸克测试通知',
+        content: '浏览器桌面通知与站内通知中心已连通！',
+        forceBrowser: true,
+        action: { href: '/settings/#notifications' },
+    });
+    if (!ok) {
+        renderBrowserNotifyState();
+        window.QuarkNotices.toast?.({ title: '请先授权浏览器通知权限', content: '点击「检查/授权浏览器通知」即可开启。' });
+    }
+});
+window.addEventListener('quark-notices-permission', renderBrowserNotifyState);
