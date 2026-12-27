@@ -197,6 +197,13 @@ get('aiCleanup').onclick = async () => {
         if (!message?.content?.trim()) throw new Error('AI 没有返回可用的整理稿。');
         revision.value = message.content.trim();
         reportRevision(scope, text, revision.value);
+        window.QuarkNotices?.push?.({
+            id: 'audio2txt-done-' + Date.now(),
+            kind: 'timer',
+            title: '语音逐字稿 AI 校对完成',
+            content: scope + ' 已整理完毕，可返回查看或送到 Markdown。',
+            action: { label: '回到语音转文字', href: '/tool/audio2txt/' },
+        }, { toast: !document.hidden, browser: document.hidden });
     } catch (error) {
         if (!request.signal.aborted) {
             cleanupStatus.textContent = (error instanceof TypeError ? '无法连接免费 AI。' : error.message) + ' 可以继续使用本地整理。';

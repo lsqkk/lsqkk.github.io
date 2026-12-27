@@ -515,30 +515,33 @@ export function mountNotices() {
     dialog.setAttribute('data-dialog-motion', '');
     dialog.setAttribute('aria-labelledby', 'quark-notice-title');
     dialog.innerHTML = `<header>
-        <h2 id="quark-notice-title"><span><svg class="interface-icon" width="20" height="20" aria-hidden="true"><use href="/assets/img/interface-icons.svg#bell"></use></svg></span>通知中心</h2>
-        <div class="quark-inbox-header-actions">
-            <button type="button" class="quark-notice-chip" data-browser-perm hidden></button>
-            <button type="button" class="quark-notice-chip" data-mark-all>全部已读</button>
-            <form method="dialog"><button aria-label="关闭通知"><svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#close"></use></svg></button></form>
-        </div>
+        <h2 id="quark-notice-title"><span><svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#bell"></use></svg></span>通知中心</h2>
+        <form method="dialog"><button aria-label="关闭通知"><svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#close"></use></svg></button></form>
     </header>
-    <div class="quark-notice-tabs" role="tablist" aria-label="通知分类">
-        <button type="button" role="tab" data-tab="all" aria-selected="true">全部 <span data-tab-count="all">0</span></button>
-        <button type="button" role="tab" data-tab="social" aria-selected="false">互动 <span data-tab-count="social">0</span></button>
-        <button type="button" role="tab" data-tab="reminder" aria-selected="false">提醒 <span data-tab-count="reminder">0</span></button>
-        <button type="button" role="tab" data-tab="announcement" aria-selected="false">公告 <span data-tab-count="announcement">0</span></button>
+    <div class="quark-notice-toolbar">
+        <div class="quark-notice-tabs" role="tablist" aria-label="通知分类">
+            <button type="button" role="tab" data-tab="all" aria-selected="true">全部 <span data-tab-count="all">0</span></button>
+            <button type="button" role="tab" data-tab="social" aria-selected="false">互动 <span data-tab-count="social">0</span></button>
+            <button type="button" role="tab" data-tab="reminder" aria-selected="false">提醒 <span data-tab-count="reminder">0</span></button>
+            <button type="button" role="tab" data-tab="announcement" aria-selected="false">公告 <span data-tab-count="announcement">0</span></button>
+        </div>
+        <div class="quark-notice-toolbar-actions">
+            <button type="button" class="quark-notice-action-link" data-browser-perm hidden></button>
+            <button type="button" class="quark-notice-action-link" data-mark-all>全部已读</button>
+        </div>
     </div>
     <div class="quark-notice-timers" data-active-timers hidden></div>
     <div class="quark-notice-body"></div>
     <footer>
-        <button type="button" class="quark-notice-chip is-subtle" data-clear-social hidden>清空已读互动</button>
-        <a href="/settings/#notifications"><svg class="interface-icon" width="18" height="18" aria-hidden="true"><use href="/assets/img/interface-icons.svg#settings"></use></svg>通知设置与日程</a>
+        <button type="button" class="quark-notice-action-link is-subtle" data-clear-social hidden>清空已读互动</button>
+        <a href="/settings/#notifications"><svg class="interface-icon" width="16" height="16" aria-hidden="true"><use href="/assets/img/interface-icons.svg#settings"></use></svg>通知设置与日程</a>
     </footer>`;
     document.body.append(dialog);
     dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
 
     const body = dialog.querySelector('.quark-notice-body');
     const footer = dialog.querySelector('footer');
+    const toolbar = dialog.querySelector('.quark-notice-toolbar');
     const tabsBar = dialog.querySelector('.quark-notice-tabs');
     const timerStrip = dialog.querySelector('[data-active-timers]');
     const permBtn = dialog.querySelector('[data-browser-perm]');
@@ -764,9 +767,8 @@ export function mountNotices() {
             && (notice.kind !== 'celebration' || prefs?.noticeCelebrations !== false));
         if (!item) return;
         footer.hidden = true;
-        tabsBar.hidden = true;
+        toolbar.hidden = true;
         timerStrip.hidden = true;
-        markAllBtn.hidden = true;
         body.replaceChildren(card(item, true));
         dialog.classList.toggle('is-celebration', item.kind === 'celebration');
         dialog.showModal();
@@ -826,8 +828,7 @@ export function mountNotices() {
         event.preventDefault();
         if (dialog.open) return;
         footer.hidden = false;
-        tabsBar.hidden = false;
-        markAllBtn.hidden = false;
+        toolbar.hidden = false;
         dialog.classList.remove('is-celebration');
         updatePermButton();
         render();
@@ -906,8 +907,7 @@ export function mountNotices() {
         open: () => {
             if (dialog.open) return;
             footer.hidden = false;
-            tabsBar.hidden = false;
-            markAllBtn.hidden = false;
+            toolbar.hidden = false;
             dialog.classList.remove('is-celebration');
             updatePermButton();
             render();

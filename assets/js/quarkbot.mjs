@@ -982,6 +982,15 @@ function mountConversation(panel, loadScript, workspace, practice) {
             const { text, reasoning, sources, trace, elapsed } = result;
             savedReply = { kind: interrupted ? 'stopped' : 'model', text, ...(reasoning ? { reasoning } : {}), sources, trace, elapsed };
             finishReply(message, savedReply, query);
+            if (!interrupted && document.hidden) {
+                window.QuarkNotices?.push?.({
+                    id: `bot-done-${Date.now()}`,
+                    kind: 'system',
+                    title: 'QuarkBot 已完成回复',
+                    content: query.slice(0, 60),
+                    action: { label: '查看回复', href: sessionUrl(savedSessionId) },
+                }, { toast: false, browser: true });
+            }
             if (follow) log.scrollTop = log.scrollHeight;
         } catch (error) {
             const message = run.signal.aborted ? '已停止。' : error.name === 'TimeoutError' ? '请求超时，输入已保留，可以重试。' : `请求失败：${error.message}`;

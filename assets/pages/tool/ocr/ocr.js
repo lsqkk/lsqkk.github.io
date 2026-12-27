@@ -231,7 +231,15 @@ recognize.onclick = async () => {
             }
         }
         progress.style.width = '100%';
-        report('识别完成 · 成功 ' + (queue.length - failures) + ' 张' + (failures ? '，失败 ' + failures + ' 张。' : '。'));
+        const ocrSummary = '成功 ' + (queue.length - failures) + ' 张' + (failures ? '，失败 ' + failures + ' 张。' : '。');
+        report('识别完成 · ' + ocrSummary);
+        window.QuarkNotices?.push?.({
+            id: 'ocr-done-' + Date.now(),
+            kind: 'timer',
+            title: 'OCR 图片识别完成',
+            content: ocrSummary,
+            action: { label: '回到 OCR', href: '/tool/ocr/' },
+        }, { toast: !document.hidden, browser: document.hidden });
     } catch (error) {
         console.error(error);
         report('识别引擎暂未就绪，图片仍在，可以检查网络后重试。');

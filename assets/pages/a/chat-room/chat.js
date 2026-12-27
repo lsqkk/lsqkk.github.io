@@ -526,7 +526,18 @@
     function notify(message) {
         if (!document.hidden || localStorage.getItem('qc-notifications') !== 'yes' || window.Notification?.permission !== 'granted') return;
         if (managed?.private) return;
-        try { new Notification('夸克聊天室 · ' + room, { body: (message.nickname || '访客') + '：' + excerpt(message), tag: 'qc-' + room }); }
+        const body = (message.nickname || '访客') + '：' + excerpt(message);
+        if (window.QuarkNotices?.push) {
+            window.QuarkNotices.push({
+                id: 'qc-' + room + '-' + (message.timestamp || Date.now()),
+                kind: 'social',
+                title: '夸克聊天室 · ' + room,
+                content: body,
+                action: { label: '打开聊天室', href: '/a/chat-room/' },
+            }, { toast: false, browser: true });
+            return;
+        }
+        try { new Notification('夸克聊天室 · ' + room, { body, tag: 'qc-' + room }); }
         catch { /* Browsers with service-worker-only notifications can still read the in-page count. */ }
     }
 
