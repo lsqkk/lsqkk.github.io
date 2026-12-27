@@ -170,6 +170,14 @@ quark-bot-trigger[hidden], .quark-site-dialog [hidden] { display: none !importan
 .quark-bot-form:focus-within { border-color: var(--ok); }
 .quark-bot-options { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; font-size: .78rem; }
 .quark-bot-options select { padding: 3px 4px; max-width: 100%; }
+.quark-bot-options .glass-select-wrap { flex: 0 0 auto; max-width: 165px; }
+.quark-bot-options .glass-select-trigger {
+    min-height: 28px;
+    padding: 3px 8px 3px 10px;
+    font-size: .78rem;
+    border-radius: var(--radius-md, 6px);
+    background: var(--surface-strong);
+}
 .quark-bot-scope { display: flex; gap: 2px; align-items: center; white-space: nowrap; color: var(--text-subtle); }
 .quark-bot-scope input { accent-color: var(--ok); }
 .quark-bot-send { margin-left: auto; display: flex; gap: 4px; align-items: center; }

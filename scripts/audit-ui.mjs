@@ -666,14 +666,15 @@ function evaluatePageInBrowser({ thresholds, theme }) {
       push('a11y-img-alt', 'warn', sel, `图片缺少 alt 属性（装饰图请写 alt=""）src=${(el.getAttribute('src') || '').slice(0, 48)}`, '');
     }
 
-    // 14. transition: all (sample at most 3 distinct selectors per page to avoid noise)
-    if (style.transitionProperty === 'all' && !seenTransition.has(sel) && seenTransition.size < 3) {
+    // 14. transition: all (only when transition-duration > 0 to avoid UA default noise)
+    const transDur = parseFloat(style.transitionDuration) || 0;
+    if (style.transitionProperty === 'all' && transDur > 0 && !seenTransition.has(sel) && seenTransition.size < 3) {
       seenTransition.add(sel);
-      push('transition-all', 'warn', sel, '计算样式为 transition-property: all，建议改为具体属性', 'all');
+      push('transition-all', 'warn', sel, `计算样式为 transition: all ${style.transitionDuration}，建议改为具体属性`, style.transitionDuration);
     }
 
     // 15. Native unenhanced <select>
-    if (tag === 'SELECT' && isVisible(el) && !el.hasAttribute('data-glass-select-enhanced') && !el.hasAttribute('data-native-select') && !el.closest('[data-native-select]') && !el.multiple && !(el.size > 1)) {
+    if (tag === 'SELECT' && isVisible(el) && !el.hasAttribute('data-glass-select-enhanced') && !el.hasAttribute('data-native-select') && !el.closest('[data-native-select]') && !el.hasAttribute('aria-hidden') && style.opacity !== '0' && style.pointerEvents !== 'none' && !el.multiple && !(el.size > 1)) {
       push('no-native-select', 'warn', sel, '可见原生 <select> 未接入 glass-select 浮层增强（或标注 data-native-select）', el.name || el.id || '');
     }
 

@@ -151,4 +151,51 @@ export const ALLOWLIST = [
     rule: 'css-side-accent-bar',
     reason: 'QuarkBot 无圆角 Markdown 引用块（border-radius: 0）的排版竖线',
   },
+  {
+    route: /^\/games\/5ziqi/,
+    rule: 'touch-target',
+    selector: /gm-cell/,
+    reason: '15×15 五子棋棋盘格按棋盘比例排布',
+  },
+  {
+    rule: 'touch-target',
+    selector: /heatmap-cell/,
+    reason: '贡献热力图按日格子矩阵排布',
+  },
+  {
+    route: /^\/games\/$/,
+    rule: 'max-border-radius',
+    selector: /cover-orbit/,
+    reason: '圆形轨道装饰图形',
+  },
+  {
+    route: /^\/tool\/pomodoro/,
+    rule: 'max-border-radius',
+    selector: /focusDial/,
+    reason: '番茄钟圆形计时表盘',
+  },
+  {
+    route: /^\/a\/physics/,
+    rule: 'max-border-radius',
+    selector: /^i$/,
+    reason: '物理仿真圆形粒子/轨道节点',
+  },
+  {
+    route: /^\/posts\//,
+    rule: 'low-contrast',
+    selector: /post-hero-title/,
+    reason: '文章封面大图叠加标题（底图非纯色，运行时启发式易误报）',
+  },
+  {
+    route: /^\/desk/,
+    rule: 'low-contrast',
+    selector: /^span$/,
+    reason: '阅读工作台装饰性淡色大引号',
+  },
+  {
+    route: /^\/a\/360/,
+    rule: 'low-contrast',
+    selector: /watermark/,
+    reason: '全景图角落半透明水印',
+  },
 ];

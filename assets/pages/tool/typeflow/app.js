@@ -658,7 +658,7 @@ function shareTestResult() {
         });
     } else if (navigator.clipboard) {
         navigator.clipboard.writeText(text)
-            .then(() => window.QuarkDialog.alert('结果已复制到剪贴板！'))
+            .then(() => window.QuarkToast?.success ? window.QuarkToast.success('结果已复制到剪贴板') : window.QuarkDialog.alert('结果已复制到剪贴板！'))
             .catch(err => console.error('复制失败:', err));
     } else {
         void window.QuarkDialog.prompt({ title: '复制分享文本', defaultValue: text, confirmLabel: '完成' });

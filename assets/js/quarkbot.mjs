@@ -250,7 +250,7 @@ export function mountBot({ loadScript, practice }) {
     launcher.type = 'button';
     launcher.setAttribute('aria-label', '打开 QuarkBot');
     launcher.setAttribute('aria-haspopup', 'dialog');
-    launcher.title = '找 QuarkBot 聊聊';
+    launcher.setAttribute('data-tooltip', '找 QuarkBot 聊聊');
     if (!practice) launcher.innerHTML = botFace;
     const panel = document.createElement('dialog');
     panel.className = 'quark-site-dialog quark-bot-panel quark-bot-chat glass-surface glass-popover';

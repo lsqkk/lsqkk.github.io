@@ -172,7 +172,7 @@ function addTask(event) {
     tasks.push(task);
     localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(tasks));
 
-    void window.QuarkDialog.alert('任务已添加!');
+    window.QuarkToast?.success ? window.QuarkToast.success('任务已添加') : void window.QuarkDialog.alert('任务已添加!');
     document.getElementById('add-task-form').reset();
     loadTasks();
 }
@@ -269,7 +269,7 @@ function addTimeLog(event) {
     timeLogs.push(timeLog);
     localStorage.setItem(STORAGE_KEYS.TIME_LOGS, JSON.stringify(timeLogs));
 
-    void window.QuarkDialog.alert('时间记录已添加!');
+    window.QuarkToast?.success ? window.QuarkToast.success('时间记录已添加') : void window.QuarkDialog.alert('时间记录已添加!');
     document.getElementById('add-time-log-form').reset();
     loadTimeLogs();
 }
@@ -362,7 +362,7 @@ function addFlag(event) {
     flags.push(flag);
     localStorage.setItem(STORAGE_KEYS.FLAGS, JSON.stringify(flags));
 
-    void window.QuarkDialog.alert('FLAG已立下!');
+    window.QuarkToast?.success ? window.QuarkToast.success('FLAG 已立下') : void window.QuarkDialog.alert('FLAG已立下!');
     document.getElementById('add-flag-form').reset();
     loadFlags();
 }
@@ -468,7 +468,7 @@ function addTimer(event) {
     timers.push(timer);
     localStorage.setItem(STORAGE_KEYS.TIMERS, JSON.stringify(timers));
 
-    void window.QuarkDialog.alert('提醒已设置!');
+    window.QuarkToast?.success ? window.QuarkToast.success('提醒已设置') : void window.QuarkDialog.alert('提醒已设置!');
     document.getElementById('add-timer-form').reset();
     loadTimers();
 }

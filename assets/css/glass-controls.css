@@ -372,7 +372,10 @@ dialog:is([open], :modal) :is(input:not([type="checkbox"]):not([type="radio"]):n
     inset: auto;
     margin: 0;
     padding: 5px 9px;
-    max-width: min(280px, calc(100vw - 16px));
+    max-width: min(290px, calc(100vw - 16px));
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     color: var(--text-main);
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-md, 6px);
@@ -383,6 +386,244 @@ dialog:is([open], :modal) :is(input:not([type="checkbox"]):not([type="radio"]):n
     white-space: normal;
     word-break: break-word;
     z-index: 2147483100;
+}
+
+.glass-tooltip-kbd,
+kbd.glass-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 18px;
+    padding: 0 5px;
+    border-radius: var(--radius-sm, 4px);
+    border: 1px solid var(--line-strong);
+    border-bottom-width: 2px;
+    background: var(--surface-soft);
+    color: var(--text-subtle);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* ── glass-select 内置搜索过滤 ── */
+.glass-select-search-wrap {
+    position: sticky;
+    top: -4px;
+    z-index: 1;
+    padding: 4px 2px 6px;
+    background: color-mix(in srgb, var(--surface-overlay, var(--surface-strong)) 94%, transparent);
+    border-bottom: 1px solid var(--line-soft);
+    margin-bottom: 3px;
+}
+
+.glass-select-search {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 30px;
+    padding: 4px 8px;
+    color: var(--text-main);
+    background: var(--surface-soft);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm, 4px);
+    font: inherit;
+    font-size: 0.82rem;
+}
+
+.glass-select-search:focus-visible {
+    outline: none;
+    border-color: var(--focus-ring, var(--accent));
+    background: var(--surface-strong);
+}
+
+.glass-select-empty {
+    padding: 12px 10px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-soft);
+}
+
+/* ── 全站统一 QuarkToast 浮层玻璃轻提示 ── */
+.glass-toast-stack {
+    position: fixed;
+    inset: auto 18px 18px auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    max-width: min(360px, calc(100vw - 24px));
+    pointer-events: none;
+    z-index: 2147483200;
+    overflow: visible;
+}
+
+.glass-toast-stack:not(:popover-open) {
+    display: none;
+}
+
+.glass-toast {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: min(220px, calc(100vw - 32px));
+    max-width: 100%;
+    padding: 9px 10px 10px 12px;
+    color: var(--text-main);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg, 8px);
+    font-family: var(--interface-font, var(--site-font-family, system-ui, sans-serif));
+    font-size: 0.84rem;
+    line-height: 1.45;
+    pointer-events: auto;
+    overflow: hidden;
+    opacity: 0;
+    translate: 0 8px;
+    transition: opacity 170ms ease-out, translate 200ms var(--ease-out, ease-out);
+}
+
+.glass-toast.is-visible {
+    opacity: 1;
+    translate: 0 0;
+}
+
+.glass-toast.is-leaving {
+    opacity: 0;
+    translate: 10px 0;
+}
+
+.glass-toast::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    width: 100%;
+    background: var(--toast-accent, var(--accent));
+    transform-origin: left center;
+    animation: quark-toast-progress var(--toast-duration, 2800ms) linear forwards;
+    opacity: 0.72;
+}
+
+.glass-toast.is-paused::after {
+    animation-play-state: paused;
+}
+
+@keyframes quark-toast-progress {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}
+
+.glass-toast.is-success { --toast-accent: var(--ok); }
+.glass-toast.is-warn { --toast-accent: var(--warn); }
+.glass-toast.is-error { --toast-accent: var(--danger); }
+
+.glass-toast-icon {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--toast-accent, var(--accent));
+    background: color-mix(in srgb, var(--toast-accent, var(--accent)) 14%, transparent);
+}
+
+.glass-toast-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.glass-toast-close {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm, 4px);
+    background: transparent;
+    color: var(--text-soft);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.glass-toast-close:hover {
+    background: var(--surface-soft);
+    color: var(--text-main);
+}
+
+@media (max-width: 640px) {
+    .glass-toast-stack {
+        inset: auto 12px 14px 12px;
+        align-items: center;
+        max-width: none;
+    }
+    .glass-toast {
+        width: 100%;
+    }
+}
+
+/* ── 全站精致滑块 glass-range ── */
+input[type="range"][data-glass-range] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 5px;
+    border-radius: 999px;
+    background: linear-gradient(
+        to right,
+        var(--accent) 0%,
+        var(--accent) var(--range-progress, 0%),
+        var(--line-strong) var(--range-progress, 0%),
+        var(--line-strong) 100%
+    );
+    cursor: pointer;
+}
+
+input[type="range"][data-glass-range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--surface-strong);
+    border: 2px solid var(--accent);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+    transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+input[type="range"][data-glass-range]::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+input[type="range"][data-glass-range]::-moz-range-thumb {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--surface-strong);
+    border: 2px solid var(--accent);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+    transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+input[type="range"][data-glass-range]::-moz-range-thumb:hover {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .glass-toast::after { animation: none; }
+    .glass-toast { transition: none; }
 }
 
 .glass-tooltip[hidden],

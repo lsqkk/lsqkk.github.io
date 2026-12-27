@@ -331,7 +331,7 @@ function generateNavHTML(config) {
                             <ul class="language-menu glass-surface glass-popover" role="listbox">
                                 ${renderLanguageMenuItems()}
                             </ul>
-                            <select id="languageSelector" class="language-selector" aria-hidden="true" tabindex="-1">
+                            <select id="languageSelector" class="language-selector" aria-hidden="true" tabindex="-1" data-native-select>
                                 ${renderLanguageSelectOptions()}
                             </select>
                         </div>

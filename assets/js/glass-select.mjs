@@ -8,7 +8,8 @@
  */
 
 const ENHANCED_ATTR = 'data-glass-select-enhanced';
-const SKIP_SELECTOR = '[data-native-select], .no-glass-select, [multiple], [data-glass-select-enhanced]';
+const SKIP_SELECTOR = '[data-native-select], .no-glass-select, [multiple], [data-glass-select-enhanced], [aria-hidden="true"]';
+const SEARCH_THRESHOLD = 8;
 
 let uid = 0;
 let activeInstance = null;
@@ -19,6 +20,10 @@ function canEnhance(select) {
     if (select.matches(SKIP_SELECTOR)) return false;
     if (select.closest('[data-native-select]')) return false;
     if (select.size > 1) return false;
+    // Skip selects already overlaid behind a custom trigger (e.g. nav language picker)
+    if (select.closest('[data-language-picker]')?.querySelector('.language-trigger')) return false;
+    const cs = getComputedStyle(select);
+    if (cs.opacity === '0' || cs.pointerEvents === 'none' || cs.visibility === 'hidden') return false;
     return true;
 }
 
@@ -74,9 +79,16 @@ function enhanceSelect(select) {
     select.tabIndex = -1;
     select.setAttribute('aria-hidden', 'true');
 
-    // Sync computed look from original select before hiding
+    // Sync computed look from original select before hiding.
+    // Note: flex/grid items always compute display: block per CSS spec, so only treat
+    // the wrapper as full-width block when inside a normal block parent or explicitly 100%.
     const selectStyle = getComputedStyle(select);
-    const isBlock = selectStyle.display === 'block' || selectStyle.width === '100%' || select.classList.contains('w-full');
+    const parent = select.parentElement;
+    const parentStyle = parent ? getComputedStyle(parent) : null;
+    const inFlexOrGrid = parentStyle && /^(inline-)?(flex|grid)$/.test(parentStyle.display);
+    const isBlock = select.style.width === '100%'
+        || select.classList.contains('w-full')
+        || (!inFlexOrGrid && selectStyle.display === 'block' && parent && select.getBoundingClientRect().width >= parent.getBoundingClientRect().width - 16);
 
     const wrap = document.createElement('span');
     wrap.className = 'glass-select-wrap';
@@ -141,8 +153,11 @@ function enhanceSelect(select) {
     let activeIndex = -1;
     let typeBuffer = '';
     let typeTimer = null;
+    let filterQuery = '';
+    let searchInput = null;
+    let optionsContainer = null;
 
-    const getOptionButtons = () => [...menu.querySelectorAll('.glass-select-option:not([aria-disabled="true"])')];
+    const getOptionButtons = () => [...menu.querySelectorAll('.glass-select-option:not([aria-disabled="true"]):not([hidden])')];
 
     const syncTrigger = () => {
         valSpan.textContent = getSelectedLabel(select) || '请选择';
@@ -173,6 +188,54 @@ function enhanceSelect(select) {
 
     const renderOptions = () => {
         menu.replaceChildren();
+        const totalOptions = select.options.length;
+        const enableSearch = totalOptions >= SEARCH_THRESHOLD;
+
+        if (enableSearch) {
+            const searchWrap = document.createElement('div');
+            searchWrap.className = 'glass-select-search-wrap';
+            searchInput = document.createElement('input');
+            searchInput.type = 'search';
+            searchInput.className = 'glass-select-search';
+            searchInput.placeholder = '搜索选项…';
+            searchInput.value = filterQuery;
+            searchInput.setAttribute('aria-label', '搜索选项');
+            searchInput.addEventListener('input', () => {
+                filterQuery = searchInput.value.trim().toLowerCase();
+                applyFilter();
+            });
+            searchInput.addEventListener('keydown', event => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeMenu(true);
+                } else if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    setActiveOption(0);
+                } else if (event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    setActiveOption(getOptionButtons().length - 1);
+                } else if (event.key === 'Enter') {
+                    event.preventDefault();
+                    const first = getOptionButtons()[activeIndex >= 0 ? activeIndex : 0];
+                    if (first) commitValue(Number(first.dataset.index));
+                }
+            });
+            searchWrap.appendChild(searchInput);
+            menu.appendChild(searchWrap);
+        } else {
+            searchInput = null;
+        }
+
+        optionsContainer = document.createElement('div');
+        optionsContainer.className = 'glass-select-options';
+        menu.appendChild(optionsContainer);
+
+        const emptyEl = document.createElement('div');
+        emptyEl.className = 'glass-select-empty';
+        emptyEl.textContent = '无匹配选项';
+        emptyEl.hidden = true;
+
         let optIdx = 0;
 
         const appendOption = (option, container) => {
@@ -182,6 +245,8 @@ function enhanceSelect(select) {
             item.setAttribute('role', 'option');
             item.dataset.value = option.value;
             item.dataset.index = String(option.index);
+            const text = option.textContent.trim();
+            item.dataset.label = text.toLowerCase();
             const selected = option.selected;
             item.setAttribute('aria-selected', String(selected));
             if (option.disabled) item.setAttribute('aria-disabled', 'true');
@@ -189,7 +254,7 @@ function enhanceSelect(select) {
 
             const label = document.createElement('span');
             label.className = 'glass-select-option-label';
-            label.textContent = option.textContent.trim();
+            label.textContent = text;
 
             const check = document.createElement('span');
             check.className = 'glass-select-check';
@@ -226,11 +291,31 @@ function enhanceSelect(select) {
                 for (const opt of child.children) {
                     if (opt.tagName === 'OPTION') appendOption(opt, group);
                 }
-                menu.appendChild(group);
+                optionsContainer.appendChild(group);
             } else if (child.tagName === 'OPTION') {
-                appendOption(child, menu);
+                appendOption(child, optionsContainer);
             }
         }
+        optionsContainer.appendChild(emptyEl);
+
+        if (filterQuery) applyFilter();
+    };
+
+    const applyFilter = () => {
+        if (!optionsContainer) return;
+        let visibleCount = 0;
+        for (const item of optionsContainer.querySelectorAll('.glass-select-option')) {
+            const match = !filterQuery || item.dataset.label.includes(filterQuery);
+            item.hidden = !match;
+            if (match) visibleCount++;
+        }
+        for (const group of optionsContainer.querySelectorAll('.glass-select-group')) {
+            const hasVisible = [...group.querySelectorAll('.glass-select-option')].some(i => !i.hidden);
+            group.hidden = !hasVisible;
+        }
+        const emptyEl = optionsContainer.querySelector('.glass-select-empty');
+        if (emptyEl) emptyEl.hidden = visibleCount > 0;
+        setActiveOption(visibleCount > 0 ? 0 : -1, false);
     };
 
     const commitValue = (optionIndex) => {
@@ -257,6 +342,7 @@ function enhanceSelect(select) {
         if (select.disabled || isOpen) return;
         if (activeInstance && activeInstance !== api) activeInstance.close(false);
 
+        filterQuery = '';
         renderOptions();
         isOpen = true;
         activeInstance = api;
@@ -273,6 +359,9 @@ function enhanceSelect(select) {
         const buttons = getOptionButtons();
         const selectedIdx = buttons.findIndex(b => b.getAttribute('aria-selected') === 'true');
         setActiveOption(selectedIdx >= 0 ? selectedIdx : 0, true);
+        if (searchInput && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+            requestAnimationFrame(() => searchInput?.focus({ preventScroll: true }));
+        }
 
         window.addEventListener('resize', onWindowReposition, { passive: true });
         window.addEventListener('scroll', onWindowReposition, { passive: true, capture: true });

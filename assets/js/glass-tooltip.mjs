@@ -1,15 +1,16 @@
 /**
  * glass-tooltip.mjs
- * 轻量全局委托 Tooltip 模块：
- * - 自动接管带 title / data-tooltip 属性的可见元素
- * - 悬停约 280ms 显示，键盘 :focus-visible 立即显示，移出/点击/滚动/Esc 立即隐藏
+ * 轻量全局委托 Tooltip 模块（含 Shadow DOM 穿透与快捷键键帽徽章）：
+ * - 自动接管带 title / data-tooltip 属性的可见元素（含 open Shadow DOM，如 QuarkBot）
+ * - 悬停约 260ms 显示，键盘 :focus-visible 立即显示，移出/点击/滚动/Esc 立即隐藏
  * - 将原生 title 暂存至 data-quark-tooltip，杜绝浏览器原生黄框双重弹出
  * - 纯图标按钮缺少 aria-label 时自动补齐无障碍名称
+ * - 自动识别 data-shortcut 或尾缀 (Ctrl/⌘+K) 并渲染为精致 <kbd> 键帽徽章
  * - 复用 surfaces.css 浮层玻璃材质，pointer-events: none，视口边界自动翻转
  */
 
 const TOOLTIP_ATTR = 'data-quark-tooltip';
-const HOVER_DELAY_MS = 280;
+const HOVER_DELAY_MS = 260;
 
 let tooltipEl = null;
 let activeTarget = null;
@@ -36,7 +37,6 @@ function adoptTitleAttribute(el) {
     el.removeAttribute('title');
     if (!text) return;
     el.setAttribute(TOOLTIP_ATTR, text);
-    // Ensure icon-only interactive controls keep their accessible name
     if (
         (el.tagName === 'BUTTON' || el.tagName === 'A' || el.getAttribute('role') === 'button') &&
         !el.hasAttribute('aria-label') &&
@@ -49,22 +49,41 @@ function adoptTitleAttribute(el) {
 
 function adoptAllTitles(root = document) {
     if (!root || !root.querySelectorAll) return;
-    if (root instanceof Element && root.hasAttribute('title')) adoptTitleAttribute(root);
+    if (root instanceof Element) {
+        if (root.hasAttribute('title')) adoptTitleAttribute(root);
+        if (root.shadowRoot) adoptAllTitles(root.shadowRoot);
+    }
     for (const el of root.querySelectorAll('[title]')) {
         adoptTitleAttribute(el);
     }
+    for (const el of root.querySelectorAll('*')) {
+        if (el.shadowRoot) adoptAllTitles(el.shadowRoot);
+    }
 }
 
-function getTooltipText(el) {
-    return (el.getAttribute('data-tooltip') || el.getAttribute(TOOLTIP_ATTR) || '').trim();
+function getTooltipData(el) {
+    const raw = (el.getAttribute('data-tooltip') || el.getAttribute(TOOLTIP_ATTR) || '').trim();
+    const explicitShortcut = (el.getAttribute('data-shortcut') || '').trim();
+    if (explicitShortcut) return { text: raw, shortcut: explicitShortcut };
+    // Auto-extract trailing shortcut hints like "搜索站内 (Ctrl/⌘+K)" or "关闭 (Esc)"
+    const m = raw.match(/^(.*?)\s*[（(]((?:Ctrl|⌘|Alt|Shift|Esc|Enter|Space|Tab)[^)）]{0,18})[)）]\s*$/i);
+    if (m && m[1].trim()) {
+        return { text: m[1].trim(), shortcut: m[2].trim() };
+    }
+    return { text: raw, shortcut: '' };
 }
 
-function findTooltipTarget(node) {
-    if (!(node instanceof Element)) return null;
-    const candidate = node.closest(`[${TOOLTIP_ATTR}], [data-tooltip], [title]`);
-    if (!candidate) return null;
-    if (candidate.hasAttribute('title')) adoptTitleAttribute(candidate);
-    return getTooltipText(candidate) ? candidate : null;
+function findTooltipTargetFromEvent(event) {
+    const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+    for (const node of path) {
+        if (!(node instanceof Element)) continue;
+        if (node.hasAttribute('title')) adoptTitleAttribute(node);
+        if (node.hasAttribute('data-tooltip') || node.hasAttribute(TOOLTIP_ATTR)) {
+            const data = getTooltipData(node);
+            if (data.text) return node;
+        }
+    }
+    return null;
 }
 
 function positionTooltip(target, tip) {
@@ -90,12 +109,26 @@ function positionTooltip(target, tip) {
     tip.dataset.placement = placeTop ? 'top' : 'bottom';
 }
 
+function renderTooltipContent(tip, { text, shortcut }) {
+    tip.replaceChildren();
+    const label = document.createElement('span');
+    label.className = 'glass-tooltip-text';
+    label.textContent = text;
+    tip.appendChild(label);
+    if (shortcut) {
+        const kbd = document.createElement('kbd');
+        kbd.className = 'glass-kbd glass-tooltip-kbd';
+        kbd.textContent = shortcut;
+        tip.appendChild(kbd);
+    }
+}
+
 function showTooltip(target) {
-    const text = getTooltipText(target);
-    if (!text || !target.isConnected) return;
+    const data = getTooltipData(target);
+    if (!data.text || !target.isConnected) return;
     const tip = ensureTooltipEl();
     activeTarget = target;
-    tip.textContent = text;
+    renderTooltipContent(tip, data);
     tip.hidden = false;
     try {
         if (!tip.matches(':popover-open')) tip.showPopover();
@@ -136,7 +169,7 @@ function init() {
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['title'] });
 
     document.addEventListener('pointerover', event => {
-        const target = findTooltipTarget(event.target);
+        const target = findTooltipTargetFromEvent(event);
         if (!target) return;
         if (target === activeTarget) return;
         clearTimeout(showTimer);
@@ -144,7 +177,7 @@ function init() {
     });
 
     document.addEventListener('pointerout', event => {
-        const from = findTooltipTarget(event.target);
+        const from = findTooltipTargetFromEvent(event);
         if (!from) return;
         const related = event.relatedTarget instanceof Element ? event.relatedTarget : null;
         if (related && from.contains(related)) return;
@@ -152,7 +185,7 @@ function init() {
     });
 
     document.addEventListener('focusin', event => {
-        const target = findTooltipTarget(event.target);
+        const target = findTooltipTargetFromEvent(event);
         if (!target) return;
         try {
             if (!target.matches(':focus-visible')) return;

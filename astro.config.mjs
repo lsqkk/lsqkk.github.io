@@ -42,7 +42,8 @@ export default defineConfig({
           const entry = '/assets/js/site-services.mjs'; import(/* @vite-ignore */ entry);
           const controls = '/assets/js/interaction.mjs'; import(/* @vite-ignore */ controls);
           const glassSelect = '/assets/js/glass-select.mjs'; import(/* @vite-ignore */ glassSelect);
-          const glassTooltip = '/assets/js/glass-tooltip.mjs'; import(/* @vite-ignore */ glassTooltip);`);
+          const glassTooltip = '/assets/js/glass-tooltip.mjs'; import(/* @vite-ignore */ glassTooltip);
+          const glassExtra = '/assets/js/glass-controls-extra.mjs'; import(/* @vite-ignore */ glassExtra);`);
       },
     },
   }, sitemap({

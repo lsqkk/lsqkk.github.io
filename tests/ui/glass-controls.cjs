@@ -162,10 +162,68 @@ async function run() {
                 await page.keyboard.press('Escape');
                 await tip.waitFor({ state: 'hidden' });
 
-                // 3. Test glass-select on /a/quarkbot/
+                // 3. Verify NO duplicate language selector in header
+                if (width >= 1024) {
+                    const langTriggers = await page.evaluate(() => {
+                        return document.querySelectorAll('.header .language-picker .language-trigger').length;
+                    });
+                    const extraGlassLang = await page.evaluate(() => {
+                        return document.querySelectorAll('.header .language-picker .glass-select-trigger').length;
+                    });
+                    assert.equal(langTriggers, 1, 'Header should have exactly 1 language trigger');
+                    assert.equal(extraGlassLang, 0, 'Hidden #languageSelector must NOT be duplicated by glass-select');
+                }
+
+                // 4. Verify QuarkToast innovation
+                await page.waitForFunction(() => Boolean(window.QuarkToast?.success));
+                await page.evaluate(() => window.QuarkToast.success('已复制到剪贴板', 5000));
+                const toast = page.locator('#quark-toast-stack .glass-toast.is-success');
+                await toast.waitFor({ state: 'visible' });
+                await toast.locator('.glass-toast-close').click();
+
+                // 5. Verify glass-range innovation
+                await page.evaluate(() => {
+                    const r = document.createElement('input');
+                    r.id = 'test-range';
+                    r.type = 'range';
+                    r.min = '0';
+                    r.max = '100';
+                    r.value = '65';
+                    document.body.appendChild(r);
+                });
+                await page.waitForFunction(() => document.getElementById('test-range')?.dataset.glassRange === 'true');
+                const pct = await page.evaluate(() => document.getElementById('test-range').style.getPropertyValue('--range-progress'));
+                assert.equal(pct, '65.00%', 'Range should compute live --range-progress');
+
+                // 6. Verify glass-tooltip keycap badge & Shadow DOM QuarkBot button
+                if (width >= 1024) {
+                    const botTitle = await page.evaluate(() => {
+                        const host = document.querySelector('quark-bot-trigger');
+                        const btn = host?.shadowRoot?.querySelector('button');
+                        return btn ? { title: btn.getAttribute('title'), tooltip: btn.getAttribute('data-tooltip') || btn.getAttribute('data-quark-tooltip') } : null;
+                    });
+                    if (botTitle) {
+                        assert.equal(botTitle.title, null, 'QuarkBot Shadow DOM button must not keep raw native title');
+                        assert.equal(botTitle.tooltip, '找 QuarkBot 聊聊', 'QuarkBot button uses glass-tooltip data-tooltip');
+                    }
+
+                    const searchBtn = page.locator('.header [data-site-search-open]').first();
+                    if (await searchBtn.count()) {
+                        await page.waitForTimeout(150);
+                        await searchBtn.hover();
+                        await tip.waitFor({ state: 'visible', timeout: 2500 });
+                        const hasKbd = await tip.locator('.glass-tooltip-kbd').count();
+                        assert.equal(hasKbd, 1, 'Search tooltip should render shortcut <kbd> badge');
+                        await page.keyboard.press('Escape');
+                    }
+                }
+
+                // 7. Test glass-select on /a/quarkbot/ (must stay compact inline, NOT 100% stretched!)
                 await page.goto(base + '/a/quarkbot/', { waitUntil: 'domcontentloaded' });
-                await page.waitForSelector('select[data-glass-select-enhanced="true"]', { state: 'attached', timeout: 5000 });
-                const trigger = page.locator('.glass-select-trigger:visible').first();
+                await page.waitForSelector('.quark-bot-options select[data-glass-select-enhanced="true"]', { state: 'attached', timeout: 5000 });
+                const trigger = page.locator('.quark-bot-options .glass-select-trigger:visible').first();
+                const trigBox = await trigger.boundingBox();
+                assert(trigBox && trigBox.width < 220, `QuarkBot mode select must stay compact (got ${trigBox?.width}px)`);
                 await trigger.click();
                 const menu = page.locator('.glass-select-menu:popover-open');
                 await menu.waitFor({ state: 'visible' });
