@@ -19,7 +19,9 @@
     pointer-events: none;
     --glass-opacity: var(--glass-bar-opacity, 68%);
     --glass-blur: 6px;
-    box-shadow: inset 0 -1px 0 var(--floating-glass-rim-bottom), 0 1px 0 var(--floating-glass-outer-ring);
+    box-shadow:
+        inset 0 -0.5px 0 var(--floating-glass-rim-bottom),
+        0 0.5px 0 var(--floating-glass-outer-ring);
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (color: color-mix(in srgb, black, transparent)) {
     @media (forced-colors: none) {
@@ -38,35 +40,39 @@
     }
 }
 
-/* Native-style clear Liquid Glass optical tokens (light & dark) */
+/* Native-style clear Liquid Glass optical tokens (refined hairline rim for light & dark) */
 :root {
     --floating-glass-light: 1.07;
     --floating-glass-sat: 185%;
     --floating-glass-blur: 3px;
     --floating-glass-scrim: rgb(8 13 23 / 14%);
-    --floating-glass-rim-top: rgb(255 255 255 / 92%);
-    --floating-glass-rim-side: rgb(255 255 255 / 62%);
-    --floating-glass-rim-bottom: rgb(255 255 255 / 48%);
-    --floating-glass-edge: rgb(255 255 255 / 65%);
-    --floating-glass-outer-ring: rgb(15 23 42 / 14%);
+    --floating-glass-rim-top: rgb(255 255 255 / 76%);
+    --floating-glass-rim-side: rgb(255 255 255 / 34%);
+    --floating-glass-rim-bottom: rgb(255 255 255 / 22%);
+    --floating-glass-edge: rgb(15 23 42 / 9%);
+    --floating-glass-outer-ring: rgb(15 23 42 / 9%);
+    --floating-glass-sheen-top: rgb(255 255 255 / 16%);
+    --floating-glass-sheen-bottom: rgb(255 255 255 / 6%);
     --floating-glass-ambient:
         0 0 0 0.5px var(--floating-glass-outer-ring),
-        0 20px 46px -14px rgb(10 18 30 / 18%),
-        0 4px 12px -2px rgb(10 18 30 / 8%);
+        0 20px 46px -14px rgb(10 18 30 / 16%),
+        0 4px 12px -2px rgb(10 18 30 / 7%);
 }
 :root[data-site-resolved-theme="dark"] {
-    --floating-glass-light: 1.06;
+    --floating-glass-light: 1.05;
     --floating-glass-sat: 178%;
     --floating-glass-blur: 4px;
-    --floating-glass-scrim: rgb(4 7 12 / 28%);
-    --floating-glass-rim-top: rgb(255 255 255 / 42%);
-    --floating-glass-rim-side: rgb(255 255 255 / 20%);
-    --floating-glass-rim-bottom: rgb(255 255 255 / 16%);
-    --floating-glass-edge: rgb(255 255 255 / 24%);
-    --floating-glass-outer-ring: rgb(0 0 0 / 48%);
+    --floating-glass-scrim: rgb(4 7 12 / 30%);
+    --floating-glass-rim-top: rgb(255 255 255 / 18%);
+    --floating-glass-rim-side: rgb(255 255 255 / 7%);
+    --floating-glass-rim-bottom: rgb(255 255 255 / 5%);
+    --floating-glass-edge: rgb(255 255 255 / 10%);
+    --floating-glass-outer-ring: rgb(0 0 0 / 52%);
+    --floating-glass-sheen-top: rgb(255 255 255 / 6%);
+    --floating-glass-sheen-bottom: rgb(255 255 255 / 1.5%);
     --floating-glass-ambient:
         0 0 0 0.5px var(--floating-glass-outer-ring),
-        0 24px 54px -14px rgb(0 0 0 / 56%),
+        0 24px 54px -14px rgb(0 0 0 / 58%),
         0 4px 14px -2px rgb(0 0 0 / 34%);
 }
 
@@ -77,16 +83,16 @@
 @media (forced-colors: none) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
     [data-floating-glass] {
         /* Clear refractive glass: low blur so edge warping & background stay crisp,
-           paired with crisp outer/inner specular Fresnel reflections */
+           paired with ultra-thin optical Fresnel reflections (no chalky white border). */
         background-color: color-mix(in srgb, var(--floating-glass-base, var(--surface-overlay, var(--surface))) var(--floating-glass-fill, 62%), transparent) !important;
         -webkit-backdrop-filter: blur(var(--floating-glass-blur)) saturate(var(--floating-glass-sat)) brightness(var(--floating-glass-light));
         backdrop-filter: var(--lg-filter-url, blur(0px)) blur(var(--floating-glass-blur)) saturate(var(--floating-glass-sat)) brightness(var(--floating-glass-light));
         border-color: var(--floating-glass-edge) !important;
         box-shadow:
-            inset 0 1.5px 1px var(--floating-glass-rim-top),
-            inset 0 -1px 1px var(--floating-glass-rim-bottom),
-            inset 1px 0 0.75px var(--floating-glass-rim-side),
-            inset -1px 0 0.75px color-mix(in srgb, var(--floating-glass-rim-side) 65%, transparent),
+            inset 0 1px 0.5px var(--floating-glass-rim-top),
+            inset 0 -0.5px 0.5px var(--floating-glass-rim-bottom),
+            inset 0.5px 0 0 var(--floating-glass-rim-side),
+            inset -0.5px 0 0 color-mix(in srgb, var(--floating-glass-rim-side) 60%, transparent),
             var(--floating-glass-ambient);
     }
 
@@ -100,14 +106,13 @@
         --floating-glass-sat: 175%;
     }
 
-    /* Crisp directional reflection sheen across the glass surface */
+    /* Subtle directional reflection sheen across the glass surface */
     [data-floating-glass]:is(dialog, .glass-popover) {
         background-image: linear-gradient(
-            155deg,
-            color-mix(in srgb, var(--floating-glass-rim-top) 28%, transparent) 0%,
-            color-mix(in srgb, var(--floating-glass-rim-top) 6%, transparent) 28%,
-            transparent 52%,
-            color-mix(in srgb, var(--floating-glass-rim-bottom) 18%, transparent) 100%
+            158deg,
+            var(--floating-glass-sheen-top) 0%,
+            transparent 42%,
+            var(--floating-glass-sheen-bottom) 100%
         );
     }
 

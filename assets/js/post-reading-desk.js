@@ -14,7 +14,7 @@ if(post&&content) {
   if(!isResuming&&resume!==post.url&&scrollY<120&&!location.hash){const back=document.createElement('a');back.href=resume;back.textContent='回到上次位置';bar.append(back);}
   const tools=document.querySelector('[data-post-reading-tools]');if(tools)tools.prepend(bar);else content.before(bar);
   const toast = document.createElement('div');
-  toast.className = 'desk-post-toast';
+  toast.className = 'desk-post-toast glass-surface glass-popover';
   toast.dataset.glassSurface = '';
   toast.role = 'status';
   toast.setAttribute('aria-live', 'polite');

@@ -598,7 +598,7 @@ function translationStatus(message, failed = false) {
     let status = document.querySelector('.translation-status');
     if (!status) {
         status = document.createElement('div');
-        status.className = 'translation-status';
+        status.className = 'translation-status glass-surface glass-popover';
         status.dataset.glassSurface = '';
         status.setAttribute('role', 'status');
         status.setAttribute('aria-live', 'polite');
