@@ -31,15 +31,15 @@ async function enableRefraction(surface, state) {
     if (library && surfaces.get(surface) === state && surface.isConnected) {
         const size = state.size || 'sheet';
         const isLarge = size === 'panel';
-        // Subtle meniscus refraction: tighter on large panels so content stays razor sharp,
-        // richer curved-edge optics + gentle chromatic dispersion on desktop GPUs.
-        const scale = isLarge ? -0.52 * state.strength : -0.68 * state.strength;
-        const passes = state.strength >= 25 ? (isLarge ? 3 : 1) : 1;
+        // Clear optical meniscus refraction: visible edge bending with crisp flat interior
+        // and tight chromatic dispersion on desktop GPUs.
+        const scale = isLarge ? -0.92 * state.strength : -1.08 * state.strength;
+        const passes = state.strength >= 20 ? 3 : 1;
         state.glass = library.liquidGlass(surface, {
             scale,
             passes,
-            chroma: isLarge ? 1.8 : 0,
-            bezel: isLarge ? 22 : undefined,
+            chroma: isLarge ? 3.2 : 2.2,
+            bezel: isLarge ? 26 : 16,
         });
     }
 }

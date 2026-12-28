@@ -64,9 +64,10 @@ function drawMeniscusMap(ctx, mw, mh, radius, bezelPx) {
         continue;
       }
 
-      // Smooth cubic meniscus curve: strongest near the rim, smoothly easing to 0 at bezel depth
+      // Pronounced convex meniscus curve: crisp optical lens bend along the outer bevel,
+      // tapering smoothly to exact flat interior at bezel depth
       const t = Math.max(0, Math.min(1, 1 - Math.max(0, inside) / bezel));
-      const mag = t * t * (3 - 2 * t) * (0.35 + 0.65 * t);
+      const mag = Math.pow(t, 1.55);
 
       // Finite-difference outward normal of the rounded-rect SDF
       const nxRaw = sdRoundedBox(px + eps, py, hx, hy, r) - sdRoundedBox(px - eps, py, hx, hy, r);
@@ -132,10 +133,10 @@ function createFilter(scales) {
   const id = `lg-filter-${++uid}`;
   const filter = document.createElementNS(SVG_NS, "filter");
   filter.setAttribute("id", id);
-  filter.setAttribute("x", "-6%");
-  filter.setAttribute("y", "-6%");
-  filter.setAttribute("width", "112%");
-  filter.setAttribute("height", "112%");
+  filter.setAttribute("x", "-8%");
+  filter.setAttribute("y", "-8%");
+  filter.setAttribute("width", "116%");
+  filter.setAttribute("height", "116%");
   filter.setAttribute("color-interpolation-filters", "sRGB");
 
   const feImage = document.createElementNS(SVG_NS, "feImage");
