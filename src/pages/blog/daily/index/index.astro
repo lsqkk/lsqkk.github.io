@@ -20,7 +20,7 @@ const articles = [...byUrl.values()];
 const tags = [...new Set(articles.flatMap(article => article.tags))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
 const months = Object.groupBy(articles, article => article.date.slice(0, 7));
 ---
-<BlogFeatureLayout title="知选 · 阅读档案" path="/blog/daily/" description="原「夸克日报」的知乎收藏。按主题回看，或用手上的几分钟挑出一组短读。">
+<BlogFeatureLayout title="知选" path="/blog/daily/" description="原「夸克日报」的知乎收藏。按主题回看，或用手上的几分钟挑出一组短读。">
   <div class="feature-stack" data-reading-archive>
     <div class="feature-panel feature-controls" data-archive-controls hidden>
       <label>搜索收藏 <input type="search" data-archive-search placeholder="标题、作者或主题" /></label>
@@ -48,7 +48,7 @@ const months = Object.groupBy(articles, article => article.date.slice(0, 7));
                 <li data-archive-entry data-tags={JSON.stringify(article.tags)} data-minutes={article.readTime}>
                   <p class="feature-meta archive-topic">{article.tags.join(' / ')}</p>
                   <h3><a href={article.url} target="_blank" rel="noopener noreferrer">{article.title}</a></h3>
-                  <p class="feature-meta">{article.author} · <time datetime={article.date}>{article.date}</time></p>
+                  <p class="feature-meta archive-author-row"><span>{article.author}</span><time datetime={article.date}>{article.date}</time></p>
                   <div class="archive-entry-footer">
                     <span>约 {article.readTime} 分钟</span>
                     <button type="button" aria-label={`已读状态：${article.title}`} aria-pressed="false" data-archive-read hidden>标为已读</button>

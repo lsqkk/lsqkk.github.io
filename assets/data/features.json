@@ -21,7 +21,7 @@
       ]
     },
     "decision": {
-      "name": "权衡 · 决策实验室",
+      "name": "权衡决策实验室",
       "href": "/tool/decision",
       "description": "比较几个方案的取舍，拖动偏好，看看结论在哪里改变。支持本地草稿与导出。",
       "icon": "branch",
@@ -517,7 +517,7 @@
       ]
     },
     "daily": {
-      "name": "知选 · 阅读档案",
+      "name": "知选阅读档案",
       "href": "/blog/daily/",
       "description": "回看原夸克日报的收藏，按主题和空闲时间挑选文章，生成一组短读清单。",
       "tags": [

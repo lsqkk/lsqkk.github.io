@@ -191,14 +191,8 @@ body.home-page .sidebar-welcome-panel {
 }
 
 .hero-avatar-link:hover::before {
-    border-color: rgba(59, 130, 246, 0.35);
+    border-color: color-mix(in srgb, var(--accent) 42%, transparent);
     box-shadow: none;
-    animation: avatar-ring-pulse 2.2s ease-in-out infinite;
-}
-
-@keyframes avatar-ring-pulse {
-    0%, 100% { transform: scale(1); opacity: 0.5; }
-    50% { transform: scale(1.06); opacity: 1; }
 }
 
 .hero-avatar {

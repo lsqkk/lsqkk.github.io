@@ -8,19 +8,13 @@
 }
 
 .project-head {
-  margin-bottom: 28px;
-  opacity: 0;
-  transform: translateY(12px);
-  animation: project-head-in 0.45s ease 0.06s forwards;
-}
-
-@keyframes project-head-in {
-  to { opacity: 1; transform: translateY(0); }
+  margin-bottom: 24px;
 }
 
 .project-head h1 {
   color: var(--text-main);
-  font-size: 2rem;
+  font-size: clamp(1.6rem, 3.2vw, 2rem);
+  font-weight: 680;
   margin: 0 0 8px;
 }
 
@@ -32,53 +26,31 @@
 
 /* ── Grid ── */
 .project-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
 }
 
 .project-card {
-  flex: 1 1 300px;
-  max-width: 420px;
-  min-width: 260px;
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl, 10px);
   box-shadow: none;
-
-  padding: 20px;
+  padding: 18px 20px;
   cursor: pointer;
-  transition: transform 0.28s ease, box-shadow 0.28s ease, background 0.28s ease, border-color 0.28s ease;
+  transition: background-color var(--duration-fast, 150ms) ease, border-color var(--duration-fast, 150ms) ease, scale 140ms var(--ease-out, ease-out);
   display: flex;
   flex-direction: column;
-  opacity: 0;
-  transform: translateY(16px);
-  animation: project-card-in 0.45s ease forwards;
-}
-
-.project-card:nth-child(1) { animation-delay: 0.04s; }
-.project-card:nth-child(2) { animation-delay: 0.08s; }
-.project-card:nth-child(3) { animation-delay: 0.12s; }
-.project-card:nth-child(4) { animation-delay: 0.16s; }
-.project-card:nth-child(5) { animation-delay: 0.20s; }
-.project-card:nth-child(6) { animation-delay: 0.24s; }
-.project-card:nth-child(7) { animation-delay: 0.28s; }
-.project-card:nth-child(8) { animation-delay: 0.32s; }
-.project-card:nth-child(9) { animation-delay: 0.36s; }
-.project-card:nth-child(10) { animation-delay: 0.40s; }
-.project-card:nth-child(11) { animation-delay: 0.44s; }
-.project-card:nth-child(12) { animation-delay: 0.48s; }
-
-@keyframes project-card-in {
-  to { opacity: 1; transform: translateY(0); }
 }
 
 .project-card:hover {
-  transform: translateY(-4px);
-  box-shadow: none;
   background: var(--surface-strong);
   border-color: var(--line-strong);
+}
+
+.project-card:active {
+  scale: 0.992;
 }
 
 .project-card-head {

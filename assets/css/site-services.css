@@ -38,8 +38,8 @@ quark-bot-trigger[hidden], .quark-site-dialog [hidden] { display: none !importan
     padding: 12px 16px;
     background: var(--surface-soft);
 }
-.quark-site-dialog header { border-bottom: 1px solid var(--line); }
-.quark-site-dialog footer { border-top: 1px solid var(--line); }
+.quark-site-dialog header { border-bottom: 1px solid color-mix(in srgb, var(--text-main) 9%, transparent); }
+.quark-site-dialog footer { border-top: 1px solid color-mix(in srgb, var(--text-main) 9%, transparent); }
 .quark-site-dialog header h2 { margin: 0; color: inherit; font-size: 1.45rem; }
 .quark-site-dialog small { color: var(--text-subtle); }
 .quark-site-dialog header small { color: var(--accent); font-weight: 700; letter-spacing: .08em; }
@@ -57,7 +57,7 @@ quark-bot-trigger[hidden], .quark-site-dialog [hidden] { display: none !importan
 .quark-site-dialog header button { min-width: 36px; font-size: 1.1rem; }
 .quark-site-dialog a { color: var(--accent); }
 .quark-site-dialog :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.quark-notice-body { overflow: auto; padding: 8px 16px 16px; }
+.quark-notice-body { overflow: auto; scrollbar-width: thin; padding: 8px 16px 16px; }
 .quark-notice-body h3 { margin: 14px 0 6px; font-size: 1rem; }
 .quark-notice-body p { margin: 4px 0; }
 .quark-notice-entry { padding: 8px 10px; border-bottom: 1px solid var(--line); }

@@ -15,49 +15,25 @@
 
 .section-title i {
     color: var(--text-soft);
-    font-size: 1.4rem;
-    transition: transform 0.4s ease, color 0.3s ease;
-}
-
-.section-title:hover i {
-    transform: rotate(15deg) scale(1.1);
-    color: var(--text-main);
-}
-
-.section-title::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    width: 0;
-    height: 2px;
-    background: linear-gradient(90deg, var(--accent), transparent);
-    border-radius: var(--radius-sm);
-    transition: width 0.4s ease;
-}
-
-.section-title:hover::after {
-    width: 120px;
+    font-size: 1.25rem;
 }
 
 .friend-icon {
-    transition: transform 0.4s ease, border-color 0.3s ease;
+    transition: border-color var(--duration-fast, 150ms) ease;
 }
 
 .friend-card:hover .friend-icon {
-    transform: scale(1.08) rotate(4deg);
     border-color: var(--accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .friend-card, .section-title i, .section-title::after {
+    .friend-card, .section-title i {
         animation: none !important;
         opacity: 1 !important;
         transform: none !important;
         transition: none !important;
     }
     .friend-card:hover { transform: none !important; }
-    .friend-card:hover .friend-icon { transform: none !important; }
 }
 
 .section-title .copy-hint {
@@ -93,18 +69,13 @@
     padding: 15px;
     position: relative;
     cursor: pointer;
-    transition: background 0.24s ease, border-color 0.24s ease, transform 0.24s ease;
-    border: 1px solid transparent;
+    transition: background-color var(--duration-fast, 150ms) ease, border-color var(--duration-fast, 150ms) ease;
+    border: 1px solid var(--line-soft);
 }
 
 .my-info-item:hover {
     background: var(--surface);
-    border-color: var(--line);
-    transform: translateY(-2px);
-}
-
-.my-info-item:active {
-    transform: translateY(0);
+    border-color: var(--line-strong);
 }
 
 .info-label {

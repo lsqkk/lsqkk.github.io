@@ -6,7 +6,9 @@
 }
 .glass-popover {
     --glass-solid: var(--surface-overlay, var(--surface-strong));
-    --glass-elevation: 0 7px 21px rgb(10 18 30 / .12);
+    --glass-elevation:
+        0 18px 44px rgb(10 18 30 / .14),
+        0 3px 10px rgb(10 18 30 / .06);
     box-shadow: var(--glass-elevation);
 }
 .glass-bar::before {
@@ -15,15 +17,15 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    --glass-opacity: var(--glass-bar-opacity, 84%);
-    --glass-blur: 10px;
+    --glass-opacity: var(--glass-bar-opacity, 78%);
+    --glass-blur: 18px;
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (color: color-mix(in srgb, black, transparent)) {
     @media (forced-colors: none) {
         .glass-surface, .glass-bar::before {
-            --glass-fill: color-mix(in srgb, var(--glass-solid) var(--glass-opacity, 88%), transparent);
-            -webkit-backdrop-filter: blur(var(--glass-blur, 10px));
-            backdrop-filter: blur(var(--glass-blur, 10px));
+            --glass-fill: color-mix(in srgb, var(--glass-solid) var(--glass-opacity, 82%), transparent);
+            -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) saturate(165%);
+            backdrop-filter: blur(var(--glass-blur, 16px)) saturate(165%);
         }
     }
 }
@@ -35,9 +37,27 @@
     }
 }
 
-/* Floating surfaces keep their own content and layout while the backdrop is enhanced. */
-:root { --floating-glass-light: 1.08; --floating-glass-scrim: rgb(8 13 23 / 20%); }
-:root[data-site-resolved-theme="dark"] { --floating-glass-light: 1.02; --floating-glass-scrim: rgb(8 13 23 / 26%); }
+/* Native-style Liquid Glass optical tokens (light & dark) */
+:root {
+    --floating-glass-light: 1.06;
+    --floating-glass-sat: 168%;
+    --floating-glass-blur: 16px;
+    --floating-glass-scrim: rgb(8 13 23 / 18%);
+    --floating-glass-rim-top: rgb(255 255 255 / 72%);
+    --floating-glass-rim-bottom: rgb(255 255 255 / 32%);
+    --floating-glass-edge: rgb(15 23 42 / 10%);
+    --floating-glass-ambient: 0 20px 48px -12px rgb(10 18 30 / 18%), 0 4px 12px -2px rgb(10 18 30 / 7%);
+}
+:root[data-site-resolved-theme="dark"] {
+    --floating-glass-light: 1.04;
+    --floating-glass-sat: 158%;
+    --floating-glass-blur: 20px;
+    --floating-glass-scrim: rgb(4 7 12 / 34%);
+    --floating-glass-rim-top: rgb(255 255 255 / 22%);
+    --floating-glass-rim-bottom: rgb(255 255 255 / 7%);
+    --floating-glass-edge: rgb(255 255 255 / 12%);
+    --floating-glass-ambient: 0 24px 56px -12px rgb(0 0 0 / 55%), 0 4px 14px -2px rgb(0 0 0 / 32%);
+}
 
 .qc-dialog { --floating-glass-base: var(--qc-paper); }
 #map-dialog { --floating-glass-base: var(--map-surface); }
@@ -45,13 +65,43 @@
 
 @media (forced-colors: none) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
     [data-floating-glass] {
-        /* Some tools set an opaque dialog background by ID. */
+        /* Layered specular Fresnel rim + inner bounce + soft ambient shadow */
         background-color: color-mix(in srgb, var(--floating-glass-base, var(--surface-overlay, var(--surface))) var(--floating-glass-fill, 62%), transparent) !important;
-        -webkit-backdrop-filter: blur(5px) brightness(var(--floating-glass-light));
-        backdrop-filter: var(--lg-filter-url, blur(0px)) blur(5px) brightness(var(--floating-glass-light));
+        -webkit-backdrop-filter: blur(var(--floating-glass-blur)) saturate(var(--floating-glass-sat)) brightness(var(--floating-glass-light));
+        backdrop-filter: var(--lg-filter-url, blur(0px)) blur(var(--floating-glass-blur)) saturate(var(--floating-glass-sat)) brightness(var(--floating-glass-light));
+        border-color: var(--floating-glass-edge) !important;
+        box-shadow:
+            inset 0 1px 0.5px var(--floating-glass-rim-top),
+            inset 0 -0.5px 0.5px var(--floating-glass-rim-bottom),
+            inset 1px 0 0.5px color-mix(in srgb, var(--floating-glass-rim-top) 45%, transparent),
+            var(--floating-glass-ambient);
     }
 
-    dialog[data-floating-glass]::backdrop { background-color: var(--floating-glass-scrim) !important; }
+    /* Size-adaptive frost: large panels read effortlessly, compact chips keep crisp lens refraction */
+    [data-floating-glass][data-floating-glass-size="panel"] {
+        --floating-glass-blur: 22px;
+        --floating-glass-sat: 176%;
+    }
+    [data-floating-glass][data-floating-glass-size="chip"] {
+        --floating-glass-blur: 12px;
+        --floating-glass-sat: 162%;
+    }
+
+    /* Subtle directional specular sheen across the top glass plane */
+    [data-floating-glass]:is(dialog, .glass-popover) {
+        background-image: linear-gradient(
+            162deg,
+            color-mix(in srgb, var(--floating-glass-rim-top) 18%, transparent) 0%,
+            transparent 42%,
+            color-mix(in srgb, var(--floating-glass-rim-bottom) 12%, transparent) 100%
+        );
+    }
+
+    dialog[data-floating-glass]::backdrop {
+        background-color: var(--floating-glass-scrim) !important;
+        -webkit-backdrop-filter: blur(3px);
+        backdrop-filter: blur(3px);
+    }
     .gallery-modal[data-floating-glass] .gallery-modal-main {
         background-color: color-mix(in srgb, var(--surface-soft) 20%, transparent);
     }

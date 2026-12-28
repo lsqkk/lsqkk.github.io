@@ -17,26 +17,36 @@
     display: grid;
     align-items: center;
     flex: 0 0 auto;
-    inline-size: 38px;
-    block-size: 22px;
+    inline-size: 40px;
+    block-size: 24px;
     padding: 2px;
     margin: 0;
-    border: 1px solid var(--line-strong);
+    border: 1px solid transparent;
     border-radius: 999px;
-    background: var(--surface-soft);
+    background: color-mix(in srgb, var(--text-main) 14%, transparent);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 10%);
     color: var(--text-subtle);
     cursor: pointer;
 }
 .app-switch::before {
     content: '';
-    inline-size: 14px;
-    block-size: 14px;
+    inline-size: 18px;
+    block-size: 18px;
     border-radius: 50%;
-    background: currentColor;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 22%), 0 1px 1px rgb(0 0 0 / 10%);
 }
-.app-switch:checked { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.app-switch:checked {
+    background: var(--accent);
+    border-color: transparent;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 14%);
+}
 .app-switch:checked::before { translate: 16px 0; }
 .app-switch:dir(rtl):checked::before { translate: -16px 0; }
+.app-switch:focus-visible {
+    outline: 2px solid var(--focus-ring, var(--accent));
+    outline-offset: 2px;
+}
 @media (prefers-reduced-motion: no-preference) {
     :where(html:not([data-motion="reduce"]) body:not(.reduce-motion)) .app-switch {
         transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out;

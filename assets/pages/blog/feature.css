@@ -42,6 +42,7 @@
 .blog-feature button:disabled { opacity: .6; cursor: default; }
 .blog-feature :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .feature-meta { color: var(--text-subtle); font-size: .9rem; }
+.archive-author-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .feature-list { list-style: none; margin: .5rem 0 0; padding: 0; }
 .feature-list > li {
   display: grid;

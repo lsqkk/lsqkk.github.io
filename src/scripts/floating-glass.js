@@ -15,13 +15,32 @@ function isVisible(surface) {
         (surface.dataset.glassSurface !== 'positioned' || overlayPositions.has(style.position));
 }
 
+function classifySurfaceSize(surface) {
+    const rect = surface.getBoundingClientRect();
+    const area = rect.width * rect.height;
+    if (area >= 65000 || rect.height >= 260) return 'panel';
+    if (area >= 12000 || rect.width >= 240) return 'sheet';
+    return 'chip';
+}
+
 async function enableRefraction(surface, state) {
     engine ??= import('../vendor/xcyberpunkx0-liquid-glass.mjs').catch(() => {
         engine = undefined;
     });
     const library = await engine;
     if (library && surfaces.get(surface) === state && surface.isConnected) {
-        state.glass = library.liquidGlass(surface, { scale: -0.8 * state.strength, passes: 1 });
+        const size = state.size || 'sheet';
+        const isLarge = size === 'panel';
+        // Subtle meniscus refraction: tighter on large panels so content stays razor sharp,
+        // richer curved-edge optics + gentle chromatic dispersion on desktop GPUs.
+        const scale = isLarge ? -0.52 * state.strength : -0.68 * state.strength;
+        const passes = state.strength >= 25 ? (isLarge ? 3 : 1) : 1;
+        state.glass = library.liquidGlass(surface, {
+            scale,
+            passes,
+            chroma: isLarge ? 1.8 : 0,
+            bezel: isLarge ? 22 : undefined,
+        });
     }
 }
 
@@ -41,14 +60,19 @@ function refresh() {
     for (const [surface, state] of surfaces) {
         if (open.has(surface) && state.strength === strength) continue;
         state.glass?.destroy();
-        if (!open.has(surface)) surface.removeAttribute('data-floating-glass');
+        if (!open.has(surface)) {
+            surface.removeAttribute('data-floating-glass');
+            surface.removeAttribute('data-floating-glass-size');
+        }
         surfaces.delete(surface);
     }
     for (const surface of visible) {
         if (surfaces.has(surface)) continue;
-        const state = { strength };
+        const size = classifySurfaceSize(surface);
+        const state = { strength, size };
         surfaces.set(surface, state);
         surface.setAttribute('data-floating-glass', '');
+        surface.setAttribute('data-floating-glass-size', size);
         if (strength) void enableRefraction(surface, state);
     }
 }

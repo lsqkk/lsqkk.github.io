@@ -1856,16 +1856,10 @@ label.toggle-label {
 /* ===== Stop button ===== */
 .stop-btn {
   color: var(--danger) !important;
-  animation: pulse-stop 1.5s infinite;
 }
 
 .stop-btn:hover {
-  background: rgba(231, 76, 60, 0.1) !important;
-}
-
-@keyframes pulse-stop {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
+  background: var(--danger-soft) !important;
 }
 
 /* ===== Star/note buttons on messages ===== */

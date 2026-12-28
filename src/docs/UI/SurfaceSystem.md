@@ -49,7 +49,12 @@
 - 系统 `prefers-contrast: more`
 - 站内 `floatingGlassEnabled === false` 或 `data-motion="reduce"`
 
-折射强度由用户设置 `floatingGlassRefraction` 控制，透明度由 `floatingGlassTransparency` 映射到 `--floating-glass-fill`。各工具对话框若自身设置了底色变量，可通过 `--floating-glass-base` 接入统一浮层玻璃（例如 `.qc-dialog`、`#map-dialog`、`#multiline-modal`）。
+折射强度由用户设置 `floatingGlassRefraction` 控制，透明度由 `floatingGlassTransparency` 映射到 `--floating-glass-fill`。`src/vendor/xcyberpunkx0-liquid-glass.mjs` 使用基于圆角矩形 SDF 的凸液面（meniscus）折射法线图（中心保持光学平坦无偏移，边缘 `10–24px` 平滑曲率折射），并配合 `floating-glass.js` 按浮层面积自适应分级（`panel` 大面板 `blur(22px) saturate(176%)` + 轻微色散，`sheet` 中等浮层 `blur(16px) saturate(168%)`，`chip` 紧凑浮层 `blur(12px) saturate(162%)`），叠加顶/底 Fresnel 高光内描边与柔和环境投影。各工具对话框若自身设置了底色变量，可通过 `--floating-glass-base` 接入统一浮层玻璃（例如 `.qc-dialog`、`#map-dialog`、`#multiline-modal`）。
+
+## 精密触感表单控件（滑块与开关）
+
+- **`glass-range`（`assets/css/glass-controls.css`）**：所有 `<input type="range">` 强制重置 `min-height: 0`、`height: 6px`、`padding: 0`，避免表单容器样式泄漏造成厚重扁平胶囊；采用实时进度填充轨道 + 18px 立体圆润高光滑块（hover/active/focus-visible 柔和光晕）。
+- **`.app-switch`（`assets/css/interaction.css`）**：采用无框实心轨道 + 白色悬浮圆钮开关，选中态填充 `var(--accent)` 并带柔和聚焦环。
 
 ## 历史兼容说明
 

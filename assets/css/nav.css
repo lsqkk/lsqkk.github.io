@@ -8,7 +8,7 @@
     display: flex;
     align-items: center;
     color: var(--text-main);
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid color-mix(in srgb, var(--text-main) 8%, transparent);
     transition: transform 0.24s ease, opacity 0.24s ease;
 }
 
@@ -78,30 +78,22 @@
 
 .header-nav-container::before,
 .header-nav-container::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 28px;
-    z-index: 2;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.2s ease;
+    content: none;
 }
 
-.header-nav-container::before {
-    left: 0;
-    background: linear-gradient(to right, var(--surface-strong), transparent);
+.header-nav-container.scroll-left {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 100%);
 }
 
-.header-nav-container::after {
-    right: 0;
-    background: linear-gradient(to left, var(--surface-strong), transparent);
+.header-nav-container.scroll-right {
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
 }
 
-.header-nav-container.scroll-left::before,
-.header-nav-container.scroll-right::after {
-    opacity: 1;
+.header-nav-container.scroll-left.scroll-right {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
 }
 
 .header-nav {

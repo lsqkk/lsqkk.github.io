@@ -1,22 +1,11 @@
-:root {
-    --primary-color: rgba(212, 212, 212, 0.8);
-    --glass-bg: rgba(255, 255, 255, 0.1);
-    --shadow: 0 8px 32px 0 rgba(57, 57, 57, 0.37);
-}
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-body {
+body.log-page {
     min-height: 100vh;
+    margin: 0;
     background: var(--page-bg);
-    background-size: cover;
+    color: var(--text-main);
     display: flex;
     justify-content: center;
-    padding: 2rem;
+    padding: 0 var(--page-gutter, 20px) 48px;
 }
 
 /* ════════════════════════════════════════
@@ -695,12 +684,12 @@ body { background: var(--page-bg); }
 }
 .tag:hover { transform: none; box-shadow: none; }
 .tag.update { background: var(--accent-soft); color: var(--accent); border: 1px solid transparent; }
-.tag.optimize { background: var(--ok-soft); color: var(--ok); border: 1px solid transparent; }
+.tag.optimize { background: var(--ok-soft); color: color-mix(in srgb, var(--ok) 84%, var(--text-main)); border: 1px solid transparent; }
 .tag.add { background: var(--violet-soft); color: var(--violet); border: 1px solid transparent; }
-.tag.fix { background: var(--danger-soft); color: var(--danger); border: 1px solid transparent; }
+.tag.fix { background: var(--danger-soft); color: color-mix(in srgb, var(--danger) 84%, var(--text-main)); border: 1px solid transparent; }
 .tag.default { background: var(--surface-soft); color: var(--text-subtle); border: 1px solid transparent; }
 .entry-hash {
-  color: var(--text-soft);
+  color: var(--text-subtle);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
 }

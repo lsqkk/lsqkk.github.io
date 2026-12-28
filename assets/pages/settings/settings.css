@@ -44,7 +44,7 @@
     padding: 6px 0;
 }
 .settings-rows > :is(.setting-field, .toggle-card) + :is(.setting-field, .toggle-card) { border-top: 1px solid var(--line); }
-.setting-field > :is(input, select, textarea) {
+.setting-field > :is(input:not([type="range"]), select, textarea) {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
@@ -71,14 +71,12 @@
 .settings-appearance-fields > :is(.setting-field, .toggle-card) { border-bottom: 1px solid var(--line-soft); }
 .settings-appearance-fields > .setting-field { grid-template-columns: minmax(0, 1fr) minmax(0, 58%); }
 .settings-floating-glass { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--line); }
-.settings-slider { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; }
-.settings-slider > span { display: flex; justify-content: space-between; gap: 8px; }
-.settings-slider [data-range-value] { color: var(--text-subtle); font-variant-numeric: tabular-nums; }
+.settings-slider { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; padding-block: 10px; }
+.settings-slider > span { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .86rem; }
+.settings-slider [data-range-value] { color: var(--text-subtle); font-variant-numeric: tabular-nums; font-size: .82rem; }
 .settings-slider > input[type="range"] {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
+    width: 100%;
+    margin: 6px 0 2px;
     accent-color: var(--accent);
 }
 .settings-home-display { scroll-margin-top: 85px; margin-top: 15px; padding-top: 10px; border-top: 1px solid var(--line); }

@@ -296,6 +296,32 @@ function runStaticCssAudit() {
           snippet: trimmed.slice(0, 140),
         });
       }
+
+      // 6. Decorative infinite pulse/ping/blink animations (deslop-ui)
+      if (/animation(?:-name)?\s*:[^;]*(?:\bpulse\b|\bping\b|\bblink\b)[^;]*\binfinite\b/i.test(line) && !/quark-bot-blink/i.test(line)) {
+        issues.push({
+          source: 'static-css',
+          route: rel,
+          rule: 'css-pulsing-dot',
+          severity: 'warn',
+          selector: `${rel}:${i + 1}`,
+          message: '避免装饰性无限脉冲/闪烁动画（如 pulsing dot）',
+          snippet: trimmed.slice(0, 140),
+        });
+      }
+
+      // 7. Font-weight shift on hover (layout shift risk)
+      if (/:hover\b[^{]*\{[^}]*font-weight\s*:/i.test(line)) {
+        issues.push({
+          source: 'static-css',
+          route: rel,
+          rule: 'css-hover-weight-shift',
+          severity: 'warn',
+          selector: `${rel}:${i + 1}`,
+          message: '悬停切换 font-weight 会导致宽度抖动，建议改用颜色/底色或描边',
+          snippet: trimmed.slice(0, 140),
+        });
+      }
     }
   }
   return issues;
@@ -666,9 +692,9 @@ function evaluatePageInBrowser({ thresholds, theme }) {
       push('a11y-img-alt', 'warn', sel, `图片缺少 alt 属性（装饰图请写 alt=""）src=${(el.getAttribute('src') || '').slice(0, 48)}`, '');
     }
 
-    // 14. transition: all (only when transition-duration > 0 to avoid UA default noise)
+    // 14. transition: all (only when transition-duration > 0.001s to avoid reduced-motion 1e-5s UA noise)
     const transDur = parseFloat(style.transitionDuration) || 0;
-    if (style.transitionProperty === 'all' && transDur > 0 && !seenTransition.has(sel) && seenTransition.size < 3) {
+    if (style.transitionProperty === 'all' && transDur > 0.001 && !seenTransition.has(sel) && seenTransition.size < 3) {
       seenTransition.add(sel);
       push('transition-all', 'warn', sel, `计算样式为 transition: all ${style.transitionDuration}，建议改为具体属性`, style.transitionDuration);
     }
@@ -701,6 +727,43 @@ function evaluatePageInBrowser({ thresholds, theme }) {
         push('touch-target', 'warn', sel, `小屏触控按钮高度仅 ${Math.round(rect.height)}px（建议 ≥ 32px，理想 40-44px）`, `${Math.round(rect.height)}px`);
       }
     }
+
+    // 20. Chunky range slider track guard (prevents min-height leakage onto <input type="range">)
+    if (tag === 'INPUT' && (el.getAttribute('type') || '').toLowerCase() === 'range' && isVisible(el)) {
+      const h = rect.height;
+      if (h > 28) {
+        push('glass-range-proportion', 'warn', sel, `滑块轨道高度 ${Math.round(h)}px 过厚（可能是 min-height 泄漏导致视觉扁平臃肿，建议 ≤ 24px）`, `${Math.round(h)}px`);
+      }
+    }
+
+    // 21. Deslop: Emoji used as UI/navigation icon
+    if (/^(BUTTON|A|H1|H2)$/.test(tag) && isVisible(el) && !el.closest('article, .post-content, .dynamic-content, .message-content')) {
+      const directEmoji = directText.match(/\p{Extended_Pictographic}/u);
+      if (directEmoji && /^(HEADER|NAV)$/.test(el.closest('header, nav')?.tagName || '')) {
+        push('no-emoji-ui-icon', 'warn', sel, `导航/标题按钮含 Emoji 图标 "${directEmoji[0]}"，请改用统一 SVG 图标`, directEmoji[0]);
+      }
+    }
+
+    // 22. Deslop: Sparkle icons
+    if (el.matches('i.fa-sparkles, i.fa-wand-magic-sparkles, svg[class*="sparkle" i], [data-icon*="sparkle" i]')) {
+      push('no-sparkle-icon', 'warn', sel, '避免使用 sparkle 装饰性星标图标，请选择匹配语义的图标', '');
+    }
+
+    // 23. Deslop: Decorative ¶ / § or separator joins (· / |) in headings/meta
+    if (/^(H1|H2|H3|H4)$/.test(tag) && isVisible(el) && !el.closest('article, .post-content')) {
+      if (/[¶§]/.test(directText)) {
+        push('no-decorative-symbol', 'warn', sel, `标题含装饰性符号 "${directText.match(/[¶§]/)[0]}"`, directText.slice(0, 24));
+      }
+      if (/\s[·|]\s/.test(directText)) {
+        push('no-separator-join', 'warn', sel, `标题使用分隔符拼接 "${directText.slice(0, 30)}"，建议改用排版层级或间距`, directText.slice(0, 30));
+      }
+    }
+  }
+
+  // 24. Deslop: Nested open modal dialogs
+  const openModals = [...document.querySelectorAll('dialog[open]')].filter((d) => isVisible(d));
+  if (openModals.length > 1) {
+    push('no-nested-modal', 'error', openModals.map(getSelector).join(', '), `同时打开了 ${openModals.length} 个 dialog 弹窗，禁止模态框叠加嵌套`, `${openModals.length}`);
   }
 
   return issues;
