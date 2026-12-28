@@ -1,11 +1,28 @@
 /* Local-only reading aids. No network, no automatic page jumps. */
 (() => {
+  const NARROW_KEY = 'quark_reading_narrow';
+  const SCALE_KEY = 'quark_reading_scale';
+  const SCALES = [
+    { id: 'normal', label: 'A', title: '当前默认字号，点击放大' },
+    { id: 'large', label: 'A+', title: '当前大字号，点击切至小字号' },
+    { id: 'small', label: 'A-', title: '当前小字号，点击恢复默认字号' },
+  ];
+
+  function readPref(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function savePref(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* ignore storage errors */ }
+  }
+
   function init() {
     const content = document.querySelector('.post-content');
     if (!content || document.querySelector('.reading-compass')) return;
     const toolbar = document.createElement('div');
     toolbar.className = 'reading-compass';
-    toolbar.innerHTML = '<button class="reading-measure" type="button" aria-pressed="false" title="切换为更短的正文行宽">收窄行宽</button>';
+    toolbar.innerHTML =
+      '<button class="reading-measure" type="button" aria-pressed="false" title="切换为更短的正文行宽">收窄行宽</button>' +
+      '<button class="reading-font-scale" type="button" aria-label="切换正文字号">A</button>';
     const tools = document.querySelector('[data-post-reading-tools]');
     if (tools) {
       tools.append(toolbar);
@@ -18,13 +35,38 @@
       };
       wide.addEventListener('change',place); place();
     } else content.before(toolbar);
+
     const measure = toolbar.querySelector('.reading-measure');
-    measure.addEventListener('click', () => {
-      const before = toolbar.getBoundingClientRect().top;
-      const narrow = document.body.classList.toggle('reading-narrow');
+    const applyNarrow = (narrow) => {
+      document.body.classList.toggle('reading-narrow', narrow);
       measure.setAttribute('aria-pressed', String(narrow));
       measure.textContent = narrow ? '舒展行宽' : '收窄行宽';
       measure.title = narrow ? '恢复正文默认行宽' : '切换为更短的正文行宽';
+    };
+    applyNarrow(readPref(NARROW_KEY) === '1');
+    measure.addEventListener('click', () => {
+      const before = toolbar.getBoundingClientRect().top;
+      const narrow = !document.body.classList.contains('reading-narrow');
+      applyNarrow(narrow);
+      savePref(NARROW_KEY, narrow ? '1' : '0');
+      window.scrollBy({top:toolbar.getBoundingClientRect().top-before,behavior:'instant'});
+    });
+
+    const scaleBtn = toolbar.querySelector('.reading-font-scale');
+    let scaleIndex = Math.max(0, SCALES.findIndex(s => s.id === readPref(SCALE_KEY)));
+    const applyScale = () => {
+      const scale = SCALES[scaleIndex];
+      document.body.dataset.readingScale = scale.id;
+      scaleBtn.textContent = scale.label;
+      scaleBtn.title = scale.title;
+      scaleBtn.setAttribute('aria-pressed', String(scale.id !== 'normal'));
+    };
+    applyScale();
+    scaleBtn.addEventListener('click', () => {
+      const before = toolbar.getBoundingClientRect().top;
+      scaleIndex = (scaleIndex + 1) % SCALES.length;
+      applyScale();
+      savePref(SCALE_KEY, SCALES[scaleIndex].id);
       window.scrollBy({top:toolbar.getBoundingClientRect().top-before,behavior:'instant'});
     });
 

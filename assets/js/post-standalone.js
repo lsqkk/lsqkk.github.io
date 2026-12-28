@@ -389,6 +389,21 @@ async function loadRelatedPosts() {
     }
 }
 
+var relatedSectionCounter = 0;
+
+/**
+ * @param {string} value
+ * @returns {string}
+ */
+function escapePostHtml(value) {
+    return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 /**
  * @param {string} containerId
  * @param {Array<{title:string,file:string,date:string}>} posts
@@ -398,20 +413,20 @@ function renderRelatedList(containerId, posts, label) {
     var container = document.getElementById(containerId);
     if (!container) return;
     if (!posts || posts.length === 0) return;
-    var sectionId = containerId + '-items';
+    var sectionId = containerId + '-items-' + (++relatedSectionCounter);
     var html = '<div class="related-section">';
-    html += '<button class="related-toggle" type="button" aria-expanded="false" onclick="toggleRelatedSection(this)">';
-    html += '<span class="related-toggle-icon">▶</span> ';
-    html += '<span class="related-section-title">' + label + '</span>';
+    html += '<button class="related-toggle" type="button" aria-expanded="false" aria-controls="' + sectionId + '" onclick="toggleRelatedSection(this)">';
+    html += '<span class="related-toggle-icon" aria-hidden="true">▶</span> ';
+    html += '<span class="related-section-title">' + escapePostHtml(label) + '</span>';
     html += '<span class="related-count">' + posts.length + '</span>';
     html += '</button>';
     html += '<div class="related-items" id="' + sectionId + '" hidden>';
     posts.forEach(function (p) {
-        var slug = p.file.replace(/\.md$/i, '');
-        var href = '/posts/' + slug;
-        html += '<a class="related-post-item" href="' + href + '">' +
-                p.title +
-                '<span class="related-post-date">' + (p.date || '') + '</span>' +
+        var slug = String(p.file || '').replace(/\.md$/i, '');
+        var href = '/posts/' + encodeURI(slug);
+        html += '<a class="related-post-item" href="' + escapePostHtml(href) + '">' +
+                escapePostHtml(p.title) +
+                '<span class="related-post-date">' + escapePostHtml(p.date || '') + '</span>' +
                 '</a>';
     });
     html += '</div></div>';
@@ -472,6 +487,8 @@ function showToast(message) {
     var toast = document.createElement('div');
     toast.id = 'post-toast';
     toast.className = 'post-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
     toast.textContent = message;
     document.body.appendChild(toast);
 
@@ -487,11 +504,37 @@ function showToast(message) {
     }, 2200);
 }
 
-// 复制链接
+// 复制链接（含非安全上下文回退）
 function copyLink() {
-    navigator.clipboard.writeText(window.location.href).then(function () {
-        showToast('链接已复制');
-    }).catch(function () {
+    var url = window.location.href;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(url).then(function () {
+            showToast('链接已复制');
+        }).catch(function () {
+            fallbackCopyText(url);
+        });
+        return;
+    }
+    fallbackCopyText(url);
+}
+
+/**
+ * @param {string} text
+ */
+function fallbackCopyText(text) {
+    try {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        area.style.pointerEvents = 'none';
+        document.body.appendChild(area);
+        area.select();
+        var ok = document.execCommand('copy');
+        area.remove();
+        showToast(ok ? '链接已复制' : '复制失败');
+    } catch (e) {
         showToast('复制失败');
-    });
+    }
 }

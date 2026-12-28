@@ -979,19 +979,19 @@
     },
     {
         "title": "洞穴之外",
-        "description": "洞穴之外",
+        "description": "在苏州读《理想国》时写下的随感：地铁里的手机屏幕、直播间的影子游戏，以及走出信息茧房为什么这么难。",
         "file": "2025/2511.md",
         "date": "2025-03-09",
         "tags": [
             "书评"
         ],
         "columns": [],
-        "wordCount": 4090,
+        "wordCount": 2142,
         "cover": "https://cn.bing.com/th?id=OHR.Latern2022_ZH-CN0112710917_1366x768.jpg"
     },
     {
         "title": "这真的是个“低门槛”时代吗",
-        "description": "这真的是个“低门槛”时代吗",
+        "description": "看完 @梦之泽 关于《哪吒2》的讨论，结合我寒假用 AI 一周搭起博客的经历，聊聊技术“低门槛”背后被抬高的上限。",
         "file": "2025/2507.md",
         "date": "2025-03-08",
         "tags": [
@@ -1000,39 +1000,12 @@
             "随笔"
         ],
         "columns": [],
-        "wordCount": 2890,
+        "wordCount": 2169,
         "cover": "https://cn.bing.com/th?id=OHR.OkefenokeeSwamp_ZH-CN3640203783_1366x768.jpg"
     },
     {
-        "title": "奇夸克全面接入DeepSeek",
-        "description": "奇夸克全面接入DeepSeek",
-        "file": "2025/2506.md",
-        "date": "2025-02-28",
-        "tags": [
-            "人工智能",
-            "网站开发",
-            "网站"
-        ],
-        "columns": [],
-        "wordCount": 855,
-        "cover": "https://cn.bing.com/th?id=OHR.TafilaletOasis_ZH-CN9143950935_1366x768.jpg"
-    },
-    {
-        "title": "博客移动端App正式上线",
-        "description": "博客移动端App正式上线",
-        "file": "2025/2504.md",
-        "date": "2025-02-22",
-        "tags": [
-            "网站",
-            "软件开发"
-        ],
-        "columns": [],
-        "wordCount": 1017,
-        "cover": "https://cn.bing.com/th?id=OHR.Buritaca_ZH-CN7178457066_1366x768.jpg"
-    },
-    {
         "title": "2025 年西交校园大使宣讲总结",
-        "description": "2025 年西交校园大使宣讲总结",
+        "description": "寒假一个人回徐州七中做西交宣讲：准备、现场问答、偶遇小时候围棋班的老同学，以及一点复盘。",
         "file": "2025/2505.md",
         "date": "2025-02-06",
         "tags": [
@@ -1040,7 +1013,7 @@
             "升学与志愿"
         ],
         "columns": [],
-        "wordCount": 2448,
+        "wordCount": 1162,
         "cover": "https://cn.bing.com/th?id=OHR.MalaysiaTwinTowers_ZH-CN1989513449_1366x768.jpg"
     },
     {
@@ -1081,7 +1054,7 @@
     },
     {
         "title": "交大之夜",
-        "description": "交大之夜",
+        "description": "晚上在西安交大校园里走一圈：钱图、主楼 E、东南田径场和梧桐苑的灯火。",
         "file": "2025/2502.md",
         "date": "2024-10-01",
         "tags": [
@@ -1089,7 +1062,7 @@
             "随笔"
         ],
         "columns": [],
-        "wordCount": 1825,
+        "wordCount": 1195,
         "cover": "https://cn.bing.com/th?id=OHR.CaribouChristmas_ZH-CN6264028572_1366x768.jpg"
     },
     {
@@ -1130,7 +1103,7 @@
             "历史"
         ],
         "columns": [],
-        "wordCount": 6197,
+        "wordCount": 6196,
         "cover": "https://cn.bing.com/th?id=OHR.OldFortress_ZH-CN6469523538_1366x768.jpg"
     },
     {
@@ -1142,7 +1115,7 @@
             "物理"
         ],
         "columns": [],
-        "wordCount": 5193,
+        "wordCount": 5194,
         "cover": "https://cn.bing.com/th?id=OHR.Tetouan_ZH-CN6795834080_1366x768.jpg"
     },
     {

@@ -134,7 +134,7 @@ try {
         ) : (
           <h1 class="post-title-main">{postTitle}</h1>
         )}
-        {postDescription && <>
+        {postDescription && postDescription.trim() !== postTitle.trim() && <>
           <button class="post-description-trigger" type="button" popovertarget="post-description" aria-label="文章简介">
             <span aria-hidden="true">i</span>
           </button>
