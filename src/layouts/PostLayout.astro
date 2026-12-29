@@ -101,6 +101,7 @@ try {
     <SiteNavigation />
     <script is:inline src="/assets/js/copyright-injector.js"></script>
     <script is:inline async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" defer></script>
+    <script is:inline defer src="/assets/js/site-stats.js"></script>
     <link id="post-math-style" rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/KaTeX/0.16.9/katex.min.css" media="print" onload="this.media = 'all'" />
   </head>
 
@@ -148,9 +149,10 @@ try {
           <div id="post-date" class="post-meta-item">发表于 {date}</div>
         </div>
         <div class="post-meta-right">
-          <div class="post-meta-item">
+          <div class="post-meta-item" data-stats-container>
             <i class="fa-regular fa-eye post-meta-view-icon"></i>
-            <span id="busuanzi_value_page_pv"></span>
+            <span data-stat-server="page_pv" hidden></span>
+            <span id="busuanzi_value_page_pv" data-stat-fallback="page_pv"></span>
           </div>
           <div class="post-meta-item" id="post-wordcount">{wordCount}字 · {readTime}min</div>
         </div>

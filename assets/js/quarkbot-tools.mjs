@@ -1,5 +1,8 @@
 import { loadSiteNotices, organizeNotices, getNoticeTimers } from './site-notices.mjs';
 import { createDesk, deskPostFromMeta, readDesk } from './reading-desk-store.mjs';
+import { getFeatureGroups, loadFeatureRegistry } from './feature-catalog.mjs';
+
+const API_BASE = '__API_BASE__';
 
 const appearance = {
     theme: {
@@ -61,6 +64,15 @@ const SITE_DESTINATIONS = {
     markdown: { label: 'Markdown 编辑器', href: '/tool/markdown/', desc: '支持多人协同编辑与 PDF 导出' },
     ocr: { label: '浏览器 OCR', href: '/tool/ocr/', desc: '本地图片文字识别，结果可送往 Markdown' },
     decision: { label: '权衡决策实验室', href: '/tool/decision/', desc: '多维度权重比较与偏好沙盘' },
+    calculator: { label: '高级科学计算器', href: '/tool/calculator/', desc: '表达式计算、方程求解、微积分与矩阵运算' },
+    ref: { label: '参考文献生成', href: '/tool/ref/', desc: '批量整理、排序和导出中文参考文献' },
+    audio2txt: { label: '语音转文字', href: '/tool/audio2txt/', desc: '实时转写与口语整理工具' },
+    chatAnalyzer: { label: '聊天记录分析', href: '/tool/chat-analyzer/', desc: '生成词云，回查聊天原句' },
+    spySignal: { label: '谍报风云', href: '/games/spy-signal/', desc: '多人联机词语推理对战游戏' },
+    gomoku: { label: '五子棋', href: '/games/5ziqi/', desc: '支持在线联机的五子棋' },
+    share: { label: '跨设备快传', href: '/a/share/', desc: '基于 WebRTC 的点对点文件互传' },
+    panorama360: { label: '360° 全景交大', href: '/a/360/', desc: '沉浸式交大校园全景漫游' },
+    musicVisualizer: { label: '音乐可视化', href: '/a/music-visualizer/', desc: '频谱分析、声谱图与片段循环' },
     oj: { label: 'QuarkOJ', href: '/a/oj/', desc: '在线算法练习与题目讨论' },
     qai: { label: 'QAI WebUI', href: '/a/qai/', desc: '高级 AI 工作台与参数配置' },
     terminal: { label: 'Quark 终端', href: '/a/terminal/', desc: '命令行交互与站点工具' },
@@ -230,35 +242,139 @@ export function getQuarkBotTools(query, { includePage, showReadingResults, showA
         }, ['title', 'minutes']));
     }
 
-    // 4. 站点工具 / 游戏 / 更新日志实时目录
-    if (/工具|游戏|更新日志|最近更新|有什么好玩的|有哪些功能|目录|tools?|games?|changelog|updates?/i.test(query)) {
-        tools.push(tool('read_site_directory', '读取奇夸克站内工具、小游戏或最近更新日志的真实目录数据。', '正在查阅站内目录…', async (args) => {
-            const category = String(args.category || 'tools');
-            if (category === 'games') {
-                const data = await fetchJsonSafe('/assets/pages/games/game.json');
-                const items = Array.isArray(data) ? data : (data?.games || data?.items || []);
-                return {
-                    result: { category: 'games', items: items.slice(0, 12).map((g) => ({ title: g.title || g.name, desc: g.desc || g.description || '', href: g.url || g.href || '/games/' })) },
-                    detail: `${Math.min(12, items.length)} 款游戏`,
-                };
-            }
-            if (category === 'log') {
+    // 4. 站点工具 / 游戏 / 实验室 / 博客 / 更新日志实时目录（读取统一 feature-catalog 注册表）
+    if (/工具|游戏|实验室|功能|模块|更新日志|最近更新|有什么好玩的|有哪些(?:功能|工具|游戏|项目)|目录|tools?|games?|labs?|changelog|updates?/i.test(query)) {
+        tools.push(tool('read_site_directory', '读取奇夸克站内工具、小游戏、实验室、博客入口或更新日志的真实目录数据（来自全站统一功能注册表）。', '正在查阅站内目录…', async (args) => {
+            const rawCategory = String(args.category || 'tools').toLowerCase();
+            if (rawCategory === 'log') {
                 const data = await fetchJsonSafe('/assets/data/log.json');
                 const items = Array.isArray(data) ? data : [];
                 return {
-                    result: { category: 'log', items: items.slice(0, 8) },
+                    result: { category: 'log', total: items.length, items: items.slice(0, 8) },
                     detail: `${Math.min(8, items.length)} 条更新记录`,
                 };
             }
-            const data = await fetchJsonSafe('/assets/pages/tool/tool.json');
-            const items = Array.isArray(data) ? data : (data?.tools || data?.items || []);
+            const registry = await loadFeatureRegistry();
+            const mapGroups = (dir) => getFeatureGroups(registry, dir).flatMap((group) =>
+                group.items.map((item) => ({
+                    name: item.name,
+                    desc: item.description || '',
+                    group: group.name,
+                    tags: item.tags || [],
+                    href: /^https?:/.test(item.href) ? item.href : new URL(item.href, location.origin).href,
+                })),
+            );
+            const dirMap = { tools: 'tool', tool: 'tool', games: 'games', game: 'games', labs: 'a', lab: 'a', a: 'a', blog: 'blog' };
+            if (rawCategory === 'all') {
+                const toolsList = mapGroups('tool');
+                const gamesList = mapGroups('games');
+                const labsList = mapGroups('a');
+                const blogList = mapGroups('blog');
+                return {
+                    result: {
+                        category: 'all',
+                        counts: { tools: toolsList.length, games: gamesList.length, labs: labsList.length, blog: blogList.length },
+                        tools: toolsList.slice(0, 10),
+                        games: gamesList.slice(0, 10),
+                        labs: labsList.slice(0, 10),
+                        blog: blogList.slice(0, 8),
+                    },
+                    detail: `工具 ${toolsList.length} · 游戏 ${gamesList.length} · 实验室 ${labsList.length}`,
+                };
+            }
+            const dir = dirMap[rawCategory] || 'tool';
+            const items = mapGroups(dir);
+            const labelMap = { tool: '工具', games: '游戏', a: '实验室项目', blog: '板块' };
             return {
-                result: { category: 'tools', items: items.slice(0, 15).map((t) => ({ title: t.title || t.name, desc: t.desc || t.description || '', href: t.url || t.href || '/tool/' })) },
-                detail: `${Math.min(15, items.length)} 个工具`,
+                result: { category: rawCategory, total: items.length, items: items.slice(0, 24) },
+                detail: `${items.length} 个${labelMap[dir] || '项目'}`,
             };
         }, {
-            category: { type: 'string', enum: ['tools', 'games', 'log'], description: '要查阅的目录类别：tools（工具）、games（游戏）、log（最近更新日志）' },
+            category: {
+                type: 'string',
+                enum: ['tools', 'games', 'labs', 'blog', 'log', 'all'],
+                description: '要查阅的目录类别：tools（工具）、games（游戏）、labs（实验室）、blog（博客更多板块）、log（最近更新日志）、all（全站概览）',
+            },
         }, ['category']));
+    }
+
+    // 4b. 实时访问量与站点统计（读取自建 /api/stats，无副作用）
+    if (/访问量|浏览量|阅读量|访客|热度|多少人看|统计|PV|UV|stats|visitors?|views?/i.test(query)) {
+        tools.push(tool('get_site_stats', '读取奇夸克博客的实时访问统计（全站总 PV、总 UV 以及当前页面浏览量）。', '正在读取访问统计…', async () => {
+            const path = location.pathname || '/';
+            const data = await fetchJsonSafe(`${API_BASE}/api/stats?path=${encodeURIComponent(path)}`);
+            if (!data || !data.ok) {
+                return { result: { error: '暂时无法连接统计服务器。' }, detail: '统计服务不可用' };
+            }
+            return {
+                result: {
+                    site_pv: data.site_pv,
+                    site_uv: data.site_uv,
+                    page_pv: data.page_pv,
+                    path: data.path,
+                    source: data.source,
+                },
+                detail: `PV ${data.site_pv} · UV ${data.site_uv}`,
+            };
+        }));
+    }
+
+    // 4c. 文章筛选与最新文章查询（读取 /json/posts.json）
+    if (/文章|博文|教程|专栏|标签|最近发了|最新文章|posts?|articles?/i.test(query)) {
+        tools.push(tool('query_posts', '查询博客文章索引（/json/posts.json），支持按关键词、标签或专栏筛选，默认返回最新发布文章。', '正在查询文章库…', async (args) => {
+            const data = await fetchJsonSafe('/json/posts.json');
+            const list = Array.isArray(data) ? data : [];
+            const kw = String(args.keyword || '').trim().toLowerCase();
+            const tag = String(args.tag || '').trim().toLowerCase();
+            const limit = Math.min(12, Math.max(1, Number(args.limit) || 6));
+            const filtered = list.filter((p) => {
+                const tags = (p.tags || []).map((t) => String(t).toLowerCase());
+                const cols = (p.columns || []).map((c) => String(c).toLowerCase());
+                if (tag && !tags.some((t) => t.includes(tag)) && !cols.some((c) => c.includes(tag))) return false;
+                if (kw) {
+                    const hay = `${p.title || ''} ${p.description || ''} ${p.summary || ''} ${tags.join(' ')} ${cols.join(' ')}`.toLowerCase();
+                    if (!hay.includes(kw)) return false;
+                }
+                return true;
+            });
+            filtered.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+            const items = filtered.slice(0, limit).map((p) => ({
+                title: p.title,
+                date: p.date || '',
+                tags: p.tags || [],
+                wordCount: p.wordCount || 0,
+                desc: String(p.description || p.summary || '').slice(0, 120),
+                href: p.file ? new URL(`/posts/${p.file.replace(/\.md$/, '')}`, location.origin).href : `${location.origin}/posts/`,
+            }));
+            return {
+                result: { totalPosts: list.length, matched: filtered.length, items },
+                detail: `匹配 ${filtered.length} 篇（返回 ${items.length} 篇）`,
+            };
+        }, {
+            keyword: { type: 'string', description: '可选关键词，匹配标题、简介、标签或专栏' },
+            tag: { type: 'string', description: '可选标签或专栏名' },
+            limit: { type: 'number', description: '返回数量（1-12，默认 6）' },
+        }));
+    }
+
+    // 4d. 站长最新动态（读取 /assets/data/dt.json）
+    if (/动态|近况|站长最近|最近在干嘛|说说|moments?|dynamics?/i.test(query)) {
+        tools.push(tool('read_recent_dynamics', '读取站长最近发布的动态列表（/assets/data/dt.json）。', '正在读取最新动态…', async (args) => {
+            const data = await fetchJsonSafe('/assets/data/dt.json');
+            const list = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+            const limit = Math.min(10, Math.max(1, Number(args.limit) || 5));
+            const items = list.slice(0, limit).map((d) => ({
+                date: d.date || d.time || '',
+                content: String(d.content || d.text || d.title || '').replace(/\s+/g, ' ').slice(0, 180),
+                ...(d.id ? { href: new URL(`/blog/dt/${d.id}`, location.origin).href } : {}),
+            }));
+            return {
+                result: { total: list.length, items },
+                detail: `最近 ${items.length} 条动态`,
+            };
+        }, {
+            limit: { type: 'number', description: '返回动态数量（1-10，默认 5）' },
+        }));
     }
 
     // 5. 一键站内导航卡片

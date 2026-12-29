@@ -13,6 +13,7 @@ import quarkbotFree from '../api/quarkbot-free.js';
 import r2Presign from '../api/r2-presign.js';
 import resources from '../api/resources.js';
 import share from '../api/share.js';
+import stats from '../api/stats.js';
 import turnstileVerify from '../api/turnstile-verify.js';
 import updates from '../api/updates.js';
 
@@ -34,6 +35,7 @@ const routes = new Map([
   ['/api/r2-presign', r2Presign],
   ['/api/resources', resources],
   ['/api/share', share],
+  ['/api/stats', stats],
   ['/api/turnstile-verify', turnstileVerify],
   ['/api/updates', updates],
 ]);

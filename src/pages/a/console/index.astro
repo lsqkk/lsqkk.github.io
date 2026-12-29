@@ -1,10 +1,5 @@
 ---
-import fs from "node:fs/promises";
-import path from "node:path";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
-
-const navConfigPath = path.join(process.cwd(), "src", "config", "json", "nav.json");
-const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
 ---
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -15,24 +10,21 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
     <title>控制台 - {SITE_TITLE}</title>
     <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
     <link rel="stylesheet" href="/assets/pages/a/admin-users/admin-users.css" />
-    <script is:inline define:vars={{ navConfig }}>
-      window.__NAV_CONFIG__ = navConfig;
-    </script>
+    <script is:inline defer src="/assets/js/user-preferences.js"></script>
     <script is:inline src="__API_BASE__/api/firebase-config?v=1"></script>
     <script is:inline src="/assets/js/firebase-ready.js"></script>
-    <script is:inline src="/assets/js/nav.js"></script>
     <meta name="referrer" content="never" />
   </head>
   <body class="admin-users-body">
     <div class="console-layout">
       <aside class="console-sidebar" aria-label="控制台侧栏">
-        <div class="console-brand">
+        <a class="console-brand" href="/" title="返回站点首页">
           <div class="console-brand-mark">Q</div>
           <div class="console-brand-meta">
             <strong>Quark Console</strong>
             <span>个人站点管理后台</span>
           </div>
-        </div>
+        </a>
 
         <nav class="console-nav" aria-label="控制台导航">
           <div class="nav-group">

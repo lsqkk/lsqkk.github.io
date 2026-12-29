@@ -478,9 +478,10 @@ const interactiveHomeConfig = {
               key === "visitor_stats" ? (
                 <>
                   <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
-                  <div class="footer-meta-item">
-                    访客 <span id="busuanzi_value_site_uv" class="footer-highlight"></span>
-                    · 来过 <span id="busuanzi_value_site_pv" class="footer-highlight"></span> 次
+                  <script is:inline defer src="/assets/js/site-stats.js"></script>
+                  <div class="footer-meta-item" data-stats-container>
+                    访客 <span data-stat-server="site_uv" class="footer-highlight" hidden></span><span id="busuanzi_value_site_uv" data-stat-fallback="site_uv" class="footer-highlight"></span>
+                    · 来过 <span data-stat-server="site_pv" class="footer-highlight" hidden></span><span id="busuanzi_value_site_pv" data-stat-fallback="site_pv" class="footer-highlight"></span> 次
                   </div>
                 </>
               ) : key === "copyright_info" ? (
