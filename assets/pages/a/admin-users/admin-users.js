@@ -586,10 +586,19 @@
 
     // ── Badge Management ──
 
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, function (ch) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+        });
+    }
+
     async function badgeDbSet(path, value) {
         var resp = await fetch(API_BASE + '/api/db', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + getAdminToken()
+            },
             body: JSON.stringify({ op: 'set', path: path, value: value })
         });
         if (!resp.ok) {
@@ -602,7 +611,10 @@
     async function badgeDbRemove(path) {
         var resp = await fetch(API_BASE + '/api/db', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + getAdminToken()
+            },
             body: JSON.stringify({ op: 'remove', path: path })
         });
         if (!resp.ok) {
@@ -627,12 +639,13 @@
                     return;
                 }
                 el.badgeList.innerHTML = entries.map(function (pair) {
-                    var key = pair[0];
-                    var val = pair[1];
+                    var key = escapeHtml(pair[0]);
+                    var val = pair[1] || {};
+                    var badgeText = escapeHtml(val.badge || '');
                     return '<div class="badge-list-item">' +
                         '<span class="badge-list-key">' + key + '</span>' +
-                        '<span class="user-badge">' + (val.badge || '') + '</span>' +
-                        '<button class="admin-btn ghost badge-edit-btn" data-badge-key="' + key + '" data-badge-name="' + (val.badge || '') + '">编辑</button>' +
+                        '<span class="user-badge">' + badgeText + '</span>' +
+                        '<button class="admin-btn ghost badge-edit-btn" data-badge-key="' + key + '" data-badge-name="' + badgeText + '">编辑</button>' +
                         '</div>';
                 }).join('');
                 el.badgeList.querySelectorAll('.badge-edit-btn').forEach(function (btn) {

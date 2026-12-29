@@ -1,6 +1,7 @@
 // /api/db.js - minimal Firebase RTDB proxy (read-only for now)
 import { getDatabase } from './_firebase-admin.js';
 import { resolveOrigin } from './_cors.js';
+import { isAdminRequest } from './admin.js';
 import managedChat from './_chat-room.js';
 import { createOjHandler } from './_quark-oj.js';
 
@@ -133,7 +134,7 @@ export default async function handler(req, res) {
   const view = req.query?.view;
   const countView = req.method === 'GET' && path === 'user_activity' && view === 'count';
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Admin-Token');
   res.setHeader('Cache-Control', 'no-store');
   if (countView) {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -219,6 +220,11 @@ export default async function handler(req, res) {
 
     if (req.method !== 'POST') {
       return res.status(405).json({ error: 'Method not allowed' });
+    }
+
+    const cleanPath = String(path || '').replace(/^\/+/, '');
+    if ((cleanPath === 'user_badges' || cleanPath.startsWith('user_badges/')) && !isAdminRequest(req)) {
+      return res.status(401).json({ error: 'Admin authorization required' });
     }
 
     const op = String(req.body?.op || '').trim();
