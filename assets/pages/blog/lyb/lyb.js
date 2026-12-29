@@ -848,3 +848,23 @@ function sha256(message) {
             .join('');
     });
 }
+
+// Live guestbook welcome message from Console site_config
+document.addEventListener('DOMContentLoaded', function () {
+    const apiBase = '__API_BASE__';
+    if (!apiBase || !/^https?:\/\//i.test(apiBase)) return;
+    fetch(`${apiBase}/api/db?path=site_config`, { signal: AbortSignal.timeout(6000) })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((payload) => {
+            const text = String(payload?.data?.lybWelcome || '').trim();
+            if (!text || document.getElementById('quark-live-lyb-welcome')) return;
+            const host = document.querySelector('main, .lyb-container, .container');
+            if (!host) return;
+            const el = document.createElement('div');
+            el.id = 'quark-live-lyb-welcome';
+            el.textContent = text;
+            el.style.cssText = 'margin:0 auto 14px;max-width:960px;padding:10px 14px;border-radius:10px;background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.18);font-size:13.5px;text-align:center;';
+            host.prepend(el);
+        })
+        .catch(() => {});
+});

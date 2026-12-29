@@ -5,13 +5,20 @@ const REPO = 'lsqkk/lsqkk.github.io';
 const CACHE_TTL_MS = 15 * 60 * 1000;
 let cache = { expiresAt: 0, sections: [] };
 
-function classifyCommit(message) {
-  const m = String(message || '').trim();
-  if (/^(fix|bug|修复|修补)/i.test(m)) return '修复';
-  if (/^(feat|add|新增|上线|加入|重构|优化|完善|harden|migrate)/i.test(m)) return '更新';
-  if (/^(docs|readme|文档)/i.test(m)) return '文档';
-  if (/^(style|ui|css|样式)/i.test(m)) return '优化';
-  return '更新';
+function parseCommitMessage(message) {
+  const raw = String(message || '').split('\n')[0].trim();
+  const prefixMatch = /^(优化|修复|更新|新增|重构|文档|样式|功能|调整|清理|fix|feat|docs|style|refactor|perf|chore)(?:\s*[-:：]\s*|\s+)/i.exec(raw);
+  if (!prefixMatch) {
+    return { type: '更新', description: raw.slice(0, 140) };
+  }
+  const token = prefixMatch[1].toLowerCase();
+  const rest = raw.slice(prefixMatch[0].length).trim() || raw;
+  let type = '更新';
+  if (/^(fix|修复)$/.test(token)) type = '修复';
+  else if (/^(优化|样式|调整|style|perf)$/.test(token)) type = '优化';
+  else if (/^(docs|文档)$/.test(token)) type = '文档';
+  else if (/^(feat|新增|功能|更新|重构|清理|refactor|chore)$/.test(token)) type = '更新';
+  return { type, description: rest.slice(0, 140) };
 }
 
 function groupByDate(commits) {
@@ -25,7 +32,8 @@ function groupByDate(commits) {
     const fullMsg = String(item?.commit?.message || '').split('\n')[0].trim();
     if (!fullMsg || /^merge /i.test(fullMsg)) continue;
     const sha = String(item?.sha || '').slice(0, 6);
-    const entry = { type: classifyCommit(fullMsg), description: fullMsg.slice(0, 140), commit: sha };
+    const { type, description } = parseCommitMessage(fullMsg);
+    const entry = { type, description, commit: sha };
     if (!map.has(dateStr)) map.set(dateStr, []);
     map.get(dateStr).push(entry);
   }

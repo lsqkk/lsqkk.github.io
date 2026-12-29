@@ -818,3 +818,94 @@ function initContactChips() {
 }
 
 document.addEventListener('DOMContentLoaded', initContactChips);
+
+// ── Live ECS hydration: recent updates, latest notice, and site_config ──
+function initLiveHomeHydration() {
+    const apiBase = '__API_BASE__';
+    if (!apiBase || !/^https?:\/\//i.test(apiBase)) return;
+
+    const escapeText = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+    // 1. Live recent updates sidebar
+    const logList = document.querySelector('.index-log-list');
+    if (logList) {
+        fetch(`${apiBase}/api/updates`, { signal: AbortSignal.timeout(6000) })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((payload) => {
+                const sections = payload?.sections;
+                if (!Array.isArray(sections) || !sections.length) return;
+                const flat = [];
+                for (const section of sections) {
+                    if (!section?.date || !Array.isArray(section.entries)) continue;
+                    for (const entry of section.entries) {
+                        flat.push({ date: section.date, type: entry.type || '更新', detail: entry.description || '' });
+                        if (flat.length >= 3) break;
+                    }
+                    if (flat.length >= 3) break;
+                }
+                if (!flat.length) return;
+                logList.innerHTML = flat.map((item) => {
+                    const tagCls = item.type === '修复' ? 'is-fix' : item.type === '优化' ? 'is-opt' : 'is-update';
+                    return `<a class="index-log-item" href="/blog/log">` +
+                        `<span class="index-log-tag ${tagCls}">${escapeText(item.type)}</span>` +
+                        `<span class="index-log-detail">${escapeText(item.detail)}</span>` +
+                        `<span class="index-log-date">${escapeText(item.date)}</span>` +
+                        `</a>`;
+                }).join('');
+            })
+            .catch(() => { /* keep static build fallback */ });
+    }
+
+    // 2. Live latest notice label in homepage sidebar
+    const noticeLabel = document.querySelector('[data-quark-notice-label]');
+    if (noticeLabel) {
+        fetch(`${apiBase}/api/db?path=site_notices`, { signal: AbortSignal.timeout(6000) })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((payload) => {
+                const map = payload?.data;
+                if (!map || typeof map !== 'object') return;
+                const items = Object.values(map)
+                    .filter((item) => item && item.content)
+                    .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+                if (!items.length) return;
+                const latest = items[0];
+                noticeLabel.textContent = String(latest.title || latest.content).slice(0, 32);
+            })
+            .catch(() => {});
+    }
+
+    // 3. Live site_config (banner, mood, tagline)
+    fetch(`${apiBase}/api/db?path=site_config`, { signal: AbortSignal.timeout(6000) })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((payload) => {
+            const cfg = payload?.data;
+            if (!cfg || typeof cfg !== 'object') return;
+            if (cfg.banner && String(cfg.banner).trim()) {
+                if (!document.getElementById('quark-live-banner')) {
+                    const bar = document.createElement('div');
+                    bar.id = 'quark-live-banner';
+                    bar.textContent = String(cfg.banner).trim();
+                    bar.style.cssText = 'position:relative;z-index:20;margin:10px auto 0;max-width:1200px;padding:8px 14px;border-radius:10px;background:rgba(37,99,235,0.1);border:1px solid rgba(37,99,235,0.22);font-size:13px;text-align:center;';
+                    const anchor = document.querySelector('main, .index-container, .container');
+                    if (anchor) anchor.prepend(bar);
+                }
+            }
+            if (cfg.tagline && String(cfg.tagline).trim()) {
+                const sub = document.querySelector('.index-welcome-sub, .author-bio, .home-bio, .sidebar-bio');
+                if (sub) sub.textContent = String(cfg.tagline).trim();
+            }
+            if (cfg.mood && String(cfg.mood).trim()) {
+                const host = document.querySelector('.author-card, .sidebar-author, .profile-card');
+                if (host && !document.getElementById('quark-live-mood')) {
+                    const pill = document.createElement('div');
+                    pill.id = 'quark-live-mood';
+                    pill.textContent = String(cfg.mood).trim();
+                    pill.style.cssText = 'margin-top:6px;display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(37,99,235,0.1);font-size:12px;';
+                    host.append(pill);
+                }
+            }
+        })
+        .catch(() => {});
+}
+
+document.addEventListener('DOMContentLoaded', initLiveHomeHydration);
