@@ -13,11 +13,13 @@ import { getDatabase } from './_firebase-admin.js';
 import { publishEvent } from './_waiter-bus.js';
 import {
   beijingDay,
+  clearRpmBuckets,
   getActiveRpmStats,
   invalidateAiConfigCache,
   loadAiConfig,
   normalizeAiConfig,
 } from './_ai-config.js';
+import { quotaDigest } from './_quota-session.js';
 
 function pathHashKey(normalizedPath) {
   return crypto.createHash('sha1').update(normalizedPath).digest('hex').slice(0, 16);
@@ -156,7 +158,8 @@ export default async function handler(req, res) {
   const VALID_ACTIONS = [
     'auth', 'verify', 'stats', 'cleanup', 'backup',
     'analytics', 'stats-override', 'stats-sync-busuanzi',
-    'ai-dashboard', 'ai-config-save',
+    'ai-dashboard', 'ai-config-save', 'ai-reset-quota', 'ai-clear-rpm',
+    'post-meta', 'post-publish',
     'health-probe', 'audit-log', 'db-inspect',
     'r2-list', 'r2-delete',
     'config-save', 'config-history', 'config-rollback',
@@ -472,10 +475,49 @@ export default async function handler(req, res) {
       for (let i = 6; i >= 0; i -= 1) {
         days.push(beijingDay(Date.now() - i * 86_400_000));
       }
-      const [usageSnap, quotaSnap] = await Promise.all([
+      const [usageSnap, quotaSnap, logsSnap, uaSnap, qbUsersSnap] = await Promise.all([
         db.ref('ai_usage_daily').once('value').catch(() => null),
         db.ref('quarkbot_free_quota').once('value').catch(() => null),
+        db.ref('ai_recent_logs').once('value').catch(() => null),
+        db.ref('user_activity').once('value').catch(() => null),
+        db.ref('qb_users').once('value').catch(() => null),
       ]);
+      // Build reverse hash -> human-readable username map for legacy quota tokens
+      const hashToName = new Map();
+      const addAlias = (identity, display) => {
+        const d = String(display || '').trim();
+        if (!d) return;
+        const h = quotaDigest(identity);
+        if (h && !hashToName.has(h)) hashToName.set(h, d);
+      };
+      const qbUsers = qbUsersSnap?.val() || {};
+      for (const [uname, rec] of Object.entries(qbUsers)) {
+        addAlias(`local:${uname}`, rec?.nickname ? `${rec.nickname} (@${uname})` : uname);
+        if (rec?.email) addAlias(`email:${String(rec.email).toLowerCase()}`, uname);
+      }
+      const uaUsers = uaSnap?.val() || {};
+      for (const [uid, info] of Object.entries(uaUsers)) {
+        const p = info?.profile || {};
+        const login = String(p.login || '').trim();
+        const nick = String(p.nickname || '').trim();
+        const display = nick && login ? `${nick} (@${login})` : (login || nick);
+        if (login) {
+          addAlias(`local:${login}`, display);
+          addAlias(`github:${login}`, display);
+        }
+        if (uid && /^\d+$/.test(String(uid).replace(/^gh_/, ''))) {
+          addAlias(`github:${String(uid).replace(/^gh_/, '')}`, display);
+        }
+        if (p.githubId) addAlias(`github:${p.githubId}`, display);
+      }
+      const resolveLabel = (rawLabel) => {
+        const s = String(rawLabel || '').trim();
+        if (/^[a-f0-9]{64}$/.test(s)) {
+          return hashToName.get(s) || `账号 #${s.slice(0, 6)}`;
+        }
+        return s || '未知';
+      };
+
       const rawUsage = usageSnap?.val() || {};
       const usage7d = days.map((d) => {
         const u = rawUsage[d] || {};
@@ -491,11 +533,26 @@ export default async function handler(req, res) {
           completionTokens: Number(u.completionTokens) || 0,
         };
       });
+      const totalReqs = usage7d.reduce((s, d) => s + d.requests, 0);
+      const totalTokens = usage7d.reduce((s, d) => s + d.estTokens, 0);
+      const totalBlocked = usage7d.reduce((s, d) => s + d.blocked, 0);
+      const summary7d = {
+        totalReqs,
+        totalTokens,
+        totalBlocked,
+        avgTokens: totalReqs ? Math.round(totalTokens / totalReqs) : 0,
+        blockRate: (totalReqs + totalBlocked) ? Math.round((totalBlocked / (totalReqs + totalBlocked)) * 100) : 0,
+      };
       const todayRaw = rawUsage[today] || {};
       const clients = Object.values(todayRaw.clients || {})
         .filter((c) => c && typeof c === 'object')
+        .map((c) => ({ ...c, rawLabel: c.label, label: resolveLabel(c.label) }))
         .sort((a, b) => ((b.count || 0) + (b.blocked || 0)) - ((a.count || 0) + (a.blocked || 0)))
         .slice(0, 25);
+      const recentLogs = (Array.isArray(logsSnap?.val()) ? logsSnap.val() : []).slice(0, 25).map((l) => ({
+        ...l,
+        label: resolveLabel(l.label),
+      }));
       const q = quotaSnap?.val() || {};
       const quotaUsedToday = q.day === today ? (Number(q.total) || 0) : 0;
       return res.status(200).json({
@@ -503,7 +560,9 @@ export default async function handler(req, res) {
         config,
         today,
         usage7d,
+        summary7d,
         clients,
+        recentLogs,
         quotaUsedToday,
         activeRpm: getActiveRpmStats(),
         envModel: String(process.env.QUARKBOT_MODEL || 'alibaba/qwen3.5-flash'),
@@ -529,6 +588,178 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, config: next });
     } catch (error) {
       return res.status(500).json({ error: error.message || '保存 AI 配置失败' });
+    }
+  }
+
+  if (action === 'ai-reset-quota') {
+    try {
+      const db = getDatabase();
+      await db.ref('quarkbot_free_quota').set({ day: beijingDay(), total: 0, clients: {} });
+      const clearedRpm = clearRpmBuckets();
+      await logAudit(db, 'ai-reset-quota', `重置今日免费 AI 额度计数并清空 RPM 桶 (${clearedRpm})`);
+      return res.status(200).json({ ok: true, clearedRpm });
+    } catch (error) {
+      return res.status(500).json({ error: error.message || '重置失败' });
+    }
+  }
+
+  if (action === 'ai-clear-rpm') {
+    const clearedRpm = clearRpmBuckets();
+    return res.status(200).json({ ok: true, clearedRpm });
+  }
+
+  // ── 文章发布元数据（实时查询 GitHub main 分支目录与专栏/标签） ──
+  if (action === 'post-meta') {
+    const token = String(process.env.GITHUB_API_KEY || '').trim();
+    const repo = 'lsqkk/lsqkk.github.io';
+    const year = String(body.year || new Date(Date.now() + 8 * 3600_000).getUTCFullYear());
+    const yy = year.slice(-2);
+    const ghHeaders = {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'quark-console-post-publisher',
+    };
+    try {
+      let nextSeq = `${yy}01`;
+      let existingFiles = [];
+      const dirResp = await fetch(`https://api.github.com/repos/${repo}/contents/posts/${encodeURIComponent(year)}?ref=main`, {
+        headers: ghHeaders,
+        signal: AbortSignal.timeout(8000),
+      });
+      if (dirResp.ok) {
+        const list = await dirResp.json();
+        if (Array.isArray(list)) {
+          existingFiles = list.filter((f) => f.type === 'file' && /\.md$/i.test(f.name)).map((f) => f.name);
+          const nums = existingFiles
+            .map((name) => {
+              const m = /^(\d{4})\.md$/i.exec(name);
+              return m && m[1].startsWith(yy) ? Number(m[1]) : 0;
+            })
+            .filter((n) => n > 0);
+          if (nums.length) nextSeq = String(Math.max(...nums) + 1);
+        }
+      }
+      const tagsSet = new Set();
+      const colsSet = new Set();
+      const postsResp = await fetch('https://lsqkk.github.io/json/posts.json', { signal: AbortSignal.timeout(6000) }).catch(() => null);
+      if (postsResp?.ok) {
+        const posts = await postsResp.json().catch(() => []);
+        (Array.isArray(posts) ? posts : []).forEach((p) => {
+          (Array.isArray(p.tags) ? p.tags : []).forEach((t) => t && tagsSet.add(String(t).trim()));
+          (Array.isArray(p.columns) ? p.columns : (p.columns ? [p.columns] : [])).forEach((c) => c && colsSet.add(String(c).trim()));
+        });
+      }
+      return res.status(200).json({
+        ok: true,
+        year,
+        nextPath: `${year}/${nextSeq}.md`,
+        existingCount: existingFiles.length,
+        latestFile: existingFiles.sort().slice(-1)[0] || '',
+        tags: [...tagsSet].sort((a, b) => a.localeCompare(b, 'zh-CN')),
+        columns: [...colsSet].sort((a, b) => a.localeCompare(b, 'zh-CN')),
+        hasGithubToken: Boolean(token),
+      });
+    } catch (error) {
+      return res.status(502).json({ error: `获取文章元数据失败：${error.message}` });
+    }
+  }
+
+  // ── 发布 Markdown 文章（直推 GitHub main，不依赖本地过期 git 仓库） ──
+  if (action === 'post-publish') {
+    const token = String(process.env.GITHUB_API_KEY || '').trim();
+    if (!token) {
+      return res.status(500).json({ error: '服务器未配置 GITHUB_API_KEY，无法推送文章' });
+    }
+    const repo = 'lsqkk/lsqkk.github.io';
+    const content = String(body.content || '').trim();
+    if (!content) return res.status(400).json({ error: '文章内容不能为空' });
+
+    const nowSh = new Date(Date.now() + 8 * 3600_000);
+    const year = String(body.year || nowSh.getUTCFullYear());
+    const yy = year.slice(-2);
+    const title = String(body.title || '').trim().slice(0, 120) || '新文章';
+    const overwrite = body.overwrite === true;
+
+    const ghHeaders = {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'quark-console-post-publisher',
+      'Content-Type': 'application/json',
+    };
+
+    try {
+      let relPath = String(body.path || '').trim().replace(/\\/g, '/').replace(/^\/+/, '').replace(/^posts\//, '');
+      if (relPath) {
+        if (relPath.includes('..') || !/^[a-zA-Z0-9_\-./\u4e00-\u9fff]+\.md$/i.test(relPath)) {
+          return res.status(400).json({ error: '文章路径格式不合法，必须是以 .md 结尾的相对路径' });
+        }
+      } else {
+        // Auto-compute next sequence against live GitHub main branch
+        let nextSeq = `${yy}01`;
+        const dirResp = await fetch(`https://api.github.com/repos/${repo}/contents/posts/${encodeURIComponent(year)}?ref=main`, {
+          headers: ghHeaders,
+          signal: AbortSignal.timeout(8000),
+        });
+        if (dirResp.ok) {
+          const list = await dirResp.json();
+          if (Array.isArray(list)) {
+            const nums = list
+              .filter((f) => f.type === 'file')
+              .map((f) => {
+                const m = /^(\d{4})\.md$/i.exec(f.name);
+                return m && m[1].startsWith(yy) ? Number(m[1]) : 0;
+              })
+              .filter((n) => n > 0);
+            if (nums.length) nextSeq = String(Math.max(...nums) + 1);
+          }
+        }
+        relPath = `${year}/${nextSeq}.md`;
+      }
+
+      const fullRepoPath = `posts/${relPath}`;
+      const apiUrl = `https://api.github.com/repos/${repo}/contents/${fullRepoPath.split('/').map(encodeURIComponent).join('/')}`;
+
+      let existingSha;
+      const checkResp = await fetch(`${apiUrl}?ref=main`, { headers: ghHeaders, signal: AbortSignal.timeout(8000) });
+      if (checkResp.ok) {
+        const meta = await checkResp.json();
+        existingSha = meta?.sha;
+        if (!overwrite) {
+          return res.status(409).json({ error: `文件 ${fullRepoPath} 已存在，请更换路径或勾选覆盖` });
+        }
+      }
+
+      const commitMsg = existingSha ? `更新 - 修改文章：${title}` : `更新 - 发布文章：${title}`;
+      const putResp = await fetch(apiUrl, {
+        method: 'PUT',
+        headers: ghHeaders,
+        body: JSON.stringify({
+          message: commitMsg,
+          content: Buffer.from(`${content}\n`, 'utf8').toString('base64'),
+          branch: 'main',
+          ...(existingSha ? { sha: existingSha } : {}),
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const putData = await putResp.json().catch(() => ({}));
+      if (!putResp.ok) {
+        return res.status(502).json({ error: `GitHub 推送失败：${putData?.message || putResp.status}` });
+      }
+
+      const db = getDatabase();
+      await logAudit(db, 'post-publish', `${existingSha ? '更新' : '发布'}文章 ${fullRepoPath}（${title}）`);
+      publishEvent('post', { op: existingSha ? 'update' : 'create', path: fullRepoPath, title });
+
+      const slug = relPath.replace(/\.md$/i, '');
+      return res.status(200).json({
+        ok: true,
+        path: fullRepoPath,
+        postUrl: `https://lsqkk.github.io/posts/${slug}`,
+        commitUrl: putData?.commit?.html_url || '',
+        commitSha: String(putData?.commit?.sha || '').slice(0, 7),
+      });
+    } catch (error) {
+      return res.status(502).json({ error: `发布失败：${error.message}` });
     }
   }
 

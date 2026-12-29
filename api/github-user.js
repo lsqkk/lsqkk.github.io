@@ -68,7 +68,7 @@ export default async function handler(req, res) {
             name: user.name,
             avatar_url: user.avatar_url,
             html_url: user.html_url,
-            quotaSession: Number.isSafeInteger(user.id) ? issueQuotaSession(`github:${user.id}`) : null
+            quotaSession: Number.isSafeInteger(user.id) ? issueQuotaSession(`github:${user.id}`, { label: user.login || user.name || '' }) : null
         });
     } catch (error) {
         console.error('GitHub OAuth 失败:', error);

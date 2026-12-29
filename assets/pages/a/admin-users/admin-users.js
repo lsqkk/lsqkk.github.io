@@ -108,11 +108,21 @@
         return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('');
     }
 
+    function setConsoleLocked(locked) {
+        document.body.classList.toggle('is-admin-verified', !locked);
+        document.querySelectorAll('.tab-panel input, .tab-panel select, .tab-panel textarea, .tab-panel button').forEach((node) => {
+            if (node.closest('#admin-login-panel')) return;
+            if (node.hasAttribute('data-goto-tab') || node.hasAttribute('data-post-mode')) return;
+            node.disabled = Boolean(locked);
+        });
+    }
+
     function setAuthUi(verified) {
         const panel = document.getElementById('admin-login-panel');
         const logoutBtn = document.getElementById('adminLogoutBtn');
         if (panel) panel.classList.toggle('is-verified', Boolean(verified));
         if (logoutBtn) logoutBtn.hidden = !verified;
+        setConsoleLocked(!verified);
     }
 
     async function verifyAdminSession() {
@@ -728,6 +738,7 @@
         overview: '总览',
         analytics: '访问分析',
         users: '用户与注册',
+        post: '文章发布',
         dynamic: '动态管理',
         lyb: '留言审核',
         notices: '公告中心',
@@ -742,6 +753,7 @@
         overview: '站点实时运行状态、近期活动与快捷操作',
         analytics: '自建统计大盘、7/30 天趋势、地域分布、页面标题排行与实时雷达',
         users: '访客轨迹检索、绑定账号管理与 CSV 导出',
+        post: '在线撰写或粘贴 Markdown，直推 GitHub 发布新文章',
         dynamic: '发布实时动态与 QQ 空间自动同步',
         lyb: '按时间排序、筛选、置顶、删除与封禁留言',
         notices: '向全站访客发布热更新公告',

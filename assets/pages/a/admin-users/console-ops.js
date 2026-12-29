@@ -337,6 +337,19 @@
           }).join('');
         }
       }
+      const logsEl = document.getElementById('aiRecentLogsList');
+      if (logsEl) {
+        if (!recentLogs.length) logsEl.innerHTML = '<div class="empty-state">暂无调用日志</div>';
+        else {
+          logsEl.innerHTML = recentLogs.map((l) => `
+            <div class="audit-row">
+              <span class="src-pill ${l.status === 'ok' ? 'server' : l.status === 'blocked' ? 'manual' : 'busuanzi'}">${esc(l.status)}</span>
+              <strong class="mono-sm" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(l.label)}</strong>
+              <span class="audit-summary">${esc(l.model || '-')}${l.tokens ? ` · ${l.tokens} tok` : ''}${l.durationMs ? ` · ${l.durationMs}ms` : ''}</span>
+              <span class="live-time">${fmtTime(l.ts)}</span>
+            </div>`).join('');
+        }
+      }
     } catch (e) {
       if (chartEl) chartEl.innerHTML = `<div class="empty-state">${esc(e.message)}</div>`;
     }
@@ -429,7 +442,7 @@
     const chartEl = document.getElementById('aiTrendChart');
     try {
       const data = await adminPost('ai-dashboard');
-      const { config = {}, usage7d = [], clients = [], quotaUsedToday = 0, activeRpm = {}, envModel = '' } = data;
+      const { config = {}, usage7d = [], summary7d = {}, clients = [], recentLogs = [], quotaUsedToday = 0, activeRpm = {}, envModel = '' } = data;
       const todayRow = usage7d[usage7d.length - 1] || {};
       const remain = Math.max(0, (Number(config.siteLimit) || 0) - quotaUsedToday);
 
@@ -441,6 +454,7 @@
       setText('aiKpiRpm', activeRpm.totalLastMinute ?? 0);
       setText('aiKpiState', config.enabled === false ? '维护中' : '运行中');
       setText('aiEnvModelHint', `默认模型：${envModel}`);
+      setText('aiSummary7dHint', `近 7 天：调用 ${summary7d.totalReqs ?? 0} · Token ${summary7d.totalTokens ?? 0} · 均值 ${summary7d.avgTokens ?? 0}/次 · 拦截率 ${summary7d.blockRate ?? 0}%`);
 
       const chk = document.getElementById('aiEnabledToggle');
       if (chk) chk.checked = config.enabled !== false;
@@ -453,6 +467,7 @@
       setVal('aiRpmLimit', config.rpmLimit ?? 20);
       setVal('aiMaxPromptChars', config.maxPromptChars ?? 12000);
       setVal('aiModelOverride', config.modelOverride || '');
+      setVal('aiSystemPromptExtra', config.systemPromptExtra || '');
       setVal('aiBlockedKeywords', (config.blockedKeywords || []).join('\n'));
       setVal('aiBlockedIps', (config.blockedIps || []).join('\n'));
 
@@ -496,6 +511,19 @@
           });
         }
       }
+      const logsEl = document.getElementById('aiRecentLogsList');
+      if (logsEl) {
+        if (!recentLogs.length) logsEl.innerHTML = '<div class="empty-state">暂无调用日志</div>';
+        else {
+          logsEl.innerHTML = recentLogs.map((l) => `
+            <div class="audit-row">
+              <span class="src-pill ${l.status === 'ok' ? 'server' : l.status === 'blocked' ? 'manual' : 'busuanzi'}">${esc(l.status)}</span>
+              <strong class="mono-sm" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(l.label)}</strong>
+              <span class="audit-summary">${esc(l.model || '-')}${l.tokens ? ` · ${l.tokens} tok` : ''}${l.durationMs ? ` · ${l.durationMs}ms` : ''}</span>
+              <span class="live-time">${fmtTime(l.ts)}</span>
+            </div>`).join('');
+        }
+      }
     } catch (e) {
       if (chartEl) chartEl.innerHTML = `<div class="empty-state">${esc(e.message)}</div>`;
     }
@@ -515,6 +543,7 @@
         rpmLimit: Number(document.getElementById('aiRpmLimit')?.value),
         maxPromptChars: Number(document.getElementById('aiMaxPromptChars')?.value),
         modelOverride: document.getElementById('aiModelOverride')?.value || '',
+        systemPromptExtra: document.getElementById('aiSystemPromptExtra')?.value || '',
         blockedKeywords: document.getElementById('aiBlockedKeywords')?.value || '',
         blockedIps: document.getElementById('aiBlockedIps')?.value || '',
         overrides: aiOverrides,
@@ -524,6 +553,198 @@
       await loadAiDashboard();
     } catch (e) {
       tip.textContent = `保存失败：${e.message}`;
+    }
+  }
+
+  // ── 2b. 文章发布器（Markdown + YAML + R2 插图 + 预览 + GitHub 直推） ──
+  function todayBeijing() {
+    return new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+  }
+
+  function renderSimpleMarkdown(md) {
+    const raw = String(md || '').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
+    const blocks = raw.split(/(```[\s\S]*?```)/g);
+    const inline = (s) => esc(s)
+      .replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g, '<img src="$2" alt="$1" loading="lazy" />')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    return blocks.map((blk) => {
+      if (blk.startsWith('```')) {
+        const inner = blk.replace(/^```[^\r\n]*\r?\n?/, '').replace(/```$/, '');
+        return `<pre><code>${esc(inner)}</code></pre>`;
+      }
+      return blk.split(/\r?\n\r?\n/).map((p) => {
+        const t = p.trim();
+        if (!t) return '';
+        if (/^#{1,6}\s/.test(t)) {
+          const lvl = Math.min(6, t.match(/^#+/)[0].length);
+          return `<h${lvl}>${inline(t.replace(/^#+\s*/, ''))}</h${lvl}>`;
+        }
+        if (/^---+$/.test(t)) return '<hr />';
+        if (/^>\s?/.test(t)) return `<blockquote>${inline(t.replace(/^>\s?/gm, ''))}</blockquote>`;
+        if (/^[-*]\s+/.test(t)) {
+          const items = t.split(/\r?\n/).map((l) => `<li>${inline(l.replace(/^[-*]\s+/, ''))}</li>`).join('');
+          return `<ul>${items}</ul>`;
+        }
+        return `<p>${inline(t).replace(/\r?\n/g, '<br />')}</p>`;
+      }).join('');
+    }).join('');
+  }
+
+  function updatePostPreview() {
+    const input = document.getElementById('postMarkdownInput');
+    const preview = document.getElementById('postMarkdownPreview');
+    const wcTip = document.getElementById('postWordCountTip');
+    const text = input?.value || '';
+    if (wcTip) wcTip.textContent = `${text.replace(/\s+/g, '').length} 字`;
+    if (preview) {
+      preview.innerHTML = text.trim() ? renderSimpleMarkdown(text) : '<div class="empty-state">实时预览将在此显示</div>';
+    }
+  }
+
+  function insertAtCursor(el, snippet) {
+    if (!el) return;
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? el.value.length;
+    el.value = el.value.slice(0, start) + snippet + el.value.slice(end);
+    el.selectionStart = el.selectionEnd = start + snippet.length;
+    el.focus();
+    updatePostPreview();
+  }
+
+  async function loadPostMeta() {
+    const dateInput = document.getElementById('postDateInput');
+    if (dateInput && !dateInput.value) dateInput.value = todayBeijing();
+    const hint = document.getElementById('postMetaHint');
+    const pathInput = document.getElementById('postPathInput');
+    const colSel = document.getElementById('postColumnSelect');
+    const chips = document.getElementById('postTagsChips');
+    try {
+      const data = await adminPost('post-meta');
+      if (pathInput) pathInput.placeholder = `自动：${data.nextPath}`;
+      if (hint) {
+        hint.textContent = data.hasGithubToken
+          ? `最新文件：${data.latestFile || '无'} · 自动编号：${data.nextPath}`
+          : '警告：服务器未配置 GITHUB_API_KEY，发布将失败';
+      }
+      if (colSel) {
+        const cur = colSel.value;
+        colSel.innerHTML = '<option value="">不加入专栏</option>' + (data.columns || []).map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+        colSel.value = cur;
+      }
+      if (chips) {
+        chips.innerHTML = (data.tags || []).slice(0, 24).map((t) => `<button class="post-tag-chip" type="button" data-add-tag="${esc(t)}">+ ${esc(t)}</button>`).join('');
+        chips.querySelectorAll('[data-add-tag]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const input = document.getElementById('postTagsInput');
+            if (!input) return;
+            const tag = btn.getAttribute('data-add-tag');
+            const list = input.value.split(/[,，]+/).map((s) => s.trim()).filter(Boolean);
+            if (!list.includes(tag)) list.push(tag);
+            input.value = list.join(', ');
+          });
+        });
+      }
+    } catch (e) {
+      if (hint) hint.textContent = `元数据读取失败：${e.message}`;
+    }
+  }
+
+  function buildYamlFromForm() {
+    const title = document.getElementById('postTitleInput')?.value?.trim() || '未命名文章';
+    const date = document.getElementById('postDateInput')?.value?.trim() || todayBeijing();
+    const desc = document.getElementById('postDescInput')?.value?.trim() || '';
+    const colNew = document.getElementById('postColumnInput')?.value?.trim() || '';
+    const colSel = document.getElementById('postColumnSelect')?.value?.trim() || '';
+    const col = colNew || colSel;
+    const tags = (document.getElementById('postTagsInput')?.value || '')
+      .split(/[,，]+/).map((s) => s.trim()).filter(Boolean);
+    const lines = [
+      '---',
+      `title: ${JSON.stringify(title)}`,
+      ...(desc ? [`description: ${JSON.stringify(desc)}`] : []),
+      `date: ${date}`,
+      ...(tags.length ? [`tags: [${tags.map((t) => JSON.stringify(t)).join(', ')}]`] : []),
+      ...(col ? [`columns: ${JSON.stringify(col)}`] : []),
+      '---',
+      '',
+    ];
+    return lines.join('\n');
+  }
+
+  function injectYamlHeader() {
+    const ta = document.getElementById('postMarkdownInput');
+    if (!ta) return;
+    const yaml = buildYamlFromForm();
+    if (/^---\r?\n[\s\S]*?\r?\n---\r?\n?/.test(ta.value)) {
+      ta.value = ta.value.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, yaml);
+    } else {
+      ta.value = `${yaml}${ta.value}`;
+    }
+    updatePostPreview();
+    document.getElementById('postPublishTip').textContent = '已生成并写入 YAML frontmatter';
+  }
+
+  async function uploadPostImage(file) {
+    const tip = document.getElementById('postPublishTip');
+    if (!file) return;
+    try {
+      tip.textContent = '正在上传图片到 R2 图床…';
+      const token = getToken();
+      const presignResp = await fetch(`${API_BASE}/api/r2-presign`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          filename: file.name,
+          contentType: file.type || 'image/png',
+          folder: 'posts',
+        }),
+      });
+      const presign = await presignResp.json().catch(() => ({}));
+      if (!presignResp.ok || !presign.uploadUrl || !presign.publicUrl) {
+        throw new Error(presign.error || '获取上传地址失败');
+      }
+      const putResp = await fetch(presign.uploadUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': file.type || 'image/png' },
+        body: file,
+      });
+      if (!putResp.ok) throw new Error(`上传 R2 失败 (HTTP ${putResp.status})`);
+      insertAtCursor(document.getElementById('postMarkdownInput'), `\n![${file.name.replace(/\.[^.]+$/, '')}](${presign.publicUrl})\n`);
+      tip.textContent = '图片已上传并插入光标处';
+    } catch (e) {
+      tip.textContent = `插图失败：${e.message}`;
+    }
+  }
+
+  async function publishPost() {
+    const tip = document.getElementById('postPublishTip');
+    const resultBox = document.getElementById('postPublishResult');
+    const ta = document.getElementById('postMarkdownInput');
+    let content = ta?.value?.trim() || '';
+    if (!content) { tip.textContent = '请输入文章 Markdown 内容'; return; }
+    // Ensure YAML frontmatter exists
+    if (!/^---\r?\n[\s\S]*?\r?\n---/.test(content)) {
+      content = `${buildYamlFromForm()}${content}`;
+      if (ta) ta.value = content;
+    }
+    const title = document.getElementById('postTitleInput')?.value?.trim()
+      || (content.match(/^title:\s*["']?(.+?)["']?\s*$/m)?.[1] || '新文章');
+    const path = document.getElementById('postPathInput')?.value?.trim() || '';
+    const overwrite = Boolean(document.getElementById('postOverwriteCheck')?.checked);
+    try {
+      tip.textContent = '正在推送文章至 GitHub main 分支…';
+      const data = await adminPost('post-publish', { title, path, content, overwrite });
+      tip.textContent = `发布成功！Commit ${data.commitSha}（GitHub Pages 将自动构建上线）`;
+      if (resultBox) {
+        resultBox.hidden = false;
+        resultBox.innerHTML = `已提交至 <code>${esc(data.path)}</code> · <a href="${esc(data.commitUrl)}" target="_blank" rel="noopener">查看 Commit</a> · <a href="${esc(data.postUrl)}" target="_blank" rel="noopener">预计文章链接</a>`;
+      }
+      await loadPostMeta();
+    } catch (e) {
+      tip.textContent = `发布失败：${e.message}`;
     }
   }
 
@@ -586,6 +807,7 @@
   const commands = [
     { label: '前往 · 总览', hint: 'overview', run: () => clickTab('overview') },
     { label: '前往 · 访问分析', hint: 'analytics / PV / UV', run: () => clickTab('analytics') },
+    { label: '前往 · 文章发布', hint: 'post / markdown / yaml', run: () => clickTab('post') },
     { label: '前往 · 动态管理', hint: 'dynamic / QQ空间', run: () => clickTab('dynamic') },
     { label: '前往 · 留言审核', hint: 'lyb', run: () => clickTab('lyb') },
     { label: '前往 · 公告中心', hint: 'notices', run: () => clickTab('notices') },
@@ -679,6 +901,56 @@
       renderAiOverrides();
     });
 
+    // AI extras
+    document.querySelectorAll('[data-ai-model]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById('aiModelOverride');
+        if (input) input.value = btn.getAttribute('data-ai-model') || '';
+      });
+    });
+    document.getElementById('aiResetQuotaBtn')?.addEventListener('click', async () => {
+      const tip = document.getElementById('aiConfigTip');
+      try {
+        await adminPost('ai-reset-quota');
+        tip.textContent = '已重置今日全站免费 AI 额度计数并清空 RPM 桶';
+        await loadAiDashboard();
+      } catch (e) { tip.textContent = e.message; }
+    });
+    document.getElementById('aiClearRpmBtn')?.addEventListener('click', async () => {
+      const tip = document.getElementById('aiConfigTip');
+      try {
+        const d = await adminPost('ai-clear-rpm');
+        tip.textContent = `已清空内存 RPM 桶 (${d.clearedRpm})`;
+        await loadAiDashboard();
+      } catch (e) { tip.textContent = e.message; }
+    });
+
+    // Post publisher bindings
+    document.getElementById('postMetaRefreshBtn')?.addEventListener('click', () => void loadPostMeta());
+    document.getElementById('postMarkdownInput')?.addEventListener('input', updatePostPreview);
+    document.getElementById('postInjectYamlBtn')?.addEventListener('click', injectYamlHeader);
+    document.getElementById('postPublishBtn')?.addEventListener('click', () => void publishPost());
+    document.getElementById('postImageFileInput')?.addEventListener('change', (e) => {
+      const file = e.target?.files?.[0];
+      if (file) void uploadPostImage(file);
+      e.target.value = '';
+    });
+    document.getElementById('postInsertImgUrlBtn')?.addEventListener('click', () => {
+      const url = window.prompt('请输入图片 URL：');
+      if (url && /^https?:\/\//i.test(url.trim())) {
+        insertAtCursor(document.getElementById('postMarkdownInput'), `\n![图片](${url.trim()})\n`);
+      }
+    });
+    document.querySelectorAll('[data-post-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-post-mode') || 'split';
+        const shell = document.getElementById('postEditorShell');
+        if (shell) shell.className = `post-editor-shell mode-${mode}`;
+        document.querySelectorAll('[data-post-mode]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        if (mode !== 'edit') updatePostPreview();
+      });
+    });
+
     // Server Ops bindings
     document.getElementById('healthProbeBtn')?.addEventListener('click', () => void runHealthProbe());
     document.getElementById('dbInspectBtn')?.addEventListener('click', () => void inspectNode());
@@ -697,6 +969,7 @@
         if (!getToken()) return;
         const name = tab.getAttribute('data-tab');
         if (name === 'analytics' || name === 'overview') void loadEnhancedAnalytics(currentRange);
+        if (name === 'post') void loadPostMeta();
         if (name === 'ai') void loadAiDashboard();
         if (name === 'server') { void loadAuditLog(); }
       });

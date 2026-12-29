@@ -7,24 +7,39 @@ function digest(value) {
   return secret ? createHmac('sha256', secret).update(`quark-quota-session:${value}`).digest('hex') : '';
 }
 
-export function issueQuotaSession(identity, { networkLimited = false } = {}) {
+export function quotaDigest(identity) {
+  return digest(`account:${identity}`);
+}
+
+export function issueQuotaSession(identity, { networkLimited = false, label = '' } = {}) {
   const subject = digest(`account:${identity}`);
   if (!subject) return null;
   const expiresAt = Date.now() + duration;
-  const payload = Buffer.from(JSON.stringify({ sub: subject, exp: expiresAt, ...(networkLimited && { networkLimited }) })).toString('base64url');
+  const cleanLabel = String(label || '').trim().slice(0, 48);
+  const payloadObj = {
+    sub: subject,
+    exp: expiresAt,
+    ...(networkLimited && { networkLimited }),
+    ...(cleanLabel && { label: cleanLabel }),
+  };
+  const payload = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
   return { token: `${payload}.${digest(`token:${payload}`)}`, expiresAt };
 }
 
 export function quotaAccount(req) {
-  const match = /^Bearer ([A-Za-z0-9_-]{1,240})\.([a-f0-9]{64})$/.exec(req.headers.authorization || '');
+  const match = /^Bearer ([A-Za-z0-9_-]{1,360})\.([a-f0-9]{64})$/.exec(req.headers.authorization || '');
   if (!match) return null;
   const [, payload, signature] = match;
   const expected = digest(`token:${payload}`);
   if (!expected || !timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'))) return null;
   try {
-    const { sub, exp, networkLimited } = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    const { sub, exp, networkLimited, label } = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     return /^[a-f0-9]{64}$/.test(sub) && Number.isSafeInteger(exp) && exp > Date.now()
-      ? { subject: sub, networkLimited: networkLimited === true }
+      ? {
+          subject: sub,
+          networkLimited: networkLimited === true,
+          login: typeof label === 'string' && label.trim() ? label.trim().slice(0, 48) : '',
+        }
       : null;
   } catch { return null; }
 }

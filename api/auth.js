@@ -421,7 +421,7 @@ export default async function handler(req, res) {
       const session = issueUserSession(username);
       if (!session) return res.status(503).json({ ok: false, error: '会话服务暂不可用' });
       setSessionCookie(req, res, session.token);
-      const quotaSession = issueQuotaSession(`local:${username}`, { networkLimited: true });
+      const quotaSession = issueQuotaSession(`local:${username}`, { networkLimited: true, label: username });
       return res.status(200).json({
         ok: true,
         migrated,
@@ -487,7 +487,7 @@ export default async function handler(req, res) {
       }
       const session = issueUserSession(username);
       if (session) setSessionCookie(req, res, session.token);
-      const quotaSession = issueQuotaSession(`local:${username}`, { networkLimited: true });
+      const quotaSession = issueQuotaSession(`local:${username}`, { networkLimited: true, label: username });
       return res.status(200).json({
         ok: true,
         token: session?.token || '',
@@ -513,7 +513,7 @@ export default async function handler(req, res) {
       const session = issueUserSession(username);
       if (!session) return res.status(503).json({ ok: false, error: '会话服务暂不可用' });
       setSessionCookie(req, res, session.token);
-      const quotaSession = issueQuotaSession(`email:${email}`);
+      const quotaSession = issueQuotaSession(`email:${email}`, { label: username });
       return res.status(200).json({
         ok: true,
         token: session.token,

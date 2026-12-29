@@ -28,7 +28,7 @@ function resolveUpstream(req, modelOverride = '') {
   return { token, url: defaultGateway, model: modelOverride || defaultModel, isCustom: false };
 }
 
-function chatPayload(body, model, { includeReasoning = true, maxTokens = 1000 } = {}) {
+function chatPayload(body, model, { includeReasoning = true, maxTokens = 1000, systemPromptExtra = '' } = {}) {
   const { messages, tools } = body || {};
   if (!Array.isArray(messages) || messages.length > 24 || !messages.some((message) => message?.role === 'user')) return null;
   if (!messages.every((message) => message && ['system', 'user', 'assistant', 'tool'].includes(message.role)
@@ -36,20 +36,24 @@ function chatPayload(body, model, { includeReasoning = true, maxTokens = 1000 } 
   if (tools !== undefined && (!Array.isArray(tools) || tools.length > 8 || !tools.every((tool) =>
     tool?.type === 'function' && typeof tool.function?.name === 'string'))) return null;
 
-  const promptChars = messages.reduce((sum, m) => sum + String(m.content || '').length, 0);
+  const finalMessages = messages.map(({ role, content, tool_calls, tool_call_id }) => ({
+    role, content,
+    ...(role === 'assistant' && tool_calls ? { tool_calls } : {}),
+    ...(role === 'tool' ? { tool_call_id } : {})
+  }));
+  if (systemPromptExtra) {
+    finalMessages.unshift({ role: 'system', content: systemPromptExtra });
+  }
+  const promptChars = finalMessages.reduce((sum, m) => sum + String(m.content || '').length, 0);
   const payload = JSON.stringify({
     model,
-    messages: messages.map(({ role, content, tool_calls, tool_call_id }) => ({
-      role, content,
-      ...(role === 'assistant' && tool_calls ? { tool_calls } : {}),
-      ...(role === 'tool' ? { tool_call_id } : {})
-    })),
+    messages: finalMessages,
     ...(tools?.length ? { tools } : {}),
     ...(includeReasoning ? { reasoning: { effort: 'none' } } : {}),
     max_tokens: maxTokens,
     stream: true
   });
-  return { payload, promptChars, messages };
+  return { payload, promptChars, messages: finalMessages };
 }
 
 export default async function handler(req, res) {
@@ -91,7 +95,7 @@ export default async function handler(req, res) {
     parsed = chatPayload(
       typeof req.body === 'string' ? JSON.parse(req.body) : req.body,
       upstream.model,
-      { includeReasoning: !upstream.isCustom, maxTokens: aiConfig.maxTokens },
+      { includeReasoning: !upstream.isCustom, maxTokens: aiConfig.maxTokens, systemPromptExtra: aiConfig.systemPromptExtra },
     );
   } catch { /* malformed request */ }
   if (!parsed) return res.status(400).json({ error: '无效的对话请求。' });
@@ -139,6 +143,7 @@ export default async function handler(req, res) {
       return res.status(503).json({ error: '免费模型暂不可用，可以使用站内搜索或切换到自定义 API。' });
     }
 
+    const startedAt = Date.now();
     let completionChars = 0;
     let promptTokens = 0;
     let completionTokens = 0;
@@ -170,6 +175,8 @@ export default async function handler(req, res) {
           ip,
           account,
           status: 'ok',
+          model: upstream.model,
+          durationMs: Date.now() - startedAt,
           promptChars: parsed.promptChars,
           completionChars,
           promptTokens: promptTokens || estimateTokens(parsed.messages.map((m) => m.content || '').join('')),

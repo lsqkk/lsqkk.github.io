@@ -11,6 +11,7 @@ export const DEFAULT_AI_CONFIG = {
   maxPromptChars: 12000,
   rpmLimit: 20,
   modelOverride: '',
+  systemPromptExtra: '',
   blockedKeywords: [],
   blockedIps: [],
   overrides: [], // [{ target, type: 'ip'|'account', limit: number, note?: string, createdAt: number }]
@@ -73,6 +74,7 @@ export function normalizeAiConfig(raw = {}) {
     maxPromptChars: toInt(src.maxPromptChars, DEFAULT_AI_CONFIG.maxPromptChars, 500, 60000),
     rpmLimit: toInt(src.rpmLimit, DEFAULT_AI_CONFIG.rpmLimit, 1, 300),
     modelOverride: String(src.modelOverride || '').trim().slice(0, 80),
+    systemPromptExtra: String(src.systemPromptExtra || '').trim().slice(0, 1200),
     blockedKeywords: normalizeStringList(src.blockedKeywords, 80, 60),
     blockedIps: normalizeStringList(src.blockedIps, 200, 64),
     overrides,
@@ -110,6 +112,12 @@ export function checkRpm(ip, rpmLimit) {
     }
   }
   return { allowed: true, count: list.length };
+}
+
+export function clearRpmBuckets() {
+  const cleared = rpmBuckets.size;
+  rpmBuckets.clear();
+  return cleared;
 }
 
 export function getActiveRpmStats() {
@@ -178,6 +186,9 @@ export async function recordAiUsage({
   ip = '',
   account = null,
   status = 'ok', // 'ok' | 'blocked' | 'error'
+  model = '',
+  reason = '',
+  durationMs = 0,
   promptChars = 0,
   completionChars = 0,
   promptTokens = 0,
@@ -244,6 +255,22 @@ export async function recordAiUsage({
     }
     cur.updatedAt = Date.now();
     await ref.set(cur);
+
+    // Compact recent call log ring buffer (last 30 entries)
+    const logRef = db.ref('ai_recent_logs');
+    const logSnap = await logRef.once('value');
+    const logs = Array.isArray(logSnap.val()) ? logSnap.val() : [];
+    logs.unshift({
+      ts: Date.now(),
+      label: client.label,
+      type: client.type,
+      status,
+      model: String(model || '').slice(0, 48),
+      reason: String(reason || '').slice(0, 60),
+      durationMs: Math.max(0, Math.round(Number(durationMs) || 0)),
+      tokens: status === 'ok' ? pTok + cTok : 0,
+    });
+    await logRef.set(logs.slice(0, 30));
   } catch {
     // Non-fatal: never break chat responses due to telemetry
   }
