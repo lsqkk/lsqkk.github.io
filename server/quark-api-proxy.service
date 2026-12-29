@@ -1,0 +1,21 @@
+[Unit]
+Description=Quark API Proxy (migrated from Vercel serverless api/)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/srv/services/quark-api-proxy
+Environment=NODE_ENV=production
+Environment=QUARK_API_SERVER=1
+Environment=QUARK_DB_BACKEND=sqlite
+Environment=QUARK_SQLITE_PATH=/srv/services/quark-api-proxy/data/rtdb.sqlite
+Environment=HOST=127.0.0.1
+Environment=PORT=8795
+ExecStart=/usr/bin/node --env-file-if-exists=.env server/index.mjs
+Restart=always
+RestartSec=3
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

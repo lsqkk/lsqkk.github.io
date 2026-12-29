@@ -12,12 +12,20 @@ function buildToken(payload, secret) {
   return `${payloadBase64}.${signature}`;
 }
 
+function safeEqualString(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 function verifyToken(token, secret) {
   const parts = String(token || '').split('.');
   if (parts.length !== 2) return null;
   const [payloadBase64, signature] = parts;
   const expected = crypto.createHmac('sha256', secret).update(payloadBase64).digest('hex');
-  if (expected !== signature) return null;
+  if (!safeEqualString(expected, signature)) return null;
   try {
     return JSON.parse(Buffer.from(payloadBase64, 'base64url').toString('utf8'));
   } catch {
@@ -58,14 +66,7 @@ export default async function handler(req, res) {
     }
 
     const correctHash = process.env.ADMIN_PASSWORD_HASH;
-    let isCorrect = true;
-    if (!correctHash || submittedHash.length !== correctHash.length) {
-      isCorrect = false;
-    } else {
-      for (let i = 0; i < submittedHash.length; i++) {
-        if (submittedHash[i] !== correctHash[i]) isCorrect = false;
-      }
-    }
+    const isCorrect = Boolean(correctHash) && safeEqualString(submittedHash, correctHash);
 
     if (!isCorrect) {
       return res.status(401).json({ success: false, error: 'Authentication failed' });

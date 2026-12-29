@@ -4,8 +4,15 @@ import { getDatabase } from './_firebase-admin.js';
 import { quotaAccount } from './_quota-session.js';
 
 export function requestIp(req) {
-  const ip = req.headers['x-vercel-forwarded-for'];
-  return typeof ip === 'string' && !ip.includes('%') && isIP(ip) ? ip : '';
+  const vercelIp = req.headers['x-vercel-forwarded-for'];
+  if (typeof vercelIp === 'string' && !vercelIp.includes('%') && isIP(vercelIp)) return vercelIp;
+  if (process.env.QUARK_API_SERVER === '1') {
+    const realIp = req.headers['x-real-ip'];
+    if (typeof realIp === 'string' && !realIp.includes('%') && isIP(realIp.trim())) return realIp.trim();
+    const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    if (forwarded && !forwarded.includes('%') && isIP(forwarded)) return forwarded;
+  }
+  return '';
 }
 
 function guestIdentity(ip) {

@@ -22,3 +22,5 @@ test-results
 
 # Build artifacts
 *.pyc
+.vercel
+.env*

@@ -2,6 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getDatabase } from './_firebase-admin.js';
 import { reserveDailyQuota } from './_daily-quota.js';
 import { ShareError } from './_share-error.js';
+import { notifyKey, waitForKey } from './_waiter-bus.js';
 
 const ROOM_ROOT = 'quark_share_rooms_v2';
 const ROOM_TTL = 15 * 60 * 1000;
@@ -75,12 +76,14 @@ async function joinRoom(ref, room, now) {
   return { offer: room.offer, intent: room.intent, token: guest, expiresAt: room.expiresAt };
 }
 
-async function updateRoom(ref, room, body, now) {
+async function updateRoom(ref, room, body, now, req) {
   const token = tokenValue(body.token);
   if (token !== room.host && token !== room.guest) throw new ShareError(403, '设备连接凭证无效。');
+  const signalChannel = `share-room:${body.code}`;
   if (body.action === 'room-poll') {
     const isHost = token === room.host;
     const side = isHost ? 'hostIce' : 'guestIce';
+    const remoteSide = isHost ? 'guestIce' : 'hostIce';
     const incoming = body.candidates ?? [];
     if (!Array.isArray(incoming) || incoming.length > 48 || incoming.some((item) =>
       !item || typeof item.candidate !== 'string' || item.candidate.length > 1024
@@ -103,8 +106,22 @@ async function updateRoom(ref, room, body, now) {
       }, undefined, false);
       if (!result.committed || !result.snapshot.val()) throw new ShareError(403, '设备连接凭证已失效。');
       room = result.snapshot.val();
+      notifyKey(signalChannel);
     }
-    return { answer: isHost ? room.answer || null : null, candidates: room[isHost ? 'guestIce' : 'hostIce'] || [] };
+    let answer = isHost ? room.answer || null : null;
+    let remote = room[remoteSide] || [];
+    // Long-poll briefly on persistent server for instant WebRTC handshake wake-up
+    if (!answer && !remote.length) {
+      const woke = await waitForKey(signalChannel, 1200);
+      if (woke) {
+        const latest = (await ref.once('value')).val();
+        if (latest) {
+          answer = isHost ? latest.answer || null : null;
+          remote = latest[remoteSide] || [];
+        }
+      }
+    }
+    return { answer, candidates: remote };
   }
 
   if (body.action === 'room-answer' && token === room.guest) {
@@ -116,6 +133,7 @@ async function updateRoom(ref, room, body, now) {
       return { ...current, answer };
     }, undefined, false);
     if (!result.committed || !result.snapshot.val()?.answer) throw new ShareError(409, '连接邀请已失效。请重新加入。');
+    notifyKey(signalChannel);
     return { ok: true };
   }
 
@@ -127,6 +145,7 @@ async function updateRoom(ref, room, body, now) {
       const { guest, claimUntil, guestIce, ...released } = current;
       return released;
     }, undefined, false);
+    notifyKey(signalChannel);
     return { ok: true };
   }
 

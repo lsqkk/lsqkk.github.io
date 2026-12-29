@@ -6,6 +6,44 @@ import { createOjHandler } from './_quark-oj.js';
 
 const onlineWindowMs = 15 * 60 * 1000;
 const quarkOj = createOjHandler();
+const readCache = new Map();
+const MAX_CACHE_ENTRIES = 500;
+
+function getCacheTtlMs(path, view) {
+  if (path === 'user_activity' && view === 'count') return 300_000;
+  if (path === 'presence' && view === 'online') return 10_000;
+  if (path === 'user_badges') return 30_000;
+  return 3_000;
+}
+
+function readFromCache(key) {
+  const entry = readCache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    readCache.delete(key);
+    return null;
+  }
+  return entry;
+}
+
+function writeToCache(key, data, ttlMs) {
+  if (readCache.size >= MAX_CACHE_ENTRIES) {
+    const oldest = readCache.keys().next().value;
+    if (oldest !== undefined) readCache.delete(oldest);
+  }
+  readCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+}
+
+function invalidateCacheForPath(path) {
+  const clean = String(path || '').replace(/^\/+/, '');
+  const root = clean.split('/')[0];
+  if (!root) return;
+  for (const key of readCache.keys()) {
+    if (key.startsWith(`${root}|`) || key.startsWith(`${root}/`)) {
+      readCache.delete(key);
+    }
+  }
+}
 
 function isAllowedOrigin(req) {
   const requestOrigin = resolveOrigin(req, ['localhost:8000', 'lsqkk.github.io']);
@@ -31,6 +69,29 @@ function isAllowedPath(path) {
   const clean = String(path || '').replace(/^\/+/, '');
   if (!clean) return false;
   return allowedRoots.some((root) => clean === root || clean.startsWith(`${root}/`));
+}
+
+function redactUserRecord(record, includeEmail = false) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return record;
+  const { passwordHash, salt, email, ...safe } = record;
+  if (includeEmail && email !== undefined) safe.email = email;
+  return safe;
+}
+
+function redactDbRead(path, data) {
+  if (!data || typeof data !== 'object') return data;
+  const clean = String(path || '').replace(/^\/+/, '').replace(/\/+$/, '');
+  if (clean === 'qb_users') {
+    const out = {};
+    for (const [k, v] of Object.entries(data)) {
+      out[k] = redactUserRecord(v, false);
+    }
+    return out;
+  }
+  if (/^qb_users\/[^/]+$/.test(clean)) {
+    return redactUserRecord(data, true);
+  }
+  return data;
 }
 
 function applyQuery(ref, query) {
@@ -96,6 +157,19 @@ export default async function handler(req, res) {
     const db = getDatabase();
 
     if (req.method === 'GET') {
+      const ttlMs = getCacheTtlMs(path, view);
+      const cacheKey = `${path}|${view || ''}|${req.query?.orderByChild || ''}|${req.query?.startAt ?? ''}|${req.query?.endAt ?? ''}|${req.query?.equalTo ?? ''}|${req.query?.limitToLast || ''}|${req.query?.limitToFirst || ''}`;
+      const cached = readFromCache(cacheKey);
+      if (cached) {
+        if (countView) {
+          res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
+        } else {
+          res.setHeader('Cache-Control', `public, max-age=${Math.max(1, Math.floor(ttlMs / 1000))}`);
+        }
+        res.setHeader('X-Cache', 'HIT');
+        return res.status(200).json({ ok: true, data: cached.data });
+      }
+
       const ref = db.ref(path);
       if (countView) {
         const snap = await ref.once('value');
@@ -108,7 +182,9 @@ export default async function handler(req, res) {
             count++;
           }
         });
+        writeToCache(cacheKey, count, ttlMs);
         res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
+        res.setHeader('X-Cache', 'MISS');
         return res.status(200).json({ ok: true, data: count });
       }
 
@@ -117,7 +193,11 @@ export default async function handler(req, res) {
           .startAt(Date.now() - onlineWindowMs)
           .endAt(Number.MAX_SAFE_INTEGER)
           .once('value');
-        return res.status(200).json({ ok: true, data: snap.val() });
+        const data = snap.val();
+        writeToCache(cacheKey, data, ttlMs);
+        res.setHeader('Cache-Control', `public, max-age=${Math.max(1, Math.floor(ttlMs / 1000))}`);
+        res.setHeader('X-Cache', 'MISS');
+        return res.status(200).json({ ok: true, data });
       }
 
       const query = {
@@ -129,7 +209,11 @@ export default async function handler(req, res) {
         limitToFirst: req.query?.limitToFirst
       };
       const snap = await applyQuery(ref, query).once('value');
-      const data = snap.exists() ? snap.val() : null;
+      const rawData = snap.exists() ? snap.val() : null;
+      const data = redactDbRead(path, rawData);
+      writeToCache(cacheKey, data, ttlMs);
+      res.setHeader('Cache-Control', `public, max-age=${Math.max(1, Math.floor(ttlMs / 1000))}`);
+      res.setHeader('X-Cache', 'MISS');
       return res.status(200).json({ ok: true, data });
     }
 
@@ -143,19 +227,23 @@ export default async function handler(req, res) {
 
     if (op === 'set') {
       await ref.set(value);
+      invalidateCacheForPath(path);
       return res.status(200).json({ ok: true });
     }
     if (op === 'update') {
       await ref.update(value || {});
+      invalidateCacheForPath(path);
       return res.status(200).json({ ok: true });
     }
     if (op === 'remove') {
       await ref.remove();
+      invalidateCacheForPath(path);
       return res.status(200).json({ ok: true });
     }
     if (op === 'push') {
       const child = ref.push();
       await child.set(value);
+      invalidateCacheForPath(path);
       return res.status(200).json({ ok: true, key: child.key });
     }
 

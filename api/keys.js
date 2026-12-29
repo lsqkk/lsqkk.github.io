@@ -49,7 +49,7 @@ export default function handler(req, res) {
       : name === 'openweather'
         ? 'OPENWEATHER_API_KEY'
         : 'GITHUB_API_KEY';
-    return `window.${varName} = "${value}";`;
+    return `window.${varName} = ${JSON.stringify(value)};`;
   }).filter(Boolean);
 
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');

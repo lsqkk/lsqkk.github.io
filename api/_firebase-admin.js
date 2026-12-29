@@ -1,6 +1,11 @@
 import admin from 'firebase-admin';
+import { getSqliteDatabase } from './_sqlite-rtdb.js';
 
 export function getDatabase() {
+  const mode = String(process.env.QUARK_DB_BACKEND || '').trim().toLowerCase();
+  if (mode === 'sqlite' || (mode !== 'firebase' && process.env.QUARK_API_SERVER === '1')) {
+    return getSqliteDatabase();
+  }
   if (!admin.apps.length) {
     const raw = process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
     if (!raw) throw new Error('Missing FIREBASE_SERVICE_ACCOUNT');

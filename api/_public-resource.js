@@ -122,7 +122,7 @@ export function publicResourceEndpoint(handle) {
         if (!allowOrigin(req, res, SITE_ORIGINS)) return res.status(403).json({ error: '此来源不可使用远程导入' });
         if (req.method === 'OPTIONS') return res.status(204).end();
         if (req.method !== 'GET') return res.status(405).json({ error: '不支持该请求方式' });
-        if (process.env.VERCEL) {
+        if (process.env.VERCEL || process.env.QUARK_API_SERVER === '1') {
             try {
                 const quota = await reserveDailyQuota(req, 'public_resource_daily_quota', {
                     guestLimit: 120, accountLimit: 120, siteLimit: 5000

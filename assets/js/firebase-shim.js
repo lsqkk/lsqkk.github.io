@@ -129,19 +129,35 @@
     on(event, callback) {
       if (event !== 'value' || typeof callback !== 'function') return;
       let stopped = false;
+      let timerId = null;
+      const schedule = (delay) => {
+        if (stopped) return;
+        window.clearTimeout(timerId);
+        timerId = window.setTimeout(() => { void tick(); }, delay);
+      };
       const tick = async () => {
         if (stopped) return;
+        if (document.hidden) {
+          schedule(POLL_INTERVAL);
+          return;
+        }
         try {
           const snap = await this.once();
           callback(snap);
         } catch {
           // ignore
         }
-        if (!stopped) {
-          window.setTimeout(tick, POLL_INTERVAL);
-        }
+        schedule(POLL_INTERVAL);
       };
-      const stop = () => { stopped = true; };
+      const onVisibility = () => {
+        if (!stopped && !document.hidden) schedule(100);
+      };
+      document.addEventListener('visibilitychange', onVisibility);
+      const stop = () => {
+        stopped = true;
+        window.clearTimeout(timerId);
+        document.removeEventListener('visibilitychange', onVisibility);
+      };
       this._listeners.push({ callback, stop });
       void tick();
       return callback;

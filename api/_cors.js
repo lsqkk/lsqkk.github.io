@@ -9,6 +9,13 @@ const SITE_ORIGINS = [...ALLOWED_ORIGINS, 'https://130923.xyz', 'https://www.130
  * Resolve the allowed origin from request headers using host matching.
  * Supports both Origin and Referer headers. Returns empty string if not allowed.
  */
+function isAllowedDomain(url, domains) {
+  return domains.some((domain) => {
+    if (domain.includes(':')) return url.host === domain;
+    return url.hostname === domain || url.hostname.endsWith(`.${domain}`);
+  });
+}
+
 function resolveOrigin(req, domains = ALLOWED_DOMAINS) {
   const referer = req.headers.referer || req.headers.referrer;
   const origin = req.headers.origin;
@@ -16,7 +23,7 @@ function resolveOrigin(req, domains = ALLOWED_DOMAINS) {
   if (origin) {
     try {
       const originUrl = new URL(origin);
-      if (domains.some((domain) => originUrl.host === domain || originUrl.hostname.includes(domain))) {
+      if (isAllowedDomain(originUrl, domains)) {
         return originUrl.origin;
       }
     } catch { /* ignore */ }
@@ -25,7 +32,7 @@ function resolveOrigin(req, domains = ALLOWED_DOMAINS) {
   if (referer) {
     try {
       const refererUrl = new URL(referer);
-      if (domains.some((domain) => refererUrl.host === domain || refererUrl.hostname.includes(domain))) {
+      if (isAllowedDomain(refererUrl, domains)) {
         return refererUrl.origin;
       }
     } catch { /* ignore */ }

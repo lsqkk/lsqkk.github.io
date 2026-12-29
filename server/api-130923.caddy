@@ -1,0 +1,5 @@
+api.130923.xyz {
+	reverse_proxy 127.0.0.1:8795 {
+		header_up X-Real-IP {remote_host}
+	}
+}

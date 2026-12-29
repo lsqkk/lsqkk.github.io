@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { SITE_ORIGINS } from './_cors.js';
 import { reserveDailyQuota } from './_daily-quota.js';
 import { getDatabase } from './_firebase-admin.js';
+import { notifyKey, waitForKey } from './_waiter-bus.js';
 
 const ROOT = 'quark_managed_chat_v1';
 const HOUR = 3_600_000;
@@ -194,18 +195,26 @@ async function handle(db, req, body, now) {
     const content = ref.child('content/' + code);
     const presence = ref.child('presence/' + code);
 
+    const chatChannel = `chat-room:${code}`;
     if (action === 'leave') {
         await presence.child(member).remove();
+        notifyKey(chatChannel);
         return { ok: true };
     }
     if (action === 'poll') {
         const [revision, online] = await Promise.all([content.child('revision').once('value'), onlineCount(presence, member, now)]);
-        const current = revision.val() || '';
+        let current = revision.val() || '';
+        if (current === body.revision) {
+            const woke = await waitForKey(chatChannel, 8000);
+            if (woke) {
+                current = (await content.child('revision').once('value')).val() || '';
+            }
+        }
         return { online, revision: current, ...(current === body.revision ? { items: null } : await history(content, code)) };
     }
     if (action === 'history' && keyPattern.test(body.before || '')) return history(content, code, body.before);
     if (action === 'read' && keyPattern.test(body.key || '')) {
-        const snapshot = await messageRef.once('value');
+        const snapshot = await content.child('messages/' + body.key).once('value');
         const value = unseal(code, body.key, snapshot.val());
         if (!value) throw new ChatError(404, '原消息已不可用。');
         return { item: [body.key, value] };
@@ -214,6 +223,7 @@ async function handle(db, req, body, now) {
         const message = messageValue(body.message, member, now);
         const key = content.child('messages').push().key;
         await content.update({ ['messages/' + key]: seal(code, key, message), revision: key });
+        notifyKey(chatChannel);
         return { item: [key, message] };
     }
     if (action === 'task' && keyPattern.test(body.key || '') && typeof body.done === 'boolean') {
@@ -230,7 +240,10 @@ async function handle(db, req, body, now) {
         const stored = result.committed ? result.snapshot : await content.child('messages/' + body.key).once('value');
         const value = unseal(code, body.key, stored.val());
         if (!value?.task) throw new ChatError(404, '待办已不可用。');
-        if (result.committed) await content.child('revision').set(randomBytes(12).toString('hex'));
+        if (result.committed) {
+            await content.child('revision').set(randomBytes(12).toString('hex'));
+            notifyKey(chatChannel);
+        }
         return { item: [body.key, value] };
     }
     throw new ChatError(400, '聊天室操作无效。');
