@@ -4,6 +4,7 @@ import { resolveOrigin } from './_cors.js';
 import { isAdminRequest } from './admin.js';
 import managedChat from './_chat-room.js';
 import { createOjHandler } from './_quark-oj.js';
+import { dbPathToChannel, publishEvent } from './_waiter-bus.js';
 
 const onlineWindowMs = 15 * 60 * 1000;
 const quarkOj = createOjHandler();
@@ -58,8 +59,6 @@ function isAllowedPath(path) {
     'dynamic_posts',
     'post_annotations',
     'oj-discussions',
-    'qb_users',
-    'qb_email_index',
     'pic_upload_limits',
     'user_space_likes',
     'xjtu360',
@@ -72,29 +71,6 @@ function isAllowedPath(path) {
   const clean = String(path || '').replace(/^\/+/, '');
   if (!clean) return false;
   return allowedRoots.some((root) => clean === root || clean.startsWith(`${root}/`));
-}
-
-function redactUserRecord(record, includeEmail = false) {
-  if (!record || typeof record !== 'object' || Array.isArray(record)) return record;
-  const { passwordHash, salt, email, ...safe } = record;
-  if (includeEmail && email !== undefined) safe.email = email;
-  return safe;
-}
-
-function redactDbRead(path, data) {
-  if (!data || typeof data !== 'object') return data;
-  const clean = String(path || '').replace(/^\/+/, '').replace(/\/+$/, '');
-  if (clean === 'qb_users') {
-    const out = {};
-    for (const [k, v] of Object.entries(data)) {
-      out[k] = redactUserRecord(v, false);
-    }
-    return out;
-  }
-  if (/^qb_users\/[^/]+$/.test(clean)) {
-    return redactUserRecord(data, true);
-  }
-  return data;
 }
 
 function applyQuery(ref, query) {
@@ -212,8 +188,7 @@ export default async function handler(req, res) {
         limitToFirst: req.query?.limitToFirst
       };
       const snap = await applyQuery(ref, query).once('value');
-      const rawData = snap.exists() ? snap.val() : null;
-      const data = redactDbRead(path, rawData);
+      const data = snap.exists() ? snap.val() : null;
       writeToCache(cacheKey, data, ttlMs);
       res.setHeader('Cache-Control', `public, max-age=${Math.max(1, Math.floor(ttlMs / 1000))}`);
       res.setHeader('X-Cache', 'MISS');
@@ -239,22 +214,26 @@ export default async function handler(req, res) {
     if (op === 'set') {
       await ref.set(value);
       invalidateCacheForPath(path);
+      publishEvent(dbPathToChannel(path), { op: 'set', path });
       return res.status(200).json({ ok: true });
     }
     if (op === 'update') {
       await ref.update(value || {});
       invalidateCacheForPath(path);
+      publishEvent(dbPathToChannel(path), { op: 'update', path });
       return res.status(200).json({ ok: true });
     }
     if (op === 'remove') {
       await ref.remove();
       invalidateCacheForPath(path);
+      publishEvent(dbPathToChannel(path), { op: 'remove', path });
       return res.status(200).json({ ok: true });
     }
     if (op === 'push') {
       const child = ref.push();
       await child.set(value);
       invalidateCacheForPath(path);
+      publishEvent(dbPathToChannel(path), { op: 'push', path, key: child.key });
       return res.status(200).json({ ok: true, key: child.key });
     }
 

@@ -269,7 +269,10 @@
     const key = /^[a-z0-9_-]+$/i.test(parsed.identifier) ? parsed.identifier.toLowerCase() : '';
     const [direct, full] = await Promise.all([
       key && fetchDb('user_activity/' + key + '/profile'),
-      parsed.loginType === 'local' && key && fetchDb('qb_users/' + parsed.login.toLowerCase()).catch(() => null)
+      parsed.loginType === 'local' && key && fetch(API_BASE + '/api/auth?action=public-profiles&username=' + encodeURIComponent(parsed.login.toLowerCase()), { credentials: 'omit' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { return j && j.ok ? j.data : null; })
+        .catch(function () { return null; })
     ]);
     var activity = direct && matchLogin(direct, parsed.login, parsed.loginType)
       ? { [key]: {profile: direct} } : await loadActivityCache();
@@ -978,7 +981,10 @@
     showSkeletonList(el.list);
     try {
       var lower = keyword.toLowerCase();
-      var locals = await fetchDb('qb_users').catch(function () { return {}; });
+      var locals = await fetch(API_BASE + '/api/auth?action=public-profiles', { credentials: 'omit' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { return j && j.ok && j.data ? j.data : {}; })
+        .catch(function () { return {}; });
       var activity = await loadActivityCache();
       var list = [];
       var seen = new Set();

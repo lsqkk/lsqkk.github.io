@@ -1166,3 +1166,27 @@ if (document.readyState === 'loading') {
 
 // 添加一个全局函数，供其他页面手动调用登录状态检查
 window.checkLoginStatus = refreshNavAccount;
+
+
+// Global progressive enhancement: replace native <select> with glass popover select.
+(function ensureGlobalGlassSelect() {
+    if (window.__quarkGlassSelectRequested) return;
+    window.__quarkGlassSelectRequested = true;
+    const ensureCss = () => {
+        if (document.querySelector('link[href*="/assets/css/glass-controls.css"]')) return;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '/assets/css/glass-controls.css';
+        document.head.appendChild(link);
+    };
+    const loadModule = () => {
+        if (window.__quarkGlassSelectInited) return;
+        ensureCss();
+        import('/assets/js/glass-select.mjs').catch(() => {});
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadModule, { once: true });
+    } else {
+        loadModule();
+    }
+})();

@@ -5,6 +5,91 @@
 
   const API_BASE = '__API_BASE__';
   const POLL_INTERVAL = 15000;
+  const SSE_CHANNELS = ['lyb', 'presence', 'chatrooms', 'share', 'notices', 'config', 'dynamic'];
+  const sseListeners = new Map();
+  let sseSource = null;
+  let sseConnected = false;
+  let sseRetryTimer = null;
+  let sseRetryDelay = 2000;
+
+  function pathToChannel(path) {
+    const clean = String(path || '').replace(/^\/+/, '');
+    if (clean === 'chatrooms/lsqkk-lyb' || clean.startsWith('chatrooms/lsqkk-lyb/')) return 'lyb';
+    if (clean === 'chatrooms' || clean.startsWith('chatrooms/')) return 'chatrooms';
+    if (clean === 'presence' || clean.startsWith('presence/')) return 'presence';
+    if (clean === 'site_notices' || clean.startsWith('site_notices/')) return 'notices';
+    if (clean === 'site_config' || clean.startsWith('site_config/')) return 'config';
+    if (clean === 'dynamic_posts' || clean.startsWith('dynamic_posts/')) return 'dynamic';
+    if (clean === 'rooms' || clean.startsWith('rooms/')) return 'share';
+    return clean.split('/')[0] || '';
+  }
+
+  function ensureSSE() {
+    if (typeof window.EventSource !== 'function') return;
+    if (sseSource || sseRetryTimer) return;
+    if (sseListeners.size === 0) return;
+    try {
+      const url = `${API_BASE}/api/events?channels=${encodeURIComponent(SSE_CHANNELS.join(','))}`;
+      const es = new EventSource(url);
+      sseSource = es;
+      es.addEventListener('ready', () => {
+        sseConnected = true;
+        sseRetryDelay = 2000;
+      });
+      es.addEventListener('update', (evt) => {
+        try {
+          const payload = JSON.parse(evt.data || '{}');
+          const set = sseListeners.get(payload.channel);
+          if (set) set.forEach((fn) => { try { fn(payload); } catch { /* ignore */ } });
+        } catch {
+          // ignore malformed payload
+        }
+      });
+      es.onerror = () => {
+        sseConnected = false;
+        try { es.close(); } catch { /* ignore */ }
+        sseSource = null;
+        if (sseListeners.size === 0) return;
+        const wait = sseRetryDelay;
+        sseRetryDelay = Math.min(30000, Math.round(sseRetryDelay * 1.8));
+        sseRetryTimer = window.setTimeout(() => {
+          sseRetryTimer = null;
+          ensureSSE();
+        }, wait);
+      };
+    } catch {
+      sseConnected = false;
+      sseSource = null;
+    }
+  }
+
+  function subscribeSSE(channel, fn) {
+    if (!channel || typeof fn !== 'function') return () => {};
+    let set = sseListeners.get(channel);
+    if (!set) {
+      set = new Set();
+      sseListeners.set(channel, set);
+    }
+    set.add(fn);
+    ensureSSE();
+    return () => {
+      const cur = sseListeners.get(channel);
+      if (cur) {
+        cur.delete(fn);
+        if (cur.size === 0) sseListeners.delete(channel);
+      }
+      if (sseListeners.size === 0 && sseSource) {
+        try { sseSource.close(); } catch { /* ignore */ }
+        sseSource = null;
+        sseConnected = false;
+      }
+    };
+  }
+
+  window.QuarkSSE = {
+    subscribe: subscribeSSE,
+    isConnected: () => sseConnected,
+  };
   const PUSH_CHARS = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
   let lastPushTime = 0;
   const lastRandChars = [];
@@ -130,6 +215,7 @@
       if (event !== 'value' || typeof callback !== 'function') return;
       let stopped = false;
       let timerId = null;
+      const channel = pathToChannel(this._path);
       const schedule = (delay) => {
         if (stopped) return;
         window.clearTimeout(timerId);
@@ -147,8 +233,14 @@
         } catch {
           // ignore
         }
-        schedule(POLL_INTERVAL);
+        // SSE connected: use a slow safety poll; disconnected: fall back to 15s polling
+        schedule(sseConnected ? 60000 : POLL_INTERVAL);
       };
+      const unsubSSE = SSE_CHANNELS.includes(channel)
+        ? subscribeSSE(channel, () => {
+            if (!stopped && !document.hidden) schedule(80);
+          })
+        : () => {};
       const onVisibility = () => {
         if (!stopped && !document.hidden) schedule(100);
       };
@@ -156,6 +248,7 @@
       const stop = () => {
         stopped = true;
         window.clearTimeout(timerId);
+        unsubSSE();
         document.removeEventListener('visibilitychange', onVisibility);
       };
       this._listeners.push({ callback, stop });

@@ -562,3 +562,40 @@ textarea { resize: vertical; }
   .panel-grid-2 { grid-template-columns: 1fr; }
   .storage-row { grid-template-columns: 130px 1fr 68px; }
 }
+
+/* CMS extensions */
+.cms-chart-wrap { width: 100%; min-height: 200px; }
+.cms-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 13px;
+}
+.cms-row:last-child { border-bottom: none; }
+.cms-rank {
+  display: inline-grid; place-items: center; width: 20px; height: 20px;
+  border-radius: 6px; background: var(--accent-soft); color: var(--accent);
+  font-size: 11px; font-weight: 600; flex-shrink: 0;
+}
+.cms-row-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cms-item {
+  padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-subtle); margin-bottom: 10px;
+}
+.cms-item-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+.cms-item-body { font-size: 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+.cms-item-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.cms-r2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.cms-r2-card { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-subtle); }
+.cms-r2-card img { width: 100%; height: 110px; object-fit: cover; display: block; background: var(--bg); }
+.cms-r2-placeholder { height: 110px; display: grid; place-items: center; font-weight: 600; color: var(--text-muted); background: var(--bg); }
+.cms-r2-meta { padding: 8px 10px; }
+.cms-r2-key { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 4px; }
+.cms-preview-box {
+  margin-top: 8px; padding: 12px; border-radius: var(--radius-sm);
+  border: 1px dashed var(--accent); background: var(--accent-soft); font-size: 13px; line-height: 1.6;
+}
+.cms-preview-banner {
+  margin: 6px 0; padding: 6px 10px; border-radius: 6px;
+  background: var(--accent); color: #fff; font-size: 12px;
+}
+.cms-history-section { margin-top: 14px; border-top: 1px solid var(--border); }
+.cms-history-list { display: flex; flex-direction: column; }

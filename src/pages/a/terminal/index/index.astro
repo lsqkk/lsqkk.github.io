@@ -10,6 +10,8 @@ import { SITE_TITLE, SITE_LOGO_URL, API_BASE } from "@siteConfig";
     <title>夸克终端 - {SITE_TITLE}</title>
     <link rel="icon" href={SITE_LOGO_URL} type="image/png">
     <link rel="stylesheet" href="/assets/pages/a/terminal/css/style.css">
+    <link rel="stylesheet" href="/assets/css/glass-controls.css">
+    <script is:inline type="module" src="/assets/js/glass-select.mjs"></script>
     <script is:inline>
         try {
             const override = localStorage.getItem('quark_terminal_theme');

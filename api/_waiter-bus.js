@@ -1,14 +1,17 @@
-// Lightweight in-memory wake-up bus for long-polling on a persistent Node server.
+// Lightweight in-memory wake-up & SSE pub/sub bus for persistent Node server.
 // Safe no-op on stateless serverless runtimes (wait resolves on timeout or immediately).
 const waiters = new Map();
+const subscribers = new Map(); // channel -> Set<fn>
 
 export function notifyKey(channel) {
   const list = waiters.get(channel);
-  if (!list) return;
-  waiters.delete(channel);
-  for (const resolve of list) {
-    resolve(true);
+  if (list) {
+    waiters.delete(channel);
+    for (const resolve of list) {
+      resolve(true);
+    }
   }
+  publishEvent('share', { type: 'signal', key: channel, ts: Date.now() });
 }
 
 export function waitForKey(channel, timeoutMs, signal) {
@@ -42,4 +45,47 @@ export function waitForKey(channel, timeoutMs, signal) {
     list.push(onWake);
     waiters.set(channel, list);
   });
+}
+
+export function dbPathToChannel(path) {
+  const clean = String(path || '').replace(/^\/+/, '');
+  if (clean === 'chatrooms/lsqkk-lyb' || clean.startsWith('chatrooms/lsqkk-lyb/')) return 'lyb';
+  if (clean === 'chatrooms' || clean.startsWith('chatrooms/')) return 'chatrooms';
+  if (clean === 'presence' || clean.startsWith('presence/')) return 'presence';
+  if (clean === 'site_notices' || clean.startsWith('site_notices/')) return 'notices';
+  if (clean === 'site_config' || clean.startsWith('site_config/')) return 'config';
+  if (clean === 'dynamic_posts' || clean.startsWith('dynamic_posts/')) return 'dynamic';
+  if (clean === 'rooms' || clean.startsWith('rooms/')) return 'share';
+  return clean.split('/')[0] || 'default';
+}
+
+export function publishEvent(channel, payload = {}) {
+  const set = subscribers.get(channel);
+  if (!set || set.size === 0) return 0;
+  const event = { channel, ts: Date.now(), ...payload };
+  for (const fn of set) {
+    try { fn(event); } catch { /* ignore broken listener */ }
+  }
+  return set.size;
+}
+
+export function subscribeEvents(channels, listener) {
+  const list = Array.from(new Set(channels.filter(Boolean)));
+  for (const ch of list) {
+    let set = subscribers.get(ch);
+    if (!set) {
+      set = new Set();
+      subscribers.set(ch, set);
+    }
+    set.add(listener);
+  }
+  return () => {
+    for (const ch of list) {
+      const set = subscribers.get(ch);
+      if (set) {
+        set.delete(listener);
+        if (set.size === 0) subscribers.delete(ch);
+      }
+    }
+  };
 }

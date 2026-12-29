@@ -2,9 +2,14 @@
 // POST ?action=auth   → 密码验证，生成 session token
 // POST ?action=verify → 验证 session token
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { S3Client, ListObjectsV2Command, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { allowOrigin, SITE_ORIGINS } from './_cors.js';
 import { requestIp } from './_daily-quota.js';
 import { getDatabase } from './_firebase-admin.js';
+import { publishEvent } from './_waiter-bus.js';
 
 const SESSION_DURATION = 2 * 60 * 60 * 1000; // 2 小时
 const MAX_FAILED_ATTEMPTS = 8;
@@ -76,15 +81,22 @@ export default async function handler(req, res) {
   allowOrigin(req, res, SITE_ORIGINS);
   res.setHeader('Vary', 'Origin');
   res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Admin-Token');
 
   if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== 'POST' && req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
 
   const action = req.query?.action;
-  if (!action || !['auth', 'verify', 'stats', 'cleanup'].includes(action)) {
-    return res.status(400).json({ error: 'Invalid action. Use ?action=auth, verify, stats, or cleanup' });
+  const VALID_ACTIONS = [
+    'auth', 'verify', 'stats', 'cleanup', 'backup',
+    'analytics', 'r2-list', 'r2-delete',
+    'config-save', 'config-history', 'config-rollback',
+    'lyb-list', 'lyb-moderate',
+    'dynamic-list', 'dynamic-save', 'dynamic-delete',
+  ];
+  if (!action || !VALID_ACTIONS.includes(action)) {
+    return res.status(400).json({ error: 'Invalid action' });
   }
 
   let body = {};
@@ -140,10 +152,10 @@ export default async function handler(req, res) {
     });
   }
 
-  // ── Token 验证 ──
+  // ── Token 验证（支持 Header / body / query token 用于下载备份） ──
   const authHeader = String(req.headers.authorization || '');
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  const token = bearer || body?.token || String(req.headers['x-admin-token'] || '').trim();
+  const token = bearer || body?.token || String(req.headers['x-admin-token'] || req.query?.token || '').trim();
   if (!token || typeof token !== 'string') {
     return res.status(400).json({ valid: false, error: 'Missing token' });
   }
@@ -178,6 +190,241 @@ export default async function handler(req, res) {
       console.error('admin stats error:', error);
       return res.status(500).json({ error: 'Stats unavailable' });
     }
+  }
+
+  // ── 一键导出 SQLite 安全备份 ──
+  if (action === 'backup') {
+    const db = getDatabase();
+    if (!db.sqlite) return res.status(400).json({ error: 'SQLite backend not active' });
+    const stamp = new Date().toISOString().replace(/[:.T]/g, '-').slice(0, 19);
+    const tmpFile = path.join(os.tmpdir(), `quark-backup-${stamp}-${crypto.randomBytes(4).toString('hex')}.sqlite`);
+    try {
+      db.sqlite.exec(`VACUUM INTO '${tmpFile.replace(/'/g, "''")}'`);
+      const buf = fs.readFileSync(tmpFile);
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.setHeader('Content-Disposition', `attachment; filename="rtdb-backup-${stamp}.sqlite"`);
+      res.setHeader('Content-Length', String(buf.length));
+      return res.status(200).send(buf);
+    } catch (error) {
+      console.error('admin backup error:', error);
+      return res.status(500).json({ error: 'Backup failed' });
+    } finally {
+      try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch { /* ignore */ }
+    }
+  }
+
+  // ── 访问分析（近 7 天 PV/UV 与热门页面 Top 10） ──
+  if (action === 'analytics') {
+    try {
+      const db = getDatabase();
+      const snap = await db.ref('user_activity').once('value');
+      const users = snap.val() || {};
+      const days = [];
+      const dayMap = new Map();
+      const nowSh = new Date(Date.now() + 8 * 3600_000);
+      for (let i = 6; i >= 0; i -= 1) {
+        const d = new Date(nowSh.getTime() - i * 86_400_000).toISOString().slice(0, 10);
+        const entry = { date: d, pv: 0, uvSet: new Set() };
+        days.push(entry);
+        dayMap.set(d, entry);
+      }
+      const pageCounts = new Map();
+      for (const [uid, info] of Object.entries(users)) {
+        const events = info?.events;
+        if (!events || typeof events !== 'object') continue;
+        for (const ev of Object.values(events)) {
+          if (!ev || typeof ev !== 'object') continue;
+          const ts = Number(ev.ts || ev.time || ev.timestamp || 0);
+          if (!ts) continue;
+          const dStr = new Date(ts + 8 * 3600_000).toISOString().slice(0, 10);
+          const bucket = dayMap.get(dStr);
+          if (bucket) {
+            bucket.pv += 1;
+            bucket.uvSet.add(uid);
+          }
+          if (ev.path && bucket) {
+            const p = String(ev.path).split('?')[0].slice(0, 80);
+            pageCounts.set(p, (pageCounts.get(p) || 0) + 1);
+          }
+        }
+      }
+      const series = days.map((d) => ({ date: d.date, pv: d.pv, uv: d.uvSet.size }));
+      const topPages = Array.from(pageCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10)
+        .map(([page, count]) => ({ page, count }));
+      return res.status(200).json({ ok: true, series, topPages });
+    } catch (error) {
+      console.error('admin analytics error:', error);
+      return res.status(500).json({ error: 'Analytics failed' });
+    }
+  }
+
+  // ── R2 图床管理（列出 / 删除） ──
+  if (action === 'r2-list' || action === 'r2-delete') {
+    const accessKeyId = String(process.env.R2_ACCESS_KEY_ID || '').trim();
+    const secretAccessKey = String(process.env.R2_SECRET_ACCESS_KEY || '').trim();
+    const endpoint = String(process.env.R2_ENDPOINT || '').trim();
+    const bucket = String(process.env.R2_BUCKET || '').trim();
+    const publicBase = String(process.env.R2_PUBLIC_BASE_URL || '').replace(/\/+$/, '');
+    if (!accessKeyId || !secretAccessKey || !endpoint || !bucket) {
+      return res.status(500).json({ error: 'R2 环境变量未完整配置' });
+    }
+    const client = new S3Client({ region: 'auto', endpoint, credentials: { accessKeyId, secretAccessKey } });
+    try {
+      if (action === 'r2-list') {
+        const prefix = String(body.prefix || '').replace(/^\/+/, '').slice(0, 60);
+        const result = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix || undefined, MaxKeys: 200 }));
+        const items = (result.Contents || [])
+          .filter((obj) => obj.Key)
+          .sort((a, b) => (b.LastModified?.getTime?.() || 0) - (a.LastModified?.getTime?.() || 0))
+          .slice(0, 100)
+          .map((obj) => ({
+            key: obj.Key,
+            size: obj.Size || 0,
+            lastModified: obj.LastModified ? obj.LastModified.toISOString() : '',
+            url: publicBase ? `${publicBase}/${obj.Key}` : '',
+          }));
+        return res.status(200).json({ ok: true, items, total: (result.Contents || []).length });
+      }
+      const key = String(body.key || '').trim();
+      if (!key || key.includes('..')) return res.status(400).json({ error: 'Invalid object key' });
+      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+      return res.status(200).json({ ok: true, deleted: key });
+    } catch (error) {
+      console.error(`admin ${action} error:`, error);
+      return res.status(500).json({ error: `R2 操作失败: ${error.message}` });
+    }
+  }
+
+  // ── 热配置保存（带历史快照） / 历史列表 / 一键回滚 ──
+  if (action === 'config-save') {
+    try {
+      const db = getDatabase();
+      const prevSnap = await db.ref('site_config').once('value');
+      const prev = prevSnap.val() || {};
+      const next = {
+        mood: String(body.mood || '').slice(0, 80),
+        tagline: String(body.tagline || '').slice(0, 160),
+        banner: String(body.banner || '').slice(0, 160),
+        lybWelcome: String(body.lybWelcome || '').slice(0, 300),
+        updatedAt: Date.now(),
+      };
+      const histSnap = await db.ref('site_config_history').once('value');
+      const history = Array.isArray(histSnap.val()) ? histSnap.val() : [];
+      history.unshift({ id: crypto.randomBytes(4).toString('hex'), savedAt: Date.now(), snapshot: prev });
+      await db.ref('site_config_history').set(history.slice(0, 20));
+      await db.ref('site_config').set(next);
+      publishEvent('config', { op: 'set', path: 'site_config' });
+      return res.status(200).json({ ok: true, config: next, historyCount: Math.min(history.length, 20) });
+    } catch (error) {
+      console.error('config-save error:', error);
+      return res.status(500).json({ error: '保存失败' });
+    }
+  }
+
+  if (action === 'config-history') {
+    const db = getDatabase();
+    const snap = await db.ref('site_config_history').once('value');
+    return res.status(200).json({ ok: true, history: Array.isArray(snap.val()) ? snap.val() : [] });
+  }
+
+  if (action === 'config-rollback') {
+    try {
+      const id = String(body.id || '').trim();
+      const db = getDatabase();
+      const snap = await db.ref('site_config_history').once('value');
+      const history = Array.isArray(snap.val()) ? snap.val() : [];
+      const target = history.find((h) => h.id === id);
+      if (!target || !target.snapshot) return res.status(404).json({ error: '未找到该历史快照' });
+      const restored = { ...target.snapshot, updatedAt: Date.now() };
+      await db.ref('site_config').set(restored);
+      publishEvent('config', { op: 'rollback', path: 'site_config' });
+      return res.status(200).json({ ok: true, config: restored });
+    } catch (error) {
+      return res.status(500).json({ error: '回滚失败' });
+    }
+  }
+
+  // ── 留言审核（列表 / 置顶 / 删除 / 封禁） ──
+  if (action === 'lyb-list') {
+    const db = getDatabase();
+    const [msgSnap, banSnap] = await Promise.all([
+      db.ref('chatrooms/lsqkk-lyb/messages').once('value'),
+      db.ref('lyb_banned').once('value'),
+    ]);
+    const raw = msgSnap.val() || {};
+    const items = Object.entries(raw)
+      .map(([id, v]) => ({ id, ...(v && typeof v === 'object' ? v : {}) }))
+      .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (Number(b.ts || b.time || 0) - Number(a.ts || a.time || 0)))
+      .slice(0, 100);
+    return res.status(200).json({ ok: true, items, banned: banSnap.val() || {} });
+  }
+
+  if (action === 'lyb-moderate') {
+    const db = getDatabase();
+    const op = String(body.op || '').trim();
+    const id = String(body.id || '').trim();
+    const uid = String(body.uid || '').trim();
+    if (op === 'pin' && id) {
+      await db.ref(`chatrooms/lsqkk-lyb/messages/${id}`).update({ pinned: true });
+    } else if (op === 'unpin' && id) {
+      await db.ref(`chatrooms/lsqkk-lyb/messages/${id}`).update({ pinned: false });
+    } else if (op === 'delete' && id) {
+      await db.ref(`chatrooms/lsqkk-lyb/messages/${id}`).remove();
+    } else if (op === 'ban' && uid) {
+      await db.ref(`lyb_banned/${uid}`).set({ bannedAt: Date.now(), reason: String(body.reason || '管理员封禁').slice(0, 80) });
+    } else if (op === 'unban' && uid) {
+      await db.ref(`lyb_banned/${uid}`).remove();
+    } else {
+      return res.status(400).json({ error: 'Invalid moderation op' });
+    }
+    publishEvent('lyb', { op, id, uid });
+    return res.status(200).json({ ok: true });
+  }
+
+  // ── 动态管理（dynamic_posts 增删改查） ──
+  if (action === 'dynamic-list') {
+    const db = getDatabase();
+    const snap = await db.ref('dynamic_posts').once('value');
+    const raw = snap.val() || {};
+    const items = Object.entries(raw)
+      .map(([id, v]) => ({ id, ...(v && typeof v === 'object' ? v : {}) }))
+      .sort((a, b) => Number(b.ts || b.createdAt || 0) - Number(a.ts || a.createdAt || 0));
+    return res.status(200).json({ ok: true, items });
+  }
+
+  if (action === 'dynamic-save') {
+    const db = getDatabase();
+    const content = String(body.content || '').trim();
+    if (!content) return res.status(400).json({ error: '动态内容不能为空' });
+    const id = String(body.id || '').trim() || `dyn_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+    const images = Array.isArray(body.images)
+      ? body.images.map((u) => String(u || '').trim()).filter(Boolean).slice(0, 9)
+      : String(body.images || '').split(/[\n,]+/).map((u) => u.trim()).filter(Boolean).slice(0, 9);
+    const now = Date.now();
+    const existing = (await db.ref(`dynamic_posts/${id}`).once('value')).val();
+    const record = {
+      ...(existing && typeof existing === 'object' ? existing : {}),
+      id,
+      content: content.slice(0, 4000),
+      images,
+      source: existing?.source || String(body.source || 'console'),
+      ts: Number(body.ts || existing?.ts || now),
+      updatedAt: now,
+    };
+    await db.ref(`dynamic_posts/${id}`).set(record);
+    publishEvent('dynamic', { op: 'save', id });
+    return res.status(200).json({ ok: true, item: record });
+  }
+
+  if (action === 'dynamic-delete') {
+    const db = getDatabase();
+    const id = String(body.id || '').trim();
+    if (!id) return res.status(400).json({ error: 'Missing id' });
+    await db.ref(`dynamic_posts/${id}`).remove();
+    publishEvent('dynamic', { op: 'delete', id });
+    return res.status(200).json({ ok: true });
   }
 
   // ── 管理员一键清理过期数据 ──

@@ -1012,12 +1012,24 @@
             const db = await ensureFirebase();
             await db.ref('user_activity').child(uid).child('profile').update(profile);
             if (loginType === 'local' && login) {
-                await db.ref('qb_users').child(String(login).toLowerCase()).update({
-                    nickname: profile.nickname || '',
-                    avatarUrl: profile.avatarUrl || '',
-                    signature: profile.signature || '',
-                    backgroundImage: profile.backgroundImage || '',
-                    updatedAt: Date.now()
+                const authToken = localStorage.getItem('quark_auth_token') || '';
+                const headers = { 'Content-Type': 'application/json' };
+                if (authToken) headers.Authorization = `Bearer ${authToken}`;
+                await fetch(`${API_BASE}/api/auth?action=update-profile`, {
+                    method: 'POST',
+                    headers,
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        nickname: profile.nickname || '',
+                        avatarUrl: profile.avatarUrl || '',
+                        signature: profile.signature || '',
+                        backgroundImage: profile.backgroundImage || ''
+                    })
+                }).then(async (resp) => {
+                    if (!resp.ok) {
+                        const err = await resp.json().catch(() => ({}));
+                        console.warn('服务端资料同步提示:', err.error || resp.status);
+                    }
                 });
             }
             await db.ref('presence').child(uid).update({

@@ -5,8 +5,7 @@
   window.__quarkLoginInited = true;
 
   const API_BASE = '__API_BASE__';
-  const DB_USERS = 'qb_users';
-  const DB_EMAIL_INDEX = 'qb_email_index';
+  const AUTH_TOKEN_KEY = 'quark_auth_token';
   const LOGIN_TYPE_KEY = 'quark_login_type';
   const QB_USER_KEY = 'qb_user';
   const QB_LOGIN_KEY = 'qb_login';
@@ -213,8 +212,9 @@
     return db;
   }
 
-  function setLocalLogin(profile) {
+  function setLocalLogin(profile, authToken) {
     localStorage.removeItem('quark_quota_session');
+    if (authToken) localStorage.setItem(AUTH_TOKEN_KEY, authToken);
     localStorage.setItem(LOGIN_TYPE_KEY, 'local');
     localStorage.setItem(QB_LOGIN_KEY, profile.login || '');
     localStorage.setItem(QB_USER_KEY, JSON.stringify(profile));
@@ -392,13 +392,13 @@
     setStatusState(el.registerUsernameStatus, '正在检查账号名...', 'info');
     const seq = ++usernameCheckSeq;
     try {
-      const db = await ensureFirebase();
-      const snap = await db.ref(`${DB_USERS}/${normalized}`).once('value');
+      const resp = await fetch(`${API_BASE}/api/auth?action=check-username&username=${encodeURIComponent(normalized)}`, { credentials: 'omit' });
+      const data = await resp.json();
       if (seq !== usernameCheckSeq) return;
-      if (snap.exists()) {
-        setStatusState(el.registerUsernameStatus, '账号名已被占用', 'warn');
-      } else {
+      if (resp.ok && data.ok && data.available) {
         setStatusState(el.registerUsernameStatus, '账号名可用', 'ok');
+      } else {
+        setStatusState(el.registerUsernameStatus, data.error || '账号名已被占用', 'warn');
       }
     } catch (error) {
       console.error('检查账号名失败:', error);
@@ -461,55 +461,40 @@
     setText(el.registerStatus, '正在注册...');
 
     try {
-      const db = await ensureFirebase();
-      const userRef = db.ref(`${DB_USERS}/${username}`);
-      const snap = await userRef.once('value');
-      if (snap.exists()) {
-        setText(el.registerStatus, '该账号名已被注册');
-        return;
-      }
-
       let email = '';
+      let emailProof = '';
       if (emailInput) {
         if (!validateEmail(emailInput)) {
           setText(el.registerStatus, '邮箱格式不正确');
           return;
         }
-        const emailOk = await verifyEmailCode(emailInput, emailCodeInput, 'register');
-        if (!emailOk) {
+        const emailResult = await verifyEmailCode(emailInput, emailCodeInput, 'register');
+        if (!emailResult || !emailResult.emailProof) {
           setText(el.registerStatus, '邮箱验证码无效或已过期');
           return;
         }
-        const existing = await lookupUsernameByEmail(emailInput);
-        if (existing) {
-          setText(el.registerStatus, '该邮箱已绑定其他账号');
-          return;
-        }
         email = normalizeEmail(emailInput);
+        emailProof = emailResult.emailProof;
       }
 
-      const salt = genSalt();
-      const hash = await sha256(`${salt}:${password}`);
       const nickname = nicknameInput || buildNickname(username);
-      const payload = {
-        username,
-        nickname,
-        salt,
-        passwordHash: hash,
-        email,
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-      };
-      await userRef.set(payload);
-      if (email) {
-        await db.ref(`${DB_EMAIL_INDEX}/${emailKey(email)}`).set(username);
-      }
-
-      setLocalLogin({
-        login: username,
-        nickname,
-        avatarUrl: ''
+      const turnstileToken = window.QuarkTurnstile?.getToken?.('register') || '';
+      const resp = await fetch(`${API_BASE}/api/auth?action=register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ username, nickname, password, email, emailProof, turnstileToken })
       });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok || !data.profile) {
+        setText(el.registerStatus, data.error || '注册失败，请稍后再试');
+        return;
+      }
+      setLocalLogin(data.profile, data.token || '');
+      if (data.quotaSession) {
+        const { saveQuotaSession } = await import('/assets/js/quota-session.mjs');
+        saveQuotaSession(data.quotaSession);
+      }
       setText(el.registerStatus, '注册成功，已自动登录');
       window.location.href = '/a/account';
     } catch (error) {
@@ -551,23 +536,23 @@
     setText(el.loginStatus, '正在登录...');
     if (el.loginSubmit) el.loginSubmit.disabled = true;
     try {
-      const response = await fetch(`${API_BASE}/api/turnstile-verify`, {
+      const response = await fetch(`${API_BASE}/api/auth?action=login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, purpose: 'password-login', username, password }),
-        credentials: 'omit',
+        body: JSON.stringify({ turnstileToken: token, username, password }),
+        credentials: 'include',
         redirect: 'error'
       });
       const data = await response.json();
-      if (!response.ok || !data.ok || !data.profile || !data.quotaSession) {
+      if (!response.ok || !data.ok || !data.profile) {
         setText(el.loginStatus, data.error || '登录失败，请稍后再试');
         return;
       }
 
       const { saveQuotaSession, quotaReturnPath } = await import('/assets/js/quota-session.mjs');
       const profile = data.profile;
-      setLocalLogin({ ...profile, nickname: profile.nickname || buildNickname(username) });
-      saveQuotaSession(data.quotaSession);
+      setLocalLogin({ ...profile, nickname: profile.nickname || buildNickname(username) }, data.token || '');
+      if (data.quotaSession) saveQuotaSession(data.quotaSession);
       setText(el.loginStatus, '登录成功');
       window.location.href = quotaReturnPath(loginParams.get('next'), '/a/account');
     } catch (error) {
@@ -598,29 +583,28 @@
     const captchaOk = await verifyTurnstileToken('login', '', el.loginStatus);
     if (!captchaOk) return;
     const verification = await verifyEmailCode(email, code, 'login');
-    if (!verification) {
+    if (!verification || !verification.emailProof) {
       setText(el.loginStatus, '邮箱验证码无效或已过期');
       return;
     }
     try {
-      const username = await lookupUsernameByEmail(email);
-      if (!username) {
-        setText(el.loginStatus, '该邮箱未绑定账号');
-        return;
-      }
-      const user = await loadUserByUsername(username);
-      if (!user) {
-        setText(el.loginStatus, '账号不存在');
-        return;
-      }
-      const nickname = user.nickname || buildNickname(username);
-      setLocalLogin({
-        login: username,
-        nickname,
-        avatarUrl: user.avatarUrl || ''
+      const resp = await fetch(`${API_BASE}/api/auth?action=email-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email, emailProof: verification.emailProof })
       });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok || !data.profile) {
+        setText(el.loginStatus, data.error || '邮箱登录失败');
+        return;
+      }
+      const nickname = data.profile.nickname || buildNickname(data.profile.login);
+      setLocalLogin({ ...data.profile, nickname }, data.token || '');
       const { saveQuotaSession, quotaReturnPath } = await import('/assets/js/quota-session.mjs');
-      saveQuotaSession(verification.quotaSession);
+      if (data.quotaSession || verification.quotaSession) {
+        saveQuotaSession(data.quotaSession || verification.quotaSession);
+      }
       setText(el.loginStatus, '邮箱登录成功');
       window.location.href = quotaReturnPath(loginParams.get('next'), '/a/account');
     } catch (error) {
@@ -670,21 +654,24 @@
       }
     }
     const ok = await verifyEmailCode(resetBoundEmail, code, 'reset');
-    if (!ok) {
+    if (!ok || !ok.emailProof) {
       setText(el.resetStatus, '邮箱验证码无效或已过期');
       return;
     }
     try {
       setText(el.resetStatus, '正在重置密码...');
       const username = normalizeUsername(usernameRaw);
-      const db = await ensureFirebase();
-      const salt = genSalt();
-      const hash = await sha256(`${salt}:${password}`);
-      await db.ref(`${DB_USERS}/${username}`).update({
-        salt,
-        passwordHash: hash,
-        updatedAt: Date.now()
+      const resp = await fetch(`${API_BASE}/api/auth?action=reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ username, emailProof: ok.emailProof, newPassword: password })
       });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        setText(el.resetStatus, data.error || '密码重置失败');
+        return;
+      }
       setText(el.resetStatus, '密码已重置，请使用新密码登录');
     } catch (error) {
       console.error('重置密码失败:', error);
@@ -718,23 +705,21 @@
     }
     const username = normalizeUsername(usernameRaw);
     try {
-      const db = await ensureFirebase();
-      const snap = await db.ref(`${DB_USERS}/${username}`).once('value');
-      if (!snap.exists()) {
-        setText(el.resetStatus, '该账号不存在');
+      const resp = await fetch(`${API_BASE}/api/auth?action=prepare-reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'omit',
+        body: JSON.stringify({ username })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok || !data.email) {
+        setText(el.resetStatus, data.error || '该账号未绑定邮箱，无法重置');
         setResetEmailHint('');
         return '';
       }
-      const data = snap.val() || {};
-      const email = data.email ? normalizeEmail(data.email) : '';
-      if (!email) {
-        setText(el.resetStatus, '该账号未绑定邮箱，无法重置');
-        setResetEmailHint('');
-        return '';
-      }
-      resetBoundEmail = email;
-      setResetEmailHint(email);
-      return email;
+      resetBoundEmail = normalizeEmail(data.email);
+      setResetEmailHint(resetBoundEmail);
+      return resetBoundEmail;
     } catch (error) {
       console.error('读取绑定邮箱失败:', error);
       setText(el.resetStatus, '读取绑定邮箱失败');

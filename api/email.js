@@ -3,6 +3,7 @@ import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import { allowOrigin, SITE_ORIGINS } from './_cors.js';
 import { getDatabase } from './_firebase-admin.js';
 import { issueQuotaSession } from './_quota-session.js';
+import { issueEmailProof } from './auth.js';
 
 const subjects = {
   login: '奇夸克登录验证码',
@@ -71,16 +72,19 @@ async function verifyChallenge(res, ref, { body, email, purpose, secret }) {
   if (!result.committed || result.snapshot.val()?.usedBy !== attempt) {
     return res.status(400).json({ ok: false, error: 'Verification failed' });
   }
-  if (purpose !== 'login') return res.status(200).json({ ok: true });
+  const emailProof = issueEmailProof(email, purpose);
+  if (purpose !== 'login') return res.status(200).json({ ok: true, ...(emailProof ? { emailProof } : {}) });
 
   const db = getDatabase();
   const emailKey = email.replace(/[.#$/\[\]]/g, '_');
   const login = (await db.ref(`qb_email_index/${emailKey}`).once('value')).val();
-  if (typeof login !== 'string' || !/^[a-z]{3,20}$/.test(login)) return res.status(200).json({ ok: true });
+  if (typeof login !== 'string' || !/^[a-z]{3,20}$/.test(login)) {
+    return res.status(200).json({ ok: true, ...(emailProof ? { emailProof } : {}) });
+  }
   const account = (await db.ref(`qb_users/${login}`).once('value')).val();
   const boundEmail = typeof account?.email === 'string' ? account.email.trim().toLowerCase() : '';
   const quotaSession = boundEmail === email ? issueQuotaSession(`email:${email}`) : null;
-  return res.status(200).json({ ok: true, ...(quotaSession ? { quotaSession } : {}) });
+  return res.status(200).json({ ok: true, ...(emailProof ? { emailProof } : {}), ...(quotaSession ? { quotaSession } : {}) });
 }
 
 export default async function handler(req, res) {

@@ -1,8 +1,10 @@
 // Standalone Node.js HTTP adapter for Vercel serverless handlers in ../api
 import http from 'node:http';
 import admin from '../api/admin.js';
+import auth from '../api/auth.js';
 import db from '../api/db.js';
 import email from '../api/email.js';
+import events from '../api/events.js';
 import firebaseConfig from '../api/firebase-config.js';
 import githubUser from '../api/github-user.js';
 import ip from '../api/ip.js';
@@ -20,8 +22,10 @@ const MAX_BODY_BYTES = 4 * 1024 * 1024;
 
 const routes = new Map([
   ['/api/admin', admin],
+  ['/api/auth', auth],
   ['/api/db', db],
   ['/api/email', email],
+  ['/api/events', events],
   ['/api/firebase-config', firebaseConfig],
   ['/api/github-user', githubUser],
   ['/api/ip', ip],

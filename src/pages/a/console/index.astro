@@ -38,11 +38,23 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
           <button class="nav-tab is-active" type="button" data-tab="overview">
             <span class="nav-dot"></span>总览
           </button>
+          <button class="nav-tab" type="button" data-tab="analytics">
+            <span class="nav-dot"></span>访问分析
+          </button>
           <button class="nav-tab" type="button" data-tab="users">
             <span class="nav-dot"></span>用户与注册
           </button>
+          <button class="nav-tab" type="button" data-tab="dynamic">
+            <span class="nav-dot"></span>动态管理
+          </button>
+          <button class="nav-tab" type="button" data-tab="lyb">
+            <span class="nav-dot"></span>留言审核
+          </button>
           <button class="nav-tab" type="button" data-tab="notices">
             <span class="nav-dot"></span>公告中心
+          </button>
+          <button class="nav-tab" type="button" data-tab="r2">
+            <span class="nav-dot"></span>图床管理
           </button>
           <button class="nav-tab" type="button" data-tab="badges">
             <span class="nav-dot"></span>徽章管理
@@ -136,6 +148,28 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
           </div>
         </section>
 
+        <!-- 访问分析 -->
+        <section class="tab-panel" data-panel="analytics">
+          <div class="panel-grid-2">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>近 7 天 PV / UV 趋势</h3>
+                <button class="admin-btn ghost sm" id="analyticsRefreshBtn">刷新图表</button>
+              </div>
+              <div class="panel-body">
+                <div id="analyticsChart" class="cms-chart-wrap"><div class="form-tip">验证管理员后点击刷新加载真实 SQLite 数据</div></div>
+              </div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>热门页面 Top 10</h3>
+                <span class="panel-hint">近 7 天累计</span>
+              </div>
+              <div class="panel-body scroll-box" id="analyticsTopPages"></div>
+            </div>
+          </div>
+        </section>
+
         <!-- 用户与注册 -->
         <section class="tab-panel" data-panel="users">
           <div class="toolbar-card" id="admin-controls">
@@ -166,6 +200,70 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
                 <span class="panel-hint">仅显示有账号标识的用户</span>
               </div>
               <div class="panel-body scroll-box tall" id="adminRegisteredBody"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 动态管理 -->
+        <section class="tab-panel" data-panel="dynamic">
+          <div class="panel-grid-2">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>发布 / 编辑动态</h3>
+                <span class="panel-hint">写入 SQLite dynamic_posts，SSE 秒级推送</span>
+              </div>
+              <div class="panel-body form-stack">
+                <input type="hidden" id="dynEditId" value="" />
+                <div class="form-row">
+                  <label for="dynContentInput">动态内容</label>
+                  <textarea id="dynContentInput" rows="5" placeholder="写点此刻的想法..." maxlength="4000"></textarea>
+                </div>
+                <div class="form-row">
+                  <label for="dynImagesInput">图片链接（每行一张，最多 9 张）</label>
+                  <textarea id="dynImagesInput" rows="3" placeholder="https://..."></textarea>
+                </div>
+                <div class="form-actions">
+                  <button class="admin-btn primary" id="dynSaveBtn">发布动态</button>
+                  <button class="admin-btn ghost" id="dynClearBtn">清空</button>
+                  <span class="form-tip" id="dynTip"></span>
+                </div>
+              </div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>动态列表</h3>
+                <button class="admin-btn ghost sm" id="dynRefreshBtn">刷新</button>
+              </div>
+              <div class="panel-body scroll-box tall" id="dynList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 留言审核 -->
+        <section class="tab-panel" data-panel="lyb">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>留言板审核（chatrooms/lsqkk-lyb）</h3>
+              <button class="admin-btn ghost sm" id="lybRefreshBtn">刷新</button>
+            </div>
+            <div class="panel-body scroll-box tall" id="lybAdminList">
+              <div class="form-tip">验证管理员后点击刷新加载留言</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 图床管理 -->
+        <section class="tab-panel" data-panel="r2">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>R2 图床最近上传</h3>
+              <div class="panel-head-actions">
+                <input type="text" id="r2PrefixInput" placeholder="前缀过滤，如 pic/" style="max-width:160px;" />
+                <button class="admin-btn ghost sm" id="r2RefreshBtn">加载列表</button>
+              </div>
+            </div>
+            <div class="panel-body scroll-box tall" id="r2List">
+              <div class="form-tip" id="r2Tip">点击「加载列表」浏览最近 100 条 R2 对象</div>
             </div>
           </div>
         </section>
@@ -277,8 +375,17 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
               </div>
               <div class="form-actions">
                 <button class="admin-btn primary" id="cfgSaveBtn">保存热配置</button>
+                <button class="admin-btn ghost" id="cfgPreviewBtn">预览效果</button>
                 <button class="admin-btn ghost" id="cfgReloadBtn">重新读取</button>
                 <span class="form-tip" id="cfgTip"></span>
+              </div>
+              <div id="cfgPreviewBox" class="cms-preview-box" style="display:none;"></div>
+              <div class="cms-history-section">
+                <div class="panel-head" style="padding:12px 0 8px;">
+                  <h3>历史快照（支持一键回滚）</h3>
+                  <button class="admin-btn ghost sm" id="cfgHistoryBtn">刷新历史</button>
+                </div>
+                <div id="cfgHistoryList" class="cms-history-list"></div>
               </div>
             </div>
           </div>
@@ -306,6 +413,7 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
               <h3>SQLite 节点占用</h3>
               <div class="panel-head-actions">
                 <button class="admin-btn ghost sm" id="serverStatsBtn">刷新统计</button>
+                <button class="admin-btn primary sm" id="serverBackupBtn">导出 SQLite 备份</button>
                 <button class="admin-btn danger-ghost sm" id="serverCleanupBtn">一键清理过期数据</button>
               </div>
             </div>
@@ -319,5 +427,6 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
     </div>
 
     <script is:inline src="/assets/pages/a/admin-users/admin-users.js"></script>
+    <script is:inline src="/assets/pages/a/admin-users/console-cms.js"></script>
   </body>
 </html>

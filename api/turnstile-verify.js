@@ -1,7 +1,7 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import { allowOrigin, SITE_ORIGINS } from './_cors.js';
 import { getDatabase } from './_firebase-admin.js';
 import { issueQuotaSession } from './_quota-session.js';
+import { verifyUserPassword, upgradePasswordIfNeeded, issueUserSession } from './auth.js';
 
 async function passwordLogin(req, res) {
   const { username, password } = req.body || {};
@@ -9,18 +9,20 @@ async function passwordLogin(req, res) {
     || typeof password !== 'string' || !password || password.length > 128) {
     return res.status(400).json({ ok: false, error: '账号名或密码格式有误。' });
   }
-  const user = (await getDatabase().ref(`qb_users/${username}`).once('value')).val();
-  if (typeof user?.salt !== 'string' || typeof user.passwordHash !== 'string' || !/^[a-f0-9]{64}$/.test(user.passwordHash)) {
+  const db = getDatabase();
+  const user = (await db.ref(`qb_users/${username}`).once('value')).val();
+  const check = verifyUserPassword(user, password);
+  if (!check.ok) {
     return res.status(401).json({ ok: false, error: '账号名或密码错误。' });
   }
-  const actual = createHash('sha256').update(`${user.salt}:${password}`).digest();
-  if (!timingSafeEqual(actual, Buffer.from(user.passwordHash, 'hex'))) {
-    return res.status(401).json({ ok: false, error: '账号名或密码错误。' });
-  }
+  await upgradePasswordIfNeeded(db, username, password, check);
+  const authSession = issueUserSession(username);
   const quotaSession = issueQuotaSession(`local:${username}`, { networkLimited: true });
   if (!quotaSession) return res.status(503).json({ ok: false, error: '暂时无法建立登录会话，请稍后重试。' });
   return res.status(200).json({
-    ok: true, quotaSession,
+    ok: true,
+    quotaSession,
+    ...(authSession ? { token: authSession.token, expiresAt: authSession.expiresAt } : {}),
     profile: {
       login: username,
       nickname: typeof user.nickname === 'string' ? user.nickname : '',
