@@ -391,35 +391,131 @@ textarea { resize: vertical; }
 .form-tip { font-size: 12px; color: var(--text-muted); }
 
 /* Existing JS dynamic rows */
-.user-row, .feed-item, .registered-row, .badge-list-item, .notice-item {
+.admin-user,
+.registered-user-item,
+.user-row,
+.feed-item,
+.registered-row,
+.badge-list-item,
+.notice-item {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 8px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 10px;
   border-bottom: 1px solid var(--border);
   font-size: 13px;
 }
 
-.user-row:last-child, .feed-item:last-child, .registered-row:last-child, .badge-list-item:last-child, .notice-item:last-child {
+.admin-user:last-child,
+.registered-user-item:last-child,
+.user-row:last-child,
+.feed-item:last-child,
+.registered-row:last-child,
+.badge-list-item:last-child,
+.notice-item:last-child {
   border-bottom: none;
 }
 
+.admin-user > div:last-child,
+.registered-user-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-user a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.admin-user-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.admin-user-name,
+.registered-user-name,
+.feed-primary {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.admin-user-login,
+.registered-user-login {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.admin-user-meta,
+.registered-user-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
+.registered-user-meta {
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.admin-events,
+.admin-user-events {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.feed-item {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-avatar,
 .user-avatar {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  object-fit: cover;
   background: var(--surface-subtle);
+  border: 1px solid var(--border);
   display: grid;
   place-items: center;
   font-weight: 600;
   font-size: 13px;
+  color: var(--text-secondary);
+  overflow: hidden;
   flex-shrink: 0;
+}
+
+.admin-avatar img,
+.user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.registered-user-item {
+  align-items: center;
+}
+
+.badge-list-item {
+  align-items: center;
 }
 
 .feed-secondary, .user-sub, .meta-line {
   font-size: 12px;
   color: var(--text-muted);
+  word-break: break-word;
 }
 
 .user-badge {

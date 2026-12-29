@@ -13,7 +13,7 @@ const MAX_CACHE_ENTRIES = 500;
 function getCacheTtlMs(path, view) {
   if (path === 'user_activity' && view === 'count') return 300_000;
   if (path === 'presence' && view === 'online') return 10_000;
-  if (path === 'user_badges' || path === 'site_notices') return 30_000;
+  if (path === 'user_badges' || path === 'site_notices' || path === 'site_config') return 30_000;
   return 3_000;
 }
 
@@ -66,7 +66,8 @@ function isAllowedPath(path) {
     'rooms',
     'user_badges',
     'user_space_stickies',
-    'site_notices'
+    'site_notices',
+    'site_config'
   ];
   const clean = String(path || '').replace(/^\/+/, '');
   if (!clean) return false;
@@ -224,7 +225,7 @@ export default async function handler(req, res) {
     }
 
     const cleanPath = String(path || '').replace(/^\/+/, '');
-    const isAdminOnlyRoot = ['user_badges', 'site_notices'].some(
+    const isAdminOnlyRoot = ['user_badges', 'site_notices', 'site_config'].some(
       (root) => cleanPath === root || cleanPath.startsWith(`${root}/`)
     );
     if (isAdminOnlyRoot && !isAdminRequest(req)) {

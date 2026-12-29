@@ -12,6 +12,7 @@ import r2Presign from '../api/r2-presign.js';
 import resources from '../api/resources.js';
 import share from '../api/share.js';
 import turnstileVerify from '../api/turnstile-verify.js';
+import updates from '../api/updates.js';
 
 const PORT = Number(process.env.PORT || 8795);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -30,6 +31,7 @@ const routes = new Map([
   ['/api/resources', resources],
   ['/api/share', share],
   ['/api/turnstile-verify', turnstileVerify],
+  ['/api/updates', updates],
 ]);
 
 // Mirror vercel.json rewrites

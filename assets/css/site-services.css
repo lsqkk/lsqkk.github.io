@@ -170,6 +170,42 @@ quark-bot-trigger[hidden], .quark-site-dialog [hidden] { display: none !importan
 .quark-bot-form:focus-within { border-color: var(--ok); }
 .quark-bot-options { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; font-size: .78rem; }
 .quark-bot-options select { padding: 3px 4px; max-width: 100%; }
+.quark-mode-picker { position: relative; display: inline-flex; align-items: center; flex: 0 0 auto; }
+.quark-mode-trigger {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(255, 255, 255, 0.62);
+    backdrop-filter: blur(14px) saturate(145%);
+    -webkit-backdrop-filter: blur(14px) saturate(145%);
+    color: inherit; font-size: .78rem; font-weight: 500; cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.quark-mode-trigger:hover { background: rgba(255, 255, 255, 0.85); border-color: rgba(79, 110, 247, 0.45); }
+.quark-mode-menu {
+    position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 40;
+    min-width: 132px; padding: 4px; border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+    display: flex; flex-direction: column; gap: 2px;
+}
+.quark-mode-menu[hidden] { display: none; }
+.quark-mode-menu button {
+    width: 100%; text-align: left; border: none; background: transparent;
+    padding: 6px 10px; border-radius: 8px; font-size: .78rem; color: inherit; cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+.quark-mode-menu button:hover { background: rgba(79, 110, 247, 0.12); }
+.quark-mode-menu button[aria-selected="true"] { background: rgba(79, 110, 247, 0.18); font-weight: 600; color: #2563eb; }
+@media (prefers-color-scheme: dark) {
+    .quark-mode-trigger { background: rgba(28, 32, 42, 0.68); border-color: rgba(255, 255, 255, 0.14); }
+    .quark-mode-trigger:hover { background: rgba(38, 44, 58, 0.85); }
+    .quark-mode-menu { background: rgba(20, 24, 32, 0.88); border-color: rgba(255, 255, 255, 0.14); box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45); }
+    .quark-mode-menu button[aria-selected="true"] { color: #93b4ff; }
+}
 .quark-bot-options .glass-select-wrap { flex: 0 0 auto; max-width: 165px; }
 .quark-bot-options .glass-select-trigger {
     min-height: 28px;

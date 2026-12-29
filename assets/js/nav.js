@@ -148,6 +148,8 @@ function buildLocalizedUrl(href, language = currentLanguage) {
             url.searchParams.set('lan', option.urlCode);
         } else {
             url.searchParams.delete('lan');
+            url.searchParams.delete('lang');
+            url.searchParams.delete('language');
         }
 
         return `${url.pathname}${url.search}${url.hash}`;
@@ -702,6 +704,21 @@ function performLanguageChange(targetLanguage, options = {}) {
     updateLocalizedLinks();
     document.querySelectorAll('.language-selector').forEach(sel => { sel.value = normalizedLanguage; });
     syncLanguagePickers(normalizedLanguage);
+    if (normalizedLanguage === DEFAULT_LANGUAGE) {
+        try {
+            localStorage.removeItem('to');
+            localStorage.removeItem('translate_to');
+            if (window.translate?.language?.setLocal) {
+                window.translate.language.setLocal(DEFAULT_LANGUAGE);
+            }
+        } catch { /* ignore */ }
+        translationStatus('');
+        if (previousLanguage !== DEFAULT_LANGUAGE) {
+            const cleanUrl = buildLocalizedUrl(window.location.pathname + window.location.search + window.location.hash, DEFAULT_LANGUAGE);
+            window.location.replace(cleanUrl);
+            return;
+        }
+    }
     if (!translationReady) {
         if (normalizedLanguage !== DEFAULT_LANGUAGE) initializeTranslation();
         else translationStatus('');

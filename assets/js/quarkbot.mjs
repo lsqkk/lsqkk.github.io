@@ -330,9 +330,19 @@ function mountConversation(panel, loadScript, workspace, practice) {
           ${practice ? '<div data-practice-prompts></div>' : ''}
           <textarea aria-label="问 QuarkBot" placeholder="问点什么…（Enter 发送，Shift+Enter 换行）" rows="2" maxlength="4000" required></textarea>
           <div class="quark-bot-options">
-            <select aria-label="模型连接" data-mode>
-              <option value="free">站点免费 AI</option><option value="custom">自定义 API</option>
-            </select>
+            <div class="quark-mode-picker" data-mode-picker>
+              <button type="button" class="quark-mode-trigger" data-mode-trigger aria-haspopup="listbox" aria-expanded="false" aria-label="模型连接">
+                <span data-mode-label>站点免费 AI</span>
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+              </button>
+              <div class="quark-mode-menu" data-mode-menu role="listbox" hidden>
+                <button type="button" role="option" data-mode-option="free">站点免费 AI</button>
+                <button type="button" role="option" data-mode-option="custom">自定义 API</button>
+              </div>
+              <select aria-label="模型连接" data-mode hidden tabindex="-1">
+                <option value="free">站点免费 AI</option><option value="custom">自定义 API</option>
+              </select>
+            </div>
             <label class="quark-bot-scope"><input type="checkbox" data-include> 附带当前页</label>
             <div class="quark-bot-send"><button data-search type="button" aria-label="站内搜索">搜站内</button><button data-stop type="button" hidden>停止</button>
               <button data-send type="submit" aria-label="发送" title="发送"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
@@ -364,6 +374,54 @@ function mountConversation(panel, loadScript, workspace, practice) {
     const include = form.querySelector('[data-include]');
     const includeCode = form.querySelector('[data-practice-code]');
     const mode = form.querySelector('[data-mode]');
+    const modePicker = form.querySelector('[data-mode-picker]');
+    const modeTrigger = form.querySelector('[data-mode-trigger]');
+    const modeLabel = form.querySelector('[data-mode-label]');
+    const modeMenu = form.querySelector('[data-mode-menu]');
+    const modeOptions = [...(modeMenu?.querySelectorAll('[data-mode-option]') || [])];
+    const modeLabels = { free: '站点免费 AI', custom: '自定义 API' };
+    const syncModeUi = () => {
+        if (modeLabel) modeLabel.textContent = modeLabels[mode.value] || modeLabels.free;
+        modeOptions.forEach((btn) => btn.setAttribute('aria-selected', String(btn.dataset.modeOption === mode.value)));
+    };
+    const closeModeMenu = () => {
+        if (!modeMenu || !modeTrigger) return;
+        modeMenu.hidden = true;
+        modeTrigger.setAttribute('aria-expanded', 'false');
+    };
+    if (modeTrigger && modeMenu) {
+        modeTrigger.onclick = (event) => {
+            event.stopPropagation();
+            if (mode.disabled) return;
+            const next = modeMenu.hidden;
+            modeMenu.hidden = !next;
+            modeTrigger.setAttribute('aria-expanded', String(next));
+        };
+        modeOptions.forEach((btn) => {
+            btn.onclick = () => {
+                const nextVal = btn.dataset.modeOption;
+                closeModeMenu();
+                if (nextVal && nextVal !== mode.value) {
+                    mode.value = nextVal;
+                    syncModeUi();
+                    mode.dispatchEvent(new Event('change'));
+                }
+            };
+        });
+        panel.addEventListener('click', (event) => {
+            if (modePicker && !modePicker.contains(event.target)) closeModeMenu();
+        });
+        panel.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') closeModeMenu();
+        });
+        // Keep custom UI synced whenever code sets mode.value programmatically
+        const nativeValueDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+        Object.defineProperty(mode, 'value', {
+            get() { return nativeValueDesc.get.call(this); },
+            set(val) { nativeValueDesc.set.call(this, val); syncModeUi(); }
+        });
+        syncModeUi();
+    }
     const quotaPill = panel.querySelector('[data-quota-pill]');
     const quotaBar = panel.querySelector('[data-quota-bar]');
     const quotaFill = panel.querySelector('[data-quota-fill]');

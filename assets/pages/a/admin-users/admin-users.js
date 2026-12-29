@@ -714,6 +714,7 @@
         users: '用户与注册',
         notices: '公告中心',
         badges: '徽章管理',
+        config: '站点热配置',
         server: '服务器诊断'
     };
 
@@ -728,8 +729,52 @@
         const titleEl = document.getElementById('consoleTabTitle');
         if (titleEl) titleEl.textContent = tabTitles[tabId];
         if (tabId === 'notices') void loadNoticeList();
+        if (tabId === 'config') void loadSiteConfig();
         if (tabId === 'server') void loadServerStats();
         if (tabId === 'badges') void loadBadgeList();
+    }
+
+    async function loadSiteConfig() {
+        const tipEl = document.getElementById('cfgTip');
+        try {
+            setText(tipEl, '读取中…');
+            const resp = await fetch(`${API_BASE}/api/db?path=site_config`);
+            const payload = resp.ok ? await resp.json() : null;
+            const cfg = payload?.data && typeof payload.data === 'object' ? payload.data : {};
+            const setVal = (id, v) => {
+                const node = document.getElementById(id);
+                if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) node.value = String(v || '');
+            };
+            setVal('cfgMoodInput', cfg.mood);
+            setVal('cfgTaglineInput', cfg.tagline);
+            setVal('cfgBannerInput', cfg.banner);
+            setVal('cfgLybWelcomeInput', cfg.lybWelcome);
+            setText(tipEl, cfg.updatedAt ? `上次更新：${formatTime(cfg.updatedAt)}` : '尚未自定义热配置');
+        } catch (error) {
+            setText(tipEl, '读取失败：' + (error.message || '网络错误'));
+        }
+    }
+
+    async function saveSiteConfig() {
+        const tipEl = document.getElementById('cfgTip');
+        const getVal = (id) => {
+            const node = document.getElementById(id);
+            return (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) ? node.value.trim() : '';
+        };
+        const cfg = {
+            mood: getVal('cfgMoodInput'),
+            tagline: getVal('cfgTaglineInput'),
+            banner: getVal('cfgBannerInput'),
+            lybWelcome: getVal('cfgLybWelcomeInput'),
+            updatedAt: Date.now()
+        };
+        try {
+            setText(tipEl, '保存中…');
+            await badgeDbSet('site_config', cfg);
+            setText(tipEl, `已保存（${formatTime(cfg.updatedAt)}）`);
+        } catch (error) {
+            setText(tipEl, '保存失败：' + (error.message || '请先验证管理员密码'));
+        }
     }
 
     async function loadNoticeList() {
@@ -950,6 +995,10 @@
         if (refreshNoticeBtn) refreshNoticeBtn.addEventListener('click', () => { void loadNoticeList(); });
         if (statsBtn) statsBtn.addEventListener('click', () => { void loadServerStats(); });
         if (cleanupBtn) cleanupBtn.addEventListener('click', () => { void runServerCleanup(); });
+        const cfgSaveBtn = document.getElementById('cfgSaveBtn');
+        const cfgReloadBtn = document.getElementById('cfgReloadBtn');
+        if (cfgSaveBtn) cfgSaveBtn.addEventListener('click', () => { void saveSiteConfig(); });
+        if (cfgReloadBtn) cfgReloadBtn.addEventListener('click', () => { void loadSiteConfig(); });
     }
 
     async function init() {

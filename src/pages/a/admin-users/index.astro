@@ -47,6 +47,9 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
           <button class="nav-tab" type="button" data-tab="badges">
             <span class="nav-dot"></span>徽章管理
           </button>
+          <button class="nav-tab" type="button" data-tab="config">
+            <span class="nav-dot"></span>站点热配置
+          </button>
           <button class="nav-tab" type="button" data-tab="server">
             <span class="nav-dot"></span>服务器诊断
           </button>
@@ -224,7 +227,7 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
               <div class="panel-body form-stack">
                 <div class="form-row">
                   <label for="badgeUserInput">用户标识</label>
-                  <input type="text" id="badgeUserInput" placeholder="如 gh_lsqkk" />
+                  <input type="text" id="badgeUserInput" placeholder="如 gh_lsqkk" autocomplete="off" />
                 </div>
                 <div class="form-row">
                   <label for="badgeNameInput">标识名称</label>
@@ -244,6 +247,39 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
                 <span class="panel-hint">点击编辑自动填充</span>
               </div>
               <div class="panel-body scroll-box" id="badgeList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 站点热配置 -->
+        <section class="tab-panel" data-panel="config">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>站点热配置（无需重新构建）</h3>
+              <span class="panel-hint">保存后写入 SQLite site_config，供首页/各页面按需热读取</span>
+            </div>
+            <div class="panel-body form-stack">
+              <div class="form-row">
+                <label for="cfgMoodInput">站长当前状态 / Mood</label>
+                <input type="text" id="cfgMoodInput" placeholder="例如：正在折腾自托管服务器 🚀" maxlength="80" autocomplete="off" />
+              </div>
+              <div class="form-row">
+                <label for="cfgTaglineInput">首页副标题 / 一句话简介</label>
+                <input type="text" id="cfgTaglineInput" placeholder="留空则使用构建时默认文案" maxlength="160" autocomplete="off" />
+              </div>
+              <div class="form-row">
+                <label for="cfgBannerInput">顶部临时横幅文案</label>
+                <input type="text" id="cfgBannerInput" placeholder="留空则不显示横幅" maxlength="160" autocomplete="off" />
+              </div>
+              <div class="form-row">
+                <label for="cfgLybWelcomeInput">留言板欢迎语</label>
+                <textarea id="cfgLybWelcomeInput" rows="2" placeholder="留空则使用默认欢迎语" maxlength="300"></textarea>
+              </div>
+              <div class="form-actions">
+                <button class="admin-btn primary" id="cfgSaveBtn">保存热配置</button>
+                <button class="admin-btn ghost" id="cfgReloadBtn">重新读取</button>
+                <span class="form-tip" id="cfgTip"></span>
+              </div>
             </div>
           </div>
         </section>

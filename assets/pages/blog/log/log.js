@@ -391,41 +391,67 @@ function attachMonthEvents() {
 // ════════════════════════════════════════
 //   Init
 // ════════════════════════════════════════
-window.addEventListener('DOMContentLoaded', () => {
+function mergeRemoteUpdates(baseSections, remoteSections) {
+    if (!Array.isArray(remoteSections) || remoteSections.length === 0) return baseSections;
+    const seenCommits = new Set();
+    const byDate = new Map();
+    for (const section of baseSections) {
+        if (!section.date) continue;
+        byDate.set(section.date, section);
+        for (const entry of section.entries || []) {
+            if (entry.commit) seenCommits.add(String(entry.commit).slice(0, 6).toLowerCase());
+        }
+    }
+    for (const remote of remoteSections) {
+        if (!remote.date || !Array.isArray(remote.entries)) continue;
+        const fresh = remote.entries.filter((e) => {
+            const key = String(e.commit || '').slice(0, 6).toLowerCase();
+            if (!key || seenCommits.has(key)) return false;
+            seenCommits.add(key);
+            return true;
+        });
+        if (!fresh.length) continue;
+        if (byDate.has(remote.date)) {
+            byDate.get(remote.date).entries = [...fresh, ...(byDate.get(remote.date).entries || [])];
+        } else {
+            const added = { date: remote.date, entries: fresh };
+            byDate.set(remote.date, added);
+            baseSections.push(added);
+        }
+    }
+    return baseSections.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
     const container = document.getElementById('changelog-container');
     container.innerHTML = '<div class="loading">正在加载更新日志...</div>';
 
-    fetch('/assets/data/log.json')
-        .then(response => {
-            if (!response.ok) throw new Error('文件加载失败');
-            return response.json();
-        })
-        .then(data => {
-            allSections = Array.isArray(data) ? data.map(s => {
-                if (s.entries) {
-                    return { date: s.date, entries: s.entries };
-                }
-                return { title: s.title, content: s.content };
-            }).filter(section => section.title !== '更新日志说明') : [];
+    try {
+        const [localResp, remoteResp] = await Promise.allSettled([
+            fetch('/assets/data/log.json').then(r => { if (!r.ok) throw new Error('文件加载失败'); return r.json(); }),
+            fetch('__API_BASE__/api/updates', { signal: AbortSignal.timeout(6000) }).then(r => r.ok ? r.json() : null)
+        ]);
+        const data = localResp.status === 'fulfilled' ? localResp.value : [];
+        const baseSections = Array.isArray(data) ? data.map(s => {
+            if (s.entries) return { date: s.date, entries: [...s.entries] };
+            return { title: s.title, content: s.content };
+        }).filter(section => section.title !== '更新日志说明') : [];
+        const remoteSections = remoteResp.status === 'fulfilled' && remoteResp.value?.sections
+            ? remoteResp.value.sections
+            : [];
+        allSections = mergeRemoteUpdates(baseSections, remoteSections);
 
-            if (allSections.length === 0) {
-                container.innerHTML = '<div class="loading">暂无更新内容</div>';
-                return;
-            }
-
-            // Build calendar data from sections with dates
-            buildCalendarData(allSections);
-
-            // Render sidebar
-            renderSidebar();
-
-            // Render first page
-            renderPage(1);
-        })
-        .catch(error => {
-            container.innerHTML = `<div class="loading">${error.message || '无法加载更新日志'}</div>`;
-            console.error('加载错误:', error);
-        });
+        if (allSections.length === 0) {
+            container.innerHTML = '<div class="loading">暂无更新内容</div>';
+            return;
+        }
+        buildCalendarData(allSections);
+        renderSidebar();
+        renderPage(1);
+    } catch (error) {
+        container.innerHTML = `<div class="loading">${error.message || '无法加载更新日志'}</div>`;
+        console.error('加载错误:', error);
+    }
 });
 
 // 键盘导航支持
