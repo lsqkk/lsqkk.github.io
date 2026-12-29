@@ -9,7 +9,10 @@ import { reserveDailyQuota } from './_daily-quota.js';
 export default async function handler(req, res) {
   const origin = req.headers.origin;
   const allowed = SITE_ORIGINS.includes(origin);
-  if (allowed) res.setHeader('Access-Control-Allow-Origin', origin);
+  if (allowed) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  }
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');

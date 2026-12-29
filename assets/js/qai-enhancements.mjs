@@ -1036,12 +1036,40 @@ export async function fetchSharedConversationUrl(rawUrl, proxyBase = '') {
  * 8. 联网搜索辅助（支持自定义 Search API / Tavily / Serper / SearXNG）
  * ============================================================================ */
 
-export async function performWebSearch(query, { apiUrl = '', apiKey = '', provider = 'auto' } = {}, signal) {
+export async function performWebSearch(query, { apiUrl = '', apiKey = '', provider = 'auto', modelBaseUrl = '', modelApiKey = '' } = {}, signal) {
   const q = String(query || '').trim();
   if (!q) return [];
   const endpoint = String(apiUrl || '').trim();
 
-  // 无自定义 Search API 时：使用免 Key、原生支持 CORS 的 Wikipedia 实时检索作为零配置兜底
+  // 1) 未配置第三方搜索 API，且当前连接的是 DeepSeek 官方 API 时：优先直连 DeepSeek 官方 Search API (/v1/tools/search)
+  if (!endpoint && String(modelBaseUrl || '').toLowerCase().includes('api.deepseek.com') && modelApiKey) {
+    try {
+      const dsRes = await fetch('https://api.deepseek.com/v1/tools/search', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${modelApiKey}`,
+        },
+        body: JSON.stringify({ query: q, count: 6, need_content: false }),
+        signal: signal || AbortSignal.timeout(12000),
+      });
+      if (dsRes.ok) {
+        const dsData = await dsRes.json();
+        const items = dsData?.results || dsData?.data?.results || dsData?.web_pages || dsData?.items || [];
+        const mapped = items.slice(0, 6).map((r) => ({
+          title: r.title || r.name || r.url || r.link || '网页结果',
+          url: r.url || r.link || '',
+          snippet: String(r.snippet || r.summary || r.content || r.description || '').slice(0, 280),
+          source: 'DeepSeek Search',
+        })).filter((r) => /^https?:\/\//i.test(r.url));
+        if (mapped.length) return mapped;
+      }
+    } catch {
+      // 网络或 CORS 限制时自动平滑回退到下方免密检索
+    }
+  }
+
+  // 2) 无自定义 Search API 时：使用免 Key、原生支持 CORS 的 Wikipedia 实时检索作为零配置兜底
   if (!endpoint) {
     const lang = /[\u4e00-\u9fa5]/.test(q) ? 'zh' : 'en';
     const wikiUrl = new URL('/w/api.php', `https://${lang}.wikipedia.org`);

@@ -478,8 +478,13 @@ function toggleWebSearch() {
   useWebSearch = !useWebSearch;
   byId('web-search-btn').setAttribute('aria-pressed', String(useWebSearch));
   const params = loadParams();
+  const s = C.getSettings();
   if (useWebSearch && !params.searchApiUrl) {
-    showToast('联网搜索已开启（当前使用免密维基百科检索，可在设置接入 Tavily/Serper）');
+    if (String(s.baseUrl || '').toLowerCase().includes('api.deepseek.com')) {
+      showToast('联网搜索已开启（优先直连 DeepSeek Search API，失败时回退百科检索）');
+    } else {
+      showToast('联网搜索已开启（免密检索，可在设置接入 Tavily/Serper）');
+    }
   } else {
     showToast(useWebSearch ? '联网搜索已开启' : '联网搜索已关闭');
   }
@@ -1182,6 +1187,8 @@ async function sendMessage() {
           apiUrl: params.searchApiUrl,
           apiKey: params.searchApiKey,
           provider: params.searchApiProvider,
+          modelBaseUrl: settings.baseUrl,
+          modelApiKey: settings.apiKey,
         }, currentAbortController.signal);
         if (webSources.length) {
           renderSearchSourcesBar(sourcesBar, webSources);
