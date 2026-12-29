@@ -39,6 +39,27 @@ async function fetchRecentMoments(cookieObj) {
     headers: { Cookie: cookieHeader, 'User-Agent': 'Mozilla/5.0' },
     signal: AbortSignal.timeout(15000),
   });
+  // Persist refreshed Set-Cookie values back to cookie file to extend session lifetime
+  const setCookies = typeof resp.headers.getSetCookie === 'function' ? resp.headers.getSetCookie() : [];
+  if (setCookies.length) {
+    let changed = false;
+    for (const raw of setCookies) {
+      const pair = String(raw || '').split(';')[0];
+      const idx = pair.indexOf('=');
+      if (idx > 0) {
+        const k = pair.slice(0, idx).trim();
+        const v = pair.slice(idx + 1).trim();
+        if (k && v && cookieObj[k] !== v) {
+          cookieObj[k] = v;
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      fs.writeFileSync(COOKIE_PATH, JSON.stringify(cookieObj, null, 2) + '\n', { mode: 0o600 });
+      console.log('[qzone-sync] 已自动更新并持久化续期 Cookie');
+    }
+  }
   if (!resp.ok) throw new Error(`Qzone HTTP ${resp.status}`);
   const text = await resp.text();
   const data = JSON.parse(text);

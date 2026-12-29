@@ -711,8 +711,12 @@
 
     const tabTitles = {
         overview: '总览',
+        analytics: '访问分析',
         users: '用户与注册',
+        dynamic: '动态管理',
+        lyb: '留言审核',
         notices: '公告中心',
+        r2: '图床管理',
         badges: '徽章管理',
         config: '站点热配置',
         server: '服务器诊断'

@@ -21,7 +21,7 @@ ECS `.env` 中的 `GITHUB_API_KEY` 已验证具有仓库推送权限，可直接
    cd /srv/services/quark-api-proxy
    node --env-file-if-exists=.env scripts/ecs-sync-qzone.mjs --push-static
    ```
-3. 配置定时任务（示例：每 2 小时同步一次）：
+3. 配置定时任务（每天 `00:00` 与 `12:00` 同步一次）：
    ```ini
    # /etc/systemd/system/quark-qzone-sync.service
    [Unit]
@@ -35,10 +35,10 @@ ECS `.env` 中的 `GITHUB_API_KEY` 已验证具有仓库推送权限，可直接
    ```ini
    # /etc/systemd/system/quark-qzone-sync.timer
    [Unit]
-   Description=Run Quark Qzone Sync every 2 hours
+   Description=Run Quark Qzone Sync daily at 00:00 and 12:00
 
    [Timer]
-   OnCalendar=0/2:15:00
+   OnCalendar=*-*-* 00,12:00:00
    Persistent=true
 
    [Install]
