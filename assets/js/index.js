@@ -908,7 +908,7 @@ function initLiveHomeHydration() {
         .catch(() => {});
 
     // 4) Live CMS dynamics (prepend entries published via /a/console or ECS Qzone sync)
-    fetch(`${API_BASE}/api/db?path=cms_dynamics`, { cache: 'no-store' })
+    fetch(`${apiBase}/api/db?path=cms_dynamics`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .then((payload) => {
             const container = document.getElementById('dynamic-entries');

@@ -12,17 +12,26 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
     <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
     <link rel="stylesheet" href="/assets/css/cursor.css" />
     <link rel="stylesheet" href="/assets/css/404.css" />
+    <script is:inline>
+      // Redirect live dynamic detail paths (e.g. /blog/dt/dyn_xxx) to query-based live viewer
+      (function () {
+        var m = location.pathname.match(/^\/blog\/dt\/([^/]+)\/?$/);
+        if (m && m[1] && m[1] !== 'index' && m[1] !== 'index.html') {
+          location.replace('/blog/dt/?id=' + encodeURIComponent(decodeURIComponent(m[1])));
+        }
+      })();
+    </script>
     <script is:inline src="/assets/js/cursor-trail.js"></script>
   </head>
   <body class="not-found">
     <main class="not-found-main">
-      <p class="not-found-label">{SITE_TITLE} <span aria-hidden="true">/</span> 404</p>
+      <div class="not-found-code" aria-hidden="true">404</div>
+      <p class="not-found-label">{SITE_TITLE}</p>
       <h1>找不到这个页面</h1>
-      <p class="not-found-description">地址可能已变更。可以搜索文章、工具和其他页面。</p>
+      <p class="not-found-description">地址可能已变更或尚未生成，试试搜索或返回常用入口。</p>
       <form class="not-found-search" action="/search/" method="get" role="search" aria-label="站内搜索">
-        <label for="not-found-query">搜索站内</label>
-        <div>
-          <input id="not-found-query" type="search" name="q" placeholder="输入关键词" required />
+        <div class="not-found-search-row">
+          <input id="not-found-query" type="search" name="q" placeholder="搜索文章、工具或页面..." required />
           <button type="submit">搜索</button>
         </div>
       </form>
@@ -31,7 +40,8 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
         <ul id="suggestionList"></ul>
       </section>
       <nav class="not-found-actions" aria-label="继续浏览">
-        <a href="/#home-content">返回首页</a>
+        <a class="is-primary" href="/#home-content">返回首页</a>
+        <a href="/blog/dt/">查看动态</a>
         <a href="/tool/">打开工具箱</a>
         <a href="/games/">浏览游戏</a>
       </nav>

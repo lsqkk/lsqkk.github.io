@@ -63,6 +63,7 @@ async function loadDynamic() {
                 return raw && typeof raw === 'object' ? Object.values(raw).filter(Boolean) : [];
             })
             .catch(() => []);
+        const staticIds = new Set(staticList.map(x => String(x?.id || '')));
         const mergedMap = new Map();
         const dedupeKey = (item) => {
             const d = String(item.date || '').slice(0, 10);
@@ -70,7 +71,12 @@ async function loadDynamic() {
             const c = String(item.content || '').trim();
             return d ? `${d}|${t}|${c}` : String(item.id || '');
         };
-        for (const item of [...liveList, ...staticList]) {
+        for (const item of liveList) {
+            if (!item || typeof item !== 'object') continue;
+            const k = dedupeKey(item);
+            if (!mergedMap.has(k)) mergedMap.set(k, { ...item, __isLive: !staticIds.has(String(item.id || '')) });
+        }
+        for (const item of staticList) {
             if (!item || typeof item !== 'object') continue;
             const k = dedupeKey(item);
             if (!mergedMap.has(k)) mergedMap.set(k, item);
@@ -87,6 +93,16 @@ async function loadDynamic() {
             title: entry.title || '未命名动态',
             content: typeof entry.content === 'string' ? entry.content : (entry.lines || []).join('\n')
         }));
+
+        // Support live dynamic detail view via /blog/dt/?id=<id>
+        const targetId = new URLSearchParams(location.search).get('id');
+        if (targetId) {
+            const found = entries.find(e => String(e.id) === targetId);
+            if (found) {
+                renderSingleDynamicDetail(found);
+                return;
+            }
+        }
         const counts = new Map();
         for (const { month } of entries) {
             if (month) counts.set(month, (counts.get(month) || 0) + 1);
@@ -154,7 +170,9 @@ function renderDynamicEntries(entries, showMonths) {
         const contentText = entry.content || '';
         const entryImages = Array.isArray(entry.images) ? entry.images : [];
         const spread = contentText.length > 260 || (index === 0 && entryImages.length >= 3);
-        const href = `/blog/dt/${encodeURIComponent(entry.id)}`;
+        const href = entry.__isLive
+            ? `/blog/dt/?id=${encodeURIComponent(entry.id)}`
+            : `/blog/dt/${encodeURIComponent(entry.id)}`;
         // 解析 QQ @提及: @{uin:12345,nick:某人,who:1} → Markdown 链接语法
         let parsedContent = contentText.replace(/@\{uin:(\d+),nick:([^,}]+)(?:,who:\d+)?\}/g, (_m, uin, nick) => {
             const safeNick = nick.replace(/\[/g, '\\[').replace(/\]/g, '\\]');
@@ -190,3 +208,30 @@ function renderDynamicEntries(entries, showMonths) {
 
 loadDynamic();
 })();
+
+function renderSingleDynamicDetail(entry) {
+    const container = document.getElementById('dynamic-content');
+    const title = document.getElementById('dynamic-feed-title');
+    const status = document.getElementById('dynamic-status');
+    const pagination = document.getElementById('pagination-container');
+    if (!container) return;
+    if (pagination) pagination.innerHTML = '';
+    if (title) title.textContent = entry.title || '动态详情';
+    if (status) {
+        status.innerHTML = `<a href="/blog/dt/" style="color:inherit;text-decoration:none;font-weight:600;">← 返回全部动态</a>${entry.date ? ` · ${String(entry.date).replace(/[<>]/g, '')}` : ''}`;
+    }
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const emotionParser = typeof QQEmotionParser === 'function' ? new QQEmotionParser() : null;
+    let parsed = String(entry.content || '').replace(/@\{uin:(\d+),nick:([^,}]+)(?:,who:\d+)?\}/g, (_m, uin, nick) =>
+        `[@${nick.replace(/\[/g, '\\[').replace(/\]/g, '\\]')}](https://user.qzone.qq.com/${uin})`);
+    if (emotionParser) parsed = emotionParser.parse(parsed);
+    const bodyHtml = typeof marked === 'object' && marked.parse ? marked.parse(parsed, { breaks: true, gfm: true }) : `<p>${esc(parsed)}</p>`;
+    const imgs = Array.isArray(entry.images) && entry.images.length
+        ? `<div class="dynamic-images" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:16px;">${entry.images.map(u => `<img src="${esc(u)}" alt="" loading="lazy" style="width:100%;border-radius:10px;object-fit:cover;" />`).join('')}</div>`
+        : '';
+    container.innerHTML = `<article class="dynamic-detail-card" style="padding:24px;border-radius:16px;background:rgba(255,255,255,0.78);border:1px solid rgba(0,0,0,0.08);line-height:1.8;">
+        <div class="dynamic-content">${bodyHtml}</div>
+        ${imgs}
+    </article>`;
+    document.title = `${entry.title || '动态详情'} - 动态`;
+}
