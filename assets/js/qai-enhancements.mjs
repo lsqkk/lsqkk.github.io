@@ -123,9 +123,14 @@ const widgetsByToken = new Map();
 const allWidgets = new Set();
 let routerInstalled = false;
 let onWidgetSendCallback = null;
+let onOpenArtifactCallback = null;
 
 export function setWidgetSendHandler(fn) {
   onWidgetSendCallback = fn;
+}
+
+export function setOpenArtifactHandler(fn) {
+  onOpenArtifactCallback = fn;
 }
 
 export function syncAllWidgetsTheme(isDark) {
@@ -245,6 +250,16 @@ function mountDsuiWidget(pre, code, isDark) {
   toggleCodeBtn.className = 'qai-widget-btn';
   toggleCodeBtn.textContent = '源码';
 
+  const popoutBtn = document.createElement('button');
+  popoutBtn.type = 'button';
+  popoutBtn.className = 'qai-widget-btn';
+  popoutBtn.textContent = '分屏预览';
+  popoutBtn.onclick = () => {
+    if (typeof onOpenArtifactCallback === 'function') {
+      onOpenArtifactCallback({ title: initialTitle, code, isDark });
+    }
+  };
+
   const downloadBtn = document.createElement('button');
   downloadBtn.type = 'button';
   downloadBtn.className = 'qai-widget-btn';
@@ -259,7 +274,7 @@ function mountDsuiWidget(pre, code, isDark) {
     URL.revokeObjectURL(url);
   };
 
-  actions.append(toggleCodeBtn, downloadBtn);
+  actions.append(popoutBtn, toggleCodeBtn, downloadBtn);
   bar.append(titleEl, actions);
 
   const iframe = document.createElement('iframe');

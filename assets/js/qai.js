@@ -78,8 +78,13 @@ async function initApp() {
   renderTemplatesList();
   renderSkillsList();
   updateSkillsBadge();
+  renderMemoryList();
+  updateMemoryBadge();
   setupSliders();
   setupWorkbench();
+  initArtifactPanel();
+  initCommandPalette();
+  initVoiceInput();
   initDragAndDropAndPaste();
   initMobileSidebar();
   setEmptyMode(true);
@@ -106,6 +111,9 @@ async function initApp() {
         input.focus();
         showToast('已填入组件回传内容');
       }
+    });
+    enh.setOpenArtifactHandler(({ title, code }) => {
+      openArtifact({ title, code });
     });
     loadEnhanceSettingsIntoUI(enh.loadEnhanceSettings());
   } catch (e) {
@@ -242,6 +250,30 @@ function setupEventListeners() {
   byId('delete-skill-btn').onclick = deleteSelectedSkill;
   byId('skill-import-input').onchange = importSkillFile;
 
+  // 长期记忆入口 & 弹窗内操作
+  byId('memory-nav-btn').onclick = () => openSettingsTab('memory');
+  byId('memory-add-btn').onclick = addMemoryFromInput;
+  byId('memory-add-input').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); addMemoryFromInput(); } };
+  byId('memory-enabled-toggle').onchange = function () {
+    localStorage.setItem('quark_llm_memory_enabled', String(this.checked));
+    updateMemoryBadge();
+  };
+
+  // 设置面板左侧纵向导航标题联动 + 主题大卡片
+  qsa('#settings-modal .tabs-nav-vertical [role="tab"]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const heading = byId('settings-panel-heading');
+      if (heading) heading.textContent = tab.textContent.trim();
+    });
+  });
+  qsa('[data-theme-choice]').forEach((card) => {
+    card.onclick = () => {
+      const theme = card.dataset.themeChoice;
+      void window.QuarkUserPreferences.update({ theme }, { sync: false });
+      syncThemeChoiceCards();
+    };
+  });
+
   // 导入对话弹窗（分享链接 / JSON 文件）
   byId('import-dialog-btn').onclick = () => openImportModal('link');
   byId('close-import-modal').onclick = () => toggleModal('import-modal', false);
@@ -369,6 +401,8 @@ function setupWorkbench() {
   };
   tools.onclick = () => void prefs.update({ agentSearch: !useSiteTools }, { sync: false });
   window.addEventListener(prefs.eventName, () => { updateTheme(); updateTools(); });
+  // 主题变化同步主题大卡片
+  syncThemeChoiceCards();
   updateTheme();
   updateTools();
 
@@ -1311,6 +1345,17 @@ function buildMessages(userPrompt, chat, previous = chat?.messages || [], instru
     });
   }
 
+  // 3.5) 跨会话长期记忆 (2026 Agent Memory)
+  if (isMemoryEnabled()) {
+    const memories = getMemories();
+    if (memories.length) {
+      messages.push({
+        role: 'system',
+        content: '【用户长期记忆（请在对话中自然遵循）】\n' + memories.map((m, i) => `${i + 1}. ${m.text}`).join('\n')
+      });
+    }
+  }
+
   // 4) 智能增强预设协议（参考 intelligent-deepseek）
   if (enhancements) {
     const enhPrompt = enhancements.buildEnhancementSystemPrompt();
@@ -1480,8 +1525,9 @@ function addCodeHeaders(container) {
     }
     const header = document.createElement('div');
     header.className = 'code-header';
-    header.innerHTML = `<span class="code-lang-label">${escHtml(lang)}</span><button type="button" class="code-copy-btn">复制代码</button>`;
-    const btn = header.querySelector('.code-copy-btn');
+    const canPreview = ['html', 'htm', 'svg'].includes(lang);
+    header.innerHTML = `<span class="code-lang-label">${escHtml(lang)}</span><div class="code-header-actions">${canPreview ? '<button type="button" class="code-copy-btn code-preview-btn">分屏预览</button>' : ''}<button type="button" class="code-copy-btn code-copy-action">复制代码</button></div>`;
+    const btn = header.querySelector('.code-copy-action');
     btn.onclick = () => {
       navigator.clipboard.writeText(code.textContent || '').then(() => {
         btn.textContent = '已复制 ✓';
@@ -1489,6 +1535,10 @@ function addCodeHeaders(container) {
         setTimeout(() => { btn.textContent = '复制代码'; btn.classList.remove('copied'); }, 1800);
       });
     };
+    const previewBtn = header.querySelector('.code-preview-btn');
+    if (previewBtn) {
+      previewBtn.onclick = () => openArtifact({ title: `${lang.toUpperCase()} 实时预览`, code: code.textContent || '' });
+    }
     pre.prepend(header);
   });
 }
@@ -1852,7 +1902,20 @@ function addMessageFooter(parent, text, contentEl) {
   noteBtn.textContent = '备注';
   noteBtn.onclick = () => openNoteModal(currentChatId, text, chatTitle);
 
-  bar.append(copyBtn, dlGroup, starBtn, noteBtn);
+  const speakBtn = document.createElement('button');
+  speakBtn.type = 'button';
+  speakBtn.className = 'msg-btn';
+  speakBtn.textContent = '朗读';
+  speakBtn.onclick = () => toggleSpeakText(text, speakBtn);
+
+  const branchBtn = document.createElement('button');
+  branchBtn.type = 'button';
+  branchBtn.className = 'msg-btn';
+  branchBtn.title = '从此处分叉出新对话';
+  branchBtn.textContent = '分叉';
+  branchBtn.onclick = () => branchChatFromElement(parent);
+
+  bar.append(copyBtn, dlGroup, speakBtn, branchBtn, starBtn, noteBtn);
   parent.append(bar);
 }
 
@@ -2937,3 +3000,276 @@ function showToast(msg) {
 }
 
 window.deleteChat = deleteChat;
+
+// ===== 2026 前沿 Agent 特性：Theme Cards / Memory / Artifact Canvas / Ctrl+K / Voice / TTS / Branch =====
+
+function syncThemeChoiceCards() {
+  const cur = window.QuarkUserPreferences?.get?.()?.theme || 'system';
+  qsa('[data-theme-choice]').forEach((card) => {
+    card.classList.toggle('active', card.dataset.themeChoice === cur);
+  });
+}
+
+function openSettingsTab(tabId) {
+  openConnectionSettings();
+  const tabBtn = qs(`#settings-modal .tabs-nav-vertical [role="tab"][id$="-${tabId}"]`) ||
+    [...qsa('#settings-modal .tabs-nav-vertical [role="tab"]')].find((b) =>
+      tabId === 'memory' ? b.textContent.includes('记忆') : b.textContent.includes('连接')
+    );
+  tabBtn?.click();
+}
+
+// --- 长期记忆 (Cross-Session Memory) ---
+function isMemoryEnabled() {
+  return localStorage.getItem('quark_llm_memory_enabled') !== 'false';
+}
+function getMemories() {
+  try { return JSON.parse(localStorage.getItem('quark_llm_memories')) || []; }
+  catch { return []; }
+}
+function saveMemories(list) {
+  localStorage.setItem('quark_llm_memories', JSON.stringify(list));
+  updateMemoryBadge();
+}
+function updateMemoryBadge() {
+  const pill = byId('memory-count-pill');
+  const toggle = byId('memory-enabled-toggle');
+  const enabled = isMemoryEnabled();
+  if (toggle) toggle.checked = enabled;
+  if (!pill) return;
+  const count = enabled ? getMemories().length : 0;
+  pill.hidden = count === 0;
+  pill.textContent = String(count);
+}
+function renderMemoryList() {
+  const container = byId('memory-list');
+  if (!container) return;
+  const list = getMemories();
+  if (!list.length) {
+    container.innerHTML = '<p class="empty-hint">暂无记忆。添加你的常用语言、偏好或背景，AI 将跨会话记住它们。</p>';
+    return;
+  }
+  container.innerHTML = list.map((m, i) => `
+    <div class="memory-item">
+      <span>${escHtml(m.text)}</span>
+      <button type="button" class="icon-btn icon-btn-xs" data-del-mem="${i}" title="删除记忆">✕</button>
+    </div>
+  `).join('');
+  container.querySelectorAll('[data-del-mem]').forEach((btn) => {
+    btn.onclick = () => {
+      const next = getMemories();
+      next.splice(Number(btn.dataset.delMem), 1);
+      saveMemories(next);
+      renderMemoryList();
+    };
+  });
+}
+function addMemoryFromInput() {
+  const inp = byId('memory-add-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  const list = getMemories();
+  list.unshift({ id: 'mem_' + Date.now().toString(36), text, createdAt: new Date().toISOString() });
+  saveMemories(list);
+  inp.value = '';
+  renderMemoryList();
+  showToast('已添加到长期记忆');
+}
+
+// --- Artifact Canvas 右侧分屏预览 ---
+let currentArtifactCode = '';
+let currentArtifactTitle = '预览工作区';
+
+function initArtifactPanel() {
+  byId('artifact-close-btn').onclick = () => { byId('artifact-panel').hidden = true; };
+  byId('artifact-toggle-btn').onclick = () => {
+    const panel = byId('artifact-panel');
+    panel.hidden = !panel.hidden;
+  };
+  byId('artifact-mode-preview').onclick = () => setArtifactMode('preview');
+  byId('artifact-mode-code').onclick = () => setArtifactMode('code');
+  byId('artifact-copy-btn').onclick = () => {
+    navigator.clipboard.writeText(currentArtifactCode).then(() => showToast('已复制源码'));
+  };
+  byId('artifact-download-btn').onclick = () => {
+    const blob = new Blob([currentArtifactCode], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${currentArtifactTitle.replace(/[^\w\u4e00-\u9fa5-]+/g, '-') || 'artifact'}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+}
+
+function setArtifactMode(mode) {
+  const isPreview = mode === 'preview';
+  byId('artifact-mode-preview').classList.toggle('active', isPreview);
+  byId('artifact-mode-code').classList.toggle('active', !isPreview);
+  byId('artifact-iframe').hidden = !isPreview;
+  byId('artifact-code-view').hidden = isPreview;
+}
+
+function openArtifact({ title = '预览工作区', code = '' }) {
+  currentArtifactTitle = title;
+  currentArtifactCode = code;
+  byId('artifact-title').textContent = title;
+  byId('artifact-code-view').querySelector('code').textContent = code;
+  const theme = isDarkMode() ? 'dark' : 'light';
+  const trimmed = code.trim();
+  const isSvg = /^<svg[\s>]/i.test(trimmed);
+  const srcdoc = /<html[\s>]/i.test(trimmed)
+    ? trimmed
+    : `<!DOCTYPE html><html lang="zh-CN" data-ds-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:16px;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;background:${isDarkMode() ? '#1c1d21' : '#ffffff'};color:${isDarkMode() ? '#eef0f5' : '#18181b'};}${isSvg ? 'display:grid;place-items:center;min-height:80vh;' : ''}</style></head><body>${trimmed}</body></html>`;
+  byId('artifact-iframe').srcdoc = srcdoc;
+  setArtifactMode('preview');
+  byId('artifact-panel').hidden = false;
+  byId('artifact-toggle-btn').style.display = 'inline-flex';
+}
+
+// --- 命令面板 (Ctrl+K / Ctrl+J) ---
+function initCommandPalette() {
+  const modal = byId('cmd-palette-modal');
+  const input = byId('cmd-palette-input');
+  const trigger = byId('cmd-palette-trigger');
+
+  const openPalette = () => {
+    input.value = '';
+    renderCommandPaletteList('');
+    modal.classList.add('show');
+    setTimeout(() => input.focus(), 20);
+  };
+  const closePalette = () => modal.classList.remove('show');
+
+  if (trigger) trigger.onclick = openPalette;
+  modal.onclick = (e) => { if (e.target === modal) closePalette(); };
+  input.oninput = () => renderCommandPaletteList(input.value.trim().toLowerCase());
+  input.onkeydown = (e) => {
+    if (e.key === 'Escape') closePalette();
+    else if (e.key === 'Enter') {
+      const first = qs('#cmd-palette-list .cp-item');
+      first?.click();
+    }
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (modal.classList.contains('show')) closePalette();
+      else openPalette();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
+      e.preventDefault();
+      createNewChat();
+    }
+  });
+}
+
+function renderCommandPaletteList(q) {
+  const list = byId('cmd-palette-list');
+  const actions = [
+    { label: '开启新对话', hint: 'Ctrl+J', run: () => createNewChat() },
+    { label: '打开系统设置', hint: '连接 / 参数 / 外观', run: () => openConnectionSettings() },
+    { label: '切换深色 / 浅色主题', hint: '外观', run: () => toggleTheme() },
+    { label: '人格与模板中心', hint: 'Studio', run: () => openStudioModal('personas') },
+    { label: 'Skills 技能管理', hint: 'Skills', run: () => openSkillsModal() },
+    { label: '长期记忆管理', hint: 'Memory', run: () => openSettingsTab('memory') },
+    { label: '导入 ChatGPT / DeepSeek 对话', hint: '分享链接', run: () => openImportModal('link') },
+    { label: '切换深度思考模式', hint: 'Reasoning', run: () => toggleDeepThink() },
+    { label: '切换联网搜索模式', hint: 'Web Search', run: () => toggleWebSearch() },
+  ];
+  const chats = getChats().slice(0, 12).map((ch, idx) => ({
+    label: `对话：${ch.title || '新会话'}`,
+    hint: `${ch.messages?.length || 0} 条消息`,
+    run: () => switchChat(idx),
+  }));
+  const all = [...actions, ...chats].filter((item) => !q || item.label.toLowerCase().includes(q) || item.hint.toLowerCase().includes(q));
+  list.innerHTML = all.length
+    ? all.map((item, i) => `<button type="button" class="cp-item" data-cp="${i}"><span>${escHtml(item.label)}</span><small>${escHtml(item.hint)}</small></button>`).join('')
+    : '<p class="empty-hint">无匹配结果</p>';
+  list.querySelectorAll('[data-cp]').forEach((btn) => {
+    btn.onclick = () => {
+      byId('cmd-palette-modal').classList.remove('show');
+      all[Number(btn.dataset.cp)].run();
+    };
+  });
+}
+
+// --- 语音输入 (Web Speech API) ---
+let recognition = null;
+function initVoiceInput() {
+  const btn = byId('voice-input-btn');
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    btn.title = '当前浏览器不支持语音输入';
+    btn.onclick = () => showToast('当前浏览器不支持原生语音识别');
+    return;
+  }
+  btn.onclick = () => {
+    if (recognition) {
+      recognition.stop();
+      recognition = null;
+      btn.classList.remove('recording');
+      return;
+    }
+    recognition = new SR();
+    recognition.lang = 'zh-CN';
+    recognition.interimResults = true;
+    const input = byId('user-input');
+    const base = input.value;
+    btn.classList.add('recording');
+    showToast('正在聆听… 再次点击结束');
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results).map((r) => r[0].transcript).join('');
+      input.value = (base ? base + ' ' : '') + transcript;
+      input.dispatchEvent(new Event('input'));
+    };
+    recognition.onerror = () => {
+      btn.classList.remove('recording');
+      recognition = null;
+      showToast('语音识别已中断');
+    };
+    recognition.onend = () => {
+      btn.classList.remove('recording');
+      recognition = null;
+    };
+    recognition.start();
+  };
+}
+
+// --- 朗读 (TTS) ---
+function toggleSpeakText(text, btn) {
+  if (!('speechSynthesis' in window)) { showToast('当前浏览器不支持语音朗读'); return; }
+  if (speechSynthesis.speaking) {
+    speechSynthesis.cancel();
+    btn.textContent = '朗读';
+    return;
+  }
+  const clean = String(text || '').replace(/```[\s\S]*?```/g, '代码块略').replace(/[#*`>_~]/g, '');
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = 'zh-CN';
+  btn.textContent = '停止';
+  u.onend = () => { btn.textContent = '朗读'; };
+  u.onerror = () => { btn.textContent = '朗读'; };
+  speechSynthesis.speak(u);
+}
+
+// --- 从指定回复分叉出新对话 ---
+function branchChatFromElement(botMsgDiv) {
+  if (currentChatId === null) return;
+  const mi = parseInt(botMsgDiv.dataset.msgIndex);
+  const chats = getChats();
+  const src = chats[currentChatId];
+  if (!src || isNaN(mi)) return;
+  const forked = {
+    ...src,
+    title: `${src.title || '会话'} · 分支`,
+    messages: structuredClone(src.messages.slice(0, mi + 1)),
+    createdAt: new Date().toISOString(),
+  };
+  chats.unshift(forked);
+  saveChats(chats);
+  currentChatId = 0;
+  renderChat(forked);
+  loadHistoryList();
+  showToast('已从此处分叉出新对话');
+}

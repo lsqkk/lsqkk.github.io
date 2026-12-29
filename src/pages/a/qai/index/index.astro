@@ -9,10 +9,12 @@ const settingsTabs: TabGroup = {
   label: "Q-AI 设置",
   tabs: [
     { id: "connection", label: "连接" },
-    { id: "params", label: "参数" },
+    { id: "general", label: "常规与外观" },
+    { id: "params", label: "模型参数" },
     { id: "enhance", label: "智能增强" },
+    { id: "memory", label: "长期记忆" },
     { id: "profiles", label: "预设" },
-    { id: "features", label: "功能" },
+    { id: "features", label: "功能与导入" },
     { id: "about", label: "关于" },
   ],
 };
@@ -47,26 +49,27 @@ const settingsTabs: TabGroup = {
           <span>Q-AI</span>
         </a>
         <div class="sidebar-header-actions">
-          <button id="sidebar-search-toggle" class="icon-btn" title="搜索对话" aria-label="搜索对话">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <button id="cmd-palette-trigger" class="icon-btn" type="button" title="命令面板 (Ctrl+K)" aria-label="打开命令面板">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           </button>
-          <button id="sidebar-close-btn" class="icon-btn" title="收起侧栏" aria-label="收起侧栏">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+          <button id="sidebar-close-btn" class="icon-btn" type="button" title="收起侧栏" aria-label="收起侧栏">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg>
           </button>
         </div>
       </div>
 
       <div class="sidebar-primary-action">
         <button id="new-chat-btn" class="qai-new-chat-btn" type="button">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
           <span>开启新对话</span>
+          <kbd class="btn-kbd">Ctrl+J</kbd>
         </button>
       </div>
 
       <div id="search-wrapper" class="search-wrapper-hidden">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="text" id="search-input" placeholder="搜索对话内容…">
-        <button id="search-clear-btn" class="icon-btn" style="display:none" title="清除搜索">✕</button>
+        <input type="text" id="search-input" placeholder="过滤历史对话…">
+        <button id="search-clear-btn" class="icon-btn icon-btn-xs" type="button" style="display:none" title="清除搜索">✕</button>
       </div>
 
       <!-- 快捷导航 -->
@@ -79,6 +82,11 @@ const settingsTabs: TabGroup = {
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
           <span>Skills 技能</span>
           <span id="skills-active-count" class="nav-count-pill" hidden></span>
+        </button>
+        <button id="memory-nav-btn" class="sidebar-nav-item" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.04z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.04z"/></svg>
+          <span>长期记忆</span>
+          <span id="memory-count-pill" class="nav-count-pill" hidden></span>
         </button>
         <button id="import-dialog-btn" class="sidebar-nav-item" type="button">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -94,7 +102,7 @@ const settingsTabs: TabGroup = {
       <div class="sidebar-group-section" id="projects-section">
         <div class="sidebar-group-head">
           <span>项目</span>
-          <button id="manage-categories-btn" class="icon-btn icon-btn-xs" title="管理项目" aria-label="管理项目">
+          <button id="manage-categories-btn" class="icon-btn icon-btn-xs" type="button" title="管理项目" aria-label="管理项目">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           </button>
         </div>
@@ -106,7 +114,12 @@ const settingsTabs: TabGroup = {
       <!-- 历史对话 -->
       <div class="sidebar-group-head sidebar-history-head">
         <span>最近</span>
-        <button id="sel-toggle-btn" class="sel-toggle-btn" type="button" title="批量管理对话">选择</button>
+        <div class="history-head-actions">
+          <button id="sidebar-search-toggle" class="icon-btn icon-btn-xs" type="button" title="过滤对话" aria-label="过滤对话">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
+          <button id="sel-toggle-btn" class="sel-toggle-btn" type="button" title="批量管理对话">选择</button>
+        </div>
       </div>
       <div id="selection-toolbar">
         <input type="checkbox" id="sel-select-all" title="全选">
@@ -121,14 +134,14 @@ const settingsTabs: TabGroup = {
 
       <div id="history-list"></div>
 
-      <!-- 底部用户/设置栏 -->
+      <!-- 底部设置栏 -->
       <div id="sidebar-footer">
         <input type="file" id="import-chats-input" accept=".json" style="display:none">
-        <button id="settings-btn" class="sidebar-account-btn" type="button" title="设置">
+        <button id="settings-btn" class="sidebar-account-btn" type="button" title="系统设置">
           <span class="account-avatar" aria-hidden="true">Q</span>
           <span class="account-meta">
-            <span class="account-name">设置与模型</span>
-            <span class="account-sub" id="sidebar-model-sub">DeepSeek</span>
+            <span class="account-name">系统设置</span>
+            <span class="account-sub" id="sidebar-model-sub">deepseek-reasoner</span>
           </span>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
@@ -142,13 +155,14 @@ const settingsTabs: TabGroup = {
     <main id="chat-container">
       <header id="chat-header">
         <div class="header-left">
-          <button id="sidebar-toggle" class="icon-btn" aria-label="展开或收起会话列表" aria-controls="sidebar">
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+          <button id="sidebar-toggle" class="icon-btn" type="button" aria-label="展开或收起会话列表" aria-controls="sidebar">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg>
           </button>
 
           <!-- 模型快速切换器 -->
           <div class="model-switcher-wrap">
             <button id="model-switcher-btn" class="model-switcher-btn" type="button" aria-haspopup="true" aria-expanded="false">
+              <span class="model-dot" aria-hidden="true"></span>
               <span id="active-profile-name">deepseek-reasoner</span>
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </button>
@@ -162,11 +176,14 @@ const settingsTabs: TabGroup = {
           <span id="active-project-badge" class="header-pill pill-project" style="display:none"></span>
           <button id="active-persona-badge" class="header-pill pill-persona" type="button" style="display:none" title="点击切换人格"></button>
           <span id="token-display" class="header-pill pill-muted" style="display:none"></span>
+          <button id="artifact-toggle-btn" class="icon-btn" type="button" title="预览工作区 (Artifact)" aria-label="打开预览工作区" style="display:none">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></svg>
+          </button>
           <button id="qai-checkpoint-open" class="icon-btn" type="button" title="会话任务备注" aria-label="会话任务备注">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           </button>
-          <button id="theme-toggle" class="icon-btn" title="切换主题" aria-label="切换主题">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <button id="theme-toggle" class="icon-btn" type="button" title="切换主题" aria-label="切换主题">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
         </div>
 
@@ -180,35 +197,36 @@ const settingsTabs: TabGroup = {
 
       <!-- 底部/居中 统一输入区 -->
       <footer id="input-area">
-        <div id="empty-greeting" class="empty-greeting" aria-hidden="true">
-          <span class="greeting-mark">
-            <img src={SITE_LOGO_URL} width="32" height="32" alt="" />
-          </span>
+        <div id="empty-greeting" class="empty-greeting">
+          <div class="greeting-badge">
+            <img src={SITE_LOGO_URL} width="28" height="28" alt="" />
+          </div>
           <h2>嗨！今天想聊些什么？</h2>
+          <p class="greeting-sub">支持多模态图文音频、交互式组件预览、深度思考与联网检索</p>
         </div>
 
         <div id="composer-shell" class="composer-shell">
           <!-- 命令自动补全浮层 -->
           <div id="cmd-autocomplete" class="cmd-autocomplete" style="display:none"></div>
 
-          <!-- 附件预览条（图片缩略图 / PDF / 音频 / 文本） -->
+          <!-- 附件预览条 -->
           <div id="attachment-strip" class="attachment-strip" hidden></div>
 
-          <textarea id="user-input" aria-label="消息" placeholder="给 Q-AI 发送消息，粘贴图片或拖入文件，键入 / 调用命令…" rows="1"></textarea>
+          <textarea id="user-input" aria-label="消息" placeholder="给 Q-AI 发送消息，粘贴图片或拖入文件，输入 / 调用命令…" rows="1"></textarea>
 
           <div class="composer-toolbar">
             <div class="composer-tools-left">
               <button id="file-btn" class="composer-icon-btn" type="button" title="上传图片、PDF、音频或文本文件">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
               <input type="file" id="file-input" accept="image/*,audio/*,.pdf,.txt,.md,.markdown,.py,.js,.mjs,.ts,.tsx,.jsx,.html,.css,.scss,.json,.csv,.tsv,.yaml,.yml,.xml,.sql,.sh,.bat,.c,.cpp,.h,.hpp,.java,.go,.rs,.rb,.php,.log,.ini,.toml,.svg" style="display:none" multiple>
 
               <button id="deep-think-toggle" class="composer-pill" type="button" aria-pressed="false" title="切换深度思考模式">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/></svg>
                 <span>深度思考</span>
               </button>
 
-              <button id="web-search-btn" class="composer-pill" type="button" aria-pressed="false" title="开启联网搜索（需在设置中配置搜索 API 或使用支持联网的模型）">
+              <button id="web-search-btn" class="composer-pill" type="button" aria-pressed="false" title="开启联网搜索">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
                 <span>联网搜索</span>
               </button>
@@ -221,14 +239,17 @@ const settingsTabs: TabGroup = {
 
             <div class="composer-tools-right">
               <span id="qai-run-state" class="composer-status" role="status"></span>
+              <button id="voice-input-btn" class="composer-icon-btn" type="button" title="语音输入">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              </button>
               <button id="template-quick-btn" class="composer-icon-btn" type="button" title="插入提示词模板">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
               </button>
               <button id="stop-btn" class="composer-send-btn stop-btn" type="button" title="停止生成" style="display:none">
-                <svg viewBox="0 0 24 24" width="16" height="16"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
+                <svg viewBox="0 0 24 24" width="14" height="14"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
               </button>
               <button id="send-btn" class="composer-send-btn" type="button" title="发送 (Enter)">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
               </button>
             </div>
           </div>
@@ -236,15 +257,22 @@ const settingsTabs: TabGroup = {
 
         <!-- 欢迎页快捷建议 -->
         <div id="starter-chips" class="starter-chips">
-          <button type="button" class="starter-chip" data-prompt="帮我用交互式可视化组件演示傅里叶级数合成方波的过程">交互式可视化</button>
-          <button type="button" class="starter-chip" data-prompt="介绍一下小熊猫的习性、分布和保护现状，并附上配图">百科图文卡片</button>
-          <button type="button" class="starter-chip" data-prompt="查询北京未来 5 天的天气情况，并给出穿衣和出行建议">实时天气卡</button>
-          <button type="button" class="starter-chip" data-prompt="推荐 3 本适合入门机器学习与深度学习的经典书籍">精选资源推荐</button>
+          <button type="button" class="starter-chip" data-prompt="帮我用交互式可视化组件演示傅里叶级数合成方波的过程，支持拖动滑块调整谐波阶数">
+            <span class="chip-ico">📊</span><span>交互式可视化</span>
+          </button>
+          <button type="button" class="starter-chip" data-prompt="介绍一下小熊猫的习性、分布和保护现状，并附上维基配图">
+            <span class="chip-ico">🖼️</span><span>百科图文卡片</span>
+          </button>
+          <button type="button" class="starter-chip" data-prompt="查询北京未来 5 天的天气情况，并给出穿衣和出行建议">
+            <span class="chip-ico">🌤️</span><span>实时天气卡</span>
+          </button>
+          <button type="button" class="starter-chip" data-prompt="推荐 3 本适合入门机器学习与深度学习的经典书籍，使用推荐卡片呈现">
+            <span class="chip-ico">📚</span><span>精选资源推荐</span>
+          </button>
         </div>
 
-        <p class="composer-disclaimer">AI 生成内容仅供参考 · 数据保存在本机浏览器 · 支持多模态图片 / 文档 / 音频</p>
+        <p class="composer-disclaimer">AI 生成内容仅供参考 · 数据保存在本机浏览器 · Ctrl+K 打开命令面板</p>
 
-        <!-- 兼容旧拖放提示 -->
         <div class="drop-area" id="drop-area" hidden></div>
       </footer>
 
@@ -257,6 +285,45 @@ const settingsTabs: TabGroup = {
         </div>
       </div>
     </main>
+
+    <!-- ===== 右侧分屏预览工作区 (Artifact Canvas) ===== -->
+    <aside id="artifact-panel" class="artifact-panel" hidden aria-label="交互式预览工作区">
+      <div class="artifact-header">
+        <div class="artifact-title-wrap">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          <span id="artifact-title">预览工作区</span>
+        </div>
+        <div class="artifact-actions">
+          <div class="segmented-switch segmented-sm">
+            <button type="button" class="seg-btn active" id="artifact-mode-preview">预览</button>
+            <button type="button" class="seg-btn" id="artifact-mode-code">源码</button>
+          </div>
+          <button type="button" class="icon-btn icon-btn-xs" id="artifact-copy-btn" title="复制源码">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <button type="button" class="icon-btn icon-btn-xs" id="artifact-download-btn" title="下载 HTML">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>
+          <button type="button" class="icon-btn icon-btn-xs" id="artifact-close-btn" title="关闭预览">✕</button>
+        </div>
+      </div>
+      <div class="artifact-body">
+        <iframe id="artifact-iframe" sandbox="allow-scripts" title="Artifact Live Preview"></iframe>
+        <pre id="artifact-code-view" hidden><code></code></pre>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===== 命令面板 (Ctrl+K) ===== -->
+  <div id="cmd-palette-modal" class="modal cmd-palette-backdrop">
+    <div class="cmd-palette-card">
+      <div class="cmd-palette-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="text" id="cmd-palette-input" placeholder="搜索对话、切换模型、打开设置或执行操作…" autocomplete="off">
+        <kbd class="btn-kbd">ESC</kbd>
+      </div>
+      <div id="cmd-palette-list" class="cmd-palette-list"></div>
+    </div>
   </div>
 
   <!-- ===== 会话任务弹窗 ===== -->
@@ -265,354 +332,346 @@ const settingsTabs: TabGroup = {
       <h2 id="qai-checkpoint-title">会话任务</h2>
       <p>记录目标、当前进度和下一步。任务备注随会话保存在本机，每轮作为上下文发送给模型。</p>
       <textarea id="qai-checkpoint-text" maxlength="2400" rows="7" aria-label="会话任务备注" placeholder="目标&#10;已完成&#10;下一步"></textarea>
-      <div class="btn-row"><button type="submit" value="cancel" class="secondary-btn">取消</button><button type="submit" value="save" class="primary-btn">保存任务</button></div>
+      <div class="btn-row" style="justify-content:flex-end"><button type="submit" value="cancel" class="secondary-btn">取消</button><button type="submit" value="save" class="primary-btn">保存任务</button></div>
     </form>
   </dialog>
 
-  <!-- ===== 设置弹窗（多标签） ===== -->
+  <!-- ===== 系统设置弹窗（纵向左侧导航，参考 DeepSeek / ChatGPT） ===== -->
   <div id="settings-modal" class="modal">
-    <div class="modal-content modal-lg">
-      <div class="modal-header">
-        <h3>设置</h3>
-        <button class="modal-close icon-btn" id="close-settings" type="button">✕</button>
-      </div>
-
-      <Tabs group={settingsTabs} class="tabs-nav" buttonClass="tab-btn" />
-
-      <!-- Tab 1: 连接 -->
-      <TabPanel group={settingsTabs} tab="connection" class="tab-content">
-        <div class="input-group">
-          <label>服务商</label>
-          <select id="provider-select">
-            <option value="deepseek">DeepSeek (默认)</option>
-            <option value="openai">OpenAI</option>
-            <option value="openrouter">OpenRouter</option>
-            <option value="groq">Groq</option>
-            <option value="custom">自定义 (OpenAI 兼容)</option>
-          </select>
-        </div>
-        <div class="input-group">
-          <label>API Key</label>
-          <div class="input-with-btn">
-            <input type="password" id="api-key-input" placeholder="sk-...">
-            <button id="toggle-key-visibility" class="icon-btn" type="button" title="显示/隐藏">👁</button>
-          </div>
-        </div>
-        <div class="input-group">
-          <label>Base URL</label>
-          <input type="url" id="base-url-input" placeholder="https://api.deepseek.com/v1">
-        </div>
-        <div class="input-group">
-          <label>模型</label>
-          <div class="input-with-btn">
-            <input type="text" id="model-input" placeholder="deepseek-reasoner" list="model-suggestions">
-            <datalist id="model-suggestions"></datalist>
-            <button id="fetch-models-btn" class="icon-btn" type="button" title="获取模型列表">🔄</button>
-          </div>
-        </div>
-        <div class="form-row-2">
-          <div class="input-group">
-            <label>上下文消息数</label>
-            <input type="number" id="context-window-input" min="1" max="100" value="15">
-          </div>
-          <div class="input-group">
-            <label>最大输出 Token</label>
-            <input type="number" id="max-tokens-input" min="1" max="131072" value="4096">
-          </div>
-        </div>
-        <div class="btn-row">
-          <button id="test-connection-btn" class="secondary-btn" type="button">测试连接</button>
-          <span id="connection-status" class="status-text"></span>
+    <div class="modal-content modal-settings">
+      <div class="settings-shell">
+        <div class="settings-nav-col">
+          <div class="settings-nav-title">系统设置</div>
+          <Tabs group={settingsTabs} class="tabs-nav-vertical" buttonClass="tab-btn" />
         </div>
 
-        <hr class="section-divider">
-        <p class="help-text">浏览器直连模型服务，API Key 仅保存在本机并只发往你选择的服务商。<a href="/settings/#ai">管理共享连接</a></p>
-      </TabPanel>
-
-      <!-- Tab 2: 参数 -->
-      <TabPanel group={settingsTabs} tab="params" class="tab-content">
-        <div class="param-group">
-          <div class="param-header">
-            <label>Temperature</label>
-            <span class="param-value" id="temp-value">0.7</span>
+        <div class="settings-main-col">
+          <div class="settings-main-head">
+            <h3 id="settings-panel-heading">连接</h3>
+            <button class="modal-close icon-btn" id="close-settings" type="button" aria-label="关闭设置">✕</button>
           </div>
-          <input type="range" id="temperature-input" min="0" max="2" step="0.05" value="0.7">
-          <div class="param-labels"><span>精确 (0)</span><span>创意 (2)</span></div>
-        </div>
 
-        <div class="param-group">
-          <div class="param-header">
-            <label>Top P</label>
-            <span class="param-value" id="top-p-value">1.0</span>
-          </div>
-          <input type="range" id="top-p-input" min="0" max="1" step="0.05" value="1">
-          <div class="param-labels"><span>严格 (0)</span><span>多样 (1)</span></div>
-        </div>
-
-        <div class="param-group">
-          <div class="param-header">
-            <label>Top K</label>
-            <span class="param-value" id="top-k-value">0</span>
-          </div>
-          <input type="range" id="top-k-input" min="0" max="100" step="1" value="0">
-          <div class="param-labels"><span>关闭 (0)</span><span>严格 (1)</span><span>宽松 (100)</span></div>
-        </div>
-
-        <div class="form-row-2">
-          <div class="param-group">
-            <div class="param-header">
-              <label>Presence Penalty</label>
-              <span class="param-value" id="presence-penalty-value">0</span>
+          <!-- Tab 1: 连接 -->
+          <TabPanel group={settingsTabs} tab="connection" class="tab-content">
+            <div class="input-group">
+              <label>服务商</label>
+              <select id="provider-select">
+                <option value="deepseek">DeepSeek (默认)</option>
+                <option value="openai">OpenAI</option>
+                <option value="openrouter">OpenRouter</option>
+                <option value="groq">Groq</option>
+                <option value="custom">自定义 (OpenAI 兼容)</option>
+              </select>
             </div>
-            <input type="range" id="presence-penalty-input" min="-2" max="2" step="0.1" value="0">
-          </div>
-          <div class="param-group">
-            <div class="param-header">
-              <label>Frequency Penalty</label>
-              <span class="param-value" id="frequency-penalty-value">0</span>
+            <div class="input-group">
+              <label>API Key</label>
+              <div class="input-with-btn">
+                <input type="password" id="api-key-input" placeholder="sk-...">
+                <button id="toggle-key-visibility" class="icon-btn" type="button" title="显示/隐藏">👁</button>
+              </div>
             </div>
-            <input type="range" id="frequency-penalty-input" min="-2" max="2" step="0.1" value="0">
-          </div>
-        </div>
-
-        <div class="input-group">
-          <label>停止序列（逗号分隔）</label>
-          <input type="text" id="stop-input" placeholder="stop1,stop2,...">
-        </div>
-
-        <div class="setting-row">
-          <div>
-            <strong>流式输出 (Stream)</strong>
-            <p class="setting-desc">实时逐字显示模型回复</p>
-          </div>
-          <label class="toggle-label">
-            <input type="checkbox" id="stream-toggle" checked>
-            <span class="toggle-track"><span class="toggle-knob"></span></span>
-          </label>
-        </div>
-
-        <hr class="section-divider">
-        <div class="setting-row">
-          <div>
-            <strong>无限上下文模式</strong>
-            <p class="setting-desc">发送全部历史消息（受模型上下文上限约束）</p>
-          </div>
-          <label class="toggle-label">
-            <input type="checkbox" id="infinite-context-toggle">
-            <span class="toggle-track"><span class="toggle-knob"></span></span>
-          </label>
-        </div>
-        <div class="input-group" style="margin-top:10px">
-          <label>模型最大上下文 (tokens)</label>
-          <input type="number" id="max-model-context-input" min="1000" max="10000000" value="128000" placeholder="128000">
-        </div>
-      </TabPanel>
-
-      <!-- Tab 3: 智能增强（参考 intelligent-deepseek） -->
-      <TabPanel group={settingsTabs} tab="enhance" class="tab-content">
-        <p class="help-text" style="margin-bottom:14px">开启后，Q-AI 会自动注入轻量呈现协议，将模型回复中的交互组件、维基配图、推荐卡片与天气卡片实时渲染为原生产品界面。</p>
-
-        <div class="setting-row setting-row-master">
-          <div>
-            <strong>启用智能增强总开关</strong>
-            <p class="setting-desc">关闭后不再向系统提示词注入任何呈现协议</p>
-          </div>
-          <label class="toggle-label">
-            <input type="checkbox" id="enh-enabled-toggle" checked>
-            <span class="toggle-track"><span class="toggle-knob"></span></span>
-          </label>
-        </div>
-
-        <div class="setting-list">
-          <div class="setting-row">
-            <div>
-              <strong>智能可视化 UI 交互组件</strong>
-              <p class="setting-desc">渲染 <code>dsui</code> 沙箱 HTML 微应用，支持自动高度与深色同步</p>
+            <div class="input-group">
+              <label>Base URL</label>
+              <input type="url" id="base-url-input" placeholder="https://api.deepseek.com/v1">
             </div>
-            <label class="toggle-label">
-              <input type="checkbox" id="enh-widget-toggle" checked>
-              <span class="toggle-track"><span class="toggle-knob"></span></span>
-            </label>
-          </div>
-          <div class="setting-row">
-            <div>
-              <strong>维基配图增强</strong>
-              <p class="setting-desc">自动检索 Wikimedia Commons 展示人物、地标与科普配图</p>
+            <div class="input-group">
+              <label>模型</label>
+              <div class="input-with-btn">
+                <input type="text" id="model-input" placeholder="deepseek-reasoner" list="model-suggestions">
+                <datalist id="model-suggestions"></datalist>
+                <button id="fetch-models-btn" class="icon-btn" type="button" title="获取模型列表">↻</button>
+              </div>
             </div>
-            <label class="toggle-label">
-              <input type="checkbox" id="enh-images-toggle" checked>
-              <span class="toggle-track"><span class="toggle-knob"></span></span>
-            </label>
-          </div>
-          <div class="setting-row">
-            <div>
-              <strong>推荐与引用卡片</strong>
-              <p class="setting-desc">渲染书籍、百科、网站等结构化外链卡片</p>
+            <div class="form-row-2">
+              <div class="input-group">
+                <label>上下文消息数</label>
+                <input type="number" id="context-window-input" min="1" max="100" value="15">
+              </div>
+              <div class="input-group">
+                <label>最大输出 Token</label>
+                <input type="number" id="max-tokens-input" min="1" max="131072" value="4096">
+              </div>
             </div>
-            <label class="toggle-label">
-              <input type="checkbox" id="enh-refs-toggle" checked>
-              <span class="toggle-track"><span class="toggle-knob"></span></span>
-            </label>
-          </div>
-          <div class="setting-row">
-            <div>
-              <strong>实时天气卡片</strong>
-              <p class="setting-desc">通过 Open-Meteo（免 Key）展示城市实况与多日预报</p>
+            <div class="btn-row">
+              <button id="test-connection-btn" class="secondary-btn" type="button">测试连接</button>
+              <span id="connection-status" class="status-text"></span>
             </div>
-            <label class="toggle-label">
-              <input type="checkbox" id="enh-weather-toggle" checked>
-              <span class="toggle-track"><span class="toggle-knob"></span></span>
-            </label>
-          </div>
-          <div class="setting-row">
-            <div>
-              <strong>学术环境与提示块</strong>
-              <p class="setting-desc">美化 <code>&gt; [!NOTE]</code> 提示框与 <code>::: theorem</code> 定理块</p>
-            </div>
-            <label class="toggle-label">
-              <input type="checkbox" id="enh-academic-toggle" checked>
-              <span class="toggle-track"><span class="toggle-knob"></span></span>
-            </label>
-          </div>
-          <div class="setting-row">
-            <div>
-              <strong>表格排序与 CSV 导出</strong>
-              <p class="setting-desc">点击表头排序，一键导出回答中的表格为 CSV</p>
-            </div>
-            <label class="toggle-label">
-              <input type="checkbox" id="enh-table-toggle" checked>
-              <span class="toggle-track"><span class="toggle-knob"></span></span>
-            </label>
-          </div>
-        </div>
+            <div class="settings-divider"></div>
+            <p class="help-text">浏览器直连模型服务，API Key 仅保存在本机并只发往你选择的服务商。<a href="/settings/#ai">管理共享连接</a></p>
+          </TabPanel>
 
-        <div class="form-row-2" style="margin-top:14px">
-          <div class="input-group">
-            <label>组件触发频率</label>
-            <select id="enh-visual-pref">
-              <option value="auto">智能判断（推荐）</option>
-              <option value="explicit">仅在明确要求时</option>
-              <option value="frequent">积极使用可视化</option>
-            </select>
-          </div>
-          <div class="input-group">
-            <label>组件回传方式</label>
-            <select id="enh-widget-send-mode">
-              <option value="draft">填入输入框（推荐）</option>
-              <option value="send">直接发送消息</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="input-group">
-          <label>附加呈现偏好（可选）</label>
-          <textarea id="enh-custom-protocol" rows="2" placeholder="例如：公式优先使用 LaTeX，回答保持简洁清晰…"></textarea>
-        </div>
-
-        <hr class="section-divider">
-        <h4 class="section-title">联网搜索配置</h4>
-        <p class="help-text" style="margin-bottom:10px">在输入框点亮「联网搜索」后自动检索网页并附上参考来源。支持 Tavily、Serper 或自建 SearXNG。</p>
-        <div class="input-group">
-          <label>搜索接口地址 (Endpoint)</label>
-          <input type="url" id="search-api-url" placeholder="https://api.tavily.com/search 或 SearXNG /search">
-        </div>
-        <div class="form-row-2">
-          <div class="input-group">
-            <label>搜索服务类型</label>
-            <select id="search-api-provider">
-              <option value="auto">自动识别</option>
-              <option value="tavily">Tavily</option>
-              <option value="serper">Serper (Google)</option>
-              <option value="searxng">SearXNG / 通用 GET</option>
-            </select>
-          </div>
-          <div class="input-group">
-            <label>搜索 API Key（可选）</label>
-            <input type="password" id="search-api-key" placeholder="tvly-... / 留空则免密">
-          </div>
-        </div>
-      </TabPanel>
-
-      <!-- Tab 4: 预设 -->
-      <TabPanel group={settingsTabs} tab="profiles" class="tab-content">
-        <div class="profiles-toolbar">
-          <button id="save-profile-btn" class="primary-btn" type="button">保存当前为预设</button>
-          <button id="load-defaults-btn" class="secondary-btn" type="button">恢复默认</button>
-        </div>
-        <div id="profiles-list" class="profiles-list">
-          <p class="empty-hint">暂无保存的预设</p>
-        </div>
-      </TabPanel>
-
-      <!-- Tab 5: 功能 -->
-      <TabPanel group={settingsTabs} tab="features" class="tab-content">
-        <div class="setting-list">
-          <div class="setting-row">
-            <div>
-              <strong>深度思考自动切换模型</strong>
-              <p class="setting-desc">DeepSeek 模式下，开启/关闭「深度思考」自动切换 <code>deepseek-reasoner</code> 与 <code>deepseek-chat</code></p>
+          <!-- Tab 2: 常规与外观（参考 DeepSeek 设置截图） -->
+          <TabPanel group={settingsTabs} tab="general" class="tab-content">
+            <div class="settings-section-label">主题</div>
+            <div class="theme-card-grid" id="settings-theme-cards">
+              <button type="button" class="theme-choice-card" data-theme-choice="light">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                <span>浅色</span>
+              </button>
+              <button type="button" class="theme-choice-card" data-theme-choice="dark">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                <span>深色</span>
+              </button>
+              <button type="button" class="theme-choice-card" data-theme-choice="system">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                <span>跟随系统</span>
+              </button>
             </div>
-            <label class="toggle-label">
-              <input type="checkbox" id="auto-think-model-toggle" checked>
-              <span class="toggle-track"><span class="toggle-knob"></span></span>
-            </label>
-          </div>
-          <div class="setting-row">
-            <div>
-              <strong>消息气泡模式</strong>
-              <p class="setting-desc">用户消息右对齐气泡，AI 回复铺开在画布上</p>
-            </div>
-            <label class="toggle-label">
-              <input type="checkbox" id="bubble-mode-toggle" checked>
-              <span class="toggle-track"><span class="toggle-knob"></span></span>
-            </label>
-          </div>
-          <div class="setting-row">
-            <div>
-              <strong>JSON 输出模式</strong>
-              <p class="setting-desc">强制模型输出合法 JSON 并进行格式校验</p>
-            </div>
-            <label class="toggle-label">
-              <input type="checkbox" id="json-mode-toggle">
-              <span class="toggle-track"><span class="toggle-knob"></span></span>
-            </label>
-          </div>
-          <div class="setting-row">
-            <div>
-              <strong>原始请求查看（调试）</strong>
-              <p class="setting-desc">在每条回复下方展示发送给 API 的完整 JSON</p>
-            </div>
-            <label class="toggle-label">
-              <input type="checkbox" id="raw-request-toggle">
-              <span class="toggle-track"><span class="toggle-knob"></span></span>
-            </label>
-          </div>
-        </div>
-        <div class="input-group" style="margin-top:14px">
-          <label>分享链接导入代理前缀（可选）</label>
-          <input type="url" id="share-proxy-url" placeholder="例如：https://your-cors-proxy/?url=">
-        </div>
-      </TabPanel>
 
-      <!-- Tab 6: 关于 -->
-      <TabPanel group={settingsTabs} tab="about" class="tab-content">
-        <div class="about-section">
-          <h4>Q-AI WebUI</h4>
-          <p>现代多模态 OpenAI API 兼容聊天工作台</p>
-          <p>与 <a href="/a/terminal" target="_blank">Quark Terminal</a> 共享 API 配置</p>
-          <hr class="section-divider">
-          <p><strong>默认服务商：</strong>DeepSeek</p>
-          <p>对话、人格、模板、技能与项目全部保存在本机浏览器的 localStorage 中</p>
-          <p>增强卡片灵感来源于 <code>lsqkk/intelligent-deepseek</code></p>
-          <hr class="section-divider">
-          <h4>Token 消耗统计</h4>
-          <p id="global-token-stats">加载中...</p>
-        </div>
-      </TabPanel>
+            <div class="settings-divider"></div>
+            <div class="setting-row">
+              <div>
+                <strong>消息气泡模式</strong>
+                <p class="setting-desc">用户消息右对齐圆角气泡，AI 回复铺展在画布上</p>
+              </div>
+              <label class="toggle-label">
+                <input type="checkbox" id="bubble-mode-toggle" checked>
+                <span class="toggle-track"><span class="toggle-knob"></span></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>深度思考自动切换模型</strong>
+                <p class="setting-desc">DeepSeek 模式下自动在 <code>deepseek-reasoner</code> 与 <code>deepseek-chat</code> 间切换</p>
+              </div>
+              <label class="toggle-label">
+                <input type="checkbox" id="auto-think-model-toggle" checked>
+                <span class="toggle-track"><span class="toggle-knob"></span></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>界面字体</strong>
+                <p class="setting-desc">独立使用微软雅黑系统无衬线字体，不跟随站点文楷</p>
+              </div>
+              <span class="pill-static">微软雅黑</span>
+            </div>
+          </TabPanel>
 
-      <div class="modal-actions">
-        <button id="cancel-settings" class="secondary-btn" type="button">取消</button>
-        <button id="save-settings" class="primary-btn" type="button">保存设置</button>
+          <!-- Tab 3: 模型参数 -->
+          <TabPanel group={settingsTabs} tab="params" class="tab-content">
+            <div class="param-group">
+              <div class="param-header">
+                <label>Temperature</label>
+                <span class="param-value" id="temp-value">0.7</span>
+              </div>
+              <input type="range" id="temperature-input" min="0" max="2" step="0.05" value="0.7">
+              <div class="param-labels"><span>精确 (0)</span><span>创意 (2)</span></div>
+            </div>
+            <div class="param-group">
+              <div class="param-header">
+                <label>Top P</label>
+                <span class="param-value" id="top-p-value">1.0</span>
+              </div>
+              <input type="range" id="top-p-input" min="0" max="1" step="0.05" value="1">
+              <div class="param-labels"><span>严格 (0)</span><span>多样 (1)</span></div>
+            </div>
+            <div class="param-group">
+              <div class="param-header">
+                <label>Top K</label>
+                <span class="param-value" id="top-k-value">0</span>
+              </div>
+              <input type="range" id="top-k-input" min="0" max="100" step="1" value="0">
+            </div>
+            <div class="form-row-2">
+              <div class="param-group">
+                <div class="param-header">
+                  <label>Presence Penalty</label>
+                  <span class="param-value" id="presence-penalty-value">0</span>
+                </div>
+                <input type="range" id="presence-penalty-input" min="-2" max="2" step="0.1" value="0">
+              </div>
+              <div class="param-group">
+                <div class="param-header">
+                  <label>Frequency Penalty</label>
+                  <span class="param-value" id="frequency-penalty-value">0</span>
+                </div>
+                <input type="range" id="frequency-penalty-input" min="-2" max="2" step="0.1" value="0">
+              </div>
+            </div>
+            <div class="input-group">
+              <label>停止序列（逗号分隔）</label>
+              <input type="text" id="stop-input" placeholder="stop1,stop2,...">
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>流式输出 (Stream)</strong>
+                <p class="setting-desc">实时逐字显示模型回复</p>
+              </div>
+              <label class="toggle-label">
+                <input type="checkbox" id="stream-toggle" checked>
+                <span class="toggle-track"><span class="toggle-knob"></span></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>无限上下文模式</strong>
+                <p class="setting-desc">发送全部历史消息（受模型上限约束）</p>
+              </div>
+              <label class="toggle-label">
+                <input type="checkbox" id="infinite-context-toggle">
+                <span class="toggle-track"><span class="toggle-knob"></span></span>
+              </label>
+            </div>
+            <div class="input-group" style="margin-top:12px">
+              <label>模型最大上下文 (tokens)</label>
+              <input type="number" id="max-model-context-input" min="1000" max="10000000" value="128000">
+            </div>
+          </TabPanel>
+
+          <!-- Tab 4: 智能增强 -->
+          <TabPanel group={settingsTabs} tab="enhance" class="tab-content">
+            <div class="setting-row setting-row-master">
+              <div>
+                <strong>启用智能增强总开关</strong>
+                <p class="setting-desc">自动注入轻量呈现协议，渲染可视化组件、维基配图、天气与推荐卡片</p>
+              </div>
+              <label class="toggle-label">
+                <input type="checkbox" id="enh-enabled-toggle" checked>
+                <span class="toggle-track"><span class="toggle-knob"></span></span>
+              </label>
+            </div>
+
+            <div class="setting-list">
+              <div class="setting-row">
+                <div><strong>智能可视化 UI 交互组件</strong><p class="setting-desc">渲染 <code>dsui</code> 沙箱微应用，支持分屏 Artifact 预览与深色同步</p></div>
+                <label class="toggle-label"><input type="checkbox" id="enh-widget-toggle" checked><span class="toggle-track"><span class="toggle-knob"></span></span></label>
+              </div>
+              <div class="setting-row">
+                <div><strong>维基配图增强</strong><p class="setting-desc">自动检索 Wikimedia Commons 展示人物、地标与科普配图</p></div>
+                <label class="toggle-label"><input type="checkbox" id="enh-images-toggle" checked><span class="toggle-track"><span class="toggle-knob"></span></span></label>
+              </div>
+              <div class="setting-row">
+                <div><strong>推荐与引用卡片</strong><p class="setting-desc">渲染书籍、百科、网站等结构化外链卡片</p></div>
+                <label class="toggle-label"><input type="checkbox" id="enh-refs-toggle" checked><span class="toggle-track"><span class="toggle-knob"></span></span></label>
+              </div>
+              <div class="setting-row">
+                <div><strong>实时天气卡片</strong><p class="setting-desc">通过 Open-Meteo（免 Key）展示城市实况与多日预报</p></div>
+                <label class="toggle-label"><input type="checkbox" id="enh-weather-toggle" checked><span class="toggle-track"><span class="toggle-knob"></span></span></label>
+              </div>
+              <div class="setting-row">
+                <div><strong>学术环境与提示块</strong><p class="setting-desc">美化 <code>&gt; [!NOTE]</code> 与 <code>::: theorem</code> 定理块</p></div>
+                <label class="toggle-label"><input type="checkbox" id="enh-academic-toggle" checked><span class="toggle-track"><span class="toggle-knob"></span></span></label>
+              </div>
+              <div class="setting-row">
+                <div><strong>表格排序与 CSV 导出</strong><p class="setting-desc">点击表头排序，一键导出表格为 CSV</p></div>
+                <label class="toggle-label"><input type="checkbox" id="enh-table-toggle" checked><span class="toggle-track"><span class="toggle-knob"></span></span></label>
+              </div>
+            </div>
+
+            <div class="form-row-2" style="margin-top:14px">
+              <div class="input-group">
+                <label>组件触发频率</label>
+                <select id="enh-visual-pref">
+                  <option value="auto">智能判断（推荐）</option>
+                  <option value="explicit">仅在明确要求时</option>
+                  <option value="frequent">积极使用可视化</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>组件回传方式</label>
+                <select id="enh-widget-send-mode">
+                  <option value="draft">填入输入框（推荐）</option>
+                  <option value="send">直接发送消息</option>
+                </select>
+              </div>
+            </div>
+            <div class="input-group">
+              <label>附加呈现偏好（可选）</label>
+              <textarea id="enh-custom-protocol" rows="2" placeholder="例如：公式优先使用 LaTeX，回答保持简洁清晰…"></textarea>
+            </div>
+
+            <div class="settings-divider"></div>
+            <div class="settings-section-label">联网搜索接口</div>
+            <div class="input-group">
+              <label>搜索 Endpoint</label>
+              <input type="url" id="search-api-url" placeholder="https://api.tavily.com/search 或 SearXNG /search">
+            </div>
+            <div class="form-row-2">
+              <div class="input-group">
+                <label>服务类型</label>
+                <select id="search-api-provider">
+                  <option value="auto">自动识别</option>
+                  <option value="tavily">Tavily</option>
+                  <option value="serper">Serper (Google)</option>
+                  <option value="searxng">SearXNG / 通用 GET</option>
+                </select>
+              </div>
+              <div class="input-group">
+                <label>搜索 API Key（可选）</label>
+                <input type="password" id="search-api-key" placeholder="tvly-... / 留空免密">
+              </div>
+            </div>
+          </TabPanel>
+
+          <!-- Tab 5: 长期记忆 (2026 Agent Memory) -->
+          <TabPanel group={settingsTabs} tab="memory" class="tab-content">
+            <div class="setting-row setting-row-master">
+              <div>
+                <strong>启用跨会话长期记忆</strong>
+                <p class="setting-desc">开启后，下方记忆条目将自动注入每次新对话，让 AI 持续记住你的偏好与背景</p>
+              </div>
+              <label class="toggle-label">
+                <input type="checkbox" id="memory-enabled-toggle" checked>
+                <span class="toggle-track"><span class="toggle-knob"></span></span>
+              </label>
+            </div>
+            <div class="input-with-btn" style="margin:14px 0">
+              <input type="text" id="memory-add-input" placeholder="添加一条记忆，例如：我主要使用 Python 和 TypeScript 开发">
+              <button id="memory-add-btn" class="primary-btn" type="button">添加</button>
+            </div>
+            <div id="memory-list" class="memory-list"></div>
+          </TabPanel>
+
+          <!-- Tab 6: 预设 -->
+          <TabPanel group={settingsTabs} tab="profiles" class="tab-content">
+            <div class="profiles-toolbar">
+              <button id="save-profile-btn" class="primary-btn" type="button">保存当前为预设</button>
+              <button id="load-defaults-btn" class="secondary-btn" type="button">恢复默认</button>
+            </div>
+            <div id="profiles-list" class="profiles-list">
+              <p class="empty-hint">暂无保存的预设</p>
+            </div>
+          </TabPanel>
+
+          <!-- Tab 7: 功能与导入 -->
+          <TabPanel group={settingsTabs} tab="features" class="tab-content">
+            <div class="setting-list">
+              <div class="setting-row">
+                <div><strong>JSON 输出模式</strong><p class="setting-desc">强制模型输出合法 JSON 并进行格式校验</p></div>
+                <label class="toggle-label"><input type="checkbox" id="json-mode-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></label>
+              </div>
+              <div class="setting-row">
+                <div><strong>原始请求查看（调试）</strong><p class="setting-desc">在每条回复下方展示发送给 API 的完整 JSON</p></div>
+                <label class="toggle-label"><input type="checkbox" id="raw-request-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></label>
+              </div>
+            </div>
+            <div class="input-group" style="margin-top:14px">
+              <label>分享链接导入代理前缀（可选）</label>
+              <input type="url" id="share-proxy-url" placeholder="https://your-cors-proxy/?url=">
+            </div>
+          </TabPanel>
+
+          <!-- Tab 8: 关于 -->
+          <TabPanel group={settingsTabs} tab="about" class="tab-content">
+            <div class="about-section">
+              <h4>Q-AI WebUI</h4>
+              <p>面向 2026 的多模态、可扩展 AI Agent 对话工作台</p>
+              <p>与 <a href="/a/terminal" target="_blank">Quark Terminal</a> 共享 API 配置</p>
+              <div class="settings-divider"></div>
+              <p><strong>本地存储：</strong>对话、人格、模板、技能、项目与记忆全部保存在本机浏览器。</p>
+              <p><strong>增强灵感：</strong><code>lsqkk/intelligent-deepseek</code></p>
+              <div class="settings-divider"></div>
+              <h4>Token 消耗统计</h4>
+              <p id="global-token-stats">加载中…</p>
+            </div>
+          </TabPanel>
+
+          <div class="modal-actions">
+            <button id="cancel-settings" class="secondary-btn" type="button">取消</button>
+            <button id="save-settings" class="primary-btn" type="button">保存设置</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -631,13 +690,12 @@ const settingsTabs: TabGroup = {
         <button class="modal-close icon-btn" id="close-studio" type="button">✕</button>
       </div>
 
-      <!-- 人格面板 -->
       <div id="studio-personas-pane" class="studio-pane">
         <div class="persona-layout">
           <div class="persona-sidebar">
             <div class="persona-sidebar-header">
               <span>我的人格</span>
-              <button id="new-persona-btn" class="icon-btn" type="button" title="新建人格">+</button>
+              <button id="new-persona-btn" class="icon-btn icon-btn-xs" type="button" title="新建人格">+</button>
             </div>
             <div id="persona-list"></div>
             <div class="persona-upload-area">
@@ -647,23 +705,13 @@ const settingsTabs: TabGroup = {
               </label>
             </div>
           </div>
-
           <div class="persona-editor">
             <div class="persona-presets-strip" id="persona-starter-strip"></div>
             <div class="form-row-icon">
-              <div class="input-group" style="width:72px">
-                <label>图标</label>
-                <input type="text" id="persona-icon-input" maxlength="4" placeholder="🤖" style="text-align:center">
-              </div>
-              <div class="input-group" style="flex:1">
-                <label>人格名称</label>
-                <input type="text" id="persona-name-input" placeholder="例如：编程专家">
-              </div>
+              <div class="input-group" style="width:72px"><label>图标</label><input type="text" id="persona-icon-input" maxlength="4" placeholder="🤖" style="text-align:center"></div>
+              <div class="input-group" style="flex:1"><label>人格名称</label><input type="text" id="persona-name-input" placeholder="例如：编程专家"></div>
             </div>
-            <div class="input-group">
-              <label>系统提示词 (System Prompt)</label>
-              <textarea id="persona-prompt-input" rows="8" placeholder="输入系统提示词，将作为 system message 发送给模型…"></textarea>
-            </div>
+            <div class="input-group"><label>系统提示词 (System Prompt)</label><textarea id="persona-prompt-input" rows="8" placeholder="输入系统提示词…"></textarea></div>
             <div class="persona-editor-actions">
               <button id="apply-persona-btn" class="primary-btn" type="button">应用到当前会话</button>
               <button id="save-persona-btn" class="secondary-btn" type="button">保存</button>
@@ -675,35 +723,22 @@ const settingsTabs: TabGroup = {
         </div>
       </div>
 
-      <!-- 模板面板 -->
       <div id="studio-templates-pane" class="studio-pane" hidden>
         <div class="templates-layout">
           <div class="templates-sidebar">
             <div class="templates-sidebar-header">
               <span>提示词模板</span>
-              <button id="new-template-btn" class="icon-btn" type="button" title="新建模板">+</button>
+              <button id="new-template-btn" class="icon-btn icon-btn-xs" type="button" title="新建模板">+</button>
             </div>
             <div id="templates-list"></div>
           </div>
           <div class="templates-editor">
             <div class="form-row-2">
-              <div class="input-group">
-                <label>模板名称（支持 /命令 调用）</label>
-                <input type="text" id="template-name-input" placeholder="例如：翻译">
-              </div>
-              <div class="input-group">
-                <label>标签（逗号分隔）</label>
-                <input type="text" id="template-tags-input" placeholder="翻译, 写作">
-              </div>
+              <div class="input-group"><label>模板名称（支持 /命令）</label><input type="text" id="template-name-input" placeholder="例如：翻译"></div>
+              <div class="input-group"><label>标签（逗号分隔）</label><input type="text" id="template-tags-input" placeholder="翻译, 写作"></div>
             </div>
-            <div class="input-group">
-              <label>系统指令（可选）</label>
-              <textarea id="template-prompt-input" rows="4" placeholder="作为附加指令引导模型…"></textarea>
-            </div>
-            <div class="input-group">
-              <label>用户消息前缀</label>
-              <textarea id="template-prefix-input" rows="3" placeholder="插入到输入框的内容，支持 {{input}} 占位…"></textarea>
-            </div>
+            <div class="input-group"><label>系统指令（可选）</label><textarea id="template-prompt-input" rows="4" placeholder="作为附加指令引导模型…"></textarea></div>
+            <div class="input-group"><label>用户消息前缀</label><textarea id="template-prefix-input" rows="3" placeholder="支持 {{input}} 占位…"></textarea></div>
             <div class="templates-editor-actions">
               <button id="apply-template-btn" class="primary-btn" type="button">插入到输入框</button>
               <button id="save-template-btn" class="secondary-btn" type="button">保存模板</button>
@@ -726,7 +761,7 @@ const settingsTabs: TabGroup = {
         <div class="templates-sidebar">
           <div class="templates-sidebar-header">
             <span>技能库</span>
-            <button id="new-skill-btn" class="icon-btn" type="button" title="新建技能">+</button>
+            <button id="new-skill-btn" class="icon-btn icon-btn-xs" type="button" title="新建技能">+</button>
           </div>
           <div id="skills-list"></div>
           <div class="persona-upload-area">
@@ -737,29 +772,14 @@ const settingsTabs: TabGroup = {
           </div>
         </div>
         <div class="templates-editor">
-          <p class="help-text" style="margin-bottom:10px">开启的技能会自动注入当前对话系统提示词；也可在输入框通过 <code>/技能名</code> 快速唤起。</p>
+          <p class="help-text" style="margin-bottom:12px">启用的技能会自动注入系统提示词；也可在输入框用 <code>/触发词</code> 快速唤起。</p>
           <div class="form-row-icon">
-            <div class="input-group" style="width:72px">
-              <label>图标</label>
-              <input type="text" id="skill-icon-input" maxlength="4" placeholder="⚡" style="text-align:center">
-            </div>
-            <div class="input-group" style="flex:1">
-              <label>技能名称</label>
-              <input type="text" id="skill-name-input" placeholder="例如：代码审查">
-            </div>
-            <div class="input-group" style="width:140px">
-              <label>命令触发词</label>
-              <input type="text" id="skill-trigger-input" placeholder="review">
-            </div>
+            <div class="input-group" style="width:72px"><label>图标</label><input type="text" id="skill-icon-input" maxlength="4" placeholder="⚡" style="text-align:center"></div>
+            <div class="input-group" style="flex:1"><label>技能名称</label><input type="text" id="skill-name-input" placeholder="例如：代码审查"></div>
+            <div class="input-group" style="width:140px"><label>命令触发词</label><input type="text" id="skill-trigger-input" placeholder="review"></div>
           </div>
-          <div class="input-group">
-            <label>简短描述</label>
-            <input type="text" id="skill-desc-input" placeholder="这个技能擅长做什么？">
-          </div>
-          <div class="input-group">
-            <label>技能指令 (Skill Instructions)</label>
-            <textarea id="skill-prompt-input" rows="7" placeholder="输入详细的行为准则、输出格式与步骤…"></textarea>
-          </div>
+          <div class="input-group"><label>简短描述</label><input type="text" id="skill-desc-input" placeholder="这个技能擅长做什么？"></div>
+          <div class="input-group"><label>技能指令</label><textarea id="skill-prompt-input" rows="7" placeholder="输入行为准则与输出格式…"></textarea></div>
           <div class="templates-editor-actions">
             <button id="toggle-skill-active-btn" class="primary-btn" type="button">启用 / 停用</button>
             <button id="save-skill-btn" class="secondary-btn" type="button">保存技能</button>
@@ -770,7 +790,7 @@ const settingsTabs: TabGroup = {
     </div>
   </div>
 
-  <!-- ===== 导入对话弹窗（分享链接 / 粘贴内容 / JSON 文件） ===== -->
+  <!-- ===== 导入对话弹窗 ===== -->
   <div id="import-modal" class="modal">
     <div class="modal-content modal-lg">
       <div class="modal-header">
@@ -783,9 +803,8 @@ const settingsTabs: TabGroup = {
         </div>
         <button class="modal-close icon-btn" id="close-import-modal" type="button">✕</button>
       </div>
-
       <div id="import-link-pane" class="tab-content" style="display:block">
-        <p class="help-text" style="margin-bottom:12px">支持粘贴 <strong>ChatGPT</strong>（chatgpt.com/share/…）或 <strong>DeepSeek</strong>（chat.deepseek.com/share/…）分享链接。若浏览器因目标站点跨域限制无法直连，可在下方粘贴分享 JSON、网页源码或「用户：… / AI：…」纯文本记录。</p>
+        <p class="help-text" style="margin-bottom:12px">支持 <strong>ChatGPT</strong> 与 <strong>DeepSeek</strong> 分享链接。若浏览器跨域受限，可粘贴分享 JSON、网页源码或「用户：… / AI：…」纯文本记录。</p>
         <div class="input-group">
           <label>分享链接 URL</label>
           <div class="input-with-btn">
@@ -795,18 +814,16 @@ const settingsTabs: TabGroup = {
         </div>
         <div id="share-import-status" class="help-text" style="margin-bottom:12px"></div>
         <div class="input-group">
-          <label>或直接粘贴对话内容 / 分享 JSON / 网页源码</label>
-          <textarea id="share-paste-input" rows="8" placeholder="示例：&#10;用户：解释一下量子纠缠&#10;AI：量子纠缠是指……&#10;&#10;（也支持直接粘贴 ChatGPT mapping JSON 或 DeepSeek biz_data JSON）"></textarea>
+          <label>或直接粘贴对话内容 / JSON / 网页源码</label>
+          <textarea id="share-paste-input" rows="7" placeholder="用户：解释一下量子纠缠&#10;AI：量子纠缠是指……"></textarea>
         </div>
         <div class="btn-row" style="justify-content:flex-end">
-          <button id="parse-paste-btn" class="primary-btn" type="button">解析并导入对话</button>
+          <button id="parse-paste-btn" class="primary-btn" type="button">解析并导入</button>
         </div>
       </div>
-
       <div id="import-file-pane" class="tab-content" style="display:none">
-        <p class="help-text" style="margin-bottom:14px">导入之前从 Q-AI WebUI 导出的 <code>.json</code> 或加密 <code>.encrypted.json</code> 对话备份文件。</p>
         <div class="file-drop-card">
-          <p>支持明文备份与 AES-GCM 加密备份</p>
+          <p>支持 Q-AI 明文备份与 AES-GCM 加密备份文件</p>
           <button id="import-chats-btn" class="primary-btn" type="button">选择 JSON 文件</button>
         </div>
       </div>
@@ -821,7 +838,7 @@ const settingsTabs: TabGroup = {
         <button class="modal-close icon-btn" id="close-categories" type="button">✕</button>
       </div>
       <div class="tab-content" style="display:block">
-        <p class="help-text" style="margin-bottom:12px">为不同主题创建项目，可为每个项目设置专属指令（系统提示词），并支持将左侧历史对话直接拖入项目。</p>
+        <p class="help-text" style="margin-bottom:12px">为不同主题创建项目，可设置项目专属指令，并支持将左侧历史会话直接拖入项目。</p>
         <div id="categories-manage-list" class="categories-manage-list"></div>
       </div>
       <div class="modal-actions">
@@ -830,7 +847,7 @@ const settingsTabs: TabGroup = {
     </div>
   </div>
 
-  <!-- ===== 星标消息弹窗 ===== -->
+  <!-- ===== 星标收藏弹窗 ===== -->
   <div id="starred-modal" class="modal">
     <div class="modal-content modal-lg">
       <div class="modal-header">
@@ -838,7 +855,7 @@ const settingsTabs: TabGroup = {
         <button class="modal-close icon-btn" id="close-starred" type="button">✕</button>
       </div>
       <div id="starred-list" class="starred-list">
-        <p class="empty-hint">暂无星标消息</p>
+        <p class="empty-hint">暂无星标收藏</p>
       </div>
     </div>
   </div>
@@ -850,9 +867,11 @@ const settingsTabs: TabGroup = {
         <h3>添加备注</h3>
         <button class="modal-close icon-btn" id="close-note-modal" type="button">✕</button>
       </div>
-      <div class="input-group" style="padding:16px">
-        <label>备注内容</label>
-        <textarea id="note-input" rows="4" placeholder="为这条消息添加备注…"></textarea>
+      <div style="padding:18px 20px">
+        <div class="input-group" style="margin-bottom:0">
+          <label>备注内容</label>
+          <textarea id="note-input" rows="4" placeholder="为这条消息添加备注…"></textarea>
+        </div>
       </div>
       <div class="modal-actions">
         <button id="save-note-btn" class="primary-btn" type="button">保存</button>
@@ -860,7 +879,7 @@ const settingsTabs: TabGroup = {
     </div>
   </div>
 
-  <!-- ===== 图片灯箱预览 ===== -->
+  <!-- ===== 图片灯箱 ===== -->
   <div id="qai-lightbox" class="qai-lightbox" hidden>
     <button id="qai-lightbox-close" class="icon-btn qai-lightbox-close" type="button" aria-label="关闭预览">✕</button>
     <img id="qai-lightbox-img" alt="图片预览">
