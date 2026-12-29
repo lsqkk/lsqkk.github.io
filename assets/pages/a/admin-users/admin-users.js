@@ -707,6 +707,199 @@
         }
     }
 
+    // ── Tabs, Hot Notices & Server Diagnostics ──
+
+    const tabTitles = {
+        overview: '总览',
+        users: '用户与注册',
+        notices: '公告中心',
+        badges: '徽章管理',
+        server: '服务器诊断'
+    };
+
+    function activateTab(tabId) {
+        if (!tabTitles[tabId]) tabId = 'overview';
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-tab') === tabId);
+        });
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+            panel.classList.toggle('is-active', panel.getAttribute('data-panel') === tabId);
+        });
+        const titleEl = document.getElementById('consoleTabTitle');
+        if (titleEl) titleEl.textContent = tabTitles[tabId];
+        if (tabId === 'notices') void loadNoticeList();
+        if (tabId === 'server') void loadServerStats();
+        if (tabId === 'badges') void loadBadgeList();
+    }
+
+    async function loadNoticeList() {
+        const listEl = document.getElementById('noticeList');
+        if (!listEl) return;
+        listEl.innerHTML = '<div class="feed-secondary">加载中…</div>';
+        try {
+            const resp = await fetch(`${API_BASE}/api/db?path=site_notices`);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const payload = await resp.json();
+            const map = payload?.data && typeof payload.data === 'object' ? payload.data : {};
+            const items = Object.entries(map)
+                .map(([key, item]) => ({ ...(item || {}), id: String(item?.id || key) }))
+                .filter((item) => item.id && item.content)
+                .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+            if (!items.length) {
+                listEl.innerHTML = '<div class="feed-secondary">暂无热更新公告</div>';
+                return;
+            }
+            listEl.innerHTML = items.map((item) => {
+                const id = escapeHtml(item.id);
+                const title = escapeHtml(item.title || '站点公告');
+                const content = escapeHtml(item.content || '');
+                const ts = formatTime(item.createdAt);
+                const kind = escapeHtml(item.kind || 'announcement');
+                return '<div class="notice-item">' +
+                    '<div class="notice-main">' +
+                    '<div class="notice-title">' + title + ' <span class="user-badge">' + kind + '</span></div>' +
+                    '<div class="notice-content">' + content + '</div>' +
+                    '<div class="meta-line">' + id + ' · ' + ts + '</div>' +
+                    '</div>' +
+                    '<button class="admin-btn danger-ghost sm notice-del-btn" data-notice-id="' + id + '">删除</button>' +
+                    '</div>';
+            }).join('');
+            listEl.querySelectorAll('.notice-del-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-notice-id');
+                    if (id) void deleteNotice(id);
+                });
+            });
+        } catch (error) {
+            listEl.innerHTML = '<div class="feed-secondary">公告加载失败：' + escapeHtml(error.message || '网络错误') + '</div>';
+        }
+    }
+
+    async function publishNotice() {
+        const titleEl = document.getElementById('noticeTitleInput');
+        const kindEl = document.getElementById('noticeKindSelect');
+        const contentEl = document.getElementById('noticeContentInput');
+        const hrefEl = document.getElementById('noticeHrefInput');
+        const tipEl = document.getElementById('noticeTip');
+        const content = contentEl instanceof HTMLTextAreaElement ? contentEl.value.trim() : '';
+        if (!content) {
+            setText(tipEl, '请填写公告内容');
+            return;
+        }
+        const kind = kindEl instanceof HTMLSelectElement ? kindEl.value : 'announcement';
+        const title = titleEl instanceof HTMLInputElement && titleEl.value.trim()
+            ? titleEl.value.trim()
+            : (kind === 'celebration' ? '节日庆祝' : kind === 'system' ? '站内提醒' : '站点公告');
+        const href = hrefEl instanceof HTMLInputElement ? hrefEl.value.trim() : '';
+        const id = 'srv-' + Date.now();
+        const notice = { id, title, content, kind, createdAt: Date.now() };
+        if (href) notice.href = href;
+        try {
+            setText(tipEl, '发布中…');
+            await badgeDbSet('site_notices/' + id, notice);
+            if (contentEl instanceof HTMLTextAreaElement) contentEl.value = '';
+            if (titleEl instanceof HTMLInputElement) titleEl.value = '';
+            if (hrefEl instanceof HTMLInputElement) hrefEl.value = '';
+            setText(tipEl, '已发布：' + id + '（全站访客秒级同步）');
+            await loadNoticeList();
+        } catch (error) {
+            setText(tipEl, '发布失败：' + (error.message || '请先验证管理员密码'));
+        }
+    }
+
+    async function deleteNotice(id) {
+        const tipEl = document.getElementById('noticeTip');
+        try {
+            await badgeDbRemove('site_notices/' + id);
+            setText(tipEl, '已删除：' + id);
+            await loadNoticeList();
+        } catch (error) {
+            setText(tipEl, '删除失败：' + (error.message || '请先验证管理员密码'));
+        }
+    }
+
+    function formatUptime(sec) {
+        const s = Math.max(0, Number(sec) || 0);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        if (d > 0) return `${d}d ${h}h`;
+        if (h > 0) return `${h}h ${m}m`;
+        return `${m}m`;
+    }
+
+    async function loadServerStats() {
+        const tipEl = document.getElementById('serverTip');
+        const listEl = document.getElementById('serverRootsList');
+        const token = getAdminToken();
+        if (!token) {
+            setText(tipEl, '请先在顶部输入管理员密码验证');
+            return;
+        }
+        try {
+            setText(tipEl, '查询中…');
+            const resp = await fetch(`${API_BASE}/api/admin?action=stats`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: '{}'
+            });
+            const data = await resp.json();
+            if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+            setText(document.getElementById('statBackend'), String(data.dbBackend || '-').toUpperCase());
+            setText(document.getElementById('statMemory'), `${data.memoryMB ?? '-'} MB`);
+            setText(document.getElementById('statUptime'), formatUptime(data.uptimeSec));
+            const roots = Array.isArray(data.roots) ? data.roots : [];
+            const maxBytes = Math.max(1, ...roots.map((r) => Number(r.bytes) || 0));
+            const totalKB = (roots.reduce((sum, r) => sum + (Number(r.bytes) || 0), 0) / 1024).toFixed(1);
+            setText(tipEl, `共 ${roots.length} 个根节点，合计 ${totalKB} KB`);
+            if (listEl) {
+                listEl.innerHTML = roots.map((r) => {
+                    const pct = Math.max(2, Math.round((Number(r.bytes) / maxBytes) * 100));
+                    const kb = (Number(r.bytes) / 1024).toFixed(1);
+                    return '<div class="storage-row">' +
+                        '<span class="storage-name">' + escapeHtml(r.root) + '</span>' +
+                        '<div class="storage-bar"><i style="width:' + pct + '%"></i></div>' +
+                        '<span class="storage-size">' + kb + ' KB</span>' +
+                        '</div>';
+                }).join('');
+            }
+        } catch (error) {
+            setText(tipEl, '统计加载失败：' + (error.message || '请先验证管理员密码'));
+        }
+    }
+
+    async function runServerCleanup() {
+        const tipEl = document.getElementById('serverTip');
+        const token = getAdminToken();
+        if (!token) {
+            setText(tipEl, '请先验证管理员密码');
+            return;
+        }
+        try {
+            setText(tipEl, '清理中…');
+            const resp = await fetch(`${API_BASE}/api/admin?action=cleanup`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: '{}'
+            });
+            const data = await resp.json();
+            if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+            const summary = Object.keys(data.removed || {}).length
+                ? JSON.stringify(data.removed)
+                : '当前没有需要清理的过期数据';
+            setText(tipEl, '清理完成：' + summary);
+            await loadServerStats();
+        } catch (error) {
+            setText(tipEl, '清理失败：' + (error.message || '网络错误'));
+        }
+    }
+
     function startClock() {
         var tick = function () {
             setText(el.nowTime, formatTime(Date.now()));
@@ -716,6 +909,13 @@
     }
 
     function bindEvents() {
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const tabId = btn.getAttribute('data-tab') || 'overview';
+                history.replaceState(null, '', '#' + tabId);
+                activateTab(tabId);
+            });
+        });
         if (el.loginBtn) el.loginBtn.addEventListener('click', () => adminLogin());
         if (el.refreshBtn) el.refreshBtn.addEventListener('click', () => loadAllData());
         if (el.passwordInput instanceof HTMLInputElement) {
@@ -741,11 +941,22 @@
         // Badge management
         if (el.badgeSetBtn) el.badgeSetBtn.addEventListener('click', () => { void setBadge(); });
         if (el.badgeRemoveBtn) el.badgeRemoveBtn.addEventListener('click', () => { void removeBadge(); });
+        // Notices & Server diagnostics
+        const publishBtn = document.getElementById('noticePublishBtn');
+        const refreshNoticeBtn = document.getElementById('noticeRefreshBtn');
+        const statsBtn = document.getElementById('serverStatsBtn');
+        const cleanupBtn = document.getElementById('serverCleanupBtn');
+        if (publishBtn) publishBtn.addEventListener('click', () => { void publishNotice(); });
+        if (refreshNoticeBtn) refreshNoticeBtn.addEventListener('click', () => { void loadNoticeList(); });
+        if (statsBtn) statsBtn.addEventListener('click', () => { void loadServerStats(); });
+        if (cleanupBtn) cleanupBtn.addEventListener('click', () => { void runServerCleanup(); });
     }
 
     async function init() {
         startClock();
         bindEvents();
+        const initialTab = location.hash ? location.hash.slice(1) : 'overview';
+        activateTab(initialTab);
         await verifyAdminSession();
         await loadAllData();
         await loadBadgeList();

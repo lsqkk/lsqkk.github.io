@@ -13,7 +13,7 @@ const MAX_CACHE_ENTRIES = 500;
 function getCacheTtlMs(path, view) {
   if (path === 'user_activity' && view === 'count') return 300_000;
   if (path === 'presence' && view === 'online') return 10_000;
-  if (path === 'user_badges') return 30_000;
+  if (path === 'user_badges' || path === 'site_notices') return 30_000;
   return 3_000;
 }
 
@@ -65,7 +65,8 @@ function isAllowedPath(path) {
     'xjtu360',
     'rooms',
     'user_badges',
-    'user_space_stickies'
+    'user_space_stickies',
+    'site_notices'
   ];
   const clean = String(path || '').replace(/^\/+/, '');
   if (!clean) return false;
@@ -223,7 +224,10 @@ export default async function handler(req, res) {
     }
 
     const cleanPath = String(path || '').replace(/^\/+/, '');
-    if ((cleanPath === 'user_badges' || cleanPath.startsWith('user_badges/')) && !isAdminRequest(req)) {
+    const isAdminOnlyRoot = ['user_badges', 'site_notices'].some(
+      (root) => cleanPath === root || cleanPath.startsWith(`${root}/`)
+    );
+    if (isAdminOnlyRoot && !isAdminRequest(req)) {
       return res.status(401).json({ error: 'Admin authorization required' });
     }
 

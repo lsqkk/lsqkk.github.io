@@ -344,6 +344,46 @@ function isMyMessage(msg, user) {
     return false;
 }
 
+let serverSyncing = false;
+async function syncServerNotices() {
+    if (serverSyncing || document.hidden) return;
+    serverSyncing = true;
+    try {
+        const raw = await fetchDbJson('site_notices').catch(() => null);
+        const serverMap = raw && typeof raw === 'object' ? raw : {};
+        const serverItems = Object.entries(serverMap)
+            .map(([key, item]) => ({ ...(item || {}), id: String(item?.id || key) }))
+            .filter((item) => item.id && item.content);
+        const serverIds = new Set(serverItems.map((item) => item.id));
+        const current = getLiveNotices();
+        const nonServer = current.filter((item) => !String(item?.id || '').startsWith('srv-'));
+        const existingById = new Map(current.map((item) => [String(item?.id || ''), item]));
+        let changed = current.some((item) => String(item?.id || '').startsWith('srv-') && !serverIds.has(String(item.id)));
+        const mergedServer = serverItems
+            .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
+            .map((item) => {
+                const prev = existingById.get(item.id);
+                if (!prev || prev.content !== item.content || prev.title !== item.title) changed = true;
+                const action = item.href && safeHref(item.href)
+                    ? { label: '查看详情', href: safeHref(item.href) }
+                    : undefined;
+                return {
+                    id: item.id,
+                    kind: ['announcement', 'celebration', 'system'].includes(item.kind) ? item.kind : 'announcement',
+                    title: String(item.title || '站点公告').slice(0, 80),
+                    content: String(item.content).slice(0, 600),
+                    createdAt: Number(item.createdAt) || Date.now(),
+                    ...(action ? { action } : {}),
+                };
+            });
+        if (changed) {
+            saveLiveNotices([...mergedServer, ...nonServer].sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)));
+        }
+    } finally {
+        serverSyncing = false;
+    }
+}
+
 let rtdbSyncing = false;
 async function syncSocialNotices() {
     if (rtdbSyncing || document.hidden) return;
@@ -828,6 +868,7 @@ export function mountNotices() {
         render();
         dialog.showModal();
         void refresh();
+        void syncServerNotices();
         void syncSocialNotices();
     });
 
@@ -844,6 +885,7 @@ export function mountNotices() {
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
             checkDueTimers();
+            void syncServerNotices();
             void syncSocialNotices();
         }
     });
@@ -859,7 +901,9 @@ export function mountNotices() {
         if (dialog.open && !footer.hidden) renderActiveTimers();
     }, 1000);
 
-    // RTDB social polling every 90s when tab is active
+    // Server hot announcements & RTDB social polling when tab is active
+    setInterval(() => void syncServerNotices(), 120_000);
+    setTimeout(() => void syncServerNotices(), 1500);
     setInterval(() => void syncSocialNotices(), 90_000);
     setTimeout(() => void syncSocialNotices(), 2800);
 
@@ -874,6 +918,7 @@ export function mountNotices() {
         requestPermission: requestBrowserPermission,
         notifyBrowser: sendBrowserNotification,
         refresh: () => refresh(false),
+        syncServer: syncServerNotices,
         syncSocial: syncSocialNotices,
         markAllRead: () => { markRead(groups.active); return groups.active.length; },
         getSummary: () => {

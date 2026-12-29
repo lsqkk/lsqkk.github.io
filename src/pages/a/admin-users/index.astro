@@ -2,7 +2,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
-import LuxuryBackground from "../../../components/LuxuryBackground.astro";
 
 const navConfigPath = path.join(process.cwd(), "src", "config", "json", "nav.json");
 const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
@@ -13,149 +12,274 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
     <link rel="stylesheet" href="/assets/css/basic.css" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>用户活动管理 - {SITE_TITLE}</title>
+    <title>控制台 - {SITE_TITLE}</title>
     <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
     <link rel="stylesheet" href="/assets/pages/a/admin-users/admin-users.css" />
-    <link rel="stylesheet" href="/assets/css/cursor.css" />
     <script is:inline define:vars={{ navConfig }}>
       window.__NAV_CONFIG__ = navConfig;
     </script>
     <script is:inline src="__API_BASE__/api/firebase-config?v=1"></script>
     <script is:inline src="/assets/js/firebase-ready.js"></script>
     <script is:inline src="/assets/js/nav.js"></script>
-    <script is:inline src="/assets/js/cursor-trail.js"></script>
     <meta name="referrer" content="never" />
   </head>
-  <body class="admin-users-body luxury-body">
-    <LuxuryBackground />
-    <div class="admin-users-shell">
-      <header class="admin-hero">
-        <div>
-          <p class="admin-kicker">Quark Activity Console</p>
-          <h1 class="admin-title">用户活动管理</h1>
-          <p class="admin-subtitle">查看登录用户画像、近期登录行为与访问轨迹。</p>
-        </div>
-        <div class="admin-hero-actions">
-          <button class="admin-btn ghost" id="adminRefreshBtn">刷新数据</button>
-        </div>
-      </header>
-
-      <section class="admin-controls" id="admin-controls">
-        <div class="admin-control-group">
-          <label>搜索</label>
-          <input type="text" id="adminSearchInput" placeholder="昵称 / 账号 / 页面..." />
-        </div>
-        <div class="admin-control-group">
-          <label>导出</label>
-          <div class="admin-control-actions">
-            <button class="admin-btn" id="exportRegisteredBtn">导出注册用户</button>
-            <button class="admin-btn ghost" id="exportUsersBtn">导出全部用户</button>
-            <button class="admin-btn ghost" id="exportEventsBtn">导出访问</button>
+  <body class="admin-users-body">
+    <div class="console-layout">
+      <aside class="console-sidebar">
+        <div class="console-brand">
+          <div class="console-brand-mark">Q</div>
+          <div class="console-brand-meta">
+            <strong>Quark Console</strong>
+            <span>ECS · SQLite 生产环境</span>
           </div>
         </div>
-        <div class="admin-control-group">
-          <label>筛选</label>
-          <select id="adminViewFilter">
-            <option value="all">全部用户</option>
-            <option value="online">在线用户</option>
-            <option value="recent">近24小时活跃</option>
-          </select>
-        </div>
-      </section>
 
-      <section class="admin-login-panel" id="admin-login-panel">
-        <div class="admin-login-card">
-          <div class="admin-login-header">
-            <h2>管理员登录</h2>
-            <p>输入管理员密码后可查看完整数据。</p>
-          </div>
-          <div class="admin-login-form">
-            <input type="password" id="adminPassword" placeholder="管理员密码" />
-            <button class="admin-btn" id="adminLoginBtn">登录</button>
-          </div>
-          <div class="admin-login-tip" id="adminLoginTip">尚未登录</div>
-        </div>
-        <div class="admin-status-card" id="adminStatusCard">
-          <div class="admin-status-title">数据状态</div>
-          <div class="admin-status-item"><span>当前时间</span><strong id="adminNowTime">-</strong></div>
-          <div class="admin-status-item"><span>管理员会话</span><strong id="adminSessionState">未验证</strong></div>
-          <div class="admin-status-item"><span>Firebase</span><strong id="adminFirebaseState">待加载</strong></div>
-        </div>
-      </section>
+        <nav class="console-nav" aria-label="控制台导航">
+          <button class="nav-tab is-active" type="button" data-tab="overview">
+            <span class="nav-dot"></span>总览
+          </button>
+          <button class="nav-tab" type="button" data-tab="users">
+            <span class="nav-dot"></span>用户与注册
+          </button>
+          <button class="nav-tab" type="button" data-tab="notices">
+            <span class="nav-dot"></span>公告中心
+          </button>
+          <button class="nav-tab" type="button" data-tab="badges">
+            <span class="nav-dot"></span>徽章管理
+          </button>
+          <button class="nav-tab" type="button" data-tab="server">
+            <span class="nav-dot"></span>服务器诊断
+          </button>
+        </nav>
 
-      <section class="admin-summary" id="admin-summary">
-        <div class="summary-card">
-          <div class="summary-label">登录用户</div>
-          <div class="summary-value" id="summaryUsers">-</div>
-        </div>
-        <div class="summary-card">
-          <div class="summary-label">在线用户</div>
-          <div class="summary-value" id="summaryOnline">-</div>
-        </div>
-        <div class="summary-card">
-          <div class="summary-label">近24小时登录</div>
-          <div class="summary-value" id="summaryLogins">-</div>
-        </div>
-        <div class="summary-card">
-          <div class="summary-label">近1小时访问</div>
-          <div class="summary-value" id="summaryViews">-</div>
-        </div>
-        <div class="summary-card">
-          <div class="summary-label">注册账号</div>
-          <div class="summary-value" id="summaryRegistered">-</div>
-        </div>
-      </section>
-
-      <section class="admin-grid">
-        <div class="admin-card" id="admin-users-list">
-          <div class="admin-card-header">
-            <h3>用户概览</h3>
-            <span class="admin-card-hint">按最近活跃排序</span>
+        <div class="console-status" id="adminStatusCard">
+          <div class="status-row">
+            <span>管理员会话</span>
+            <strong id="adminSessionState">未验证</strong>
           </div>
-          <div class="admin-card-body" id="adminUsersBody"></div>
+          <div class="status-row">
+            <span>数据引擎</span>
+            <strong id="adminFirebaseState">待加载</strong>
+          </div>
+          <div class="status-row">
+            <span>当前时间</span>
+            <strong id="adminNowTime">-</strong>
+          </div>
         </div>
-        <div class="admin-side-stack">
-          <div class="admin-card" id="admin-registered-list">
-            <div class="admin-card-header">
-              <h3>注册用户列表</h3>
-              <span class="admin-card-hint">仅显示已绑定账号的用户</span>
+      </aside>
+
+      <main class="console-main">
+        <header class="console-topbar">
+          <div>
+            <h1 class="console-title" id="consoleTabTitle">总览</h1>
+            <p class="console-subtitle">管理站点公告、用户画像、徽章与自托管 SQLite 后端。</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="admin-btn ghost" id="adminRefreshBtn">刷新数据</button>
+          </div>
+        </header>
+
+        <section class="auth-banner" id="admin-login-panel">
+          <div class="auth-banner-copy">
+            <strong>管理员验证</strong>
+            <span id="adminLoginTip">输入管理员密码后解锁完整管理与发布权限</span>
+          </div>
+          <div class="auth-banner-form">
+            <input type="password" id="adminPassword" placeholder="输入管理员密码" autocomplete="current-password" />
+            <button class="admin-btn primary" id="adminLoginBtn">验证登录</button>
+          </div>
+        </section>
+
+        <!-- 总览 -->
+        <section class="tab-panel is-active" data-panel="overview">
+          <div class="kpi-grid" id="admin-summary">
+            <div class="kpi-card">
+              <div class="kpi-label">资料用户</div>
+              <div class="kpi-value" id="summaryUsers">-</div>
             </div>
-            <div class="admin-card-body" id="adminRegisteredBody"></div>
-          </div>
-          <div class="admin-card" id="admin-login-feed">
-            <div class="admin-card-header">
-              <h3>近期登录</h3>
-              <span class="admin-card-hint">最近 20 条</span>
+            <div class="kpi-card">
+              <div class="kpi-label">当前在线</div>
+              <div class="kpi-value accent" id="summaryOnline">-</div>
             </div>
-            <div class="admin-card-body" id="adminLoginFeed"></div>
-          </div>
-          <div class="admin-card" id="admin-badge-panel">
-            <div class="admin-card-header">
-              <h3>用户标识管理</h3>
-              <span class="admin-card-hint">设置用户特殊标识（站主、VIP 等）</span>
+            <div class="kpi-card">
+              <div class="kpi-label">近 24h 登录</div>
+              <div class="kpi-value" id="summaryLogins">-</div>
             </div>
-            <div class="admin-card-body" id="adminBadgeBody">
-              <div class="admin-badge-form">
-                <input type="text" id="badgeUserInput" placeholder="用户标识 (如 gh_lsqkk)" />
-                <input type="text" id="badgeNameInput" placeholder="标识名称 (如 站主)" />
-                <div class="admin-badge-actions">
-                  <button class="admin-btn" id="badgeSetBtn">设置标识</button>
-                  <button class="admin-btn ghost" id="badgeRemoveBtn">移除标识</button>
-                </div>
-                <div class="admin-badge-tip" id="badgeTip"></div>
+            <div class="kpi-card">
+              <div class="kpi-label">近 1h 访问</div>
+              <div class="kpi-value" id="summaryViews">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">已绑定账号</div>
+              <div class="kpi-value" id="summaryRegistered">-</div>
+            </div>
+          </div>
+
+          <div class="panel-grid-2">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>近期登录</h3>
+                <span class="panel-hint">最近 20 条</span>
               </div>
-              <div class="admin-badge-list" id="badgeList"></div>
+              <div class="panel-body scroll-box" id="adminLoginFeed"></div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>近期访问轨迹</h3>
+                <span class="panel-hint">最近 30 条</span>
+              </div>
+              <div class="panel-body scroll-box" id="adminActivityFeed"></div>
             </div>
           </div>
-          <div class="admin-card" id="admin-activity-feed">
-            <div class="admin-card-header">
-              <h3>近期访问</h3>
-              <span class="admin-card-hint">最近 30 条</span>
+        </section>
+
+        <!-- 用户与注册 -->
+        <section class="tab-panel" data-panel="users">
+          <div class="toolbar-card" id="admin-controls">
+            <input class="toolbar-search" type="text" id="adminSearchInput" placeholder="搜索昵称 / 账号 / 页面..." />
+            <select class="toolbar-select" id="adminViewFilter">
+              <option value="all">全部用户</option>
+              <option value="online">仅在线用户</option>
+              <option value="recent">近 24h 活跃</option>
+            </select>
+            <div class="toolbar-actions">
+              <button class="admin-btn ghost" id="exportRegisteredBtn">导出注册</button>
+              <button class="admin-btn ghost" id="exportUsersBtn">导出全部</button>
+              <button class="admin-btn ghost" id="exportEventsBtn">导出访问</button>
             </div>
-            <div class="admin-card-body" id="adminActivityFeed"></div>
           </div>
-        </div>
-      </section>
+
+          <div class="panel-grid-2">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>用户概览</h3>
+                <span class="panel-hint">按最近活跃排序</span>
+              </div>
+              <div class="panel-body scroll-box tall" id="adminUsersBody"></div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>已注册 / 绑定账号</h3>
+                <span class="panel-hint">仅显示有账号标识的用户</span>
+              </div>
+              <div class="panel-body scroll-box tall" id="adminRegisteredBody"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 公告中心 -->
+        <section class="tab-panel" data-panel="notices">
+          <div class="panel-grid-2">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>发布热更新公告</h3>
+                <span class="panel-hint">无需重新构建，秒级生效</span>
+              </div>
+              <div class="panel-body form-stack">
+                <div class="form-row">
+                  <label for="noticeTitleInput">标题</label>
+                  <input type="text" id="noticeTitleInput" placeholder="例如：维护完成 / 新功能上线" maxlength="80" />
+                </div>
+                <div class="form-row">
+                  <label for="noticeKindSelect">类型</label>
+                  <select id="noticeKindSelect">
+                    <option value="announcement">站点公告</option>
+                    <option value="celebration">节日庆祝</option>
+                    <option value="system">站内提醒</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <label for="noticeContentInput">内容</label>
+                  <textarea id="noticeContentInput" rows="4" placeholder="输入要推送给全站访客的公告内容..." maxlength="600"></textarea>
+                </div>
+                <div class="form-row">
+                  <label for="noticeHrefInput">跳转链接（可选）</label>
+                  <input type="text" id="noticeHrefInput" placeholder="/posts/... 或留空" />
+                </div>
+                <div class="form-actions">
+                  <button class="admin-btn primary" id="noticePublishBtn">立即发布</button>
+                  <span class="form-tip" id="noticeTip">也可在终端使用：quark notice "公告内容"</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>线上公告列表</h3>
+                <button class="admin-btn ghost sm" id="noticeRefreshBtn">刷新</button>
+              </div>
+              <div class="panel-body scroll-box tall" id="noticeList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 徽章管理 -->
+        <section class="tab-panel" data-panel="badges">
+          <div class="panel-grid-2">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>设置用户标识</h3>
+                <span class="panel-hint">需管理员 Token</span>
+              </div>
+              <div class="panel-body form-stack">
+                <div class="form-row">
+                  <label for="badgeUserInput">用户标识</label>
+                  <input type="text" id="badgeUserInput" placeholder="如 gh_lsqkk" />
+                </div>
+                <div class="form-row">
+                  <label for="badgeNameInput">标识名称</label>
+                  <input type="text" id="badgeNameInput" placeholder="如 站主 / VIP" />
+                </div>
+                <div class="form-actions">
+                  <button class="admin-btn primary" id="badgeSetBtn">设置标识</button>
+                  <button class="admin-btn danger-ghost" id="badgeRemoveBtn">移除标识</button>
+                </div>
+                <div class="form-tip" id="badgeTip"></div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>已设置徽章</h3>
+                <span class="panel-hint">点击编辑自动填充</span>
+              </div>
+              <div class="panel-body scroll-box" id="badgeList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 服务器诊断 -->
+        <section class="tab-panel" data-panel="server">
+          <div class="kpi-grid cols-3">
+            <div class="kpi-card">
+              <div class="kpi-label">运行模式</div>
+              <div class="kpi-value" id="statBackend">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">进程内存 (RSS)</div>
+              <div class="kpi-value" id="statMemory">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">已运行时长</div>
+              <div class="kpi-value" id="statUptime">-</div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>SQLite 节点占用</h3>
+              <div class="panel-head-actions">
+                <button class="admin-btn ghost sm" id="serverStatsBtn">刷新统计</button>
+                <button class="admin-btn danger-ghost sm" id="serverCleanupBtn">一键清理过期数据</button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="form-tip" id="serverTip">点击「刷新统计」查看各表空间占用（需先验证管理员密码）</div>
+              <div class="storage-list" id="serverRootsList"></div>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
 
     <script is:inline src="/assets/pages/a/admin-users/admin-users.js"></script>
