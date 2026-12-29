@@ -4,7 +4,7 @@
     apiKey: "",
     baseUrl: "https://api.deepseek.com/v1",
     model: "deepseek-flash",
-    maxTokens: 4096,
+    maxTokens: 8192,
     temperature: 0.7,
     topP: 1,
     topK: 0,

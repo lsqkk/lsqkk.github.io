@@ -2225,3 +2225,18 @@ body.qai-body:not(.bubble-mode) .user-msg .bubble { max-width: none; padding: 0;
   border: 1px solid var(--qai-border);
   flex-shrink: 0;
 }
+
+/* 输出截断提示与一键续写条 */
+.qai-truncate-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  background: rgba(217, 119, 6, 0.08);
+  color: var(--qai-text-2);
+  font-size: 12.5px;
+}

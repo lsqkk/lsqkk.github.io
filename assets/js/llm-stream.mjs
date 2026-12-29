@@ -95,7 +95,10 @@ export async function readChatCompletion(response, { apiKey, signal, onUpdate = 
         const delta = choice?.delta || choice?.message;
         if (!delta) return;
         if (typeof delta.content === 'string') rawContent += delta.content;
-        if (typeof delta.reasoning_content === 'string') message.reasoning_content += delta.reasoning_content;
+        const reasoningChunk = typeof delta.reasoning_content === 'string'
+            ? delta.reasoning_content
+            : (typeof delta.reasoning === 'string' ? delta.reasoning : '');
+        if (reasoningChunk) message.reasoning_content += reasoningChunk;
         for (const [position, fragment] of (delta.tool_calls || []).entries()) {
             const index = fragment.index ?? position;
             const call = calls.get(index) || { id: '', type: 'function', function: { name: '', arguments: '' } };
@@ -134,12 +137,29 @@ export async function readChatCompletion(response, { apiKey, signal, onUpdate = 
         reader.releaseLock();
     }
     if (calls.size && !stopped) {
-        message.tool_calls = [...calls.entries()].sort(([a], [b]) => a - b).map(([, call]) => call);
+        message.tool_calls = [...calls.entries()]
+            .sort(([a], [b]) => a - b)
+            .map(([idx, call]) => {
+                if (!call.id && call.function?.name) {
+                    call.id = `call_${idx}_${Date.now().toString(36)}`;
+                }
+                return call;
+            })
+            .filter((call) => call.function?.name);
     }
     const markup = splitToolMarkup(rawContent, !stopped);
     if (message.content !== markup.content) {
         message.content = markup.content;
         onUpdate(message);
     }
-    return { message, usage, finishReason, stopped, leaked: markup.leaked, recoveredCalls: markup.recoveredCalls };
+    const incompleteStream = !complete && !finishReason && !stopped;
+    return {
+        message,
+        usage,
+        finishReason,
+        stopped,
+        incompleteStream,
+        leaked: markup.leaked,
+        recoveredCalls: markup.recoveredCalls,
+    };
 }

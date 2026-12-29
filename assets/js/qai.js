@@ -1218,6 +1218,23 @@ async function sendMessage() {
       }
     }
 
+    if (result.truncated && !result.stopped) {
+      const bubble = botMsgDiv.querySelector('.bubble');
+      const banner = document.createElement('div');
+      banner.className = 'qai-truncate-banner';
+      const reasonText = result.truncateReason === 'length'
+        ? '输出已触达 max_tokens 长度上限，内容可能不完整'
+        : '响应流中途意外中断，内容可能不完整';
+      banner.innerHTML = `<span>⚠ ${reasonText}</span><button type="button" class="qai-file-fmt-btn">继续生成</button>`;
+      banner.querySelector('button').onclick = () => {
+        banner.remove();
+        inputEl.value = '请紧接着上一条未完成的内容继续输出，不要重复已输出的部分。';
+        inputEl.dispatchEvent(new Event('input'));
+        void sendMessage();
+      };
+      bubble?.insertBefore(banner, sourcesBar);
+    }
+
     const userDisplayText = text || attachments.map((a) => `[${a.kind === 'image' ? '图片' : '文件'}: ${a.name}]`).join(' ');
     saveToLocalStorage(userDisplayText, rawText, rawReasoning, runSummary(result), storedAttachments, webSources, deliverables);
     showRunDetails(botMsgDiv, runSummary(result));
@@ -1507,7 +1524,8 @@ function buildRequestBody(model, messages, params, baseUrl = '') {
 }
 
 async function requestTurn(settings, body, reasoningBox, contentBox, historyBox, onWebSources, timelineBox, statusBox) {
-  const signal = AbortSignal.any([currentAbortController.signal, AbortSignal.timeout(180000)]);
+  // 仅绑定用户主动中止信号；单轮请求超时由 llm-harness 按轮次独立计时，避免长多轮任务在最后阶段被总超时腰斩
+  const signal = currentAbortController.signal;
   pendingDeliverables = [];
   pendingSandboxTables = [];
   pendingImageArtifacts = [];

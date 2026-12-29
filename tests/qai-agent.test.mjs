@@ -13,6 +13,8 @@ import {
 import { safeMathEval, convertUnit, calcDateMath, createQaiAgentTools } from '../assets/js/qai-tools.mjs';
 import { extractWebpageContent } from '../api/_qai-fetch.js';
 import { readZipEntries } from '../assets/js/qai-extract.mjs';
+import { readChatCompletion } from '../assets/js/llm-stream.mjs';
+import { runHarness } from '../assets/js/llm-harness.mjs';
 
 test('VFS: 幂等版本控制、行范围读取与 patch_file 模糊锚点修复建议', () => {
   const vfs = createWorkspaceVfs({ workspaceId: 'unit_ws' });
@@ -366,4 +368,89 @@ icon: "DB"
     resolveSkillImportUrls('https://gist.github.com/alice/123456'),
     ['https://gist.githubusercontent.com/alice/123456/raw']
   );
+});
+
+test('LLM Stream & Harness: 静默断流检测、缺失 tool_call id 补全、全工具 DSML 恢复与思考耗尽 length 自动重试', async () => {
+  // 1) SSE 中途静默断开（无 [DONE] 且无 finish_reason）应标记 incompleteStream = true
+  const sseIncomplete = new Response(
+    'data: {"choices":[{"delta":{"content":"这是一段被截断的"}}]}\n\n',
+    { status: 200, headers: { 'content-type': 'text/event-stream' } }
+  );
+  const s1 = await readChatCompletion(sseIncomplete);
+  assert.equal(s1.message.content, '这是一段被截断的');
+  assert.equal(s1.incompleteStream, true);
+
+  // 2) 流式 tool_call 缺少 id 时应自动补全而不是丢弃
+  const sseNoId = new Response(
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"name":"get_now","arguments":"{}"}}]}}]}\n\n' +
+    'data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}\n\ndata: [DONE]\n\n',
+    { status: 200, headers: { 'content-type': 'text/event-stream' } }
+  );
+  const s2 = await readChatCompletion(sseNoId);
+  assert.equal(s2.message.tool_calls.length, 1);
+  assert.ok(s2.message.tool_calls[0].id);
+  assert.equal(s2.incompleteStream, false);
+
+  // 3) 思考耗尽 max_tokens (finish_reason=length, content='') 时自动提额重试并成功返回
+  globalThis.window = globalThis.window || {};
+  globalThis.window.QuarkLLMConfig = {
+    parseErrorResponse: async () => 'err',
+    requestChat: async () => { throw new Error('unused'); },
+  };
+  let callCount = 0;
+  let seenBoostedMaxTokens = 0;
+  const resLengthRetry = await runHarness({
+    settings: { apiKey: 'k' },
+    body: { model: 'deepseek-flash', max_tokens: 4096, messages: [{ role: 'user', content: 'hi' }] },
+    useSearch: false,
+    extraTools: [],
+    requestChat: async (_s, req) => {
+      callCount++;
+      if (callCount === 1) {
+        return new Response(JSON.stringify({
+          choices: [{ message: { role: 'assistant', content: '', reasoning_content: 'long thinking...' }, finish_reason: 'length' }],
+        }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      seenBoostedMaxTokens = req.max_tokens;
+      return new Response(JSON.stringify({
+        choices: [{ message: { role: 'assistant', content: '最终回答成功' }, finish_reason: 'stop' }],
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    },
+  });
+  assert.equal(callCount, 2);
+  assert.ok(seenBoostedMaxTokens >= 8192);
+  assert.equal(resLengthRetry.text, '最终回答成功');
+
+  // 4) 任意已注册工具的 DSML 泄漏调用都能恢复执行（不再仅限 search_site）
+  let dsmlRound = 0;
+  let customRan = false;
+  const resDsml = await runHarness({
+    settings: { apiKey: 'k' },
+    body: { model: 'deepseek-flash', messages: [{ role: 'user', content: '算一下 2+2' }] },
+    useSearch: false,
+    extraTools: [{
+      definition: { type: 'function', function: { name: 'calc_demo', description: 'demo', parameters: { type: 'object', properties: { x: { type: 'number' } } } } },
+      activity: '计算中',
+      async run(args) { customRan = true; return { result: { ok: true, data: args.x * 2 } }; },
+    }],
+    requestChat: async () => {
+      dsmlRound++;
+      if (dsmlRound === 1) {
+        return new Response(JSON.stringify({
+          choices: [{
+            message: {
+              role: 'assistant',
+              content: '<｜DSML｜function_calls><｜DSML｜invoke name="calc_demo"><｜DSML｜parameter name="x" string="false">21</｜DSML｜parameter></｜DSML｜invoke></｜DSML｜function_calls>',
+            },
+            finish_reason: 'stop',
+          }],
+        }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      return new Response(JSON.stringify({
+        choices: [{ message: { role: 'assistant', content: '结果是 42' }, finish_reason: 'stop' }],
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    },
+  });
+  assert.equal(customRan, true);
+  assert.equal(resDsml.text, '结果是 42');
 });
