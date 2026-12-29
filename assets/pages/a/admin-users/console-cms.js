@@ -307,7 +307,72 @@
     a.remove();
   }
 
+  // ── 7. QQ 空间扫码续期与手动同步 ──
+  let qzonePollTimer = null;
+  async function loadQzoneStatus() {
+    const tip = document.getElementById('qzoneStatusTip');
+    if (!tip) return;
+    try {
+      const data = await adminPost('qzone-status');
+      tip.textContent = data.hasCookie
+        ? `当前已登录 QQ ${data.uin || '-'} · Cookie 更新于 ${fmtTime(data.updatedAt)}`
+        : '尚未登录 QQ 空间，请点击「扫码登录 / 续期」';
+    } catch (e) {
+      tip.textContent = e.message;
+    }
+  }
+
+  async function startQzoneQr() {
+    const box = document.getElementById('qzoneQrBox');
+    const img = document.getElementById('qzoneQrImg');
+    const tip = document.getElementById('qzoneQrTip');
+    if (!box || !img || !tip) return;
+    if (qzonePollTimer) { clearInterval(qzonePollTimer); qzonePollTimer = null; }
+    box.style.display = 'flex';
+    tip.textContent = '正在获取二维码...';
+    try {
+      const { qrId, image } = await adminPost('qzone-qr');
+      img.src = image;
+      tip.textContent = '请使用手机 QQ 扫描二维码';
+      qzonePollTimer = setInterval(async () => {
+        try {
+          const res = await adminPost('qzone-qr-check', { qrId });
+          tip.textContent = res.message || res.status;
+          if (res.status === 'success' || res.status === 'expired' || res.status === 'error') {
+            clearInterval(qzonePollTimer);
+            qzonePollTimer = null;
+            if (res.status === 'success') {
+              setTimeout(() => { box.style.display = 'none'; }, 1800);
+              await loadQzoneStatus();
+            }
+          }
+        } catch (err) {
+          tip.textContent = err.message;
+          clearInterval(qzonePollTimer);
+          qzonePollTimer = null;
+        }
+      }, 2500);
+    } catch (e) {
+      tip.textContent = e.message;
+    }
+  }
+
+  async function triggerQzoneSync() {
+    const tip = document.getElementById('qzoneStatusTip');
+    if (!tip) return;
+    tip.textContent = '正在同步 QQ 空间动态...';
+    try {
+      const { output } = await adminPost('qzone-sync');
+      tip.textContent = output || '同步完成';
+      await loadDynamics();
+    } catch (e) {
+      tip.textContent = `同步失败：${e.message}`;
+    }
+  }
+
   function bind() {
+    document.getElementById('qzoneQrBtn')?.addEventListener('click', startQzoneQr);
+    document.getElementById('qzoneSyncBtn')?.addEventListener('click', triggerQzoneSync);
     document.getElementById('analyticsRefreshBtn')?.addEventListener('click', loadAnalytics);
     document.getElementById('dynRefreshBtn')?.addEventListener('click', loadDynamics);
     document.getElementById('dynSaveBtn')?.addEventListener('click', saveDynamic);
@@ -342,7 +407,7 @@
         const name = tab.getAttribute('data-tab');
         if (!getToken()) return;
         if (name === 'analytics') loadAnalytics();
-        if (name === 'dynamic') loadDynamics();
+        if (name === 'dynamic') { loadDynamics(); loadQzoneStatus(); }
         if (name === 'lyb') loadLyb();
         if (name === 'r2') loadR2();
         if (name === 'config') loadConfigHistory();

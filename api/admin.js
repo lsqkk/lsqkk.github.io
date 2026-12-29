@@ -5,11 +5,38 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { execFile } from 'node:child_process';
 import { S3Client, ListObjectsV2Command, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { allowOrigin, SITE_ORIGINS } from './_cors.js';
 import { requestIp } from './_daily-quota.js';
 import { getDatabase } from './_firebase-admin.js';
 import { publishEvent } from './_waiter-bus.js';
+
+const QZONE_COOKIE_PATH = process.env.QZONE_COOKIE_PATH || '/srv/services/quark-api-proxy/data/qzone-cookie.json';
+const qzoneQrSessions = new Map(); // qrId -> { qrsig, createdAt }
+
+function calcPtqrToken(qrsig) {
+  let e = 0;
+  for (let i = 0; i < qrsig.length; i += 1) {
+    e += (e << 5) + qrsig.charCodeAt(i);
+  }
+  return 2147483647 & e;
+}
+
+function parseSetCookieMap(headers) {
+  const map = {};
+  const list = typeof headers.getSetCookie === 'function' ? headers.getSetCookie() : [];
+  for (const raw of list) {
+    const pair = String(raw || '').split(';')[0];
+    const idx = pair.indexOf('=');
+    if (idx > 0) {
+      const k = pair.slice(0, idx).trim();
+      const v = pair.slice(idx + 1).trim();
+      if (k && v) map[k] = v;
+    }
+  }
+  return map;
+}
 
 const SESSION_DURATION = 2 * 60 * 60 * 1000; // 2 小时
 const MAX_FAILED_ATTEMPTS = 8;
@@ -94,6 +121,7 @@ export default async function handler(req, res) {
     'config-save', 'config-history', 'config-rollback',
     'lyb-list', 'lyb-moderate',
     'dynamic-list', 'dynamic-save', 'dynamic-delete',
+    'qzone-status', 'qzone-qr', 'qzone-qr-check', 'qzone-sync',
   ];
   if (!action || !VALID_ACTIONS.includes(action)) {
     return res.status(400).json({ error: 'Invalid action' });
@@ -425,6 +453,125 @@ export default async function handler(req, res) {
     await db.ref(`dynamic_posts/${id}`).remove();
     publishEvent('dynamic', { op: 'delete', id });
     return res.status(200).json({ ok: true });
+  }
+
+  // ── Qzone 一键扫码续期与手动同步 ──
+  if (action === 'qzone-status') {
+    try {
+      if (!fs.existsSync(QZONE_COOKIE_PATH)) {
+        return res.status(200).json({ ok: true, hasCookie: false });
+      }
+      const stat = fs.statSync(QZONE_COOKIE_PATH);
+      const data = JSON.parse(fs.readFileSync(QZONE_COOKIE_PATH, 'utf8'));
+      return res.status(200).json({
+        ok: true,
+        hasCookie: Boolean(data?.p_skey || data?.skey),
+        uin: String(data?.uin || '').replace(/^o0*/, ''),
+        updatedAt: stat.mtimeMs,
+      });
+    } catch (error) {
+      return res.status(200).json({ ok: true, hasCookie: false, error: error.message });
+    }
+  }
+
+  if (action === 'qzone-qr') {
+    try {
+      const now = Date.now();
+      for (const [k, v] of qzoneQrSessions.entries()) {
+        if (now - v.createdAt > 5 * 60_000) qzoneQrSessions.delete(k);
+      }
+      const qrUrl = `https://ssl.ptlogin2.qq.com/ptqrshow?appid=549000912&e=2&l=M&s=3&d=72&v=4&t=${Math.random()}&daid=5&pt_3rd_aid=0`;
+      const resp = await fetch(qrUrl, { signal: AbortSignal.timeout(12000) });
+      if (!resp.ok) return res.status(502).json({ error: `获取二维码失败: HTTP ${resp.status}` });
+      const cookies = parseSetCookieMap(resp.headers);
+      if (!cookies.qrsig) return res.status(502).json({ error: '未获取到 qrsig' });
+      const buf = Buffer.from(await resp.arrayBuffer());
+      const qrId = crypto.randomBytes(12).toString('hex');
+      qzoneQrSessions.set(qrId, { qrsig: cookies.qrsig, createdAt: now });
+      return res.status(200).json({
+        ok: true,
+        qrId,
+        image: `data:image/png;base64,${buf.toString('base64')}`,
+      });
+    } catch (error) {
+      return res.status(502).json({ error: `获取二维码失败: ${error.message}` });
+    }
+  }
+
+  if (action === 'qzone-qr-check') {
+    const qrId = String(body.qrId || '').trim();
+    const session = qzoneQrSessions.get(qrId);
+    if (!session) return res.status(404).json({ ok: false, status: 'expired', message: '二维码会话不存在或已过期' });
+    try {
+      const ptqrtoken = calcPtqrToken(session.qrsig);
+      const url = 'https://ssl.ptlogin2.qq.com/ptqrlogin'
+        + '?u1=https%3A%2F%2Fqzs.qq.com%2Fqzone%2Fv5%2Floginsucc.html%3Fpara%3Dizone'
+        + `&ptqrtoken=${ptqrtoken}&ptredirect=0&h=1&t=1&g=1&from_ui=1&ptlang=2052&action=0-0-${Date.now()}`
+        + '&js_ver=20032614&js_type=1&login_sig=&pt_uistyle=40&aid=549000912&daid=5&';
+      const resp = await fetch(url, {
+        headers: { Cookie: `qrsig=${session.qrsig}`, 'User-Agent': 'Mozilla/5.0' },
+        signal: AbortSignal.timeout(12000),
+      });
+      const text = await resp.text();
+      if (text.includes('二维码未失效')) return res.status(200).json({ ok: true, status: 'waiting', message: '等待手机 QQ 扫码...' });
+      if (text.includes('二维码认证中')) return res.status(200).json({ ok: true, status: 'confirming', message: '已扫码，请在手机 QQ 上确认登录' });
+      if (text.includes('二维码已失效')) {
+        qzoneQrSessions.delete(qrId);
+        return res.status(200).json({ ok: true, status: 'expired', message: '二维码已失效，请重新获取' });
+      }
+      if (text.includes('登录成功')) {
+        qzoneQrSessions.delete(qrId);
+        const loginCookies = parseSetCookieMap(resp.headers);
+        const sigMatch = /ptsigx=(.*?)&/.exec(text);
+        if (!sigMatch || !loginCookies.uin) {
+          return res.status(502).json({ ok: false, status: 'error', message: '登录成功但未解析到 ptsigx' });
+        }
+        const checkUrl = 'https://ptlogin2.qzone.qq.com/check_sig'
+          + `?pttype=1&uin=${encodeURIComponent(loginCookies.uin)}`
+          + `&service=ptqrlogin&nodirect=0&ptsigx=${encodeURIComponent(sigMatch[1])}`
+          + '&s_url=https%3A%2F%2Fqzs.qq.com%2Fqzone%2Fv5%2Floginsucc.html%3Fpara%3Dizone'
+          + '&f_url=&ptlang=2052&ptredirect=100&aid=549000912&daid=5&j_later=0'
+          + '&low_login_hour=0&regmaster=0&pt_login_type=3&pt_aid=0&pt_aaid=16&pt_light=0&pt_3rd_aid=0';
+        const cookieHeader = Object.entries(loginCookies).map(([k, v]) => `${k}=${v}`).join('; ');
+        const sigResp = await fetch(checkUrl, {
+          headers: { Cookie: cookieHeader, 'User-Agent': 'Mozilla/5.0' },
+          redirect: 'manual',
+          signal: AbortSignal.timeout(12000),
+        });
+        const finalCookies = { ...loginCookies, ...parseSetCookieMap(sigResp.headers) };
+        fs.mkdirSync(path.dirname(QZONE_COOKIE_PATH), { recursive: true });
+        fs.writeFileSync(QZONE_COOKIE_PATH, JSON.stringify(finalCookies, null, 2) + '\n', { mode: 0o600 });
+        return res.status(200).json({
+          ok: true,
+          status: 'success',
+          uin: String(finalCookies.uin || '').replace(/^o0*/, ''),
+          message: 'QQ 登录成功，Cookie 已保存至 ECS',
+        });
+      }
+      qzoneQrSessions.delete(qrId);
+      return res.status(200).json({ ok: true, status: 'error', message: '扫码已取消或返回未知状态' });
+    } catch (error) {
+      return res.status(502).json({ ok: false, status: 'error', message: error.message });
+    }
+  }
+
+  if (action === 'qzone-sync') {
+    const scriptPath = path.resolve(process.cwd(), 'scripts', 'ecs-sync-qzone.mjs');
+    if (!fs.existsSync(scriptPath)) {
+      return res.status(500).json({ error: '同步脚本未部署' });
+    }
+    try {
+      const output = await new Promise((resolve, reject) => {
+        execFile(process.execPath, [scriptPath, '--push-static'], { timeout: 45_000, env: process.env }, (err, stdout, stderr) => {
+          if (err) reject(new Error(stderr || stdout || err.message));
+          else resolve((stdout || stderr || '同步完成').trim());
+        });
+      });
+      publishEvent('dynamic', { op: 'sync', source: 'qzone' });
+      return res.status(200).json({ ok: true, output });
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
   }
 
   // ── 管理员一键清理过期数据 ──

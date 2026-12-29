@@ -206,6 +206,23 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
 
         <!-- 动态管理 -->
         <section class="tab-panel" data-panel="dynamic">
+          <div class="panel-card" style="margin-bottom:16px;">
+            <div class="panel-head">
+              <h3>QQ 空间扫码登录与自动同步（每天 00:00 / 12:00）</h3>
+              <div class="panel-head-actions">
+                <button class="admin-btn ghost sm" id="qzoneQrBtn">扫码登录 / 续期</button>
+                <button class="admin-btn primary sm" id="qzoneSyncBtn">立即同步动态</button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="form-tip" id="qzoneStatusTip">正在检查 ECS 上的 QQ 登录态...</div>
+              <div id="qzoneQrBox" style="display:none;margin-top:12px;align-items:center;gap:16px;flex-wrap:wrap;">
+                <img id="qzoneQrImg" alt="QQ 登录二维码" style="width:160px;height:160px;border-radius:10px;border:1px solid var(--border);background:#fff;padding:6px;" />
+                <div class="form-tip" id="qzoneQrTip">请使用手机 QQ 扫描二维码</div>
+              </div>
+            </div>
+          </div>
+
           <div class="panel-grid-2">
             <div class="panel-card">
               <div class="panel-head">
