@@ -17,12 +17,14 @@
  * - 多模态图片元信息辅助：inspect_image
  */
 
-import { createWorkspaceVfs } from './qai-vfs.mjs';
+import { createWorkspaceVfs, validateFileContent } from './qai-vfs.mjs';
 import { executeInBrowserSandbox } from './qai-sandbox.mjs';
 import { getAllAvailableSkills, findSkillByName } from './qai-skills.mjs';
+import { extractDocumentFromFile } from './qai-extract.mjs';
 
 const API_BASE = '__API_BASE__'.replace(/\/+$/, '');
 const JOBS_STORAGE_KEY = 'qai_agent_jobs_v1';
+const fetchUrlCache = new Map();
 
 /* ============================================================================
  * 1. 统一返回封装 & 数学/金融/统计/单位/日期引擎
@@ -178,7 +180,7 @@ export function convertUnit(value, from, to) {
   throw new Error(`不支持的单位换算：${from} -> ${to}`);
 }
 
-export function calcDateMath({ op, startDate, endDate, days }) {
+export function calcDateMath({ op, startDate, endDate, days, year, month, nth, weekday }) {
   const parse = (s) => {
     const d = new Date(s);
     if (Number.isNaN(d.getTime())) throw new Error(`无效日期：${s}`);
@@ -207,6 +209,34 @@ export function calcDateMath({ op, startDate, endDate, days }) {
     const d = parse(startDate);
     d.setDate(d.getDate() + (Number(days) || 0));
     return { op, start_date: startDate, added_days: Number(days) || 0, result_date: d.toISOString().slice(0, 10) };
+  }
+  if (op === 'next_workday') {
+    const d = parse(startDate);
+    const step = Number(days) > 0 ? Number(days) : 1;
+    let moved = 0;
+    while (moved < step) {
+      d.setDate(d.getDate() + 1);
+      const dow = d.getDay();
+      if (dow !== 0 && dow !== 6) moved++;
+    }
+    return { op, start_date: startDate, step_workdays: step, result_date: d.toISOString().slice(0, 10) };
+  }
+  if (op === 'nth_weekday') {
+    // year, month(1-12), nth(1-5 或 -1 表示最后一个), weekday(0=周日..6=周六)
+    const y = Number(year), m = Number(month), n = Number(nth), wd = Number(weekday);
+    if (!y || m < 1 || m > 12 || wd < 0 || wd > 6 || !n) throw new Error('nth_weekday 参数无效');
+    if (n > 0) {
+      const first = new Date(Date.UTC(y, m - 1, 1));
+      const offset = (wd - first.getUTCDay() + 7) % 7;
+      const day = 1 + offset + (n - 1) * 7;
+      const res = new Date(Date.UTC(y, m - 1, day));
+      if (res.getUTCMonth() !== m - 1) throw new Error(`${y}-${m} 不存在第 ${n} 个周 ${wd}`);
+      return { op, year: y, month: m, nth: n, weekday: wd, result_date: res.toISOString().slice(0, 10) };
+    }
+    const last = new Date(Date.UTC(y, m, 0));
+    const back = (last.getUTCDay() - wd + 7) % 7;
+    last.setUTCDate(last.getUTCDate() - back);
+    return { op, year: y, month: m, nth: n, weekday: wd, result_date: last.toISOString().slice(0, 10) };
   }
   throw new Error(`不支持的日期操作：${op}`);
 }
@@ -265,6 +295,7 @@ export function createQaiAgentTools({
   onArtifactGenerated,
   onFileChanged,
   onTableOutput,
+  onImageOutput,
   onSandboxFallback,
   getMemoriesList,
   saveMemoriesList,
@@ -272,6 +303,7 @@ export function createQaiAgentTools({
   saveTodosList,
   getUserSkills,
   getAttachments,
+  getSessionMessages,
   onConfirmRequest,
   onJobUpdated,
   webSearchFn,
@@ -332,13 +364,13 @@ export function createQaiAgentTools({
         type: 'function',
         function: {
           name: 'generate_document',
-          description: '创建或幂等更新可下载交付的文件卡片（md/word/html/csv/json/txt）。同名文件会自动复用 file_id 并递增 version，返回 file_id 与校验摘要。',
+          description: '创建或幂等更新可下载交付的文件卡片（支持任意后缀：md/word/html/csv/json/txt/svg 及 js/py/ts/sql 等代码脚本）。同名文件自动复用 file_id 并递增 version。',
           parameters: {
             type: 'object',
             properties: {
-              filename: { type: 'string', description: '文件名，如 quotation.md 或 sales.csv' },
-              format: { type: 'string', enum: ['md', 'word', 'html', 'csv', 'json', 'txt'], description: '交付格式' },
-              title: { type: 'string', description: '文档标题' },
+              filename: { type: 'string', description: '带真实扩展名的文件名，如 quotation.md、sales.csv、fibonacci.js' },
+              format: { type: 'string', enum: ['md', 'word', 'html', 'csv', 'json', 'txt', 'code', 'svg'], description: '可选交付格式（代码脚本会自动按后缀识别为 code）' },
+              title: { type: 'string', description: '文档或脚本标题' },
               content: { type: 'string', description: '完整文件内容' },
             },
             required: ['filename', 'content'],
@@ -420,25 +452,64 @@ export function createQaiAgentTools({
     }
   );
 
-  // Work 模式专属编辑、校验、删除工具
+  // Work 模式专属编辑、抽取、表格、校验、删除工具
   if (mode === 'work') {
     tools.push(
+      {
+        definition: {
+          type: 'function',
+          function: {
+            name: 'extract_document',
+            description: '把工作区中的 PDF / Word(.docx) / Excel(.xlsx) / PPT(.pptx) / CSV / JSON / 图片抽取为结构化 Markdown 正文 + 二维数组表格 tables，供后续计算与引用。',
+            parameters: {
+              type: 'object',
+              properties: {
+                file_id: { type: 'string', description: '工作区 file_id 或文件名' },
+                format: { type: 'string', enum: ['auto', 'md', 'tables', 'text'], description: '默认 auto' },
+                pages: { type: 'string', description: '可选页码范围，如 "1-5,8"（仅 PDF/PPTX）' },
+                max_chars: { type: 'number', description: '最大返回字符数，默认 20000' },
+                ocr: { type: 'boolean', description: '默认 true' },
+              },
+              required: ['file_id'],
+              additionalProperties: false,
+            },
+          },
+        },
+        activity: '正在抽取文档结构…',
+        async run(args) {
+          const target = vfs.get(args.file_id);
+          if (!target) return errRes('NOT_FOUND', `未找到文件 ${args.file_id}`, '请先调用 list_files 核对 file_id。');
+          try {
+            const res = await extractDocumentFromFile(target, {
+              format: args.format || 'auto',
+              pages: args.pages || '',
+              maxChars: args.max_chars || 20000,
+            });
+            if (!res.ok) return { result: res, detail: res.error?.code || '抽取失败' };
+            return okRes(res.data, `${target.filename} (${res.data.tables?.length || 0} 表)`, res.meta || {});
+          } catch (err) {
+            return errRes('UNSUPPORTED_FORMAT', `文档抽取失败：${err.message}`, '请确认文件格式未损坏，或让用户转换为 CSV/MD/TXT 后上传。');
+          }
+        },
+      },
       {
         mutating: true,
         definition: {
           type: 'function',
           function: {
             name: 'patch_file',
-            description: '对已有文件做精准局部替换（old_text -> new_text），递增版本号而不整篇重写。找不到锚点时会返回最接近的行号与可用锚点建议。',
+            description: '对已有文件做精准局部替换：支持精确原文锚点 (old_text -> new_text)，或按行号区间替换 (start_line + end_line -> new_text)，递增版本号而不整篇重写。',
             parameters: {
               type: 'object',
               properties: {
                 file_id: { type: 'string', description: '目标 file_id 或文件名' },
-                old_text: { type: 'string', description: '要替换的精确原文片段' },
+                old_text: { type: 'string', description: '要替换的精确原文片段（与 start_line/end_line 二选一）' },
                 new_text: { type: 'string', description: '替换后的新文本' },
+                start_line: { type: 'number', description: '可选起始行号（1-based，找不到锚点时的兜底）' },
+                end_line: { type: 'number', description: '可选结束行号（1-based，含）' },
                 replace_all: { type: 'boolean', description: '是否替换全部匹配项（默认 false）' },
               },
-              required: ['file_id', 'old_text', 'new_text'],
+              required: ['file_id', 'new_text'],
               additionalProperties: false,
             },
           },
@@ -448,6 +519,8 @@ export function createQaiAgentTools({
           const res = vfs.patch(args.file_id, {
             oldText: args.old_text,
             newText: args.new_text,
+            startLine: args.start_line,
+            endLine: args.end_line,
             replaceAll: Boolean(args.replace_all),
           });
           if (!res.ok) return { result: res, detail: res.error.code };
@@ -468,14 +541,57 @@ export function createQaiAgentTools({
         },
       },
       {
+        mutating: true,
+        definition: {
+          type: 'function',
+          function: {
+            name: 'edit_table',
+            description: '对 CSV / JSON 表格做结构化原地编辑（set_col/add_col/drop_col/rename_col/drop_rows/filter/sort），支持 dry_run 返回前 20 条 before/after 变更预览，避免整表重写。',
+            parameters: {
+              type: 'object',
+              properties: {
+                file_id: { type: 'string', description: '目标 CSV/JSON 文件 ID' },
+                ops: {
+                  type: 'array',
+                  description: '操作序列，如 [{op:"add_col",col:"含税金额",expr:"round(金额 * 1.13, 2)"}]',
+                  items: { type: 'object' },
+                },
+                dry_run: { type: 'boolean', description: '设为 true 仅预览变更不落盘，可配合 confirm 表格 diff 审核' },
+              },
+              required: ['file_id', 'ops'],
+              additionalProperties: false,
+            },
+          },
+        },
+        activity: '正在结构化编辑表格…',
+        async run(args) {
+          const res = vfs.editTable(args.file_id, { ops: args.ops, dryRun: Boolean(args.dry_run) });
+          if (!res.ok) return { result: res, detail: res.error?.code || '编辑失败' };
+          if (!args.dry_run && res.file) {
+            const f = res.file;
+            onArtifactGenerated?.({
+              id: f.id, file_id: f.id, baseName: f.baseName, filename: f.filename,
+              title: f.title, format: f.format, version: f.version, content: f.content, createdAt: f.updatedAt,
+            });
+            onFileChanged?.(res.data);
+          }
+          return okRes(res.data, args.dry_run ? `预览 ${res.data.preview.length} 处变更` : `${res.file.filename} v${res.file.version}`);
+        },
+      },
+      {
         definition: {
           type: 'function',
           function: {
             name: 'validate_artifact',
-            description: '打开并校验工作区文件质量（CSV 每行列数一致性、Markdown 代码块与空链接、HTML 外链与标签闭合、JSON 合法性等）。',
+            description: '打开并校验工作区文件质量：支持格式级校验（CSV 列数、MD 围栏、HTML/dsui 语法与外链、JSON）及内容级核验（比对 source_file_id 数字一致性与 date_range 日期区间）。',
             parameters: {
               type: 'object',
-              properties: { file_id: { type: 'string', description: '要校验的 file_id 或文件名' } },
+              properties: {
+                file_id: { type: 'string', description: '要校验的 file_id 或文件名' },
+                checks: { type: 'string', enum: ['format', 'content', 'all'], description: '默认 format' },
+                source_file_id: { type: 'string', description: '可选源数据文件 ID，用于核对关键数字一致性' },
+                date_range: { type: 'array', items: { type: 'string' }, description: '可选日期区间 ["YYYY-MM-DD", "YYYY-MM-DD"]' },
+              },
               required: ['file_id'],
               additionalProperties: false,
             },
@@ -483,7 +599,11 @@ export function createQaiAgentTools({
         },
         activity: '正在校验产物质量…',
         async run(args) {
-          const res = vfs.validate(args.file_id);
+          const res = vfs.validate(args.file_id, {
+            checks: args.checks || 'format',
+            sourceFileId: args.source_file_id || '',
+            dateRange: Array.isArray(args.date_range) ? args.date_range : null,
+          });
           if (!res.ok) return { result: res, detail: '校验失败' };
           return okRes(res.data, res.data.valid ? `通过 (${res.data.score}分)` : `${res.data.issues.length} 个问题`);
         },
@@ -529,102 +649,196 @@ export function createQaiAgentTools({
     );
   }
 
-  // --- 2. 浏览器代码沙箱 (Work 模式) ---
+  // --- 2. 浏览器代码沙箱 + 图表渲染 + dsui 校验 (Work 模式) ---
   if (mode === 'work') {
-    tools.push({
-      mutating: true,
-      definition: {
-        type: 'function',
-        function: {
-          name: 'run_code',
-          description: '在浏览器隔离 Web Worker 沙箱中无网执行 JavaScript 或 Python(Pyodide) 代码。支持挂载工作区 files、自动将 pandas DataFrame / outputTable 转为富表格、自动回收新生成的文件产物为 file_id。',
-          parameters: {
-            type: 'object',
-            properties: {
-              language: { type: 'string', enum: ['js', 'python'], description: '运行语言（轻量任务首选 js，需 numpy/pandas 用 python）' },
-              code: { type: 'string', description: '要执行的完整代码' },
-              stdin: { type: 'string', description: '可选标准输入文本' },
-              files: { type: 'array', items: { type: 'string' }, description: '可选，要挂载进沙箱的工作区 file_id 列表' },
-              packages: { type: 'array', items: { type: 'string' }, description: 'Python 模式下需要预加载的内置科学包（如 numpy, pandas）' },
-              timeout_ms: { type: 'number', description: '超时时间毫秒（默认 js 10000 / python 25000，上限 30000）' },
+    tools.push(
+      {
+        mutating: true,
+        definition: {
+          type: 'function',
+          function: {
+            name: 'run_code',
+            description: '在浏览器隔离 Web Worker 沙箱中无网执行 JavaScript 或 Python(Pyodide) 代码。支持挂载 files、write_back 原地回写已有 file_id、自动将 pandas DataFrame / outputTable 转为富表格、自动捕获 matplotlib 图表为图片卡片。',
+            parameters: {
+              type: 'object',
+              properties: {
+                language: { type: 'string', enum: ['js', 'python'], description: '运行语言（轻量任务首选 js，需 numpy/pandas/matplotlib 用 python）' },
+                code: { type: 'string', description: '要执行的完整代码' },
+                stdin: { type: 'string', description: '可选标准输入文本' },
+                files: { type: 'array', items: { type: 'string' }, description: '可选，要挂载进沙箱的工作区 file_id 列表' },
+                write_back: {
+                  type: 'array',
+                  description: '可选，将沙箱内指定路径产物原地回写到已有 file_id 并递增版本',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      file_id: { type: 'string' },
+                      path: { type: 'string' },
+                      mode: { type: 'string', enum: ['replace', 'patch'] },
+                    },
+                    required: ['file_id', 'path'],
+                  },
+                },
+                packages: { type: 'array', items: { type: 'string' }, description: 'Python 模式下预加载的内置科学包（如 numpy, pandas, matplotlib）' },
+                timeout_ms: { type: 'number', description: '代码执行超时毫秒（默认 js 15000 / python 30000，上限 45000；Pyodide 加载单独计时）' },
+                on_sandbox_unavailable: { type: 'string', enum: ['error', 'fallback_js', 'fallback_math'], description: '沙箱不可用时的降级提示偏好' },
+              },
+              required: ['language', 'code'],
+              additionalProperties: false,
             },
-            required: ['language', 'code'],
-            additionalProperties: false,
           },
         },
-      },
-      activity: '正在浏览器沙箱运行代码…',
-      async run(args) {
-        const mounted = {};
-        for (const fid of Array.isArray(args.files) ? args.files : []) {
-          const f = vfs.get(fid);
-          if (f) mounted[f.filename] = f.content;
-        }
-        const execRes = await executeInBrowserSandbox({
-          language: args.language,
-          code: args.code,
-          stdin: args.stdin || '',
-          files: mounted,
-          packages: args.packages || [],
-          timeoutMs: args.timeout_ms,
-          signal,
-        });
-
-        if (!execRes.ok) {
-          if (execRes.fallback) onSandboxFallback?.(execRes.fallback);
-          return { result: execRes, detail: execRes.error?.code || '运行失败' };
-        }
-
-        const artifactIds = [];
-        for (const rawArt of execRes.data.raw_artifacts || []) {
-          const { file, summary } = vfs.upsert({
-            filename: rawArt.filename,
-            content: rawArt.content,
-            source: 'sandbox',
+        activity: '正在浏览器沙箱运行代码…',
+        async run(args) {
+          const mounted = {};
+          for (const fid of Array.isArray(args.files) ? args.files : []) {
+            const f = vfs.get(fid);
+            if (f) mounted[f.filename] = f.content;
+          }
+          const execRes = await executeInBrowserSandbox({
+            language: args.language,
+            code: args.code,
+            stdin: args.stdin || '',
+            files: mounted,
+            packages: args.packages || [],
+            timeoutMs: args.timeout_ms,
+            signal,
           });
-          artifactIds.push(summary);
-          onArtifactGenerated?.({
-            id: file.id,
-            file_id: file.id,
-            baseName: file.baseName,
-            filename: file.filename,
-            title: file.title,
-            format: file.format,
-            version: file.version,
-            content: file.content,
-            createdAt: file.updatedAt,
-          });
-        }
-        if (execRes.data.tables?.length) {
-          onTableOutput?.(execRes.data.tables);
-        }
 
-        const cleanData = {
-          language: execRes.data.language,
-          exit_code: execRes.data.exit_code,
-          stdout: execRes.data.stdout,
-          stderr: execRes.data.stderr,
-          truncated: execRes.data.truncated,
-          tables: execRes.data.tables,
-          artifacts: artifactIds,
-          duration_ms: execRes.data.duration_ms,
-        };
-        return {
-          result: { ok: true, data: cleanData, meta: execRes.meta },
-          detail: `${cleanData.language} · ${cleanData.duration_ms}ms${artifactIds.length ? ` · ${artifactIds.length} 产物` : ''}`,
-        };
+          if (!execRes.ok) {
+            if (execRes.fallback) onSandboxFallback?.(execRes.fallback);
+            if (execRes.error?.code === 'SANDBOX_UNAVAILABLE' && args.on_sandbox_unavailable && args.on_sandbox_unavailable !== 'error') {
+              execRes.error.suggestion += `（建议降级策略：${args.on_sandbox_unavailable === 'fallback_js' ? '立即改用 language:"js" 重写执行' : '改用 calculate_math 完成基础数值计算'}）`;
+            }
+            return { result: execRes, detail: execRes.error?.code || '运行失败' };
+          }
+
+          const wbMap = new Map();
+          for (const wb of Array.isArray(args.write_back) ? args.write_back : []) {
+            if (wb?.path && wb?.file_id) wbMap.set(String(wb.path).replace(/^\/+/, ''), wb);
+          }
+
+          const artifactIds = [];
+          const writtenBack = [];
+          for (const rawArt of execRes.data.raw_artifacts || []) {
+            const wb = wbMap.get(rawArt.filename);
+            const targetFile = wb ? vfs.get(wb.file_id) : null;
+            const { file, summary } = vfs.upsert({
+              filename: targetFile ? targetFile.filename : rawArt.filename,
+              content: rawArt.content,
+              source: 'sandbox',
+              ...(targetFile ? { fileIdOverride: targetFile.id } : {}),
+            });
+            if (targetFile) writtenBack.push({ file_id: file.id, filename: file.filename, version: file.version });
+            else artifactIds.push(summary);
+            onArtifactGenerated?.({
+              id: file.id, file_id: file.id, baseName: file.baseName, filename: file.filename,
+              title: file.title, format: file.format, version: file.version, content: file.content, createdAt: file.updatedAt,
+            });
+          }
+
+          // 自动将 matplotlib / PNG / SVG 图像产物存入 VFS 并直接呈现在对话中
+          const imageArtifacts = [];
+          for (const img of execRes.data.images || []) {
+            const { file, summary } = vfs.upsert({
+              filename: img.filename,
+              content: '',
+              format: img.mime === 'image/svg+xml' ? 'svg' : 'image',
+              mime: img.mime,
+              dataUrl: img.data_url,
+              kind: 'image',
+              source: 'sandbox',
+            });
+            imageArtifacts.push({ file_id: file.id, filename: file.filename, mime: img.mime });
+            onImageOutput?.({ ...img, file_id: file.id, version: summary.version });
+          }
+
+          if (execRes.data.tables?.length) onTableOutput?.(execRes.data.tables);
+
+          const cleanData = {
+            language: execRes.data.language,
+            exit_code: execRes.data.exit_code,
+            stdout: execRes.data.stdout,
+            stderr: execRes.data.stderr,
+            truncated: execRes.data.truncated,
+            tables: execRes.data.tables,
+            artifacts: artifactIds,
+            written_back: writtenBack,
+            images: imageArtifacts,
+            duration_ms: execRes.data.duration_ms,
+          };
+          return {
+            result: { ok: true, data: cleanData, meta: execRes.meta },
+            detail: `${cleanData.language} · ${cleanData.duration_ms}ms${writtenBack.length ? ` · 回写 ${writtenBack.length}` : ''}${imageArtifacts.length ? ` · ${imageArtifacts.length} 图` : ''}`,
+          };
+        },
       },
-    });
+      {
+        mutating: true,
+        definition: {
+          type: 'function',
+          function: {
+            name: 'render_chart',
+            description: '快速生成零外链、高颜值 SVG 数据图表（bar/line/pie）并直接渲染为对话内图片卡片 + 保存为工作区文件，无需启动 Python。',
+            parameters: {
+              type: 'object',
+              properties: {
+                type: { type: 'string', enum: ['bar', 'line', 'pie'], description: '图表类型' },
+                title: { type: 'string', description: '图表标题' },
+                labels: { type: 'array', items: { type: 'string' }, description: 'X 轴标签或分类名' },
+                values: { type: 'array', items: { type: 'number' }, description: '对应数值数组' },
+                unit: { type: 'string', description: '可选单位，如 万元、%' },
+              },
+              required: ['type', 'title', 'labels', 'values'],
+              additionalProperties: false,
+            },
+          },
+        },
+        activity: '正在生成可视化图表…',
+        async run(args) {
+          const labels = Array.isArray(args.labels) ? args.labels.slice(0, 20) : [];
+          const values = Array.isArray(args.values) ? args.values.slice(0, labels.length).map(Number) : [];
+          if (!labels.length || !values.length) return errRes('INVALID_ARGS', 'labels 与 values 不能为空');
+          const svg = buildSimpleSvgChart({ type: args.type, title: args.title, labels, values, unit: args.unit || '' });
+          const safeSlug = String(args.title || 'chart').replace(/[^\w\u4e00-\u9fa5-]+/g, '-').slice(0, 40) || 'chart';
+          const filename = `${safeSlug}.svg`;
+          const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+          const { file, summary } = vfs.upsert({ filename, content: svg, format: 'svg', title: args.title, mime: 'image/svg+xml', dataUrl, kind: 'image', source: 'agent' });
+          onImageOutput?.({ filename: file.filename, mime: 'image/svg+xml', data_url: dataUrl, file_id: file.id, version: summary.version });
+          return okRes({ ...summary, rendered: true }, `${args.title} (${args.type})`);
+        },
+      },
+      {
+        definition: {
+          type: 'function',
+          function: {
+            name: 'preview_dsui',
+            description: '在交付复杂 dsui 交互组件前进行静态与 JS 语法预检（检查外链禁用、内联 script 语法、深色主题变量与标签闭合）。',
+            parameters: {
+              type: 'object',
+              properties: { code: { type: 'string', description: '完整的 dsui HTML 代码' } },
+              required: ['code'],
+              additionalProperties: false,
+            },
+          },
+        },
+        activity: '正在校验 dsui 组件…',
+        async run(args) {
+          const check = validateFileContent({ filename: 'widget.html', format: 'dsui', content: String(args.code || '') });
+          return okRes(check, check.valid ? `通过 (${check.score}分)` : `${check.issues.length} 个问题`);
+        },
+      }
+    );
   }
 
-  // --- 3. 外部读取：web_search + fetch_url ---
+  // --- 3. 外部读取：web_search + fetch_url + fetch_urls ---
   if (typeof webSearchFn === 'function') {
     tools.push({
       definition: {
         type: 'function',
         function: {
           name: 'web_search',
-          description: '实时联网搜索公开资料，返回带标题、URL、摘要和日期的结果列表。',
+          description: '实时联网搜索公开资料，返回带标题、URL、摘要和日期的结果列表；支持自动去重与权威来源优先排序。',
           parameters: {
             type: 'object',
             properties: {
@@ -632,6 +846,8 @@ export function createQaiAgentTools({
               freshness: { type: 'string', enum: ['day', 'week', 'month', 'year'], description: '可选，时效性过滤' },
               domains: { type: 'array', items: { type: 'string' }, description: '可选，限定检索域名列表' },
               k: { type: 'number', description: '返回条数（1~10，默认 6）' },
+              dedupe: { type: 'boolean', description: '是否按规范 URL 和标题去重（默认 true）' },
+              prefer_authoritative: { type: 'boolean', description: '是否优先排序权威来源（.gov/.edu/.org/官方文档/百科）' },
             },
             required: ['query'],
             additionalProperties: false,
@@ -642,63 +858,162 @@ export function createQaiAgentTools({
       async run(args) {
         const q = String(args.query || '').trim();
         if (!q) return errRes('INVALID_ARGS', '搜索关键词不能为空', '请提供明确的检索词。');
-        const hits = await webSearchFn({
+        let hits = await webSearchFn({
           query: q,
           freshness: args.freshness,
           domains: Array.isArray(args.domains) ? args.domains : [],
           k: Math.max(1, Math.min(10, Number(args.k) || 6)),
         });
+        if (args.dedupe !== false) {
+          const seen = new Set();
+          hits = hits.filter((h) => {
+            const key = String(h.url || '').replace(/#.*$/, '').replace(/\/+$/, '').toLowerCase();
+            if (!key || seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+        }
+        if (args.prefer_authoritative) {
+          const authScore = (u) => {
+            try {
+              const host = new URL(u).hostname.toLowerCase();
+              if (/\.(gov|edu)(\.[a-z]{2})?$/.test(host)) return 3;
+              if (/(wikipedia\.org|github\.com|developer\.mozilla\.org|docs\.|arxiv\.org|nature\.com|w3\.org|rfc-editor\.org)/.test(host)) return 2;
+              if (/\.org$/.test(host)) return 1;
+            } catch {}
+            return 0;
+          };
+          hits = [...hits].sort((a, b) => authScore(b.url) - authScore(a.url));
+        }
         return okRes({ query: q, count: hits.length, results: hits }, `${hits.length} 条结果`);
       },
     });
   }
 
+  async function doFetchSingleUrl({ rawUrl, maxChars = 12000, grep = '', selector = '', contextLines = 2, retry = 1, cacheTtl = 0 }) {
+    if (!/^https:\/\/.+/i.test(rawUrl)) {
+      return { ok: false, code: 'INVALID_ARGS', error: '仅支持抓取公网 https:// 网址' };
+    }
+    const cacheKey = `${rawUrl}|${maxChars}|${grep}|${selector}|${contextLines}`;
+    if (cacheTtl > 0 && fetchUrlCache.has(cacheKey)) {
+      const hit = fetchUrlCache.get(cacheKey);
+      if (Date.now() < hit.expiresAt) return { ok: true, data: { ...hit.data, from_cache: true } };
+      fetchUrlCache.delete(cacheKey);
+    }
+    const base = API_BASE.startsWith('http') ? API_BASE : '';
+    const qs = new URLSearchParams({ resourceRoute: 'qai-fetch', url: rawUrl, max_chars: String(maxChars) });
+    if (grep) qs.set('grep', grep);
+    if (selector) qs.set('selector', selector);
+    if (contextLines !== 2) qs.set('context_lines', String(contextLines));
+    const endpoint = `${base}/api/resources?${qs.toString()}`;
+    const attempts = Math.max(1, Math.min(3, (Number(retry) || 0) + 1));
+    let lastErr = null;
+    for (let i = 0; i < attempts; i++) {
+      try {
+        const res = await fetch(endpoint, { signal: signal || AbortSignal.timeout(15000), credentials: 'include' });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && !data.error) {
+          if (cacheTtl > 0) fetchUrlCache.set(cacheKey, { data, expiresAt: Date.now() + Math.min(600, cacheTtl) * 1000 });
+          return { ok: true, data };
+        }
+        lastErr = { code: res.status === 429 ? 'QUOTA_EXCEEDED' : 'FETCH_FAILED', error: data.error || `HTTP ${res.status}` };
+        if (res.status === 400 || res.status === 404 || res.status === 415 || res.status === 429) break;
+      } catch (err) {
+        lastErr = { code: 'FETCH_FAILED', error: err.message || '网络异常' };
+      }
+      if (i + 1 < attempts) await new Promise((r) => setTimeout(r, 400));
+    }
+    return { ok: false, ...(lastErr || { code: 'FETCH_FAILED', error: '抓取失败' }) };
+  }
+
   if (mode === 'work') {
-    tools.push({
-      definition: {
-        type: 'function',
-        function: {
-          name: 'fetch_url',
-          description: '抓取公网 HTTPS 网页并抽取干净 Markdown 正文、标题、作者、发布日期与 HTML 表格，用于核对事实、价格、文档与政策日期。',
-          parameters: {
-            type: 'object',
-            properties: {
-              url: { type: 'string', description: '公网 https:// 网址' },
-              max_chars: { type: 'number', description: '最大正文字符数（默认 12000，上限 32000）' },
+    tools.push(
+      {
+        definition: {
+          type: 'function',
+          function: {
+            name: 'fetch_url',
+            description: '抓取公网 HTTPS 网页并抽取干净 Markdown 正文、元信息与表格；支持 grep 正则精准定位片段、selector 区域过滤、重试与缓存。',
+            parameters: {
+              type: 'object',
+              properties: {
+                url: { type: 'string', description: '公网 https:// 网址' },
+                max_chars: { type: 'number', description: '最大正文字符数（默认 12000，上限 32000）' },
+                grep: { type: 'string', description: '可选正则或关键词，仅返回命中片段 ±context_lines 行，大幅省 token' },
+                selector: { type: 'string', description: '可选简单 CSS 选择器（如 main、#pricing、.article）' },
+                context_lines: { type: 'number', description: 'grep 上下文行数，默认 2' },
+                retry: { type: 'number', description: '失败重试次数（0~2，默认 1）' },
+                cache_ttl: { type: 'number', description: '缓存秒数（默认 60）' },
+              },
+              required: ['url'],
+              additionalProperties: false,
             },
-            required: ['url'],
-            additionalProperties: false,
           },
         },
-      },
-      activity: '正在抓取网页正文…',
-      async run(args) {
-        const rawUrl = String(args.url || '').trim();
-        if (!/^https:\/\/.+/i.test(rawUrl)) {
-          return errRes('INVALID_ARGS', '仅支持抓取公网 https:// 网址', '请提供完整的 https:// 链接。');
-        }
-        const maxChars = Math.max(1000, Math.min(32000, Number(args.max_chars) || 12000));
-        const base = API_BASE.startsWith('http') ? API_BASE : '';
-        const endpoint = `${base}/api/resources?resourceRoute=qai-fetch&url=${encodeURIComponent(rawUrl)}&max_chars=${maxChars}`;
-        try {
-          const res = await fetch(endpoint, { signal: signal || AbortSignal.timeout(15000), credentials: 'include' });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || data.error) {
-            return errRes(
-              res.status === 429 ? 'QUOTA_EXCEEDED' : 'FETCH_FAILED',
-              data.error || `抓取失败 (HTTP ${res.status})`,
-              '该站点可能限制抓取或非公开网页；请改用 web_search 搜索其他来源，切勿猜测未读取的页面内容。'
-            );
+        activity: '正在抓取网页正文…',
+        async run(args) {
+          const out = await doFetchSingleUrl({
+            rawUrl: String(args.url || '').trim(),
+            maxChars: Math.max(1000, Math.min(32000, Number(args.max_chars) || 12000)),
+            grep: String(args.grep || '').trim(),
+            selector: String(args.selector || '').trim(),
+            contextLines: Number(args.context_lines) || 2,
+            retry: args.retry ?? 1,
+            cacheTtl: args.cache_ttl ?? 60,
+          });
+          if (!out.ok) {
+            return errRes(out.code, out.error, '该站点可能限制抓取或非公开网页；请改用 web_search 搜索其他来源，切勿猜测未读取的内容。', { degraded: true });
           }
-          return okRes(data, `${data.title?.slice(0, 22) || '已抓取'} (${data.estimated_tokens || 0} tok)`, {
+          const data = out.data;
+          return okRes(data, `${data.title?.slice(0, 22) || '已抓取'}${data.matches?.length ? ` · ${data.matches.length}处命中` : ''}`, {
             estimated_tokens: data.estimated_tokens,
             cost_hint: (data.estimated_tokens || 0) > 4000 ? 'high' : 'medium',
           });
-        } catch (err) {
-          return errRes('FETCH_FAILED', `无法连接抓取服务：${err.message || '网络异常'}`, '请改用 web_search 获取摘要，或请用户直接粘贴该页面关键段落。', { degraded: true });
-        }
+        },
       },
-    });
+      {
+        definition: {
+          type: 'function',
+          function: {
+            name: 'fetch_urls',
+            description: '并发批量抓取多个公网 HTTPS 网页（上限 20），单页失败不阻塞整体，适合竞品调研与多源核验。',
+            parameters: {
+              type: 'object',
+              properties: {
+                urls: { type: 'array', items: { type: 'string' }, description: '要抓取的 URL 列表（上限 20）' },
+                max_chars: { type: 'number', description: '单页最大字符数，默认 6000' },
+                concurrency: { type: 'number', description: '并发数（1~5，默认 3）' },
+                grep: { type: 'string', description: '可选正则，对每页只抽取命中片段' },
+              },
+              required: ['urls'],
+              additionalProperties: false,
+            },
+          },
+        },
+        activity: '正在批量抓取网页…',
+        async run(args) {
+          const urls = (Array.isArray(args.urls) ? args.urls : []).slice(0, 20).map((u) => String(u || '').trim()).filter(Boolean);
+          if (!urls.length) return errRes('INVALID_ARGS', 'urls 列表不能为空');
+          const conc = Math.max(1, Math.min(5, Number(args.concurrency) || 3));
+          const maxChars = Math.max(1000, Math.min(16000, Number(args.max_chars) || 6000));
+          const grep = String(args.grep || '').trim();
+          const results = new Array(urls.length);
+          let cursor = 0;
+          const worker = async () => {
+            while (cursor < urls.length) {
+              const i = cursor++;
+              const r = await doFetchSingleUrl({ rawUrl: urls[i], maxChars, grep, retry: 1, cacheTtl: 60 });
+              results[i] = r.ok
+                ? { url: urls[i], ok: true, title: r.data.title, date: r.data.published_date || '', content_md: r.data.content_md, matches: r.data.matches || [], tables: r.data.tables || [] }
+                : { url: urls[i], ok: false, error: r.error };
+            }
+          };
+          await Promise.all(Array.from({ length: Math.min(conc, urls.length) }, worker));
+          const okCount = results.filter((r) => r.ok).length;
+          return okRes({ total: urls.length, succeeded: okCount, failed: urls.length - okCount, results }, `${okCount}/${urls.length} 成功`);
+        },
+      }
+    );
   }
 
   // --- 4. 长期记忆读写对称 (Chat + Work) ---
@@ -857,6 +1172,47 @@ export function createQaiAgentTools({
         list.splice(idx, 1);
         saveMemoriesList?.(list);
         return okRes({ deleted_id: target.id, text: target.text }, '已遗忘');
+      },
+    },
+    {
+      mutating: true,
+      definition: {
+        type: 'function',
+        function: {
+          name: 'memory_summarize_session',
+          description: '从当前会话中批量保存提炼出的长期偏好/背景条目（自动去重），用于跨会话自动沉淀。',
+          parameters: {
+            type: 'object',
+            properties: {
+              facts: { type: 'array', items: { type: 'string' }, description: '提炼出的简洁偏好/事实条目（最多 5 条）' },
+              scope: { type: 'string', enum: ['user', 'workspace', 'session'], description: '默认 user' },
+            },
+            required: ['facts'],
+            additionalProperties: false,
+          },
+        },
+      },
+      activity: '正在沉淀会话长期记忆…',
+      async run(args) {
+        const incoming = (Array.isArray(args.facts) ? args.facts : []).map((s) => String(s || '').trim().slice(0, 240)).filter(Boolean).slice(0, 5);
+        if (!incoming.length) return errRes('INVALID_ARGS', 'facts 不能为空');
+        const scope = ['user', 'workspace', 'session'].includes(args.scope) ? args.scope : 'user';
+        const list = [...(getMemoriesList?.() || [])];
+        const added = [];
+        for (const fact of incoming) {
+          if (list.some((m) => m.text.trim().toLowerCase() === fact.toLowerCase())) continue;
+          const entry = {
+            id: 'mem_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+            text: fact,
+            scope,
+            sourceWorkspace: workspaceId,
+            createdAt: new Date().toISOString(),
+          };
+          list.unshift(entry);
+          added.push(entry);
+        }
+        saveMemoriesList?.(list);
+        return okRes({ added_count: added.length, added }, `沉淀 ${added.length} 条记忆`);
       },
     }
   );
@@ -1140,12 +1496,16 @@ export function createQaiAgentTools({
             date_math: {
               type: 'object',
               properties: {
-                op: { type: 'string', enum: ['workdays', 'diff', 'add'] },
+                op: { type: 'string', enum: ['workdays', 'diff', 'add', 'next_workday', 'nth_weekday'] },
                 start_date: { type: 'string' },
                 end_date: { type: 'string' },
                 days: { type: 'number' },
+                year: { type: 'number', description: 'nth_weekday 专用年份' },
+                month: { type: 'number', description: 'nth_weekday 专用月份 1-12' },
+                nth: { type: 'number', description: 'nth_weekday 第几个（1-5 或 -1 表示最后一个）' },
+                weekday: { type: 'number', description: 'nth_weekday 星期几（0=周日..6=周六）' },
               },
-              required: ['op', 'start_date'],
+              required: ['op'],
             },
             fx: {
               type: 'object',
@@ -1171,6 +1531,10 @@ export function createQaiAgentTools({
             startDate: args.date_math.start_date,
             endDate: args.date_math.end_date,
             days: args.date_math.days,
+            year: args.date_math.year,
+            month: args.date_math.month,
+            nth: args.date_math.nth,
+            weekday: args.date_math.weekday,
           });
           return okRes(out, out.workdays !== undefined ? `${out.workdays} 工作日` : (out.result_date || `${out.diff_days} 天`));
         }
@@ -1431,12 +1795,20 @@ export function createQaiAgentTools({
           type: 'function',
           function: {
             name: 'confirm',
-            description: '破坏性操作、对外发送或关键决策前弹出人工确认门，向用户展示预览或 diff，并支持用户在线编辑后确认或拒绝。',
+            description: '破坏性操作、对外发送或批量修改前弹出人工确认门，支持纯文本预览、可编辑文本以及 diff_rows 表格高亮 diff 审核。',
             parameters: {
               type: 'object',
               properties: {
                 action: { type: 'string', description: '将要执行的操作标题' },
-                preview: { type: 'string', description: '展示给用户审核的预览内容或 diff' },
+                preview: { type: 'string', description: '展示给用户审核的预览内容或摘要' },
+                diff_rows: {
+                  type: 'array',
+                  description: '可选表格变更 diff（可直接传 edit_table dry_run 返回的 preview）',
+                  items: {
+                    type: 'object',
+                    properties: { row: { type: 'number' }, col: { type: 'string' }, before: {}, after: {} },
+                  },
+                },
                 editable: { type: 'boolean', description: '是否允许用户在弹窗中直接编辑预览文本（默认 false）' },
                 danger: { type: 'boolean', description: '是否为高风险/不可逆操作' },
               },
@@ -1453,6 +1825,7 @@ export function createQaiAgentTools({
           const decision = await onConfirmRequest({
             action: String(args.action || '确认操作'),
             preview: String(args.preview || ''),
+            diffRows: Array.isArray(args.diff_rows) ? args.diff_rows : [],
             editable: Boolean(args.editable),
             danger: Boolean(args.danger),
           });
@@ -1572,42 +1945,155 @@ function mdToWordDoc(markdown, title = '文档') {
 </head><body>${body}</body></html>`;
 }
 
-export function renderDeliverableCard(artifact) {
+function buildSimpleSvgChart({ type = 'bar', title = '', labels = [], values = [], unit = '' }) {
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const W = 640, H = 340;
+  const palette = ['#2563eb', '#16a34a', '#d97706', '#7c3aed', '#db2777', '#0891b2', '#ea580c', '#4f46e5'];
+  const maxVal = Math.max(...values.map((v) => Math.abs(Number(v) || 0)), 1);
+
+  if (type === 'pie') {
+    const sum = values.reduce((a, b) => a + Math.max(0, Number(b) || 0), 0) || 1;
+    let angle = -Math.PI / 2;
+    const cx = 190, cy = 185, r = 105;
+    const slices = [];
+    const legends = [];
+    values.forEach((v, i) => {
+      const val = Math.max(0, Number(v) || 0);
+      const frac = val / sum;
+      const next = angle + frac * Math.PI * 2;
+      const x1 = cx + r * Math.cos(angle), y1 = cy + r * Math.sin(angle);
+      const x2 = cx + r * Math.cos(next), y2 = cy + r * Math.sin(next);
+      const large = frac > 0.5 ? 1 : 0;
+      const color = palette[i % palette.length];
+      slices.push(`<path d="M ${cx} ${cy} L ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z" fill="${color}"/>`);
+      const ly = 72 + i * 24;
+      if (i < 10) {
+        legends.push(`<rect x="340" y="${ly - 10}" width="12" height="12" rx="3" fill="${color}"/><text x="358" y="${ly}" font-size="12" fill="currentColor">${esc(labels[i])} · ${val}${esc(unit)} (${(frac * 100).toFixed(1)}%)</text>`);
+      }
+      angle = next;
+    });
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;font-family:'Microsoft YaHei UI',sans-serif;color:#18181b;background:#ffffff;border-radius:10px"><text x="24" y="34" font-size="16" font-weight="700" fill="currentColor">${esc(title)}</text>${slices.join('')}${legends.join('')}</svg>`;
+  }
+
+  const padL = 56, padR = 24, padT = 56, padB = 52;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const stepX = plotW / Math.max(1, labels.length);
+  const grid = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+    const y = padT + plotH * (1 - t);
+    const val = (maxVal * t).toFixed(maxVal >= 100 ? 0 : 1);
+    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e5e7eb" stroke-dasharray="3,3"/><text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#6b7280">${val}</text>`;
+  }).join('');
+
+  let series = '';
+  if (type === 'line') {
+    const pts = values.map((v, i) => {
+      const x = padL + stepX * (i + 0.5);
+      const y = padT + plotH * (1 - (Math.max(0, Number(v) || 0) / maxVal));
+      return { x, y, v };
+    });
+    const poly = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const dots = pts.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#2563eb"/><text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" text-anchor="middle" font-size="11" fill="#18181b">${p.v}${esc(unit)}</text>`).join('');
+    series = `<polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="${poly}"/>${dots}`;
+  } else {
+    const barW = Math.max(12, Math.min(44, stepX * 0.58));
+    series = values.map((v, i) => {
+      const num = Math.max(0, Number(v) || 0);
+      const h = (num / maxVal) * plotH;
+      const x = padL + stepX * i + (stepX - barW) / 2;
+      const y = padT + plotH - h;
+      const color = palette[i % palette.length];
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${color}"/><text x="${(x + barW / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" font-size="11" fill="#18181b">${num}${esc(unit)}</text>`;
+    }).join('');
+  }
+
+  const xLabels = labels.map((l, i) => `<text x="${(padL + stepX * (i + 0.5)).toFixed(1)}" y="${H - 22}" text-anchor="middle" font-size="11.5" fill="#52525b">${esc(String(l).slice(0, 10))}</text>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;font-family:'Microsoft YaHei UI',sans-serif;color:#18181b;background:#ffffff;border-radius:10px"><text x="24" y="34" font-size="16" font-weight="700" fill="currentColor">${esc(title)}${unit ? ` (${esc(unit)})` : ''}</text>${grid}${series}${xLabels}</svg>`;
+}
+
+export function renderImageArtifactCard(img, { onPreview } = {}) {
+  const wrap = document.createElement('div');
+  wrap.className = 'qai-chart-card';
+  const head = document.createElement('div');
+  head.className = 'qai-sandbox-table-head';
+  const title = document.createElement('strong');
+  title.textContent = `${img.filename || 'chart.png'}${img.file_id ? ` · ${img.file_id}` : ''}`;
+  const dlBtn = document.createElement('button');
+  dlBtn.type = 'button';
+  dlBtn.className = 'qai-file-fmt-btn';
+  dlBtn.textContent = '下载图片';
+  dlBtn.onclick = () => {
+    const a = document.createElement('a');
+    a.href = img.data_url;
+    a.download = img.filename || 'chart.png';
+    a.click();
+  };
+  head.append(title, dlBtn);
+
+  const imgEl = document.createElement('img');
+  imgEl.src = img.data_url;
+  imgEl.alt = img.filename || '图表';
+  imgEl.className = 'qai-chart-img';
+  if (typeof onPreview === 'function') imgEl.onclick = () => onPreview(img.data_url);
+  wrap.append(head, imgEl);
+  return wrap;
+}
+
+export function renderDeliverableCard(artifact, { onPreviewArtifact } = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'qai-file-card';
 
   const top = document.createElement('div');
   top.className = 'qai-file-card-main';
   top.innerHTML = `<span class="qai-file-card-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span><div class="qai-file-card-info"><strong></strong><span></span></div>`;
-  const ext = artifact.format === 'word' ? 'doc' : (artifact.format || 'md');
+  const rawFilename = artifact.filename || `${artifact.baseName || 'document'}.${artifact.format === 'word' ? 'doc' : (artifact.format || 'md')}`;
+  const ext = (rawFilename.split('.').pop() || '').toLowerCase();
   const ver = artifact.version ? ` v${artifact.version}` : '';
-  top.querySelector('strong').textContent = `${artifact.filename || `${artifact.baseName}.${ext}`}${ver}`;
-  top.querySelector('span:last-child').textContent = `${artifact.title || '交付文档'} · ${artifact.file_id || artifact.id} · ${(artifact.content || '').length} 字`;
+  top.querySelector('strong').textContent = `${rawFilename}${ver}`;
+  top.querySelector('span:last-child').textContent = `${artifact.title || '交付文件'} · ${artifact.file_id || artifact.id} · ${(artifact.content || '').length} 字`;
 
   const row = document.createElement('div');
   row.className = 'qai-file-card-actions';
 
-  const buttons = artifact.format === 'csv'
-    ? [['csv', 'CSV']]
-    : artifact.format === 'json'
-      ? [['json', 'JSON']]
-      : [['word', 'Word'], ['md', 'Markdown'], ['html', 'HTML']];
+  const isDocLike = artifact.format === 'md' || artifact.format === 'word' || ['md', 'markdown', 'doc'].includes(ext);
+  const isCsv = artifact.format === 'csv' || ext === 'csv' || ext === 'tsv';
+  const isHtml = artifact.format === 'html' || ext === 'html' || ext === 'htm';
+  const isSvg = artifact.format === 'svg' || ext === 'svg';
 
-  for (const [fmt, label] of buttons) {
+  const addBtn = (label, handler) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'qai-file-fmt-btn';
     b.textContent = label;
-    b.onclick = () => {
-      const base = artifact.baseName || 'document';
-      if (fmt === 'md') downloadBlob(artifact.content, `${base}.md`, 'text/markdown;charset=utf-8');
-      else if (fmt === 'csv') downloadBlob('\uFEFF' + artifact.content, `${base}.csv`, 'text/csv;charset=utf-8');
-      else if (fmt === 'json') downloadBlob(artifact.content, `${base}.json`, 'application/json;charset=utf-8');
-      else if (fmt === 'word') downloadBlob(mdToWordDoc(artifact.content, artifact.title), `${base}.doc`, 'application/msword;charset=utf-8');
-      else downloadBlob(mdToStyledHtml(artifact.content, artifact.title), `${base}.html`, 'text/html;charset=utf-8');
-    };
+    b.onclick = handler;
     row.append(b);
+    return b;
+  };
+
+  if (isCsv) {
+    addBtn('下载 CSV', () => downloadBlob('\uFEFF' + artifact.content, rawFilename, 'text/csv;charset=utf-8'));
+  } else if (isDocLike) {
+    const base = artifact.baseName || rawFilename.replace(/\.[^.]+$/, '');
+    addBtn('Word (.doc)', () => downloadBlob(mdToWordDoc(artifact.content, artifact.title), `${base}.doc`, 'application/msword;charset=utf-8'));
+    addBtn('Markdown (.md)', () => downloadBlob(artifact.content, `${base}.md`, 'text/markdown;charset=utf-8'));
+    addBtn('HTML', () => downloadBlob(mdToStyledHtml(artifact.content, artifact.title), `${base}.html`, 'text/html;charset=utf-8'));
+  } else if (isHtml || isSvg) {
+    const mime = isSvg ? 'image/svg+xml;charset=utf-8' : 'text/html;charset=utf-8';
+    addBtn(`下载 .${ext}`, () => downloadBlob(artifact.content, rawFilename, mime));
+    if (typeof onPreviewArtifact === 'function') {
+      addBtn('分屏预览', () => onPreviewArtifact({ title: artifact.title || rawFilename, code: artifact.content }));
+    }
+  } else {
+    // 代码脚本 (.js / .py / .ts / .sql / .sh 等)、JSON、TXT 等：直接下载原后缀文件！
+    const mime = ext === 'json' ? 'application/json;charset=utf-8' : 'text/plain;charset=utf-8';
+    addBtn(`下载 ${rawFilename}`, () => downloadBlob(artifact.content, rawFilename, mime));
   }
+
+  const copyBtn = addBtn('复制内容', () => {
+    navigator.clipboard?.writeText(artifact.content || '').then(() => {
+      copyBtn.textContent = '已复制 ✓';
+      setTimeout(() => { copyBtn.textContent = '复制内容'; }, 1400);
+    });
+  });
 
   wrap.append(top, row);
   return wrap;

@@ -1714,3 +1714,153 @@ body.qai-body:not(.bubble-mode) .user-msg .bubble { max-width: none; padding: 0;
 .qai-image-swap-btn:hover { color: var(--qai-accent, #2563eb); border-color: var(--qai-accent, #2563eb); }
 
 .fb-btn.active { color: var(--qai-accent, #2563eb); font-weight: 700; }
+
+
+/* ===== 修复 hidden 特异性 & DeepSeek 风格搜索胶囊/抽屉 & 图表/Diff 样式 ===== */
+.qai-job-bar[hidden],
+.sources-panel[hidden],
+.confirm-gate-diff[hidden] {
+  display: none !important;
+}
+
+/* DeepSeek C 端风格底部搜索来源胶囊 */
+.search-sources-bar {
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+.ds-sources-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--qai-border);
+  background: var(--qai-surface-2, rgba(127,127,127,.08));
+  color: var(--qai-text-1);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.ds-sources-pill:hover {
+  border-color: var(--qai-accent, #2563eb);
+  background: color-mix(in srgb, var(--qai-accent, #2563eb) 10%, transparent);
+}
+.ds-sources-icons {
+  display: inline-flex;
+  align-items: center;
+}
+.ds-source-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: -5px;
+  border: 1.5px solid var(--qai-surface-1, #fff);
+}
+.ds-source-dot:first-child { margin-left: 0; }
+
+/* 右侧搜索结果抽屉面板 */
+.sources-panel-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ds-source-item {
+  display: block;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--qai-border);
+  background: var(--qai-surface-2, rgba(127,127,127,.05));
+  color: inherit;
+  text-decoration: none;
+  transition: border-color .15s ease, background .15s ease;
+}
+.ds-source-item:hover {
+  border-color: var(--qai-accent, #2563eb);
+  background: color-mix(in srgb, var(--qai-accent, #2563eb) 8%, transparent);
+}
+.ds-source-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--qai-text-3);
+  margin-bottom: 4px;
+}
+.ds-source-idx {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--qai-surface-1);
+  border: 1px solid var(--qai-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+  flex-shrink: 0;
+}
+.ds-source-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--qai-text-1);
+  line-height: 1.4;
+  margin-bottom: 4px;
+}
+.ds-source-snippet {
+  font-size: 12px;
+  color: var(--qai-text-2);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 图表 / matplotlib 图片卡片 */
+.qai-chart-card {
+  margin-top: 10px;
+  border: 1px solid var(--qai-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--qai-surface-1);
+}
+.qai-chart-img {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  background: #fff;
+  cursor: zoom-in;
+}
+
+/* Confirm 表格高亮 diff */
+.confirm-gate-diff {
+  margin-bottom: 10px;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--qai-border);
+  border-radius: 10px;
+}
+.confirm-diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.confirm-diff-table th, .confirm-diff-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--qai-border);
+  text-align: left;
+}
+.confirm-diff-table th { background: var(--qai-surface-2, rgba(127,127,127,.08)); font-weight: 600; }
+.confirm-diff-table .diff-del { background: rgba(220,38,38,.12); color: #dc2626; }
+.confirm-diff-table .diff-add { background: rgba(22,163,74,.12); color: #16a34a; }

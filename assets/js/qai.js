@@ -12,13 +12,13 @@ let isSelectionMode = false;
 let selectedChatIndices = new Set();
 let draftCheckpoint = '';
 let useSiteTools = false;
-let useDeepThink = false;
-let useWebSearch = false;
+let useWebSearch = true; // 默认始终开启，由模型自主决定是否调用 web_search
 let agentMode = localStorage.getItem('qai_agent_mode') || 'work';
 if (!['chat', 'work'].includes(agentMode)) agentMode = 'work';
 let runHistorySnapshot;
 let enhancements = null;
 let lastSessionAttachments = [];
+let dismissedJobIds = new Set();
 
 const API_BASE = '__API_BASE__'.replace(/\/+$/, '');
 const loadHarness = () => import('/assets/js/llm-harness.mjs');
@@ -31,6 +31,7 @@ const loadEnhancements = async () => {
 };
 let pendingDeliverables = [];
 let pendingSandboxTables = [];
+let pendingImageArtifacts = [];
 let streamRenderTimer = 0;
 
 // ===== 内置人格预设 =====
@@ -229,9 +230,9 @@ function setupEventListeners() {
     }
   });
 
-  // 胶囊开关：深度思考 / 联网搜索
-  byId('deep-think-toggle').onclick = toggleDeepThink;
-  byId('web-search-btn').onclick = toggleWebSearch;
+  // 右侧搜索结果抽屉关闭按钮
+  const srcClose = byId('sources-panel-close');
+  if (srcClose) srcClose.onclick = () => { byId('sources-panel').hidden = true; };
 
   // 欢迎页快捷提示
   qsa('#starter-chips .starter-chip').forEach((chip) => {
@@ -473,45 +474,6 @@ function initMobileSidebar() {
   });
 }
 
-// ===== 深度思考 & 联网搜索开关 =====
-
-function toggleDeepThink() {
-  useDeepThink = !useDeepThink;
-  const btn = byId('deep-think-toggle');
-  btn.setAttribute('aria-pressed', String(useDeepThink));
-  const params = loadParams();
-  if (params.autoThinkModel !== false) {
-    const s = C.getSettings();
-    if (s.baseUrl.includes('deepseek')) {
-      const nextModel = useDeepThink ? 'deepseek-reasoner' : 'deepseek-chat';
-      if (s.model !== nextModel) {
-        try {
-          C.saveSettings({ model: nextModel });
-          byId('model-input').value = nextModel;
-          updateHeaderBadges();
-          showToast(useDeepThink ? '已切换至 deepseek-reasoner' : '已切换至 deepseek-chat');
-        } catch {}
-      }
-    }
-  }
-}
-
-function toggleWebSearch() {
-  useWebSearch = !useWebSearch;
-  byId('web-search-btn').setAttribute('aria-pressed', String(useWebSearch));
-  const params = loadParams();
-  const s = C.getSettings();
-  if (useWebSearch && !params.searchApiUrl) {
-    if (String(s.baseUrl || '').toLowerCase().includes('api.deepseek.com')) {
-      showToast('联网搜索已开启（优先直连 DeepSeek Search API，失败时回退百科检索）');
-    } else {
-      showToast('联网搜索已开启（免密检索，可在设置接入 Tavily/Serper）');
-    }
-  } else {
-    showToast(useWebSearch ? '联网搜索已开启' : '联网搜索已关闭');
-  }
-}
-
 // ===== 模型切换下拉 =====
 
 function renderModelSwitcherMenu() {
@@ -521,7 +483,7 @@ function renderModelSwitcherMenu() {
 
   const detectedKey = detectProvider(s.baseUrl);
   const preset = C.PROVIDER_PRESETS[detectedKey];
-  const models = preset?.models?.length ? preset.models : ['deepseek-reasoner', 'deepseek-chat'];
+  const models = preset?.models?.length ? preset.models : ['deepseek-flash'];
 
   items.push(`<div class="ms-group-label">${escHtml(preset?.name || '当前服务商')}</div>`);
   for (const m of models) {
@@ -547,8 +509,6 @@ function renderModelSwitcherMenu() {
       const model = btn.dataset.switchModel;
       try {
         C.saveSettings({ model });
-        useDeepThink = /reasoner|r1|o1|o3|think/i.test(model);
-        byId('deep-think-toggle').setAttribute('aria-pressed', String(useDeepThink));
         updateHeaderBadges();
         showToast(`已切换模型：${model}`);
       } catch (err) {
@@ -725,7 +685,6 @@ function loadSettingsIntoUI() {
   byId('infinite-context-toggle').checked = params.infiniteContext === true;
   byId('max-model-context-input').value = params.maxModelContext || 128000;
   byId('bubble-mode-toggle').checked = params.bubbleMode !== false;
-  byId('auto-think-model-toggle').checked = params.autoThinkModel !== false;
   byId('json-mode-toggle').checked = params.jsonMode === true;
   byId('raw-request-toggle').checked = params.showRawRequest === true;
   byId('search-api-url').value = params.searchApiUrl || '';
@@ -737,8 +696,6 @@ function loadSettingsIntoUI() {
   if (ctxGrp) ctxGrp.style.display = params.infiniteContext ? 'none' : 'block';
 
   applyBubbleMode(params.bubbleMode !== false);
-  useDeepThink = /reasoner|r1|o1|o3|think/i.test(s.model || '');
-  byId('deep-think-toggle').setAttribute('aria-pressed', String(useDeepThink));
   if (enhancements) loadEnhanceSettingsIntoUI(enhancements.loadEnhanceSettings());
 }
 
@@ -763,7 +720,6 @@ function saveSettingsFromUI() {
     infiniteContext: byId('infinite-context-toggle').checked,
     maxModelContext: parseInt(byId('max-model-context-input').value) || 128000,
     bubbleMode: byId('bubble-mode-toggle').checked,
-    autoThinkModel: byId('auto-think-model-toggle').checked,
     jsonMode: byId('json-mode-toggle').checked,
     showRawRequest: byId('raw-request-toggle').checked,
     searchApiUrl: byId('search-api-url').value.trim(),
@@ -815,7 +771,6 @@ function loadDefaultSettings() {
   byId('infinite-context-toggle').checked = false;
   byId('max-model-context-input').value = 128000;
   byId('bubble-mode-toggle').checked = true;
-  byId('auto-think-model-toggle').checked = true;
   byId('json-mode-toggle').checked = false;
   byId('raw-request-toggle').checked = false;
   byId('search-api-url').value = '';
@@ -991,6 +946,9 @@ async function addFilesToAttachments(fileList) {
     } else if (mime === 'application/pdf' || ext === 'pdf') {
       const dataUrl = await readAsDataUrl(file);
       currentAttachments.push({ id, kind: 'pdf', name: file.name, mime: 'application/pdf', size: file.size, dataUrl });
+    } else if (['docx', 'xlsx', 'pptx'].includes(ext)) {
+      const dataUrl = await readAsDataUrl(file);
+      currentAttachments.push({ id, kind: 'doc', name: file.name, mime: mime || `application/${ext}`, size: file.size, dataUrl });
     } else {
       const content = await readAsText(file);
       currentAttachments.push({ id, kind: 'text', name: file.name, mime: mime || 'text/plain', size: file.size, content });
@@ -1185,7 +1143,7 @@ async function sendMessage() {
   const historyBox = byId('chat-history');
   const botMsgDiv = document.createElement('div');
   botMsgDiv.className = 'bot-msg';
-  botMsgDiv.innerHTML = `<div class="bubble"><div class="search-sources-bar" style="display:none"></div><div class="qai-tool-timeline" style="display:none"></div><div class="reasoning-box" style="display:none"></div><div class="markdown-content"><span class="generating-indicator"></span>思考中…</div></div>`;
+  botMsgDiv.innerHTML = `<div class="bubble"><div class="qai-tool-timeline" style="display:none"></div><div class="reasoning-box" style="display:none"></div><div class="markdown-content"><span class="generating-indicator"></span>思考中…</div><div class="search-sources-bar" style="display:none"></div></div>`;
   historyBox.appendChild(botMsgDiv);
   historyBox.scrollTop = historyBox.scrollHeight;
 
@@ -1194,21 +1152,26 @@ async function sendMessage() {
   const reasoningBox = botMsgDiv.querySelector('.reasoning-box');
   const contentBox = botMsgDiv.querySelector('.markdown-content');
 
-  // 将用户上传的文本/表格/代码附件自动挂载到当前工作区 VFS，获得 file_id 以便 read_file / patch_file / run_code 直接操作
+  // 将用户上传的全部附件（文本/表格/代码 + PDF/Word/Excel/PPT/图片）自动挂载到当前工作区 VFS，获得 file_id
   const mountedFileNotes = [];
   if (attachments.length) {
     lastSessionAttachments = attachments.slice(0, 6);
-    const textAtts = attachments.filter((a) => a.kind === 'text' && a.content);
-    if (textAtts.length) {
-      try {
-        const { createWorkspaceVfs } = await loadQaiVfs();
-        const vfs = createWorkspaceVfs({ workspaceId: getCurrentWorkspaceId() });
-        for (const a of textAtts) {
-          const { summary } = vfs.upsert({ filename: a.name, content: a.content, source: 'user', mime: a.mime });
-          mountedFileNotes.push(`- ${summary.filename} (file_id: ${summary.file_id}, ${summary.lines} 行)`);
-        }
-      } catch {}
-    }
+    try {
+      const { createWorkspaceVfs } = await loadQaiVfs();
+      const vfs = createWorkspaceVfs({ workspaceId: getCurrentWorkspaceId() });
+      for (const a of attachments) {
+        const { summary } = vfs.upsert({
+          filename: a.name,
+          content: a.kind === 'text' ? (a.content || '') : '',
+          dataUrl: a.dataUrl || '',
+          kind: a.kind,
+          source: 'user',
+          mime: a.mime || '',
+        });
+        const hint = a.kind === 'text' ? `${summary.lines} 行` : `${a.kind} 二进制，可用 extract_document("${summary.file_id}") 抽取`;
+        mountedFileNotes.push(`- ${summary.filename} (file_id: ${summary.file_id}, ${hint})`);
+      }
+    } catch {}
   }
 
   const params = loadParams();
@@ -1218,7 +1181,7 @@ async function sendMessage() {
 
   try {
     const fileHint = mountedFileNotes.length
-      ? `[工作区已自动挂载用户附件，可直接用 read_file / patch_file / run_code(files) 处理]\n${mountedFileNotes.join('\n')}`
+      ? `[工作区已自动挂载用户附件，可直接用 read_file / extract_document / edit_table / run_code(files) 处理]\n${mountedFileNotes.join('\n')}`
       : '';
     const userContent = buildMultimodalUserContent(text, attachments, fileHint);
     const messages = buildMessages(userContent);
@@ -1239,14 +1202,19 @@ async function sendMessage() {
     const usage = result.usage || null;
     const deliverables = Array.isArray(result.deliverables) ? result.deliverables : [];
     const sandboxTables = Array.isArray(result.sandboxTables) ? result.sandboxTables : [];
+    const imageArtifacts = Array.isArray(result.imageArtifacts) ? result.imageArtifacts : [];
 
-    if (sandboxTables.length || deliverables.length) {
-      const { renderDeliverableCard, renderSandboxTableCard } = await loadQaiTools();
+    if (sandboxTables.length || imageArtifacts.length || deliverables.length) {
+      const { renderDeliverableCard, renderSandboxTableCard, renderImageArtifactCard } = await loadQaiTools();
+      const bubble = botMsgDiv.querySelector('.bubble');
+      for (const img of imageArtifacts) {
+        bubble?.insertBefore(renderImageArtifactCard(img, { onPreview: openLightbox }), sourcesBar);
+      }
       for (const tbl of sandboxTables) {
-        botMsgDiv.querySelector('.bubble')?.append(renderSandboxTableCard(tbl));
+        bubble?.insertBefore(renderSandboxTableCard(tbl), sourcesBar);
       }
       for (const art of deliverables) {
-        botMsgDiv.querySelector('.bubble')?.append(renderDeliverableCard(art));
+        bubble?.insertBefore(renderDeliverableCard(art, { onPreviewArtifact: openArtifact }), sourcesBar);
       }
     }
 
@@ -1294,21 +1262,70 @@ function renderSearchSourcesBar(bar, sources) {
   if (!bar || !sources?.length) return;
   bar.style.display = 'flex';
   bar.innerHTML = '';
-  sources.forEach((s, i) => {
+
+  const pill = document.createElement('button');
+  pill.type = 'button';
+  pill.className = 'ds-sources-pill';
+  pill.title = '点击在右侧查看全部搜索来源';
+
+  const iconsWrap = document.createElement('span');
+  iconsWrap.className = 'ds-sources-icons';
+  const hosts = [];
+  for (const s of sources) {
+    try {
+      const h = new URL(s.url).hostname;
+      if (!hosts.includes(h)) hosts.push(h);
+    } catch {}
+    if (hosts.length >= 4) break;
+  }
+  const palette = ['#2563eb', '#16a34a', '#d97706', '#7c3aed'];
+  hosts.forEach((host, idx) => {
+    const dot = document.createElement('span');
+    dot.className = 'ds-source-dot';
+    dot.style.background = palette[idx % palette.length];
+    dot.textContent = host.replace(/^www\./, '').slice(0, 1).toUpperCase();
+    iconsWrap.append(dot);
+  });
+
+  const label = document.createElement('span');
+  label.className = 'ds-sources-count';
+  label.textContent = `${sources.length} 个网页`;
+
+  pill.append(iconsWrap, label);
+  pill.onclick = () => openSourcesPanel(sources);
+  bar.append(pill);
+}
+
+function openSourcesPanel(sources = []) {
+  const panel = byId('sources-panel');
+  const list = byId('sources-panel-list');
+  const title = byId('sources-panel-title');
+  if (!panel || !list) return;
+  // 与右侧 Artifact 面板互斥，保持简洁
+  const artPanel = byId('artifact-panel');
+  if (artPanel) artPanel.hidden = true;
+
+  title.textContent = `搜索结果 (${sources.length})`;
+  list.innerHTML = '';
+  sources.forEach((s, idx) => {
+    let host = s.source || '';
+    try { host = new URL(s.url).hostname.replace(/^www\./, ''); } catch {}
     const a = document.createElement('a');
-    a.className = 'search-source-chip';
+    a.className = 'ds-source-item';
     a.href = s.url;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
-    a.title = s.title;
-    const num = document.createElement('span');
-    num.className = 'search-source-num';
-    num.textContent = String(i + 1);
-    const label = document.createElement('span');
-    label.textContent = s.title;
-    a.append(num, label);
-    bar.append(a);
+    a.innerHTML = `
+      <div class="ds-source-item-head">
+        <span class="ds-source-host">${escHtml(host || '网页')}${s.date ? ` · ${escHtml(s.date)}` : ''}</span>
+        <span class="ds-source-idx">${idx + 1}</span>
+      </div>
+      <div class="ds-source-title">${escHtml(s.title || s.url)}</div>
+      ${s.snippet ? `<div class="ds-source-snippet">${escHtml(s.snippet)}</div>` : ''}
+    `;
+    list.append(a);
   });
+  panel.hidden = false;
 }
 
 function renderJsonMode(contentBox, rawText) {
@@ -1501,6 +1518,7 @@ async function requestTurn(settings, body, reasoningBox, contentBox, historyBox,
   const signal = AbortSignal.any([currentAbortController.signal, AbortSignal.timeout(180000)]);
   pendingDeliverables = [];
   pendingSandboxTables = [];
+  pendingImageArtifacts = [];
   const params = loadParams();
   const workspaceId = getCurrentWorkspaceId();
 
@@ -1522,6 +1540,9 @@ async function requestTurn(settings, body, reasoningBox, contentBox, historyBox,
     },
     onTableOutput: (tables) => {
       if (Array.isArray(tables)) pendingSandboxTables.push(...tables);
+    },
+    onImageOutput: (img) => {
+      if (img?.data_url) pendingImageArtifacts.push(img);
     },
     onSandboxFallback: () => {
       showToast('沙箱暂不可用，已切换为降级代码交付');
@@ -1609,7 +1630,7 @@ async function requestTurn(settings, body, reasoningBox, contentBox, historyBox,
     reasoningBox.textContent = result.reasoning;
     reasoningBox.onclick = () => reasoningBox.classList.toggle('collapsed');
   }
-  return { ...result, deliverables: [...pendingDeliverables], sandboxTables: [...pendingSandboxTables] };
+  return { ...result, deliverables: [...pendingDeliverables], sandboxTables: [...pendingSandboxTables], imageArtifacts: [...pendingImageArtifacts] };
 }
 
 function scheduleStreamingEnhance(container) {
@@ -2022,12 +2043,6 @@ function appendMessageUI(role, text, reasoning, chatIndex, msgIndex, attachments
   } else {
     const bubble = document.createElement('div');
     bubble.className = 'bubble';
-    if (sources?.length) {
-      const sBar = document.createElement('div');
-      sBar.className = 'search-sources-bar';
-      renderSearchSourcesBar(sBar, sources);
-      bubble.append(sBar);
-    }
     if (reasoning) {
       const rBox = document.createElement('div');
       rBox.className = 'reasoning-box collapsed';
@@ -2042,8 +2057,14 @@ function appendMessageUI(role, text, reasoning, chatIndex, msgIndex, attachments
     bubble.append(contentBox);
     if (Array.isArray(deliverables) && deliverables.length) {
       void loadQaiTools().then(({ renderDeliverableCard }) => {
-        for (const art of deliverables) bubble.append(renderDeliverableCard(art));
+        for (const art of deliverables) bubble.append(renderDeliverableCard(art, { onPreviewArtifact: openArtifact }));
       });
+    }
+    if (sources?.length) {
+      const sBar = document.createElement('div');
+      sBar.className = 'search-sources-bar';
+      renderSearchSourcesBar(sBar, sources);
+      bubble.append(sBar);
     }
     div.append(bubble);
     enhanceRenderedContent(contentBox);
@@ -2379,7 +2400,7 @@ function updateContextDisplay() {
 function updateHeaderBadges() {
   const s = C.getSettings();
   const activeProfile = C.getActiveProfile();
-  byId('active-profile-name').textContent = activeProfile?.name || s.model || 'deepseek-reasoner';
+  byId('active-profile-name').textContent = activeProfile?.name || s.model || 'deepseek-flash';
   byId('sidebar-model-sub').textContent = s.model || 'DeepSeek';
 
   const activePersona = C.getActivePersona();
@@ -3420,8 +3441,7 @@ function renderCommandPaletteList(q) {
     { label: 'Skills 技能管理', hint: 'Skills', run: () => openSkillsModal() },
     { label: '长期记忆管理', hint: 'Memory', run: () => openSettingsTab('memory') },
     { label: '导入 ChatGPT / DeepSeek 对话', hint: '分享链接', run: () => openImportModal('link') },
-    { label: '切换深度思考模式', hint: 'Reasoning', run: () => toggleDeepThink() },
-    { label: '切换联网搜索模式', hint: 'Web Search', run: () => toggleWebSearch() },
+    { label: '切换 Chat / Work 模式', hint: 'Agent Mode', run: () => { const next = agentMode === 'work' ? 'chat' : 'work'; byId('agent-mode-switch')?.querySelector(`[data-agent-mode="${next}"]`)?.click(); } },
   ];
   const chats = getChats().slice(0, 12).map((ch, idx) => ({
     label: `对话：${ch.title || '新会话'}`,
@@ -3946,11 +3966,12 @@ function recordMessageFeedback(rating, reason) {
   saveChats(chats);
 }
 
-function openConfirmGate({ action = '确认操作', preview = '', editable = false, danger = false } = {}) {
+function openConfirmGate({ action = '确认操作', preview = '', diffRows = [], editable = false, danger = false } = {}) {
   const modal = byId('confirm-gate-modal');
   if (!modal) return Promise.resolve({ approved: false, user_note: '弹窗不可用' });
   const badge = byId('confirm-gate-badge');
   const title = byId('confirm-gate-title');
+  const diffBox = byId('confirm-gate-diff');
   const pre = byId('confirm-gate-preview');
   const editor = byId('confirm-gate-editor');
   const noteInput = byId('confirm-gate-note');
@@ -3961,8 +3982,19 @@ function openConfirmGate({ action = '确认操作', preview = '', editable = fal
   badge.textContent = danger ? '高风险确认' : '操作确认';
   badge.classList.toggle('danger', Boolean(danger));
   title.textContent = action;
+
+  if (diffBox) {
+    if (Array.isArray(diffRows) && diffRows.length) {
+      diffBox.hidden = false;
+      diffBox.innerHTML = `<table class="confirm-diff-table"><thead><tr><th>行</th><th>列</th><th>修改前</th><th>修改后</th></tr></thead><tbody>${diffRows.slice(0, 20).map((r) => `<tr><td>${escHtml(r.row ?? '')}</td><td>${escHtml(r.col ?? '')}</td><td class="diff-del">${escHtml(r.before ?? '')}</td><td class="diff-add">${escHtml(r.after ?? '')}</td></tr>`).join('')}</tbody></table>`;
+    } else {
+      diffBox.hidden = true;
+      diffBox.innerHTML = '';
+    }
+  }
+
   pre.textContent = preview;
-  pre.hidden = Boolean(editable);
+  pre.hidden = Boolean(editable) || !preview;
   editor.value = preview;
   editor.hidden = !editable;
   noteInput.value = '';
@@ -3996,7 +4028,11 @@ function initJobBar() {
   const dismissBtn = byId('qai-job-dismiss-btn');
   if (resumeBtn) {
     resumeBtn.onclick = () => {
-      if (!activeJobId) return;
+      if (!activeJobId) {
+        byId('qai-job-bar').hidden = true;
+        showToast('当前没有待恢复的长任务');
+        return;
+      }
       const input = byId('user-input');
       input.value = `请调用 job_resume("${activeJobId}") 从上次检查点继续执行剩余步骤。`;
       input.dispatchEvent(new Event('input'));
@@ -4004,7 +4040,10 @@ function initJobBar() {
     };
   }
   if (dismissBtn) {
-    dismissBtn.onclick = () => { byId('qai-job-bar').hidden = true; };
+    dismissBtn.onclick = () => {
+      if (activeJobId) dismissedJobIds.add(activeJobId);
+      byId('qai-job-bar').hidden = true;
+    };
   }
   void refreshJobBar();
 }
@@ -4015,7 +4054,7 @@ async function refreshJobBar() {
   try {
     const { loadJobs } = await loadQaiTools();
     const wsId = getCurrentWorkspaceId();
-    const jobs = loadJobs().filter((j) => j.workspaceId === wsId && j.status !== 'done');
+    const jobs = loadJobs().filter((j) => j.workspaceId === wsId && j.status !== 'done' && !dismissedJobIds.has(j.id));
     const latest = jobs[0];
     if (!latest) {
       activeJobId = null;
@@ -4028,6 +4067,7 @@ async function refreshJobBar() {
     byId('qai-job-status-badge').textContent = latest.status === 'paused' ? '已暂停' : latest.status === 'failed' ? '需介入' : '进行中';
     bar.hidden = false;
   } catch {
+    activeJobId = null;
     bar.hidden = true;
   }
 }

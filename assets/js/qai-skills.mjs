@@ -10,13 +10,13 @@ export const BUILTIN_AGENT_SKILLS = Object.freeze([
     summary: '使用 generate_document / read_file / patch_file / validate_artifact 完成可追踪的文档交付与精准修改',
     content: `# 技能：文档生成与增量编辑闭环 (doc-workflow)
 
-1. **首次交付**：调用 \`generate_document(filename, content, format, title)\`，工具会返回 \`file_id\`、\`version\` 和摘要。同会话同名文件会自动递增版本号（幂等），不要手动起 \`报价单(2).md\` 之类的新名。
-2. **局部修改（禁止整篇重写）**：当用户要求“改一下第 3 节/加一列/把周期改短”时：
-   - 先调用 \`read_file(file_id, start_line, end_line)\` 确认当前行文；
-   - 再调用 \`patch_file(file_id, old_text, new_text)\` 精准替换；
-   - 若 \`patch_file\` 返回 \`ANCHOR_NOT_FOUND\`，直接使用错误信息里提供的候选行号和锚点片段重试。
-3. **交付前自检**：生成或修改重要表格（CSV）、报告（MD/Word）、HTML/JSON 后，调用 \`validate_artifact(file_id)\` 检查列数一致、标签闭合、无占位链接等问题，修复后再交付。
-4. **删除文件**：调用 \`delete_file(file_id)\` 前会触发用户确认门，请确保用户确实要求删除。`,
+1. **首次交付**：调用 \`generate_document(filename, content, format, title)\`，工具会返回 \`file_id\`、\`version\` 和摘要。同会话同名文件会自动递增版本号（幂等），不要手动起 \`报价单(2).md\` 之类的新名。代码/脚本文件（如 \`.js\`/\`.py\`）请直接用真实后缀命名，导出卡片会自动提供原文件下载与复制。
+2. **解析用户上传的文档**：遇到用户上传的 PDF / DOCX / XLSX / PPTX / CSV / JSON 文件时，先调用 \`extract_document(file_id, format?, pages?)\` 抽取结构化 Markdown 与二维数组表格 \`tables\`。
+3. **局部修改（禁止整篇重写）**：
+   - 文本/代码/Markdown：先 \`read_file\`，再用 \`patch_file(file_id, old_text, new_text)\`；找不到锚点时，可直接用报错给出的行号区间 \`patch_file(file_id, start_line, end_line, new_text)\` 兜底！
+   - CSV/JSON 表格：优先使用 \`edit_table(file_id, ops[], dry_run?)\` 原地改列/加公式列/删行/排序；大改动前先 \`dry_run: true\` 拿 \`preview\` 交给 \`confirm(action, preview, diff_rows)\` 审核后再落盘。
+4. **交付前自检**：调用 \`validate_artifact(file_id, checks="all", source_file_id?, date_range?)\` 同时做格式校验与内容级数字/日期核验。
+5. **删除文件**：调用 \`delete_file(file_id)\` 会触发用户确认门。`,
   },
   {
     id: 'data-sandbox',
@@ -27,12 +27,11 @@ export const BUILTIN_AGENT_SKILLS = Object.freeze([
 1. **引擎选择**：
    - 轻量数据清洗、JSON/CSV 转换、正则、财务/统计计算优先用 \`language: "js"\`（毫秒级启动、零下载）。
    - 需要 \`numpy\` / \`pandas\` / 复杂科学计算或统计回归时用 \`language: "python"\`（Pyodide WASM 沙箱，首次加载需数秒）。
-2. **文件进出**：
-   - 通过 \`files: [file_id]\` 把工作区或用户上传的表格挂载进沙箱。
-   - 在 JS 中使用内置 \`fs.readFile(name)\` / \`fs.writeFile(name, text)\`，新写入的文件会自动注册为工作区 \`artifacts: [file_id]\`；调用 \`outputTable(rows)\` 可自动输出富表格。
-   - 在 Python 中文件挂载在 \`/work/<filename>\`，写入 \`/work/out.csv\` 会自动回收为 \`file_id\`；把最终 \`pandas.DataFrame\` 赋给变量 \`result_df\`（或作为最后表达式）会自动转为富表格返回，无需手动 \`print\`。
-3. **安全与预算**：沙箱默认无网、有硬超时（默认 10s，最大 30s）且截断 stdout。若数据量大，先抽样前 20 行确认列名再全量计算。
-4. **降级处理**：若返回 \`SANDBOX_UNAVAILABLE\`，不要编造运行结果，优先改用 \`language: "js"\` 或 \`calculate_math\`，否则将代码清晰交给用户本地运行。`,
+2. **文件进出与原地回写**：
+   - 通过 \`files: [file_id]\` 挂载工作区文件；通过 \`write_back: [{ file_id, path }]\` 可把沙箱修改后的文件直接原地回写到已有 \`file_id\` 并递增 \`version\`，避免整文件搬运。
+   - 在 JS 中使用 \`fs.readFile(name)\` / \`fs.writeFile(name, text)\` 与 \`outputTable(rows)\`。
+   - 在 Python 中文件挂载在 \`/work/<filename>\`，把 \`pandas.DataFrame\` 赋给 \`result_df\` 自动转为富表格；使用 \`matplotlib.pyplot\` 绘图会自动捕获为 PNG 图片卡片直接呈现在对话中，也可调用 \`render_chart\` 快速生成 SVG 图表。
+3. **安全与超时**：Pyodide 环境加载与用户代码执行分离计时（加载上限 60s，代码执行上限 45s）。若返回 \`SANDBOX_UNAVAILABLE\`，不要编造结果，优先改用 \`language: "js"\` 或 \`calculate_math\`。`,
   },
   {
     id: 'web-research',
@@ -40,10 +39,9 @@ export const BUILTIN_AGENT_SKILLS = Object.freeze([
     summary: '结合 web_search 与 fetch_url 获取带日期和出处的实时事实、竞品价格与网页表格',
     content: `# 技能：联网检索与网页核验 (web-research)
 
-1. **先搜后抓**：先用 \`web_search(query, freshness?, domains?, k?)\` 找到权威来源 URL，再对关键页面调用 \`fetch_url(url)\` 抓取抽取后的正文 \`content_md\` 与结构化 \`tables\`。
-2. **不编造原则**：涉及价格、汇率、政策生效日期、版本号、统计数字时，每个关键数字都必须可追溯到 \`web_search\` 或 \`fetch_url\` 的真实返回，并附上 Markdown 出处链接。
-3. **成本控制**：\`fetch_url\` 支持 \`max_chars\`（默认 16000），若网页很长且只需核对局部数据，传较小值或结合表格字段 \`tables\` 快速提取。
-4. **抓取受限时**：若目标站点反爬或返回 \`FETCH_FAILED\`，明确告知用户该 URL 无法读取，转而检索其他公开来源，绝不猜测未访问页面的内容。`,
+1. **先搜后抓**：先用 \`web_search(query, freshness?, domains?, k?, dedupe?, prefer_authoritative?)\` 找权威来源，再用 \`fetch_url(url, grep?, selector?, context_lines?, cache_ttl?)\` 精准定位片段；需要调研多个页面时，直接用 \`fetch_urls(urls[], concurrency=3, grep?)\` 一轮并发抓取（单页失败不阻塞整体）。
+2. **不编造原则**：涉及价格、汇率、政策生效日期、版本号、统计数字时，每个关键数字都必须可追溯到真实工具返回，并附上 Markdown 出处链接。
+3. **成本控制**：长页面核对局部数字优先传 \`grep\` 正则或 \`selector\`（如 \`main\` / \`#pricing\`），大幅节省 token。`,
   },
   {
     id: 'dsui-visuals',
@@ -54,7 +52,8 @@ export const BUILTIN_AGENT_SKILLS = Object.freeze([
 1. **交互微应用 (\`\`\`dsui)**：
    - 代码块语言必须写 \`dsui\`（不要写 \`html\`），输出完整自包含 HTML（内联 CSS/JS，禁止外链 CDN/网络请求/localStorage，图片仅用 SVG/data URI/emoji）。
    - 根节点/body 背景透明、不套大外框阴影；在 \`:root\` 定义 \`--fg/--muted/--border/--accent\` 并在 \`:root[data-ds-theme="dark"]\` 适配深色。
-   - **结构化回传（推荐）**：用户拖动滑块、勾选选项或点确认后，调用 \`window.dsui.sendPayload({ type: 'params_update', summary: '利率 8%, 36 期', data: { rate: 0.08, terms: 36 } })\` 回传结构化 JSON，宿主会将其与可读摘要一起送回下一轮，形成精确调参闭环。纯文本回传仍可用 \`window.dsui.sendMessage('文本')\`。
+   - **结构化回传（推荐）**：用户拖动滑块、勾选选项或点确认后，调用 \`window.dsui.sendPayload({ type: 'params_update', summary: '利率 8%, 36 期', data: { rate: 0.08, terms: 36 } })\` 回传结构化 JSON。纯文本回传仍可用 \`window.dsui.sendMessage('文本')\`。
+   - **交付前校验**：生成复杂 \`dsui\` 组件前，可先调用 \`preview_dsui(code)\` 检查内联 JS 语法、外链禁用与深色变量适配。
 2. **维基配图 (\`\`\`dsui-image)**：
    - 块内写一行 JSON：\`{"query":"red panda","count":2}\`（英文简洁公开关键词，count 1~4）。用户可在卡片上点击“换一张/纠偏”向你反馈。
 3. **天气卡片 (\`\`\`dsui-weather)**：
@@ -69,10 +68,10 @@ export const BUILTIN_AGENT_SKILLS = Object.freeze([
     summary: '使用 job_submit / job_status / job_resume 管理跨多轮的批处理任务并在关键节点请求 confirm',
     content: `# 技能：长任务与检查点管理 (batch-jobs)
 
-1. **何时建 Job**：当任务包含 5 步以上、需要分批处理大量条目（如“归类 200 条记录并汇总”）、或预计跨多轮对话完成时，先调用 \`job_submit(goal, plan, steps)\` 建立持久化任务与检查点。
-2. **推进与汇报**：每完成一批，调用 \`job_status(job_id, update_step)\` 更新已完成步骤、当前进度计数（如 \`137/200\`）和中间产物 \`artifact_ids\`。
+1. **何时建 Job**：当任务包含 5 步以上、需要分批处理大量条目或预计跨多轮对话完成时，先调用 \`job_submit(goal, plan, steps)\` 建立持久化任务与检查点。
+2. **推进与汇报**：每完成一批，调用 \`job_status(job_id, step_index, step_status, note?, progress_label?, artifact_id?)\` 更新步骤状态（\`pending|running|done|paused|failed\`）、进度计数（如 \`"137/200"\`）和关联产物 \`artifact_id\`。
 3. **断点恢复**：新一轮继续执行时，先调用 \`job_resume(job_id)\` 读取最新进度与剩余步骤，接着上次断点继续，绝不从零重做。
-4. **人工确认门**：遇到异常条目、批量删除、或需要用户拍板的分歧时，先调用 \`confirm(action, preview, editable)\` 让用户确认或在线修改后再落地。`,
+4. **人工确认门**：遇到异常条目、批量修改或删除前，调用 \`confirm(action, preview, editable?, danger?, diff_rows?)\` 让用户审阅表格高亮 diff 或在线修改后再落地。`,
   },
   {
     id: 'ui-from-image',

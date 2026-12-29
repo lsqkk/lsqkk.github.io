@@ -154,3 +154,92 @@ test('Backend qai-fetch: 正文 Markdown 与 HTML 表格抽取', () => {
   assert.deepEqual(out.tables[0].headers, ['Tier', 'Price']);
   assert.deepEqual(out.tables[0].rows[0], ['Pro', '$20']);
 });
+
+test('VFS: patch_file 行号区间替换 & edit_table 结构化表格编辑与 dry_run 预览', () => {
+  const vfs = createWorkspaceVfs({ workspaceId: 'unit_v2' });
+  const doc = vfs.upsert({ filename: 'notes.txt', content: 'line1\nline2\nline3\nline4' });
+  const linePatch = vfs.patch(doc.summary.file_id, { startLine: 2, endLine: 3, newText: 'NEW_2\nNEW_3' });
+  assert.equal(linePatch.ok, true);
+  assert.equal(linePatch.file.content, 'line1\nNEW_2\nNEW_3\nline4');
+
+  const csv = vfs.upsert({ filename: 'orders.csv', content: '品名,金额,qty\nA,100,2\nB,200,5\nC,0,0' });
+  const dry = vfs.editTable(csv.summary.file_id, {
+    dryRun: true,
+    ops: [
+      { op: 'add_col', col: '含税金额', expr: 'round(金额 * 1.13, 2)' },
+      { op: 'rename_col', from: 'qty', to: '数量' },
+      { op: 'drop_rows', where: '金额 == 0' },
+    ],
+  });
+  assert.equal(dry.ok, true);
+  assert.equal(dry.data.dry_run, true);
+  assert.equal(dry.data.row_count_before, 3);
+  assert.equal(dry.data.row_count_after, 2);
+  assert.ok(dry.data.preview.length >= 2);
+
+  const applied = vfs.editTable(csv.summary.file_id, {
+    ops: [
+      { op: 'add_col', col: '含税金额', expr: 'round(金额 * 1.13, 2)' },
+      { op: 'rename_col', from: 'qty', to: '数量' },
+      { op: 'drop_rows', where: '金额 == 0' },
+    ],
+  });
+  assert.equal(applied.ok, true);
+  assert.equal(applied.data.version, 2);
+  assert.match(applied.file.content, /品名,金额,数量,含税金额/);
+  assert.match(applied.file.content, /A,100,2,113/);
+});
+
+test('VFS: validate_artifact 内容级校验 (source_file_id / date_range / dsui JS syntax)', () => {
+  const vfs = createWorkspaceVfs({ workspaceId: 'unit_val' });
+  const src = vfs.upsert({ filename: 'raw.csv', content: 'item,price\nPro,199\nTeam,499' });
+  const rep = vfs.upsert({ filename: 'report.md', content: '# 报告\n日期：2024-01-01\nPro 价格 199，异常数字 8888。' });
+  const res = vfs.validate(rep.summary.file_id, {
+    checks: 'all',
+    sourceFileId: src.summary.file_id,
+    dateRange: ['2026-01-01', '2026-12-31'],
+  });
+  assert.equal(res.ok, true);
+  assert.ok(res.data.issues.some((i) => i.rule === 'date_range'));
+  assert.ok(res.data.issues.some((i) => i.rule === 'source_number_consistency'));
+
+  const badDsui = validateFileContent({ filename: 'w.html', format: 'dsui', content: '<div><script>function ( {</script></div>' });
+  assert.equal(badDsui.valid, false);
+  assert.ok(badDsui.issues.some((i) => i.rule === 'js_syntax'));
+});
+
+test('Calendar & Skills & Toolset v2.1: 日历规则、job_status 文档对齐与新工具集', () => {
+  // 2026 年 11 月第 4 个周四（感恩节）= 2026-11-26
+  const tg = calcDateMath({ op: 'nth_weekday', year: 2026, month: 11, nth: 4, weekday: 4 });
+  assert.equal(tg.result_date, '2026-11-26');
+  // 2026-12-25 (周五) 的下一个工作日 = 2026-12-28 (周一)
+  const nw = calcDateMath({ op: 'next_workday', startDate: '2026-12-25', days: 1 });
+  assert.equal(nw.result_date, '2026-12-28');
+
+  // job_status 技能文档与 schema 参数名一致
+  const batchSkill = findSkillByName('batch-jobs');
+  assert.ok(batchSkill.content.includes('step_index'));
+  assert.ok(batchSkill.content.includes('artifact_id'));
+  assert.ok(!batchSkill.content.includes('update_step'));
+
+  // 新工具集全部挂载在 Work 模式
+  const workNames = new Set(createQaiAgentTools({ mode: 'work', workspaceId: 't_v21' }).map((t) => t.definition.function.name));
+  for (const name of ['extract_document', 'edit_table', 'fetch_urls', 'render_chart', 'preview_dsui', 'memory_summarize_session']) {
+    assert.equal(workNames.has(name), true, `missing tool ${name}`);
+  }
+});
+
+test('Backend qai-fetch: selector 与 grep 精准片段抽取', () => {
+  const html = Buffer.from(`<!doctype html><html><body>
+    <div id="intro"><p>Welcome</p></div>
+    <section id="pricing"><h2>Plans</h2><p>Starter: $10/mo</p><p>Enterprise: $299/mo</p></section>
+  </body></html>`, 'utf8');
+  const out = extractWebpageContent(html, new URL('https://example.org/p'), 'text/html', 12000, {
+    selector: '#pricing',
+    grep: 'Enterprise',
+    contextLines: 1,
+  });
+  assert.equal(out.matches.length, 1);
+  assert.match(out.matches[0].text, /Enterprise: \$299\/mo/);
+  assert.ok(!out.content_md.includes('Welcome'));
+});

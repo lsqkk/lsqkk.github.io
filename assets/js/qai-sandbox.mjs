@@ -158,6 +158,8 @@ function buildPythonWorkerSource() {
         if (wanted.size) {
           await pyodide.loadPackage([...wanted]);
         }
+        // 通知宿主 Pyodide 环境已就绪，开始正式代码执行计时
+        __origPostMessage({ phase: 'exec_start' });
 
         // 加载完成后立即封锁 JS 网络 API（实现代码执行期无网隔离）
         try {
@@ -217,6 +219,18 @@ try:
             if not _k.startswith('_') and hasattr(_v, 'columns') and hasattr(_v, 'iterrows'):
                 _df_to_table(_v, _k)
                 break
+    # 自动捕获 matplotlib 未保存图形为 PNG
+    try:
+        if 'matplotlib.pyplot' in sys.modules:
+            _plt = sys.modules['matplotlib.pyplot']
+            _fignums = _plt.get_fignums()
+            for _idx, _num in enumerate(_fignums[:3]):
+                _fig = _plt.figure(_num)
+                _out_path = f'/work/chart_{_idx + 1}.png'
+                _fig.savefig(_out_path, format='png', dpi=144, bbox_inches='tight')
+            _plt.close('all')
+    except Exception:
+        pass
 except Exception:
     _exit_code = 1
     _stderr.write(traceback.format_exc())
@@ -233,18 +247,33 @@ json.dumps({
         const rawJson = await pyodide.runPythonAsync(wrapper);
         const parsed = JSON.parse(rawJson);
 
-        // 收集 /work 下新生成或修改的文本/CSV/SVG/HTML/JSON/MD 产物
+        // 收集 /work 下新生成或修改的文本产物及图片产物 (PNG/JPG/SVG/WEBP)
         const artifacts = [];
+        const images = [];
         try {
           const entries = pyodide.FS.readdir('/work').filter((n) => n !== '.' && n !== '..');
           for (const name of entries) {
             const full = '/work/' + name;
             const stat = pyodide.FS.stat(full);
             if (!pyodide.FS.isFile(stat.mode)) continue;
+            if (/\\.(png|jpg|jpeg|webp)$/i.test(name)) {
+              if (stat.size <= 2 * 1024 * 1024) {
+                const rawBytes = pyodide.FS.readFile(full);
+                let bin = '';
+                for (let i = 0; i < rawBytes.length; i++) bin += String.fromCharCode(rawBytes[i]);
+                const ext = name.split('.').pop().toLowerCase();
+                const mime = ext === 'jpg' ? 'image/jpeg' : 'image/' + ext;
+                images.push({ filename: name, mime, data_url: 'data:' + mime + ';base64,' + btoa(bin) });
+              }
+              continue;
+            }
             if (stat.size > ${MAX_ARTIFACT_BYTES}) continue;
             const content = pyodide.FS.readFile(full, { encoding: 'utf8' });
             if (!initialMeta.has(name) || initialMeta.get(name) !== content) {
               artifacts.push({ filename: name, content });
+              if (/\\.svg$/i.test(name)) {
+                images.push({ filename: name, mime: 'image/svg+xml', data_url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(content) });
+              }
             }
           }
         } catch {}
@@ -255,6 +284,7 @@ json.dumps({
           stderr: parsed.stderr,
           tables: parsed.tables || [],
           artifacts,
+          images,
           duration_ms: Math.round(performance.now() - t0),
         });
       } catch (err) {
@@ -292,7 +322,9 @@ export async function executeInBrowserSandbox({
     };
   }
   const isPython = lang === 'python' || lang === 'py';
-  const clampedTimeout = Math.max(1000, Math.min(30000, Number(timeoutMs) || (isPython ? 25000 : 10000)));
+  const clampedTimeout = Math.max(1000, Math.min(45000, Number(timeoutMs) || (isPython ? 30000 : 15000)));
+  // Pyodide 首次加载运行环境与用户代码执行分离计时：加载阶段给足 60s，代码执行严格按 clampedTimeout 计时
+  const bootTimeout = isPython ? 60000 : clampedTimeout;
 
   if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') {
     return {
@@ -343,17 +375,19 @@ export async function executeInBrowserSandbox({
       signal.addEventListener('abort', onAbort, { once: true });
     }
 
-    const timer = setTimeout(() => {
+    let timer = setTimeout(() => {
       finish({
         ok: false,
         error: {
           code: 'TIMEOUT',
-          message: `沙箱执行超过 ${clampedTimeout}ms 上限，已强制销毁 Worker。`,
-          suggestion: '请检查是否存在死循环或全量大数据计算；建议先抽样小批量数据，或将 timeout_ms 调高至最多 30000。',
+          message: `沙箱${isPython ? '加载或' : ''}执行超时，已强制销毁 Worker。`,
+          suggestion: isPython
+            ? '若是首次加载 Pyodide 科学包较慢导致超时，请重试（浏览器已缓存）或改用 language: "js" 执行轻量计算。'
+            : '请检查是否存在死循环或全量大数据计算；建议先抽样小批量数据，或将 timeout_ms 调高至最多 45000。',
         },
-        meta: { duration_ms: clampedTimeout, cost_hint: 'high' },
+        meta: { duration_ms: bootTimeout, cost_hint: 'high' },
       });
-    }, clampedTimeout);
+    }, bootTimeout);
 
     worker.onerror = (err) => {
       finish({
@@ -372,6 +406,21 @@ export async function executeInBrowserSandbox({
 
     worker.onmessage = (event) => {
       const data = event.data || {};
+      if (data.phase === 'exec_start') {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          finish({
+            ok: false,
+            error: {
+              code: 'TIMEOUT',
+              message: `Python 代码执行超过 ${clampedTimeout}ms 上限，已强制销毁 Worker。`,
+              suggestion: '请优化算法或先抽样小批量数据，或调高 timeout_ms（上限 45000）。',
+            },
+            meta: { duration_ms: clampedTimeout, cost_hint: 'high' },
+          });
+        }, clampedTimeout);
+        return;
+      }
       if (data.unavailable) {
         finish({
           ok: false,
@@ -399,6 +448,7 @@ export async function executeInBrowserSandbox({
           truncated: out.truncated || err.truncated,
           tables: Array.isArray(data.tables) ? data.tables : [],
           raw_artifacts: Array.isArray(data.artifacts) ? data.artifacts : [],
+          images: Array.isArray(data.images) ? data.images : [],
           duration_ms: data.duration_ms || 0,
         },
         ...(ok ? {} : {

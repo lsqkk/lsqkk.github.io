@@ -3,7 +3,7 @@
   const DEFAULTS = {
     apiKey: "",
     baseUrl: "https://api.deepseek.com/v1",
-    model: "deepseek-reasoner",
+    model: "deepseek-flash",
     maxTokens: 4096,
     temperature: 0.7,
     topP: 1,
@@ -31,7 +31,7 @@
     deepseek: {
       name: "DeepSeek",
       baseUrl: "https://api.deepseek.com/v1",
-      models: ["deepseek-reasoner", "deepseek-chat", "deepseek-coder"]
+      models: ["deepseek-flash"]
     },
     openai: {
       name: "OpenAI",

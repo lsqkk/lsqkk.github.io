@@ -133,7 +133,57 @@ function findPrimaryRoot(body) {
   return best || body;
 }
 
-export function extractWebpageContent(htmlBuffer, finalUrl, contentType = '', maxChars = 16000) {
+function matchSimpleSelector(node, selector) {
+  if (!node?.tagName || !selector) return false;
+  const sel = selector.trim();
+  const idMatch = sel.match(/^([a-z0-9]*)#([\w-]+)$/i);
+  if (idMatch) {
+    return (!idMatch[1] || node.tagName === idMatch[1].toLowerCase()) && getAttr(node, 'id') === idMatch[2];
+  }
+  const clsMatch = sel.match(/^([a-z0-9]*)\.([\w-]+)$/i);
+  if (clsMatch) {
+    const classes = getAttr(node, 'class').split(/\s+/);
+    return (!clsMatch[1] || node.tagName === clsMatch[1].toLowerCase()) && classes.includes(clsMatch[2]);
+  }
+  return node.tagName === sel.toLowerCase();
+}
+
+function findBySelector(root, selector) {
+  if (!root || !selector) return null;
+  let found = null;
+  const walk = (n) => {
+    if (!n || found) return;
+    if (matchSimpleSelector(n, selector)) { found = n; return; }
+    for (const c of n.childNodes || []) walk(c);
+  };
+  walk(root);
+  return found;
+}
+
+function grepMarkdownLines(md, pattern, contextLines = 2) {
+  if (!pattern) return [];
+  let regex;
+  try { regex = new RegExp(pattern, 'i'); }
+  catch { regex = new RegExp(pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'); }
+  const lines = String(md || '').split(/\r?\n/);
+  const ctx = Math.max(0, Math.min(8, Number(contextLines) || 2));
+  const matches = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (regex.test(lines[i])) {
+      const start = Math.max(0, i - ctx);
+      const end = Math.min(lines.length, i + ctx + 1);
+      matches.push({
+        line: i + 1,
+        text: lines[i].slice(0, 300),
+        context: lines.slice(start, end).join('\n').slice(0, 800),
+      });
+      if (matches.length >= 25) break;
+    }
+  }
+  return matches;
+}
+
+export function extractWebpageContent(htmlBuffer, finalUrl, contentType = '', maxChars = 16000, { selector = '', grep = '', contextLines = 2 } = {}) {
   const charset = /charset=["']?([\w-]+)/i.exec(contentType)?.[1]
     || /charset\s*=\s*["']?([\w-]+)/i.exec(htmlBuffer.toString('latin1', 0, 4096))?.[1]
     || 'utf-8';
@@ -187,15 +237,19 @@ export function extractWebpageContent(htmlBuffer, finalUrl, contentType = '', ma
     } catch {}
   }
 
-  const root = findPrimaryRoot(body);
+  const selected = selector ? findBySelector(body, selector) : null;
+  const root = selected || findPrimaryRoot(body);
   const rawMd = nodeToMarkdown(root, finalUrl)
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 
+  const matches = grep ? grepMarkdownLines(rawMd, grep, contextLines) : [];
   const limit = Math.max(1000, Math.min(32000, Number(maxChars) || 16000));
   const truncated = rawMd.length > limit;
-  const content_md = truncated ? rawMd.slice(0, limit) : rawMd;
+  const content_md = grep && matches.length
+    ? matches.map((m) => `[L${m.line}] ${m.context}`).join('\n---\n').slice(0, limit)
+    : (truncated ? rawMd.slice(0, limit) : rawMd);
   const tables = extractTables(root);
 
   return {
@@ -206,6 +260,7 @@ export function extractWebpageContent(htmlBuffer, finalUrl, contentType = '', ma
     ).slice(0, 64),
     canonical_url: canonicalUrl,
     content_md,
+    matches,
     tables,
     truncated,
     total_chars: rawMd.length,
@@ -213,7 +268,7 @@ export function extractWebpageContent(htmlBuffer, finalUrl, contentType = '', ma
   };
 }
 
-export default publicResourceEndpoint(async ({ url, max_chars }, res) => {
+export default publicResourceEndpoint(async ({ url, max_chars, selector, grep, context_lines }, res) => {
   const { body, status, headers, url: finalUrl } = await publicResource(url, {
     limit: 512 * 1024,
     accept: 'text/html,application/xhtml+xml,text/markdown,text/plain,application/json,text/csv;q=0.9,*/*;q=0.5',
@@ -226,6 +281,10 @@ export default publicResourceEndpoint(async ({ url, max_chars }, res) => {
   if (!/^(?:text\/|application\/(?:xhtml\+xml|json))/i.test(contentType)) {
     throw new RelayError(`不支持抓取该内容类型 (${contentType || 'unknown'})，仅支持网页或文本资源`, 415);
   }
-  const extracted = extractWebpageContent(body, finalUrl, contentType, Number(max_chars) || 16000);
+  const extracted = extractWebpageContent(body, finalUrl, contentType, Number(max_chars) || 16000, {
+    selector: String(selector || '').trim(),
+    grep: String(grep || '').trim(),
+    contextLines: Number(context_lines) || 2,
+  });
   return res.status(200).json(extracted);
 });
