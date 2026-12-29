@@ -57,6 +57,7 @@ function isAllowedPath(path) {
     'user_activity',
     'chatrooms/lsqkk-lyb',
     'dynamic_posts',
+    'cms_dynamics',
     'post_annotations',
     'oj-discussions',
     'pic_upload_limits',
@@ -200,7 +201,7 @@ export default async function handler(req, res) {
     }
 
     const cleanPath = String(path || '').replace(/^\/+/, '');
-    const isAdminOnlyRoot = ['user_badges', 'site_notices', 'site_config'].some(
+    const isAdminOnlyRoot = ['user_badges', 'site_notices', 'site_config', 'cms_dynamics'].some(
       (root) => cleanPath === root || cleanPath.startsWith(`${root}/`)
     );
     if (isAdminOnlyRoot && !isAdminRequest(req)) {

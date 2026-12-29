@@ -52,9 +52,34 @@ function showPage(month, page, navigate = false, focusFeed = false) {
 async function loadDynamic() {
     try {
         const preloaded = window.__DT_PRELOADED__;
-        const response = Array.isArray(preloaded) && preloaded.length ? preloaded : await fetch('/assets/data/dt.json').then(result => {
+        const staticList = Array.isArray(preloaded) && preloaded.length ? preloaded : await fetch('/assets/data/dt.json').then(result => {
             if (!result.ok) throw new Error('动态数据暂不可用');
             return result.json();
+        });
+        const liveList = await fetch('__API_BASE__/api/db?path=cms_dynamics', { cache: 'no-store' })
+            .then(r => (r.ok ? r.json() : null))
+            .then(j => {
+                const raw = j && j.data;
+                return raw && typeof raw === 'object' ? Object.values(raw).filter(Boolean) : [];
+            })
+            .catch(() => []);
+        const mergedMap = new Map();
+        const dedupeKey = (item) => {
+            const d = String(item.date || '').slice(0, 10);
+            const t = String(item.title || '').trim();
+            const c = String(item.content || '').trim();
+            return d ? `${d}|${t}|${c}` : String(item.id || '');
+        };
+        for (const item of [...liveList, ...staticList]) {
+            if (!item || typeof item !== 'object') continue;
+            const k = dedupeKey(item);
+            if (!mergedMap.has(k)) mergedMap.set(k, item);
+        }
+        const response = [...mergedMap.values()].sort((a, b) => {
+            const da = String(a.date || '');
+            const db = String(b.date || '');
+            if (da !== db) return db.localeCompare(da);
+            return Number(b.ts || 0) - Number(a.ts || 0);
         });
         entries = response.map(entry => ({
             ...entry,

@@ -411,37 +411,44 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true });
   }
 
-  // ── 动态管理（dynamic_posts 增删改查） ──
+  // ── 动态管理（cms_dynamics 独立节点增删改查，不与 dynamic_posts 点赞表混淆） ──
   if (action === 'dynamic-list') {
     const db = getDatabase();
-    const snap = await db.ref('dynamic_posts').once('value');
+    const snap = await db.ref('cms_dynamics').once('value');
     const raw = snap.val() || {};
     const items = Object.entries(raw)
-      .map(([id, v]) => ({ id, ...(v && typeof v === 'object' ? v : {}) }))
-      .sort((a, b) => Number(b.ts || b.createdAt || 0) - Number(a.ts || a.createdAt || 0));
+      .filter(([, v]) => v && typeof v === 'object' && (v.content || v.title || (Array.isArray(v.images) && v.images.length)))
+      .map(([id, v]) => ({ id, ...v }))
+      .sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
     return res.status(200).json({ ok: true, items });
   }
 
   if (action === 'dynamic-save') {
     const db = getDatabase();
     const content = String(body.content || '').trim();
-    if (!content) return res.status(400).json({ error: '动态内容不能为空' });
-    const id = String(body.id || '').trim() || `dyn_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     const images = Array.isArray(body.images)
       ? body.images.map((u) => String(u || '').trim()).filter(Boolean).slice(0, 9)
       : String(body.images || '').split(/[\n,]+/).map((u) => u.trim()).filter(Boolean).slice(0, 9);
+    if (!content && !images.length) return res.status(400).json({ error: '动态内容与图片不能同时为空' });
+    const id = String(body.id || '').trim() || `dyn_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     const now = Date.now();
-    const existing = (await db.ref(`dynamic_posts/${id}`).once('value')).val();
+    const existing = (await db.ref(`cms_dynamics/${id}`).once('value')).val();
+    const ts = Number(body.ts || existing?.ts || now);
+    const date = String(body.date || existing?.date || new Date(ts + 8 * 3600_000).toISOString().slice(0, 10));
+    const firstLine = content.split(/\r?\n/)[0].trim();
+    const title = String(body.title || existing?.title || (firstLine.length > 28 ? `${firstLine.slice(0, 28)}…` : firstLine) || `动态 ${date}`);
     const record = {
       ...(existing && typeof existing === 'object' ? existing : {}),
       id,
+      title,
+      date,
       content: content.slice(0, 4000),
       images,
       source: existing?.source || String(body.source || 'console'),
-      ts: Number(body.ts || existing?.ts || now),
+      ts,
       updatedAt: now,
     };
-    await db.ref(`dynamic_posts/${id}`).set(record);
+    await db.ref(`cms_dynamics/${id}`).set(record);
     publishEvent('dynamic', { op: 'save', id });
     return res.status(200).json({ ok: true, item: record });
   }
@@ -450,7 +457,7 @@ export default async function handler(req, res) {
     const db = getDatabase();
     const id = String(body.id || '').trim();
     if (!id) return res.status(400).json({ error: 'Missing id' });
-    await db.ref(`dynamic_posts/${id}`).remove();
+    await db.ref(`cms_dynamics/${id}`).remove();
     publishEvent('dynamic', { op: 'delete', id });
     return res.status(200).json({ ok: true });
   }
@@ -562,9 +569,9 @@ export default async function handler(req, res) {
     }
     try {
       const output = await new Promise((resolve, reject) => {
-        execFile(process.execPath, [scriptPath, '--push-static'], { timeout: 45_000, env: process.env }, (err, stdout, stderr) => {
-          if (err) reject(new Error(stderr || stdout || err.message));
-          else resolve((stdout || stderr || '同步完成').trim());
+        execFile(process.execPath, ['--no-warnings', scriptPath, '--push-static'], { timeout: 45_000, env: process.env }, (err, stdout, stderr) => {
+          if (err) reject(new Error(String(stderr || stdout || err.message).trim()));
+          else resolve((stdout || '同步完成').trim());
         });
       });
       publishEvent('dynamic', { op: 'sync', source: 'qzone' });

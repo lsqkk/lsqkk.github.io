@@ -55,6 +55,7 @@ export function dbPathToChannel(path) {
   if (clean === 'site_notices' || clean.startsWith('site_notices/')) return 'notices';
   if (clean === 'site_config' || clean.startsWith('site_config/')) return 'config';
   if (clean === 'dynamic_posts' || clean.startsWith('dynamic_posts/')) return 'dynamic';
+  if (clean === 'cms_dynamics' || clean.startsWith('cms_dynamics/')) return 'dynamic';
   if (clean === 'rooms' || clean.startsWith('rooms/')) return 'share';
   return clean.split('/')[0] || 'default';
 }

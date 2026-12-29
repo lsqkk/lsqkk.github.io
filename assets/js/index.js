@@ -906,6 +906,48 @@ function initLiveHomeHydration() {
             }
         })
         .catch(() => {});
+
+    // 4) Live CMS dynamics (prepend entries published via /a/console or ECS Qzone sync)
+    fetch(`${API_BASE}/api/db?path=cms_dynamics`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((payload) => {
+            const container = document.getElementById('dynamic-entries');
+            const raw = payload?.data;
+            if (!container || !raw || typeof raw !== 'object') return;
+            const existingTexts = new Set(
+                Array.from(container.querySelectorAll('.dynamic-entry, .dynamic-card, article, .entry'))
+                    .map((n) => (n.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60))
+            );
+            const items = Object.values(raw)
+                .filter((x) => x && typeof x === 'object' && (x.content || x.title || (Array.isArray(x.images) && x.images.length)))
+                .sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0))
+                .slice(0, 3);
+            const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const fresh = [];
+            for (const item of items) {
+                const body = String(item.content || '').trim();
+                const title = String(item.title || '').trim();
+                const sig = `${title} ${body}`.replace(/\s+/g, ' ').trim().slice(0, 60);
+                if (body && Array.from(existingTexts).some((t) => t.includes(body.slice(0, 20)))) continue;
+                if (title && Array.from(existingTexts).some((t) => t.includes(title.slice(0, 16)))) continue;
+                if (!sig) continue;
+                const imgs = Array.isArray(item.images)
+                    ? item.images.slice(0, 4).map((u) => `<img src="${esc(u)}" alt="" loading="lazy" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;" />`).join('')
+                    : '';
+                fresh.push(`<article class="dynamic-entry" data-live-dynamic="${esc(item.id)}" style="margin-bottom:12px;padding:12px;border-radius:12px;background:rgba(255,255,255,0.65);border:1px solid rgba(0,0,0,0.08);">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;opacity:.7;margin-bottom:4px;">
+                        <strong>${esc(title || '最新动态')}</strong>
+                        <span>${esc(item.date || '')}</span>
+                    </div>
+                    ${body ? `<div class="dynamic-content" style="font-size:14px;line-height:1.6;white-space:pre-wrap;">${esc(body)}</div>` : ''}
+                    ${imgs ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-top:8px;">${imgs}</div>` : ''}
+                </article>`);
+            }
+            if (fresh.length) {
+                container.insertAdjacentHTML('afterbegin', fresh.join(''));
+            }
+        })
+        .catch(() => {});
 }
 
 document.addEventListener('DOMContentLoaded', initLiveHomeHydration);

@@ -98,9 +98,10 @@
       listEl.innerHTML = items.length
         ? items.map((item) => `<div class="cms-item">
             <div class="cms-item-meta">
-              <span>${esc(item.source || 'console')}</span>
+              <span>${esc(item.source || 'console')}${item.date ? ` · ${esc(item.date)}` : ''}</span>
               <span>${fmtTime(item.ts || item.createdAt)}</span>
             </div>
+            ${item.title ? `<div style="font-weight:600;font-size:13px;margin-bottom:4px;">${esc(item.title)}</div>` : ''}
             <div class="cms-item-body">${esc(item.content || '')}</div>
             ${Array.isArray(item.images) && item.images.length ? `<div class="form-tip">附带 ${item.images.length} 张图片</div>` : ''}
             <div class="cms-item-actions">

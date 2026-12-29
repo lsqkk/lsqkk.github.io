@@ -2,16 +2,9 @@
 /**
  * ECS Qzone sync & optional GitHub static push helper.
  * Usage:
- *   node scripts/ecs-sync-qzone.mjs [--push-static]
- *
- * Requires:
- *   - Cookie file at QZONE_COOKIE_PATH (default: /srv/services/quark-api-proxy/data/qzone-cookie.json)
- *     Exported via existing `quark/qqexport/` login flow.
- *   - Writes new moments directly into SQLite `dynamic_posts` (WAL safe).
- *   - With --push-static, uses GITHUB_API_KEY to commit updated assets/data/dt.json via GitHub API.
+ *   node --no-warnings --env-file-if-exists=.env scripts/ecs-sync-qzone.mjs [--push-static]
  */
 import fs from 'node:fs';
-import path from 'node:path';
 import { getSqliteDatabase } from '../api/_sqlite-rtdb.js';
 
 const COOKIE_PATH = process.env.QZONE_COOKIE_PATH || '/srv/services/quark-api-proxy/data/qzone-cookie.json';
@@ -26,15 +19,37 @@ function calcGtk(skey) {
   return hash & 0x7fffffff;
 }
 
+function parseJsonOrJsonp(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) return {};
+  if (text.startsWith('{') || text.startsWith('[')) return JSON.parse(text);
+  const start = text.indexOf('(');
+  const end = text.lastIndexOf(')');
+  if (start !== -1 && end > start) {
+    return JSON.parse(text.slice(start + 1, end));
+  }
+  throw new Error(`无法解析 Qzone 响应: ${text.slice(0, 80)}`);
+}
+
+function toShanghaiDate(tsMs) {
+  return new Date(tsMs + 8 * 3600_000).toISOString().slice(0, 10);
+}
+
+function extractTitle(content, dateStr) {
+  const firstLine = String(content || '').split(/\r?\n/)[0].trim();
+  if (!firstLine) return `动态 ${dateStr}`;
+  return firstLine.length > 28 ? `${firstLine.slice(0, 28)}…` : firstLine;
+}
+
 async function fetchRecentMoments(cookieObj) {
   const uin = String(cookieObj.uin || '').replace(/^o0*/, '');
   const pSkey = String(cookieObj.p_skey || cookieObj.skey || '');
   if (!uin || !pSkey) {
-    throw new Error('Cookie 缺少 uin 或 p_skey，请重新登录导出');
+    throw new Error('Cookie 缺少 uin 或 p_skey，请重新扫码登录');
   }
   const gtk = calcGtk(pSkey);
   const cookieHeader = Object.entries(cookieObj).map(([k, v]) => `${k}=${v}`).join('; ');
-  const url = `https://user.qzone.qq.com/proxy/domain/taotao.qq.com/cgi-bin/emotion_cgi_msglist_v6?uin=${encodeURIComponent(uin)}&ftype=0&sort=0&pos=0&num=20&replynum=0&g_tk=${gtk}&format=json`;
+  const url = `https://user.qzone.qq.com/proxy/domain/taotao.qq.com/cgi-bin/emotion_cgi_msglist_v6?uin=${encodeURIComponent(uin)}&ftype=0&sort=0&pos=0&num=20&replynum=0&g_tk=${gtk}&format=jsonp`;
   const resp = await fetch(url, {
     headers: { Cookie: cookieHeader, 'User-Agent': 'Mozilla/5.0' },
     signal: AbortSignal.timeout(15000),
@@ -62,7 +77,7 @@ async function fetchRecentMoments(cookieObj) {
   }
   if (!resp.ok) throw new Error(`Qzone HTTP ${resp.status}`);
   const text = await resp.text();
-  const data = JSON.parse(text);
+  const data = parseJsonOrJsonp(text);
   if (data.code && data.code !== 0) {
     throw new Error(`Qzone 返回异常 code=${data.code} (${data.message || '登录态可能已过期'})`);
   }
@@ -84,25 +99,36 @@ async function pushDtJsonToGitHub(entries) {
   if (!getResp.ok) throw new Error(`获取 dt.json 失败: HTTP ${getResp.status}`);
   const meta = await getResp.json();
   const current = JSON.parse(Buffer.from(meta.content, 'base64').toString('utf8'));
-  const existingIds = new Set((Array.isArray(current) ? current : []).map((x) => x.tid || x.id));
-  const merged = Array.isArray(current) ? [...current] : [];
+  const list = Array.isArray(current) ? [...current] : [];
+  const existingKeys = new Set(list.map((x) => `${x.id}|${x.date}|${x.title || ''}`));
+  const existingContents = new Set(list.map((x) => `${x.date}|${(x.title || '').trim()}|${(x.content || '').trim()}`));
   let added = 0;
   for (const item of entries) {
-    if (!existingIds.has(item.id)) {
-      merged.unshift({ id: item.id, content: item.content, time: item.ts, images: item.images || [] });
-      added += 1;
-    }
+    const key1 = `${item.id}|${item.date}|${item.title || ''}`;
+    const key2 = `${item.date}|${(item.title || '').trim()}|${(item.content || '').trim()}`;
+    if (existingKeys.has(key1) || existingContents.has(key2)) continue;
+    list.unshift({
+      id: item.id,
+      title: item.title,
+      date: item.date,
+      content: item.content,
+      images: item.images || [],
+    });
+    existingKeys.add(key1);
+    existingContents.add(key2);
+    added += 1;
   }
   if (!added) {
-    console.log('[qzone-sync] dt.json 无需更新');
+    console.log('[qzone-sync] dt.json 已是最新，无需提交');
     return 0;
   }
+  list.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   const putResp = await fetch(apiUrl, {
     method: 'PUT',
     headers,
     body: JSON.stringify({
       message: `chore: auto-sync ${added} qzone moments from ECS`,
-      content: Buffer.from(JSON.stringify(merged, null, 2) + '\n').toString('base64'),
+      content: Buffer.from(JSON.stringify(list, null, 2) + '\n').toString('base64'),
       sha: meta.sha,
     }),
     signal: AbortSignal.timeout(15000),
@@ -115,33 +141,38 @@ async function pushDtJsonToGitHub(entries) {
 async function main() {
   if (!fs.existsSync(COOKIE_PATH)) {
     console.error(`[qzone-sync] 未找到 Cookie 文件: ${COOKIE_PATH}`);
-    console.error('请先运行 quark/qqexport 登录导出 cookie 并上传至此路径。');
     process.exit(1);
   }
   const cookieObj = JSON.parse(fs.readFileSync(COOKIE_PATH, 'utf8'));
   const msglist = await fetchRecentMoments(cookieObj);
   const db = getSqliteDatabase();
-  const ref = db.ref('dynamic_posts');
+  const ref = db.ref('cms_dynamics');
   const existing = (await ref.once('value')).val() || {};
   const addedEntries = [];
   for (const m of msglist) {
     const tid = String(m.tid || '');
     if (!tid) continue;
     const id = `qq_${tid}`;
-    if (existing[id]) continue;
+    const ts = Number(m.created_time || 0) * 1000 || Date.now();
+    const date = toShanghaiDate(ts);
+    const content = String(m.content || '').trim();
     const images = Array.isArray(m.pic)
       ? m.pic.map((p) => p.url2 || p.url1 || p.smallurl).filter(Boolean).slice(0, 9)
       : [];
     const entry = {
       id,
-      content: String(m.content || '').trim(),
+      title: extractTitle(content, date),
+      date,
+      content,
       images,
       source: 'qzone',
-      ts: Number(m.created_time || 0) * 1000 || Date.now(),
+      ts,
       updatedAt: Date.now(),
     };
-    await ref.child(id).set(entry);
-    addedEntries.push(entry);
+    if (!existing[id]) {
+      await ref.child(id).set(entry);
+      addedEntries.push(entry);
+    }
   }
   console.log(`[qzone-sync] 拉取 ${msglist.length} 条，新增入库 ${addedEntries.length} 条`);
   if (PUSH_STATIC && addedEntries.length) {
