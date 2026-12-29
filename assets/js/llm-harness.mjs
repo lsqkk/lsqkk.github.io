@@ -21,7 +21,25 @@ const WRITE_TOOLS = new Set([
     'save_current_article',
     'set_reminder_timer',
     'mark_notices_read',
+    'generate_document',
+    'patch_file',
+    'delete_file',
+    'run_code',
+    'save_memory',
+    'memory_update',
+    'memory_forget',
+    'add_session_todo',
+    'todo_complete',
+    'todo_reorder',
+    'job_submit',
+    'job_status',
+    'job_resume',
+    'confirm',
 ]);
+
+function isMutatingTool(name, tool) {
+    return Boolean(tool?.mutating || WRITE_TOOLS.has(name));
+}
 
 function summarizeResult(result) {
     try {
@@ -34,14 +52,14 @@ function summarizeResult(result) {
 
 export async function runHarness({ settings, body, useSearch, extraTools = [], signal, onProgress = () => {}, onText,
     onReasoning, onToolEvent,
+    maxToolRounds = 4, maxToolCalls = 8,
     requestChat = window.QuarkLLMConfig.requestChat, retryRequests = true }) {
     const config = window.QuarkLLMConfig;
     const messages = [...body.messages];
     const sources = new Map();
     const trace = [];
     const started = performance.now();
-    const maxToolRounds = 4;
-    let callsLeft = 8;
+    let callsLeft = Math.max(1, Number(maxToolCalls) || 8);
     let totalUsage = null;
     const cachedSearches = new Map();
     const cachedToolCalls = new Map();
@@ -84,37 +102,57 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
         try { args = JSON.parse(call.function.arguments || '{}'); } catch {}
         if (!args || typeof args !== 'object' || Array.isArray(args)) return { error: '工具参数必须是有效的 JSON 对象。' };
 
-        const label = tool.activity.replace(/^正在|…$/g, '');
+        const label = (tool.activity || name).replace(/^正在|…$/g, '');
+        const mutating = isMutatingTool(name, tool);
         const dedupeKey = `${name}:${JSON.stringify(args)}`;
-        if (!WRITE_TOOLS.has(name) && cachedToolCalls.has(dedupeKey)) {
+        if (!mutating && cachedToolCalls.has(dedupeKey)) {
             const cached = cachedToolCalls.get(dedupeKey);
             onToolEvent?.({
                 id, name, label, state: 'done', detail: '复用缓存',
-                args, resultPreview: summarizeResult(cached), durationMs: 0,
+                args, resultPreview: summarizeResult(cached), durationMs: 0, cached: true,
             });
             return cached;
         }
 
         const t0 = performance.now();
-        onProgress(tool.activity);
+        onProgress(tool.activity || `正在执行 ${name}…`);
         onToolEvent?.({ id, name, label, state: 'running', args });
         try {
             const { result, detail, receipt } = await tool.run(args);
             const durationMs = Math.round(performance.now() - t0);
-            const summary = detail || (name === 'search_site' && Array.isArray(result?.results) ? `${result.results.length} 条结果` : '已完成');
-            if (!WRITE_TOOLS.has(name)) cachedToolCalls.set(dedupeKey, result);
-            if (detail) trace.push({ label, detail, durationMs });
+            const failed = Boolean(result && typeof result === 'object' && (result.ok === false || (result.error && !result.meta?.degraded)));
+            const degraded = Boolean(result?.meta?.degraded);
+            const state = failed ? 'error' : degraded ? 'degraded' : 'done';
+            const errMsg = typeof result?.error === 'string' ? result.error : result?.error?.message;
+            const summary = detail || (failed ? (errMsg || '执行未通过') : (name === 'search_site' && Array.isArray(result?.results) ? `${result.results.length} 条结果` : '已完成'));
+            if (!mutating && !failed) cachedToolCalls.set(dedupeKey, result);
+            trace.push({
+                name, label, detail: summary, durationMs, state,
+                estimatedTokens: result?.meta?.estimated_tokens,
+                costHint: result?.meta?.cost_hint,
+            });
             if (receipt) receipts.push(receipt);
             onToolEvent?.({
-                id, name, label, state: 'done', detail: summary,
+                id, name, label, state, detail: summary,
                 args, resultPreview: summarizeResult(result), durationMs,
+                estimatedTokens: result?.meta?.estimated_tokens,
+                costHint: result?.meta?.cost_hint,
             });
             return result;
-        } catch {
+        } catch (err) {
             if (signal?.aborted) throw signal.reason;
             const durationMs = Math.round(performance.now() - t0);
-            onToolEvent?.({ id, name, label, state: 'error', detail: '执行失败', args, durationMs });
-            return { error: name === 'search_site' ? '站点索引暂时无法加载。' : '站点工具暂时无法完成此操作。' };
+            const msg = err?.message ? String(err.message).slice(0, 220) : (name === 'search_site' ? '站点索引暂时无法加载。' : '工具执行出现异常。');
+            trace.push({ name, label, detail: msg, durationMs, state: 'error' });
+            onToolEvent?.({ id, name, label, state: 'error', detail: msg, args, durationMs });
+            return {
+                ok: false,
+                error: {
+                    code: 'TOOL_EXECUTION_ERROR',
+                    message: msg,
+                    suggestion: '请检查传入参数是否符合 schema，或尝试降级方案/重试。',
+                },
+            };
         }
     }
 
@@ -122,7 +160,8 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
         const reads = [];
         const writes = [];
         for (const call of accepted) {
-            if (WRITE_TOOLS.has(call.function?.name)) writes.push(call);
+            const name = call.function?.name;
+            if (isMutatingTool(name, tools.get(name))) writes.push(call);
             else reads.push(call);
         }
         const resultsByCall = new Map();

@@ -1542,3 +1542,175 @@ body.qai-body:not(.bubble-mode) .user-msg .bubble { max-width: none; padding: 0;
   .persona-layout, .templates-layout { flex-direction: column; }
   .persona-sidebar, .templates-sidebar { width: 100%; min-width: 0; max-height: 150px; border-right: none; border-bottom: 1px solid var(--qai-border); }
 }
+
+
+/* ===== Q-AI Agent Harness v2 样式 ===== */
+.qai-mode-switch { margin-left: 6px; }
+
+.qai-job-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 18px;
+  background: var(--qai-surface-2, rgba(127,127,127,.08));
+  border-bottom: 1px solid var(--qai-border);
+  font-size: 12.5px;
+}
+.qai-job-bar-info { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.qai-job-bar-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qai-job-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--qai-accent, #2563eb) 16%, transparent);
+  color: var(--qai-accent, #2563eb);
+  flex-shrink: 0;
+}
+.qai-job-progress { color: var(--qai-text-3); flex-shrink: 0; }
+.qai-job-bar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+/* 工具调用可观测性时间轴 */
+.qai-tool-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.qai-tool-chip {
+  border: 1px solid var(--qai-border);
+  border-radius: 10px;
+  background: var(--qai-surface-2, rgba(127,127,127,.06));
+  font-size: 12px;
+  max-width: 100%;
+}
+.qai-tool-chip summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.qai-tool-chip summary::-webkit-details-marker { display: none; }
+.qai-tc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex-shrink: 0;
+}
+.qai-tool-chip[data-state="running"] .qai-tc-dot { background: #3b82f6; animation: qaiPulse 1s infinite alternate; }
+.qai-tool-chip[data-state="done"] .qai-tc-dot { background: #16a34a; }
+.qai-tool-chip[data-state="degraded"] .qai-tc-dot { background: #d97706; }
+.qai-tool-chip[data-state="error"] .qai-tc-dot { background: #dc2626; }
+.qai-tc-name { font-family: ui-monospace, Consolas, monospace; font-weight: 600; }
+.qai-tc-detail { color: var(--qai-text-2); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qai-tc-dur { color: var(--qai-text-3); font-size: 11px; }
+.qai-tc-body {
+  margin: 0;
+  padding: 8px 10px;
+  border-top: 1px solid var(--qai-border);
+  font-size: 11.5px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow: auto;
+  color: var(--qai-text-2);
+}
+@keyframes qaiPulse { from { opacity: .35; } to { opacity: 1; } }
+
+/* 沙箱富表格卡片 */
+.qai-sandbox-table-card {
+  margin-top: 10px;
+  border: 1px solid var(--qai-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--qai-surface-1);
+}
+.qai-sandbox-table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--qai-surface-2, rgba(127,127,127,.06));
+  border-bottom: 1px solid var(--qai-border);
+  font-size: 12.5px;
+}
+.qai-sandbox-table-scroll { overflow-x: auto; max-height: 320px; }
+.qai-sandbox-table-scroll table { margin: 0; border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.qai-sandbox-table-scroll th, .qai-sandbox-table-scroll td { padding: 6px 10px; border-bottom: 1px solid var(--qai-border); text-align: left; white-space: nowrap; }
+.qai-sandbox-table-scroll th { position: sticky; top: 0; background: var(--qai-surface-1); font-weight: 600; }
+
+/* 确认门弹窗 & 自定义光标兼容 */
+#confirm-gate-modal *, #qai-checkpoint * { cursor: auto !important; }
+.confirm-gate-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--qai-accent, #2563eb) 16%, transparent);
+  color: var(--qai-accent, #2563eb);
+}
+.confirm-gate-badge.danger { background: rgba(220,38,38,.14); color: #dc2626; }
+.confirm-gate-preview, .confirm-gate-editor {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--qai-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  background: var(--qai-surface-2, rgba(127,127,127,.06));
+  color: var(--qai-text-1);
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 结构化待办 & 记忆 Scope & 图片换图按钮 & Feedback */
+.qai-todo-list-view { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; max-height: 180px; overflow-y: auto; }
+.qai-todo-row { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 5px 8px; border-radius: 8px; background: var(--qai-surface-2, rgba(127,127,127,.06)); }
+.qai-todo-row.done .qai-todo-text { text-decoration: line-through; opacity: .6; }
+.qai-todo-pri { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; text-transform: uppercase; font-weight: 600; }
+.qai-todo-pri.pri-high { background: rgba(220,38,38,.14); color: #dc2626; }
+.qai-todo-pri.pri-medium { background: rgba(37,99,235,.14); color: #2563eb; }
+.qai-todo-pri.pri-low { background: rgba(100,116,139,.16); color: #64748b; }
+.qai-todo-due { margin-left: auto; font-size: 11.5px; color: var(--qai-text-3); }
+
+.memory-scope-tag {
+  display: inline-block;
+  font-style: normal;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  margin-right: 4px;
+  background: color-mix(in srgb, var(--qai-accent, #2563eb) 14%, transparent);
+  color: var(--qai-accent, #2563eb);
+}
+
+.qai-image-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 8px;
+}
+.qai-image-swap-btn {
+  border: 1px solid var(--qai-border);
+  background: transparent;
+  color: var(--qai-text-2);
+  border-radius: 6px;
+  font-size: 11px;
+  padding: 2px 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.qai-image-swap-btn:hover { color: var(--qai-accent, #2563eb); border-color: var(--qai-accent, #2563eb); }
+
+.fb-btn.active { color: var(--qai-accent, #2563eb); font-weight: 700; }

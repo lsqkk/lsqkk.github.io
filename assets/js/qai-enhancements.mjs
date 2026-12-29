@@ -54,64 +54,29 @@ export function saveEnhanceSettings(next) {
 }
 
 /**
- * 构建注入到 system prompt 的增强协议文本
+ * 构建注入到 system prompt 的极简增强摘要（遵循渐进式披露：详细语法通过 load_skill('dsui-visuals') 按需读取）
  */
 export function buildEnhancementSystemPrompt(settings = loadEnhanceSettings()) {
   if (!settings || !settings.enabled) return '';
+  const enabledTags = [];
+  if (settings.visualWidget) enabledTags.push('```dsui 交互微应用（支持 window.dsui.sendPayload 结构化回传）');
+  if (settings.inlineImages) enabledTags.push('```dsui-image 维基配图');
+  if (settings.referenceCards) enabledTags.push('```dsui-reference 推荐卡片');
+  if (settings.weatherCards) enabledTags.push('```dsui-weather 实时天气卡');
+  if (settings.calloutsAndAcademic) enabledTags.push('GitHub Alert (> [!NOTE]) 与 ::: theorem 学术块');
+
   const parts = [];
-
-  if (settings.visualWidget) {
-    const trigger = settings.visualPreference === 'explicit'
-      ? '仅在用户明确要求交互界面、计算器、工具或可视化时生成 dsui 组件。'
+  if (enabledTags.length) {
+    const prefHint = settings.visualPreference === 'explicit'
+      ? '仅在用户明确要求时使用可视化组件'
       : settings.visualPreference === 'frequent'
-        ? '对有实质内容的趋势、对比、计算和教学演示，优先生成 dsui 交互组件。'
-        : '当回答涉及数据可视化、计算换算、规划对比、模拟演示或互动工具且组件能明显提升理解时，生成 dsui 交互组件。';
-
-    parts.push(
-      `【智能可视化 UI 组件协议】`,
-      trigger,
-      `生成交互组件时，代码块语言必须写成 \`\`\`dsui（不要写成 html）。块内输出完整自包含的 HTML（内联 CSS/JS，禁止外链/CDN/网络请求，图片仅用 SVG/data URI/emoji，不使用 localStorage）。`,
-      `组件需在初次渲染就展示有用结果，避免 100vh；根节点/body 背景保持透明、不要再套一层大外框阴影，融入对话背景。`,
-      `在 :root 定义 --fg、--muted、--border、--accent，并在 :root[data-ds-theme="dark"] 覆盖深色配色。`,
-      `若需让用户把操作结果回传到对话，仅在用户点击控件后调用 window.dsui.sendMessage('文本')。`
-    );
+        ? '积极使用交互组件增强理解'
+        : '按需使用交互组件';
+    parts.push(`【富呈现能力已启用（${prefHint}）】支持：${enabledTags.join('、')}。首次使用或需精确语法时，先调用 load_skill("dsui-visuals") 读取协议。`);
   }
-
-  if (settings.inlineImages) {
-    parts.push(
-      `【维基配图协议】`,
-      `当介绍人物、地点、景点、文物、动植物、自然现象或结构特写时，如配图能帮助理解，可在相关段落间单独使用 \`\`\`dsui-image 围栏代码块，块内写一行 JSON，例如 {"query":"red panda","count":2}（count 为 1~4）。`,
-      `query 使用简洁英文公开主题关键词，不含隐私。客户端会自动从 Wikimedia Commons 检索配图。若已有可靠 HTTPS 图片直链，可直接用 ![说明](直链)。`
-    );
-  }
-
-  if (settings.referenceCards) {
-    parts.push(
-      `【推荐与引用卡片协议】`,
-      `推荐具体网站、书籍、百科或学习资源时，可使用 \`\`\`dsui-reference 围栏块（每次最多 3 张），每块一个 JSON 对象。`,
-      `已知可靠公开 HTTPS 网址时：{"title":"MDN Web Docs","url":"https://developer.mozilla.org/","description":"前端参考文档","category":"homepage"}；不确定网址时：{"query":"三体 刘慈欣","category":"book"}。category 可选：encyclopedia、book、answer、homepage、article、resource。`
-    );
-  }
-
-  if (settings.weatherCards) {
-    parts.push(
-      `【天气卡片协议】`,
-      `询问城市实时天气或未来预报时，使用 \`\`\`dsui-weather 围栏 JSON 块，例如 {"city":"北京","days":5}（days 为 1~7）。由客户端查询真实天气，勿编造气温数据。`
-    );
-  }
-
-  if (settings.calloutsAndAcademic) {
-    parts.push(
-      `【结构化排版】`,
-      `重要提示可使用引用提示块：首行写 > [!NOTE]（或 TIP、IMPORTANT、WARNING、CAUTION）。`,
-      `数学/理论内容可使用学术环境块：以 ::: theorem 可选标题 开始，单独一行 ::: 结束（支持 theorem、lemma、definition、proof、proposition、corollary）。`
-    );
-  }
-
   if (settings.customProtocol && settings.customProtocol.trim()) {
     parts.push(`【附加呈现偏好】\n${settings.customProtocol.trim()}`);
   }
-
   return parts.join('\n');
 }
 
@@ -123,10 +88,15 @@ const widgetsByToken = new Map();
 const allWidgets = new Set();
 let routerInstalled = false;
 let onWidgetSendCallback = null;
+let onWidgetPayloadCallback = null;
 let onOpenArtifactCallback = null;
 
 export function setWidgetSendHandler(fn) {
   onWidgetSendCallback = fn;
+}
+
+export function setWidgetPayloadHandler(fn) {
+  onWidgetPayloadCallback = fn;
 }
 
 export function setOpenArtifactHandler(fn) {
@@ -161,6 +131,18 @@ function ensureWidgetRouter() {
       if (typeof onWidgetSendCallback === 'function') {
         onWidgetSendCallback(data.text.slice(0, 8000), settings.widgetSendMode);
       }
+    } else if (data.type === 'sendPayload' && data.payload && typeof data.payload === 'object') {
+      const settings = loadEnhanceSettings();
+      const payload = {
+        type: String(data.payload.type || 'widget_payload').slice(0, 64),
+        summary: String(data.payload.summary || '').slice(0, 240),
+        data: data.payload.data ?? {},
+      };
+      if (typeof onWidgetPayloadCallback === 'function') {
+        onWidgetPayloadCallback(payload, settings.widgetSendMode);
+      } else if (typeof onWidgetSendCallback === 'function') {
+        onWidgetSendCallback(`[组件回传 ${payload.type}] ${payload.summary}\n\`\`\`json\n${JSON.stringify(payload.data, null, 2)}\n\`\`\``, settings.widgetSendMode);
+      }
     }
   });
 }
@@ -188,6 +170,13 @@ function buildWidgetSrcDoc(code, token, isDark) {
         if(now-lastS<1000)return false;
         if(now-lastG>5000)return false;
         lastS=now;post({type:'sendMessage',text:String(t||'')});return true;
+      },
+      sendPayload:function(p){
+        var now=Date.now();
+        if(now-lastS<800)return false;
+        if(now-lastG>5000)return false;
+        if(!p||typeof p!=='object')return false;
+        lastS=now;post({type:'sendPayload',payload:p});return true;
       },
       onThemeChange:function(cb){window.addEventListener('dsui:theme',function(e){try{cb(e.detail);}catch(_){}});}
     };
@@ -372,15 +361,19 @@ function mountImageBlock(pre, raw) {
   gallery.append(placeholder);
   pre.replaceWith(gallery);
 
-  fetchWikimediaImages(req.query, req.count).then((images) => {
+  fetchWikimediaImages(req.query, Math.min(8, req.count + 4)).then((pool) => {
     gallery.innerHTML = '';
-    if (!images.length) {
+    if (!pool.length) {
       gallery.remove();
       return;
     }
-    for (const imgInfo of images) {
+    let cursor = req.count;
+    const shown = pool.slice(0, req.count);
+    const renderCard = (imgInfo) => {
+      const box = document.createElement('div');
+      box.className = 'qai-image-card';
+
       const a = document.createElement('a');
-      a.className = 'qai-image-card';
       a.href = imgInfo.href;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
@@ -392,15 +385,40 @@ function mountImageBlock(pre, raw) {
       img.loading = 'lazy';
       img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
-      img.onerror = () => a.remove();
+      img.onerror = () => box.remove();
 
+      const foot = document.createElement('div');
+      foot.className = 'qai-image-foot';
       const cap = document.createElement('span');
       cap.className = 'qai-image-caption';
-      cap.textContent = imgInfo.title.replace(/\.[^.]+$/, '').slice(0, 40) + ' ↗';
+      cap.textContent = imgInfo.title.replace(/\.[^.]+$/, '').slice(0, 34) + ' ↗';
 
-      a.append(img, cap);
-      gallery.append(a);
-    }
+      const swapBtn = document.createElement('button');
+      swapBtn.type = 'button';
+      swapBtn.className = 'qai-image-swap-btn';
+      swapBtn.title = '这张不对？换一张或通知 AI 换词重搜';
+      swapBtn.textContent = '换一张';
+      swapBtn.onclick = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (cursor < pool.length) {
+          const next = pool[cursor++];
+          box.replaceWith(renderCard(next));
+        } else if (typeof onWidgetPayloadCallback === 'function') {
+          onWidgetPayloadCallback({
+            type: 'image_replace',
+            summary: `配图「${imgInfo.title.slice(0, 30)}」不够贴切，请更换更精准的英文检索词重新配图`,
+            data: { query: req.query, rejected_title: imgInfo.title },
+          }, loadEnhanceSettings().widgetSendMode);
+        }
+      };
+
+      a.append(img);
+      foot.append(cap, swapBtn);
+      box.append(a, foot);
+      return box;
+    };
+    for (const imgInfo of shown) gallery.append(renderCard(imgInfo));
   });
   return true;
 }
@@ -545,20 +563,34 @@ function mountWeatherBlock(pre, raw) {
       const geo = await fetch(geoUrl, { signal: AbortSignal.timeout(8000) }).then((r) => r.json());
       const place = geo?.results?.[0];
       if (!place) throw new Error('未找到该城市');
-      const wxUrl = `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=${req.days}`;
+      const wxUrl = `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=${req.days}`;
       const wx = await fetch(wxUrl, { signal: AbortSignal.timeout(8000) }).then((r) => r.json());
       const [label, icon] = weatherInfo(wx.current?.weather_code);
       const cityName = place.name || req.city;
       const curTemp = Math.round(wx.current?.temperature_2m ?? 0);
+      const feelsLike = Math.round(wx.current?.apparent_temperature ?? curTemp);
       const humidity = Math.round(wx.current?.relative_humidity_2m ?? 0);
       const wind = Math.round(wx.current?.wind_speed_10m ?? 0);
+
+      // 回读通道：将客户端查到的真实天气数值写入全局缓存，供后续对话上下文读取
+      window.__qaiWidgetState = window.__qaiWidgetState || { weather: {} };
+      window.__qaiWidgetState.weather[cityName] = {
+        city: cityName,
+        label,
+        temp_c: wx.current?.temperature_2m,
+        feels_like_c: wx.current?.apparent_temperature,
+        humidity_pct: wx.current?.relative_humidity_2m,
+        wind_kmh: wx.current?.wind_speed_10m,
+        daily: wx.daily,
+        fetched_at: new Date().toISOString(),
+      };
 
       card.innerHTML = '';
       const head = document.createElement('div');
       head.className = 'qai-weather-head';
       head.innerHTML = `<div><div class="qai-weather-city">${icon}<span></span></div><div class="qai-weather-meta"></div></div><div class="qai-weather-temp"></div>`;
       head.querySelector('.qai-weather-city span').textContent = cityName;
-      head.querySelector('.qai-weather-meta').textContent = `${label} · 湿度 ${humidity}% · 风速 ${wind} km/h`;
+      head.querySelector('.qai-weather-meta').textContent = `${label} · 体感 ${feelsLike}°C · 湿度 ${humidity}% · 风速 ${wind} km/h`;
       head.querySelector('.qai-weather-temp').textContent = `${curTemp}°C`;
       card.append(head);
 
@@ -1036,9 +1068,14 @@ export async function fetchSharedConversationUrl(rawUrl, proxyBase = '') {
  * 8. 联网搜索辅助（支持自定义 Search API / Tavily / Serper / SearXNG）
  * ============================================================================ */
 
-export async function performWebSearch(query, { apiUrl = '', apiKey = '', provider = 'auto', modelBaseUrl = '', modelApiKey = '' } = {}, signal) {
-  const q = String(query || '').trim();
+export async function performWebSearch(query, { apiUrl = '', apiKey = '', provider = 'auto', modelBaseUrl = '', modelApiKey = '', freshness = '', domains = [], k = 6 } = {}, signal) {
+  let q = String(query || '').trim();
   if (!q) return [];
+  const limit = Math.max(1, Math.min(10, Number(k) || 6));
+  const domainList = Array.isArray(domains) ? domains.map((d) => String(d || '').trim()).filter(Boolean) : [];
+  if (domainList.length && !/\bsite:/i.test(q)) {
+    q = `${q} (${domainList.slice(0, 3).map((d) => `site:${d}`).join(' OR ')})`;
+  }
   const endpoint = String(apiUrl || '').trim();
 
   // 1) 未配置第三方搜索 API，且当前连接的是 DeepSeek 官方 API 时：优先直连 DeepSeek 官方 Search API (/v1/tools/search)
@@ -1050,16 +1087,17 @@ export async function performWebSearch(query, { apiUrl = '', apiKey = '', provid
           'Content-Type': 'application/json',
           Authorization: `Bearer ${modelApiKey}`,
         },
-        body: JSON.stringify({ query: q, count: 6, need_content: false }),
+        body: JSON.stringify({ query: q, count: limit, need_content: false, ...(freshness ? { freshness } : {}) }),
         signal: signal || AbortSignal.timeout(12000),
       });
       if (dsRes.ok) {
         const dsData = await dsRes.json();
         const items = dsData?.results || dsData?.data?.results || dsData?.web_pages || dsData?.items || [];
-        const mapped = items.slice(0, 6).map((r) => ({
+        const mapped = items.slice(0, limit).map((r) => ({
           title: r.title || r.name || r.url || r.link || '网页结果',
           url: r.url || r.link || '',
           snippet: String(r.snippet || r.summary || r.content || r.description || '').slice(0, 280),
+          date: r.published_date || r.date || r.published_at || '',
           source: 'DeepSeek Search',
         })).filter((r) => /^https?:\/\//i.test(r.url));
         if (mapped.length) return mapped;
@@ -1071,13 +1109,14 @@ export async function performWebSearch(query, { apiUrl = '', apiKey = '', provid
 
   // 2) 无自定义 Search API 时：使用免 Key、原生支持 CORS 的 Wikipedia 实时检索作为零配置兜底
   if (!endpoint) {
-    const lang = /[\u4e00-\u9fa5]/.test(q) ? 'zh' : 'en';
+    const cleanWikiQ = q.replace(/\s*\(site:[^)]+\)/gi, '').trim();
+    const lang = /[\u4e00-\u9fa5]/.test(cleanWikiQ) ? 'zh' : 'en';
     const wikiUrl = new URL('/w/api.php', `https://${lang}.wikipedia.org`);
     wikiUrl.search = new URLSearchParams({
       action: 'query',
       list: 'search',
-      srsearch: q,
-      srlimit: '5',
+      srsearch: cleanWikiQ,
+      srlimit: String(limit),
       format: 'json',
       origin: '*',
       utf8: '1',
@@ -1090,6 +1129,7 @@ export async function performWebSearch(query, { apiUrl = '', apiKey = '', provid
       title: h.title,
       url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(h.title.replace(/ /g, '_'))}`,
       snippet: String(h.snippet || '').replace(/<[^>]+>/g, '').trim(),
+      date: h.timestamp ? String(h.timestamp).slice(0, 10) : '',
       source: 'Wikipedia',
     }));
   }
@@ -1098,35 +1138,48 @@ export async function performWebSearch(query, { apiUrl = '', apiKey = '', provid
   let res;
 
   if (provider === 'tavily' || url.includes('tavily.com')) {
+    const daysMap = { day: 1, week: 7, month: 30, year: 365 };
     res = await fetch(endpoint, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ api_key: apiKey, query: q, search_depth: 'basic', max_results: 5 }),
+      body: JSON.stringify({
+        api_key: apiKey,
+        query: q,
+        search_depth: 'basic',
+        max_results: limit,
+        ...(daysMap[freshness] ? { days: daysMap[freshness] } : {}),
+        ...(domainList.length ? { include_domains: domainList } : {}),
+      }),
       signal,
     });
     if (!res.ok) throw new Error(`搜索请求失败 (${res.status})`);
     const data = await res.json();
-    return (data.results || []).slice(0, 5).map((r) => ({
+    return (data.results || []).slice(0, limit).map((r) => ({
       title: r.title || r.url,
       url: r.url,
       snippet: (r.content || '').slice(0, 260),
+      date: r.published_date || '',
+      source: 'Tavily',
     }));
   }
 
   if (provider === 'serper' || url.includes('serper.dev')) {
     if (apiKey) headers['X-API-KEY'] = apiKey;
+    const tbsMap = { day: 'qdr:d', week: 'qdr:w', month: 'qdr:m', year: 'qdr:y' };
     res = await fetch(endpoint, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ q, num: 5 }),
+      body: JSON.stringify({ q, num: limit, ...(tbsMap[freshness] ? { tbs: tbsMap[freshness] } : {}) }),
       signal,
     });
     if (!res.ok) throw new Error(`搜索请求失败 (${res.status})`);
     const data = await res.json();
-    return (data.organic || []).slice(0, 5).map((r) => ({
+    return (data.organic || []).slice(0, limit).map((r) => ({
       title: r.title || r.link,
       url: r.link,
       snippet: (r.snippet || '').slice(0, 260),
+      date: r.date || '',
+      source: 'Serper',
     }));
   }
 
@@ -1134,14 +1187,17 @@ export async function performWebSearch(query, { apiUrl = '', apiKey = '', provid
   const target = new URL(endpoint);
   if (!target.searchParams.has('q')) target.searchParams.set('q', q);
   if (!target.searchParams.has('format')) target.searchParams.set('format', 'json');
+  if (freshness && !target.searchParams.has('time_range')) target.searchParams.set('time_range', freshness);
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
   res = await fetch(target.href, { headers, signal });
   if (!res.ok) throw new Error(`搜索请求失败 (${res.status})`);
   const data = await res.json();
   const list = data.results || data.organic || data.items || [];
-  return list.slice(0, 5).map((r) => ({
+  return list.slice(0, limit).map((r) => ({
     title: r.title || r.url || r.link,
     url: r.url || r.link || '',
     snippet: (r.content || r.snippet || r.description || '').slice(0, 260),
+    date: r.publishedDate || r.date || '',
+    source: 'Search API',
   }));
 }

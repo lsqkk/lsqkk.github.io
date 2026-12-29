@@ -173,6 +173,12 @@ const settingsTabs: TabGroup = {
             <div id="model-switcher-menu" class="model-switcher-menu" hidden></div>
           </div>
 
+          <!-- Chat / Work 双模式切换 -->
+          <div id="agent-mode-switch" class="segmented-switch segmented-sm qai-mode-switch" role="group" aria-label="Agent 模式">
+            <button type="button" class="seg-btn" data-agent-mode="chat" title="Chat 轻量模式：基础文档、计算、时间天气、记忆与联网搜索，响应更快">Chat</button>
+            <button type="button" class="seg-btn active" data-agent-mode="work" title="Work 工作模式：全套闭环工具（代码沙箱、增量编辑与校验、网页抓取、长任务检查点、人工确认门）">Work</button>
+          </div>
+
           <h1 id="chat-title" title="双击重命名会话">新会话</h1>
         </div>
 
@@ -198,6 +204,19 @@ const settingsTabs: TabGroup = {
           <div id="context-bar-fill" class="context-bar-fill"></div>
         </div>
       </header>
+
+      <!-- 长任务检查点状态条 -->
+      <div id="qai-job-bar" class="qai-job-bar" hidden>
+        <div class="qai-job-bar-info">
+          <span class="qai-job-badge" id="qai-job-status-badge">进行中</span>
+          <strong id="qai-job-goal"></strong>
+          <span id="qai-job-progress" class="qai-job-progress"></span>
+        </div>
+        <div class="qai-job-bar-actions">
+          <button type="button" id="qai-job-resume-btn" class="qai-file-fmt-btn">继续执行</button>
+          <button type="button" id="qai-job-dismiss-btn" class="icon-btn icon-btn-xs" title="隐藏任务条">✕</button>
+        </div>
+      </div>
 
       <!-- 对话内容流 -->
       <div id="chat-history"></div>
@@ -340,12 +359,39 @@ const settingsTabs: TabGroup = {
   <!-- ===== 会话任务弹窗 ===== -->
   <dialog id="qai-checkpoint" aria-labelledby="qai-checkpoint-title">
     <form method="dialog">
-      <h2 id="qai-checkpoint-title">会话任务</h2>
-      <p>记录目标、当前进度和下一步。任务备注随会话保存在本机，每轮作为上下文发送给模型。</p>
-      <textarea id="qai-checkpoint-text" maxlength="2400" rows="7" aria-label="会话任务备注" placeholder="目标&#10;已完成&#10;下一步"></textarea>
+      <h2 id="qai-checkpoint-title">会话任务与待办</h2>
+      <p>记录目标、结构化待办与下一步进度。待办与备注随会话保存，AI 可通过 <code>todo_*</code> 工具读写与勾选。</p>
+      <div id="qai-todo-list-view" class="qai-todo-list-view"></div>
+      <textarea id="qai-checkpoint-text" maxlength="2400" rows="5" aria-label="会话任务备注" placeholder="补充目标或检查点备注…"></textarea>
       <div class="btn-row" style="justify-content:flex-end"><button type="submit" value="cancel" class="secondary-btn">取消</button><button type="submit" value="save" class="primary-btn">保存任务</button></div>
     </form>
   </dialog>
+
+  <!-- ===== 人类确认门弹窗 (Confirm Gate) ===== -->
+  <div id="confirm-gate-modal" class="modal">
+    <div class="modal-content modal-lg confirm-gate-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span id="confirm-gate-badge" class="confirm-gate-badge">需要确认</span>
+          <h3 id="confirm-gate-title">确认操作</h3>
+        </div>
+        <button class="modal-close icon-btn" id="confirm-gate-close" type="button" aria-label="拒绝并关闭">✕</button>
+      </div>
+      <div class="tab-content" style="display:block">
+        <p class="help-text" id="confirm-gate-hint" style="margin-bottom:10px">AI 请求执行以下操作，请审核预览内容。若允许编辑，可直接修改后再批准执行。</p>
+        <pre id="confirm-gate-preview" class="confirm-gate-preview"></pre>
+        <textarea id="confirm-gate-editor" class="confirm-gate-editor" rows="8" hidden></textarea>
+        <div class="input-group" style="margin-top:10px;margin-bottom:0">
+          <label>附言或拒绝原因（可选）</label>
+          <input type="text" id="confirm-gate-note" placeholder="例如：把交付周期改成 2 周再执行 / 暂不删除">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="confirm-gate-reject" class="secondary-btn">拒绝</button>
+        <button type="button" id="confirm-gate-approve" class="primary-btn">批准执行</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ===== 系统设置弹窗（纵向左侧导航，参考 DeepSeek / ChatGPT） ===== -->
   <div id="settings-modal" class="modal">

@@ -1,9 +1,11 @@
 import remoteImport from './_remote-import.js';
 import terminalHttp from './_terminal-http.js';
+import qaiFetch from './_qai-fetch.js';
 
 const handlers = new Map([
     ['remote-import', remoteImport],
-    ['terminal-http', terminalHttp]
+    ['terminal-http', terminalHttp],
+    ['qai-fetch', qaiFetch]
 ]);
 
 export default function handler(req, res) {
