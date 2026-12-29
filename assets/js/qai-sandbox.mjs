@@ -1,17 +1,24 @@
 /**
  * Q-AI 浏览器端隔离代码沙箱 (JS + Python/Pyodide Web Worker)
- * 安全约束：
+ * 安全与能力特性：
  * 1. 独立 Blob Web Worker，无 DOM 访问权限，硬超时直接 worker.terminate() 彻底中止死循环
- * 2. network=false（执行用户代码前彻底禁用 fetch / XMLHttpRequest / WebSocket / EventSource / sendBeacon）
- * 3. 临时内存虚拟文件系统，执行结束立即销毁 Worker，仅回传截断后的 stdout/stderr、富表格与新生成的文件产物
- * 4. 优雅降级：环境不支持 Worker 或离线无法加载 Pyodide 时，返回结构化 SANDBOX_UNAVAILABLE 与可执行代码卡片信息
+ * 2. 统一工作区 VFS 挂载：JS fs 与 Python /work 双向互通，完整支持文本与二进制字节流 (Uint8Array / bytes)
+ * 3. 显式二进制导出：JS outputFile(name, data, mime) / outputChart(spec) 与 Python output_file(name, data, mime)
+ * 4. Python 生态增强：自动识别内置科学包 (numpy/pandas/scipy/matplotlib/scikit-learn/pillow/sympy 等) + 启动期 micropip 自动安装白名单文档库 (openpyxl/python-docx/python-pptx/pypdf/reportlab 等)，包加载完成后立即断网隔离
+ * 5. matplotlib 自动尝试加载中文字体并修复负号显示
  */
 
 const MAX_STDOUT_CHARS = 12_000;
 const MAX_STDERR_CHARS = 6_000;
 const MAX_TABLE_ROWS = 50;
-const MAX_ARTIFACT_BYTES = 250_000;
+const MAX_TEXT_ARTIFACT_BYTES = 400_000;
+const MAX_BINARY_ARTIFACT_BYTES = 4 * 1024 * 1024;
 const PYODIDE_CDN = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
+// 轻量可跨域中文字体 TTF 源（仅在 matplotlib 加载时于启动阶段尝试，4s 超时，离线静默降级）
+const CJK_FONT_URLS = [
+  'https://cdn.jsdelivr.net/gh/googlefonts/noto-cjk@main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf',
+  'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.0.18/files/noto-sans-sc-chinese-simplified-400-normal.woff',
+];
 
 function truncateText(text, limit) {
   const s = String(text || '');
@@ -39,17 +46,134 @@ function buildJsWorkerSource() {
       }
     } catch {}
 
+    const __MIME_BY_EXT = {
+      zip: 'application/zip',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      pdf: 'application/pdf',
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      webp: 'image/webp',
+      gif: 'image/gif',
+      svg: 'image/svg+xml',
+      csv: 'text/csv;charset=utf-8',
+      json: 'application/json;charset=utf-8',
+      html: 'text/html;charset=utf-8',
+      md: 'text/markdown;charset=utf-8',
+      txt: 'text/plain;charset=utf-8',
+      bin: 'application/octet-stream',
+    };
+    const __BIN_EXTS = new Set(['zip','xlsx','docx','pptx','pdf','png','jpg','jpeg','webp','gif','bin','gz','tar','wasm','mp3','wav','mp4','ico']);
+    const __enc = new TextEncoder();
+    const __dec = new TextDecoder('utf-8', { fatal: false });
+
+    function __inferMime(name, explicit) {
+      if (explicit && typeof explicit === 'string' && explicit.includes('/')) return explicit;
+      const ext = (String(name || '').split('.').pop() || '').toLowerCase();
+      return __MIME_BY_EXT[ext] || 'application/octet-stream';
+    }
+    function __u8ToB64(u8) {
+      let bin = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < u8.length; i += chunk) {
+        bin += String.fromCharCode(...u8.subarray(i, i + chunk));
+      }
+      return btoa(bin);
+    }
+    function __b64ToU8(b64) {
+      const bin = atob(String(b64 || ''));
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+    function __toBytes(data) {
+      if (data instanceof Uint8Array) return data;
+      if (data instanceof ArrayBuffer) return new Uint8Array(data);
+      if (ArrayBuffer.isView(data)) return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+      return null;
+    }
+    function __buildSvgChart(spec = {}) {
+      const type = ['bar', 'line', 'pie'].includes(spec.type) ? spec.type : 'bar';
+      const title = String(spec.title || '图表');
+      const unit = String(spec.unit || '');
+      const labels = Array.isArray(spec.labels) ? spec.labels.slice(0, 20) : [];
+      const values = Array.isArray(spec.values) ? spec.values.slice(0, labels.length).map((v) => Number(v) || 0) : [];
+      if (!labels.length || !values.length) throw new Error('render_chart 需要非空的 labels 和 values 数组');
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const W = 640, H = 340;
+      const palette = ['#2563eb', '#16a34a', '#d97706', '#7c3aed', '#db2777', '#0891b2', '#ea580c', '#4f46e5'];
+      const maxVal = Math.max(...values.map((v) => Math.abs(v)), 1);
+      if (type === 'pie') {
+        const sum = values.reduce((a, b) => a + Math.max(0, b), 0) || 1;
+        let angle = -Math.PI / 2;
+        const cx = 190, cy = 185, r = 105;
+        const slices = [], legends = [];
+        values.forEach((v, i) => {
+          const val = Math.max(0, v);
+          const frac = val / sum;
+          const next = angle + frac * Math.PI * 2;
+          const x1 = cx + r * Math.cos(angle), y1 = cy + r * Math.sin(angle);
+          const x2 = cx + r * Math.cos(next), y2 = cy + r * Math.sin(next);
+          const color = palette[i % palette.length];
+          slices.push('<path d="M ' + cx + ' ' + cy + ' L ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' A ' + r + ' ' + r + ' 0 ' + (frac > 0.5 ? 1 : 0) + ' 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + ' Z" fill="' + color + '"/>');
+          const ly = 72 + i * 24;
+          if (i < 10) legends.push('<rect x="340" y="' + (ly - 10) + '" width="12" height="12" rx="3" fill="' + color + '"/><text x="358" y="' + ly + '" font-size="12" fill="currentColor">' + esc(labels[i]) + ' · ' + val + esc(unit) + ' (' + (frac * 100).toFixed(1) + '%)</text>');
+          angle = next;
+        });
+        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;font-family:\\'Microsoft YaHei UI\\',\\'PingFang SC\\',sans-serif;color:#18181b;background:#ffffff;border-radius:10px"><text x="24" y="34" font-size="16" font-weight="700" fill="currentColor">' + esc(title) + '</text>' + slices.join('') + legends.join('') + '</svg>';
+      }
+      const padL = 56, padR = 24, padT = 56, padB = 52;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const stepX = plotW / Math.max(1, labels.length);
+      const grid = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+        const y = padT + plotH * (1 - t);
+        const val = (maxVal * t).toFixed(maxVal >= 100 ? 0 : 1);
+        return '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="#e5e7eb" stroke-dasharray="3,3"/><text x="' + (padL - 8) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#6b7280">' + val + '</text>';
+      }).join('');
+      let series = '';
+      if (type === 'line') {
+        const pts = values.map((v, i) => ({ x: padL + stepX * (i + 0.5), y: padT + plotH * (1 - Math.max(0, v) / maxVal), v }));
+        series = '<polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="' + pts.map((p) => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ') + '"/>'
+          + pts.map((p) => '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" fill="#2563eb"/><text x="' + p.x.toFixed(1) + '" y="' + (p.y - 8).toFixed(1) + '" text-anchor="middle" font-size="11" fill="#18181b">' + p.v + esc(unit) + '</text>').join('');
+      } else {
+        const barW = Math.max(12, Math.min(44, stepX * 0.58));
+        series = values.map((v, i) => {
+          const num = Math.max(0, v);
+          const h = (num / maxVal) * plotH;
+          const x = padL + stepX * i + (stepX - barW) / 2;
+          const y = padT + plotH - h;
+          const color = palette[i % palette.length];
+          return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="4" fill="' + color + '"/><text x="' + (x + barW / 2).toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle" font-size="11" fill="#18181b">' + num + esc(unit) + '</text>';
+        }).join('');
+      }
+      const xLabels = labels.map((l, i) => '<text x="' + (padL + stepX * (i + 0.5)).toFixed(1) + '" y="' + (H - 22) + '" text-anchor="middle" font-size="11.5" fill="#52525b">' + esc(String(l).slice(0, 10)) + '</text>').join('');
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;font-family:\\'Microsoft YaHei UI\\',\\'PingFang SC\\',sans-serif;color:#18181b;background:#ffffff;border-radius:10px"><text x="24" y="34" font-size="16" font-weight="700" fill="currentColor">' + esc(title) + (unit ? ' (' + esc(unit) + ')' : '') + '</text>' + grid + series + xLabels + '</svg>';
+    }
+
     self.onmessage = async (event) => {
       const { code, stdin = '', files = {} } = event.data || {};
       const t0 = performance.now();
       const stdoutChunks = [];
       const stderrChunks = [];
       const tables = [];
-      const vfs = Object.assign(Object.create(null), files);
+      const images = [];
+      // 统一 VFS 条目：{ is_binary: boolean, text?: string, bytes?: Uint8Array, mime: string }
+      const vfs = Object.create(null);
+      for (const [name, entry] of Object.entries(files || {})) {
+        if (entry && typeof entry === 'object' && entry.is_binary) {
+          vfs[name] = { is_binary: true, bytes: __b64ToU8(entry.base64 || ''), mime: __inferMime(name, entry.mime) };
+        } else {
+          const text = typeof entry === 'string' ? entry : String(entry?.content ?? '');
+          vfs[name] = { is_binary: false, text, mime: __inferMime(name, entry?.mime) };
+        }
+      }
       const writtenFiles = new Set();
 
       const fmtArg = (v) => {
         if (typeof v === 'string') return v;
+        if (v instanceof Uint8Array) return 'Uint8Array(' + v.length + ')';
         try { return JSON.stringify(v); } catch { return String(v); }
       };
 
@@ -58,44 +182,103 @@ function buildJsWorkerSource() {
         info: (...args) => stdoutChunks.push(args.map(fmtArg).join(' ')),
         warn: (...args) => stderrChunks.push('[warn] ' + args.map(fmtArg).join(' ')),
         error: (...args) => stderrChunks.push('[error] ' + args.map(fmtArg).join(' ')),
-        table: (rows) => pushTable(rows, 'console.table'),
+        table: (rows, title) => pushTable(rows, title || 'console.table'),
       };
+
+      function normalizeTableTitle(title) {
+        if (typeof title === 'string' && title.trim()) return title.trim().slice(0, 80);
+        if (title && typeof title === 'object') {
+          const candidate = title.title || title.name || title.label || title.caption;
+          if (typeof candidate === 'string' && candidate.trim()) return candidate.trim().slice(0, 80);
+        }
+        return '表格结果';
+      }
 
       function pushTable(rows, title = '表格结果') {
         if (!Array.isArray(rows) || !rows.length) return;
+        const safeTitle = normalizeTableTitle(title);
         const first = rows[0];
         if (first && typeof first === 'object' && !Array.isArray(first)) {
           const cols = [...new Set(rows.slice(0, 50).flatMap((r) => (r && typeof r === 'object' ? Object.keys(r) : [])))].slice(0, 24);
           const dataRows = rows.slice(0, ${MAX_TABLE_ROWS}).map((r) => cols.map((c) => r?.[c] ?? ''));
-          tables.push({ title, columns: cols, rows: dataRows, total_rows: rows.length, truncated: rows.length > ${MAX_TABLE_ROWS} });
+          tables.push({ title: safeTitle, columns: cols, rows: dataRows, total_rows: rows.length, truncated: rows.length > ${MAX_TABLE_ROWS} });
         } else if (Array.isArray(first)) {
           const cols = first.map((_, idx) => 'col_' + (idx + 1));
           const dataRows = rows.slice(0, ${MAX_TABLE_ROWS}).map((r) => Array.isArray(r) ? r.slice(0, 24) : [r]);
-          tables.push({ title, columns: cols, rows: dataRows, total_rows: rows.length, truncated: rows.length > ${MAX_TABLE_ROWS} });
+          tables.push({ title: safeTitle, columns: cols, rows: dataRows, total_rows: rows.length, truncated: rows.length > ${MAX_TABLE_ROWS} });
         }
+      }
+
+      function writeVfsEntry(name, content, mimeOverride = '') {
+        const key = String(name || '').replace(/^\\/+/, '').slice(0, 120);
+        if (!key) throw new Error('文件名无效');
+        const ext = (key.split('.').pop() || '').toLowerCase();
+        const bytes = __toBytes(content);
+        if (bytes) {
+          if (bytes.length > ${MAX_BINARY_ARTIFACT_BYTES}) {
+            throw new Error('写入二进制文件超过单文件大小上限 (${MAX_BINARY_ARTIFACT_BYTES} 字节)');
+          }
+          const mime = __inferMime(key, mimeOverride);
+          vfs[key] = { is_binary: true, bytes: new Uint8Array(bytes), mime };
+          writtenFiles.add(key);
+          return { filename: key, bytes: bytes.length, mime, is_binary: true };
+        }
+        const text = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+        if (text.length > ${MAX_TEXT_ARTIFACT_BYTES}) {
+          throw new Error('写入文本文件超过单文件大小上限 (${MAX_TEXT_ARTIFACT_BYTES} 字符)');
+        }
+        const mime = __inferMime(key, mimeOverride);
+        const isBin = __BIN_EXTS.has(ext) && !mime.startsWith('text/') && mime !== 'image/svg+xml';
+        if (isBin) {
+          const u8 = __enc.encode(text);
+          vfs[key] = { is_binary: true, bytes: u8, mime };
+          writtenFiles.add(key);
+          return { filename: key, bytes: u8.length, mime, is_binary: true };
+        }
+        vfs[key] = { is_binary: false, text, mime };
+        writtenFiles.add(key);
+        return { filename: key, chars: text.length, mime, is_binary: false };
       }
 
       const fs = {
         list: () => Object.keys(vfs),
         exists: (name) => Object.prototype.hasOwnProperty.call(vfs, String(name)),
-        readFile: (name) => {
+        stat: (name) => {
+          const key = String(name);
+          if (!Object.prototype.hasOwnProperty.call(vfs, key)) throw new Error('ENOENT: 工作区中不存在文件 ' + key);
+          const item = vfs[key];
+          return { filename: key, is_binary: item.is_binary, mime: item.mime, size: item.is_binary ? item.bytes.length : item.text.length };
+        },
+        readBytes: (name) => {
+          const key = String(name);
+          if (!Object.prototype.hasOwnProperty.call(vfs, key)) throw new Error('ENOENT: 工作区中不存在文件 ' + key);
+          const item = vfs[key];
+          return item.is_binary ? new Uint8Array(item.bytes) : __enc.encode(item.text);
+        },
+        readFile: (name, encoding = 'utf8') => {
           const key = String(name);
           if (!Object.prototype.hasOwnProperty.call(vfs, key)) {
             throw new Error('ENOENT: 工作区中不存在文件 ' + key);
           }
-          return vfs[key];
-        },
-        writeFile: (name, content) => {
-          const key = String(name).replace(/^\\/+/, '').slice(0, 120);
-          if (!key) throw new Error('文件名无效');
-          const text = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
-          if (text.length > ${MAX_ARTIFACT_BYTES}) {
-            throw new Error('写入文件超过单文件大小上限 (${MAX_ARTIFACT_BYTES} 字符)');
+          const item = vfs[key];
+          if (encoding === 'binary' || encoding === 'bytes') {
+            return item.is_binary ? new Uint8Array(item.bytes) : __enc.encode(item.text);
           }
-          vfs[key] = text;
-          writtenFiles.add(key);
-          return { filename: key, chars: text.length };
+          if (encoding === 'base64') {
+            return __u8ToB64(item.is_binary ? item.bytes : __enc.encode(item.text));
+          }
+          return item.is_binary ? __dec.decode(item.bytes) : item.text;
         },
+        writeFile: (name, content, opts) => writeVfsEntry(name, content, typeof opts === 'string' ? opts : opts?.mime),
+      };
+
+      const outputFile = (name, data, mime = '') => writeVfsEntry(name, data, mime);
+      const outputChart = (spec) => {
+        const svg = __buildSvgChart(spec);
+        const slug = String(spec?.filename || spec?.title || 'chart').replace(/[^\\w\\u4e00-\\u9fa5.-]+/g, '-').slice(0, 48) || 'chart';
+        const filename = slug.endsWith('.svg') ? slug : slug + '.svg';
+        writeVfsEntry(filename, svg, 'image/svg+xml');
+        return { filename, mime: 'image/svg+xml', chars: svg.length };
       };
 
       const stdinLines = String(stdin || '').split(/\\r?\\n/);
@@ -107,8 +290,8 @@ function buildJsWorkerSource() {
       let returnValue = undefined;
       try {
         const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
-        const fn = new AsyncFunction('console', 'fs', 'stdin', 'readStdin', 'readLine', 'outputTable', code);
-        returnValue = await fn(sandboxConsole, fs, String(stdin || ''), readStdin, readLine, pushTable);
+        const fn = new AsyncFunction('console', 'fs', 'stdin', 'readStdin', 'readLine', 'outputTable', 'outputFile', 'outputChart', 'render_chart', code);
+        returnValue = await fn(sandboxConsole, fs, String(stdin || ''), readStdin, readLine, pushTable, outputFile, outputChart, outputChart);
         if (Array.isArray(returnValue) && returnValue.length && typeof returnValue[0] === 'object' && !tables.length) {
           pushTable(returnValue, '返回值表格');
         } else if (returnValue !== undefined && !stdoutChunks.length) {
@@ -121,7 +304,20 @@ function buildJsWorkerSource() {
 
       const artifacts = [];
       for (const name of writtenFiles) {
-        artifacts.push({ filename: name, content: vfs[name] });
+        const item = vfs[name];
+        if (!item) continue;
+        if (item.is_binary) {
+          const dataUrl = 'data:' + item.mime + ';base64,' + __u8ToB64(item.bytes);
+          artifacts.push({ filename: name, is_binary: true, mime: item.mime, byte_length: item.bytes.length, data_url: dataUrl });
+          if (/^image\\/(png|jpeg|webp|gif)$/i.test(item.mime)) {
+            images.push({ filename: name, mime: item.mime, data_url: dataUrl });
+          }
+        } else {
+          artifacts.push({ filename: name, is_binary: false, mime: item.mime, content: item.text });
+          if (/\\.svg$/i.test(name) || item.mime === 'image/svg+xml') {
+            images.push({ filename: name, mime: 'image/svg+xml', data_url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(item.text) });
+          }
+        }
       }
 
       __origPostMessage({
@@ -130,6 +326,7 @@ function buildJsWorkerSource() {
         stderr: stderrChunks.join('\\n'),
         tables,
         artifacts,
+        images,
         duration_ms: Math.round(performance.now() - t0),
       });
     };
@@ -141,6 +338,83 @@ function buildPythonWorkerSource() {
     'use strict';
     const __origPostMessage = self.postMessage.bind(self);
     const __blockedNet = () => { throw new Error('NETWORK_DISABLED: Python 沙箱已封锁网络访问。'); };
+    const __CJK_FONT_URLS = ${JSON.stringify(CJK_FONT_URLS)};
+
+    const __PYODIDE_BUILTIN_MAP = {
+      numpy: 'numpy',
+      pandas: 'pandas',
+      scipy: 'scipy',
+      matplotlib: 'matplotlib',
+      sympy: 'sympy',
+      sklearn: 'scikit-learn',
+      'scikit-learn': 'scikit-learn',
+      PIL: 'pillow',
+      pillow: 'pillow',
+      bs4: 'beautifulsoup4',
+      beautifulsoup4: 'beautifulsoup4',
+      yaml: 'pyyaml',
+      pyyaml: 'pyyaml',
+      lxml: 'lxml',
+      networkx: 'networkx',
+      statsmodels: 'statsmodels',
+      regex: 'regex',
+      jsonschema: 'jsonschema',
+      micropip: 'micropip',
+    };
+
+    const __PYPI_WHITELIST_MAP = {
+      openpyxl: 'openpyxl',
+      xlsxwriter: 'XlsxWriter',
+      docx: 'python-docx',
+      'python-docx': 'python-docx',
+      pptx: 'python-pptx',
+      'python-pptx': 'python-pptx',
+      pypdf: 'pypdf',
+      reportlab: 'reportlab',
+      fpdf: 'fpdf2',
+      fpdf2: 'fpdf2',
+      markdown: 'markdown',
+      tabulate: 'tabulate',
+      jinja2: 'Jinja2',
+      chardet: 'chardet',
+      toml: 'toml',
+    };
+
+    const __MIME_BY_EXT = {
+      zip: 'application/zip',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      pdf: 'application/pdf',
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      webp: 'image/webp',
+      gif: 'image/gif',
+      svg: 'image/svg+xml',
+      csv: 'text/csv;charset=utf-8',
+      json: 'application/json;charset=utf-8',
+      html: 'text/html;charset=utf-8',
+      md: 'text/markdown;charset=utf-8',
+      txt: 'text/plain;charset=utf-8',
+      bin: 'application/octet-stream',
+    };
+    const __BIN_EXTS = new Set(['zip','xlsx','docx','pptx','pdf','png','jpg','jpeg','webp','gif','bin','gz','tar','wasm','mp3','wav','mp4','ico']);
+
+    function __u8ToB64(u8) {
+      let bin = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < u8.length; i += chunk) {
+        bin += String.fromCharCode(...u8.subarray(i, i + chunk));
+      }
+      return btoa(bin);
+    }
+    function __b64ToU8(b64) {
+      const bin = atob(String(b64 || ''));
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
 
     self.onmessage = async (event) => {
       const { code, stdin = '', files = {}, packages = [] } = event.data || {};
@@ -149,19 +423,68 @@ function buildPythonWorkerSource() {
         importScripts('${PYODIDE_CDN}pyodide.js');
         const pyodide = await loadPyodide({ indexURL: '${PYODIDE_CDN}' });
 
-        // 仅允许预加载用户声明或代码 import 到的内置 Pyodide 科学计算包（执行用户代码前完成，之后彻底断网）
-        const wanted = new Set(Array.isArray(packages) ? packages.filter((p) => /^[a-zA-Z0-9_-]{1,32}$/.test(p)) : []);
-        const autoPkgs = ['numpy', 'pandas', 'scipy', 'matplotlib', 'sympy'];
-        for (const pkg of autoPkgs) {
-          if (new RegExp('\\\\b(?:import|from)\\\\s+' + pkg + '\\\\b').test(code)) wanted.add(pkg);
+        // 1. 解析需要预加载的 Pyodide 内置包与 PyPI 纯 Python 白名单包
+        const builtinPkgs = new Set();
+        const pypiPkgs = new Set();
+        const addPkg = (raw) => {
+          const k = String(raw || '').trim();
+          if (!k || !/^[a-zA-Z0-9_.-]{1,40}$/.test(k)) return;
+          if (__PYODIDE_BUILTIN_MAP[k]) builtinPkgs.add(__PYODIDE_BUILTIN_MAP[k]);
+          else if (__PYPI_WHITELIST_MAP[k]) pypiPkgs.add(__PYPI_WHITELIST_MAP[k]);
+          else if (__PYODIDE_BUILTIN_MAP[k.toLowerCase()]) builtinPkgs.add(__PYODIDE_BUILTIN_MAP[k.toLowerCase()]);
+          else if (__PYPI_WHITELIST_MAP[k.toLowerCase()]) pypiPkgs.add(__PYPI_WHITELIST_MAP[k.toLowerCase()]);
+        };
+
+        for (const p of Array.isArray(packages) ? packages : []) addPkg(p);
+        for (const modName of Object.keys(__PYODIDE_BUILTIN_MAP)) {
+          if (new RegExp('(?:\\\\b(?:import|from)\\\\s+' + modName + '\\\\b|find_spec\\\\([\\x27"]' + modName + '[\\x27"]\\\\))').test(code)) {
+            addPkg(modName);
+          }
         }
-        if (wanted.size) {
-          await pyodide.loadPackage([...wanted]);
+        for (const modName of Object.keys(__PYPI_WHITELIST_MAP)) {
+          if (new RegExp('(?:\\\\b(?:import|from)\\\\s+' + modName + '\\\\b|find_spec\\\\([\\x27"]' + modName + '[\\x27"]\\\\))').test(code)) {
+            addPkg(modName);
+          }
         }
+
+        if (pypiPkgs.size) builtinPkgs.add('micropip');
+        if (builtinPkgs.size) {
+          await pyodide.loadPackage([...builtinPkgs]);
+        }
+        const installWarnings = [];
+        if (pypiPkgs.size) {
+          try {
+            const micropip = pyodide.pyimport('micropip');
+            await micropip.install([...pypiPkgs]);
+          } catch (e) {
+            installWarnings.push('[micropip] 部分扩展包安装失败: ' + (e?.message || String(e)));
+          }
+        }
+
+        // 2. 若加载了 matplotlib，在断网前尝试拉取中文字体并注册
+        let cjkFontPath = '';
+        if (builtinPkgs.has('matplotlib')) {
+          for (const fUrl of __CJK_FONT_URLS) {
+            try {
+              const resp = await fetch(fUrl, { signal: AbortSignal.timeout(4500) });
+              if (!resp.ok) continue;
+              const buf = new Uint8Array(await resp.arrayBuffer());
+              if (buf.byteLength > 20_000) {
+                const ext = fUrl.endsWith('.otf') ? '.otf' : fUrl.endsWith('.ttf') ? '.ttf' : '.woff';
+                if (ext === '.otf' || ext === '.ttf') {
+                  cjkFontPath = '/tmp/qai_cjk' + ext;
+                  pyodide.FS.writeFile(cjkFontPath, buf);
+                  break;
+                }
+              }
+            } catch {}
+          }
+        }
+
         // 通知宿主 Pyodide 环境已就绪，开始正式代码执行计时
         __origPostMessage({ phase: 'exec_start' });
 
-        // 加载完成后立即封锁 JS 网络 API（实现代码执行期无网隔离）
+        // 3. 启动阶段完成后立即封锁 JS 网络 API（代码执行期严格无网隔离）
         try {
           self.fetch = __blockedNet;
           self.XMLHttpRequest = function() { __blockedNet(); };
@@ -170,18 +493,26 @@ function buildPythonWorkerSource() {
           self.importScripts = __blockedNet;
         } catch {}
 
-        // 挂载输入文件到 /work
+        // 4. 挂载工作区全部文件到 /work（完整保留二进制与文本）
         try { pyodide.FS.mkdir('/work'); } catch {}
-        const initialMeta = new Map();
-        for (const [name, content] of Object.entries(files || {})) {
+        const initialSig = new Map();
+        for (const [name, entry] of Object.entries(files || {})) {
           const safeName = String(name).replace(/^\\/+/, '').replace(/\\//g, '_');
           const full = '/work/' + safeName;
-          pyodide.FS.writeFile(full, String(content ?? ''), { encoding: 'utf8' });
-          initialMeta.set(safeName, String(content ?? ''));
+          if (entry && typeof entry === 'object' && entry.is_binary) {
+            const u8 = __b64ToU8(entry.base64 || '');
+            pyodide.FS.writeFile(full, u8);
+            initialSig.set(safeName, 'bin:' + u8.length + ':' + (u8[0] || 0) + ':' + (u8[u8.length - 1] || 0));
+          } else {
+            const text = typeof entry === 'string' ? entry : String(entry?.content ?? '');
+            pyodide.FS.writeFile(full, text, { encoding: 'utf8' });
+            initialSig.set(safeName, 'txt:' + text.length + ':' + text.slice(0, 32));
+          }
         }
 
         pyodide.globals.set('__QAI_USER_CODE__', String(code || ''));
         pyodide.globals.set('__QAI_STDIN__', String(stdin || ''));
+        pyodide.globals.set('__QAI_CJK_FONT__', cjkFontPath);
 
         const wrapper = \`
 import io, os, sys, json, traceback
@@ -190,9 +521,36 @@ _stdout = io.StringIO()
 _stderr = io.StringIO()
 _orig_out, _orig_err, _orig_in = sys.stdout, sys.stderr, sys.stdin
 sys.stdout, sys.stderr, sys.stdin = _stdout, _stderr, io.StringIO(__QAI_STDIN__)
-_ns = {'__name__': '__main__'}
 _exit_code = 0
 _tables = []
+_explicit_outputs = {}
+
+def output_file(name, data, mime=None):
+    safe = str(name).lstrip('/').replace('/', '_')
+    path = '/work/' + safe
+    if isinstance(data, (bytes, bytearray, memoryview)):
+        with open(path, 'wb') as _f:
+            _f.write(bytes(data))
+        _explicit_outputs[safe] = {'is_binary': True, 'mime': mime or ''}
+    else:
+        text = data if isinstance(data, str) else json.dumps(data, ensure_ascii=False, indent=2)
+        with open(path, 'w', encoding='utf-8') as _f:
+            _f.write(text)
+        _explicit_outputs[safe] = {'is_binary': False, 'mime': mime or ''}
+    return path
+
+if __QAI_CJK_FONT__:
+    try:
+        import matplotlib
+        from matplotlib import font_manager
+        font_manager.fontManager.addfont(__QAI_CJK_FONT__)
+        _prop = font_manager.FontProperties(fname=__QAI_CJK_FONT__)
+        matplotlib.rcParams['font.sans-serif'] = [_prop.get_name(), 'DejaVu Sans']
+        matplotlib.rcParams['axes.unicode_minus'] = False
+    except Exception:
+        pass
+
+_ns = {'__name__': '__main__', 'output_file': output_file}
 
 def _df_to_table(df, title='DataFrame'):
     try:
@@ -208,7 +566,6 @@ def _df_to_table(df, title='DataFrame'):
 
 try:
     exec(compile(__QAI_USER_CODE__, '<sandbox>', 'exec'), _ns)
-    # 自动捕获 pandas DataFrame 变量（result_df / df 或任意 DataFrame）
     for _k in ('result_df', 'output_df', 'df'):
         _v = _ns.get(_k)
         if _v is not None and hasattr(_v, 'columns') and hasattr(_v, 'iterrows'):
@@ -219,7 +576,6 @@ try:
             if not _k.startswith('_') and hasattr(_v, 'columns') and hasattr(_v, 'iterrows'):
                 _df_to_table(_v, _k)
                 break
-    # 自动捕获 matplotlib 未保存图形为 PNG
     try:
         if 'matplotlib.pyplot' in sys.modules:
             _plt = sys.modules['matplotlib.pyplot']
@@ -242,12 +598,14 @@ json.dumps({
     'stdout': _stdout.getvalue(),
     'stderr': _stderr.getvalue(),
     'tables': _tables,
+    'explicit_outputs': _explicit_outputs,
 })
 \`;
         const rawJson = await pyodide.runPythonAsync(wrapper);
         const parsed = JSON.parse(rawJson);
+        const explicitOutputs = parsed.explicit_outputs || {};
 
-        // 收集 /work 下新生成或修改的文本产物及图片产物 (PNG/JPG/SVG/WEBP)
+        // 5. 收集 /work 下所有新生成或修改的文本产物、二进制产物与图片产物
         const artifacts = [];
         const images = [];
         try {
@@ -256,35 +614,53 @@ json.dumps({
             const full = '/work/' + name;
             const stat = pyodide.FS.stat(full);
             if (!pyodide.FS.isFile(stat.mode)) continue;
-            if (/\\.(png|jpg|jpeg|webp)$/i.test(name)) {
-              if (stat.size <= 2 * 1024 * 1024) {
-                const rawBytes = pyodide.FS.readFile(full);
-                let bin = '';
-                for (let i = 0; i < rawBytes.length; i++) bin += String.fromCharCode(rawBytes[i]);
-                const ext = name.split('.').pop().toLowerCase();
-                const mime = ext === 'jpg' ? 'image/jpeg' : 'image/' + ext;
-                images.push({ filename: name, mime, data_url: 'data:' + mime + ';base64,' + btoa(bin) });
+            if (stat.size > ${MAX_BINARY_ARTIFACT_BYTES}) continue;
+
+            const ext = (name.split('.').pop() || '').toLowerCase();
+            const rawBytes = pyodide.FS.readFile(full);
+            const exp = explicitOutputs[name];
+
+            // 判断是否修改过
+            const binSig = 'bin:' + rawBytes.length + ':' + (rawBytes[0] || 0) + ':' + (rawBytes[rawBytes.length - 1] || 0);
+            const isLikelyBin = Boolean(
+              exp?.is_binary
+              || __BIN_EXTS.has(ext)
+              || rawBytes.slice(0, 512).some((b) => b === 0)
+            );
+
+            if (isLikelyBin) {
+              if (!exp && initialSig.get(name) === binSig) continue;
+              const mime = exp?.mime || __MIME_BY_EXT[ext] || 'application/octet-stream';
+              const dataUrl = 'data:' + mime + ';base64,' + __u8ToB64(rawBytes);
+              if (/^(png|jpg|jpeg|webp|gif)$/.test(ext) || /^image\\/(png|jpeg|webp|gif)$/i.test(mime)) {
+                images.push({ filename: name, mime, data_url: dataUrl });
+              } else {
+                artifacts.push({ filename: name, is_binary: true, mime, byte_length: rawBytes.length, data_url: dataUrl });
               }
               continue;
             }
-            if (stat.size > ${MAX_ARTIFACT_BYTES}) continue;
-            const content = pyodide.FS.readFile(full, { encoding: 'utf8' });
-            if (!initialMeta.has(name) || initialMeta.get(name) !== content) {
-              artifacts.push({ filename: name, content });
-              if (/\\.svg$/i.test(name)) {
-                images.push({ filename: name, mime: 'image/svg+xml', data_url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(content) });
-              }
+
+            if (stat.size > ${MAX_TEXT_ARTIFACT_BYTES}) continue;
+            const content = new TextDecoder('utf-8').decode(rawBytes);
+            const txtSig = 'txt:' + content.length + ':' + content.slice(0, 32);
+            if (!exp && initialSig.get(name) === txtSig) continue;
+            const mime = exp?.mime || __MIME_BY_EXT[ext] || 'text/plain;charset=utf-8';
+            artifacts.push({ filename: name, is_binary: false, mime, content });
+            if (ext === 'svg' || mime === 'image/svg+xml') {
+              images.push({ filename: name, mime: 'image/svg+xml', data_url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(content) });
             }
           }
         } catch {}
 
+        const extraErr = installWarnings.length ? (installWarnings.join('\\n') + (parsed.stderr ? '\\n' + parsed.stderr : '')) : parsed.stderr;
         __origPostMessage({
           exit_code: parsed.exit_code,
           stdout: parsed.stdout,
-          stderr: parsed.stderr,
+          stderr: extraErr,
           tables: parsed.tables || [],
           artifacts,
           images,
+          cjk_font_loaded: Boolean(cjkFontPath),
           duration_ms: Math.round(performance.now() - t0),
         });
       } catch (err) {
@@ -323,8 +699,8 @@ export async function executeInBrowserSandbox({
   }
   const isPython = lang === 'python' || lang === 'py';
   const clampedTimeout = Math.max(1000, Math.min(45000, Number(timeoutMs) || (isPython ? 30000 : 15000)));
-  // Pyodide 首次加载运行环境与用户代码执行分离计时：加载阶段给足 60s，代码执行严格按 clampedTimeout 计时
-  const bootTimeout = isPython ? 60000 : clampedTimeout;
+  // Pyodide 首次加载运行环境及 micropip 装包与用户代码执行分离计时：加载阶段给足 75s
+  const bootTimeout = isPython ? 75000 : clampedTimeout;
 
   if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') {
     return {
@@ -382,7 +758,7 @@ export async function executeInBrowserSandbox({
           code: 'TIMEOUT',
           message: `沙箱${isPython ? '加载或' : ''}执行超时，已强制销毁 Worker。`,
           suggestion: isPython
-            ? '若是首次加载 Pyodide 科学包较慢导致超时，请重试（浏览器已缓存）或改用 language: "js" 执行轻量计算。'
+            ? '若是首次加载 Pyodide 或扩展包较慢导致超时，请重试（浏览器已缓存）或改用 language: "js" 执行轻量计算。'
             : '请检查是否存在死循环或全量大数据计算；建议先抽样小批量数据，或将 timeout_ms 调高至最多 45000。',
         },
         meta: { duration_ms: bootTimeout, cost_hint: 'high' },
@@ -449,6 +825,7 @@ export async function executeInBrowserSandbox({
           tables: Array.isArray(data.tables) ? data.tables : [],
           raw_artifacts: Array.isArray(data.artifacts) ? data.artifacts : [],
           images: Array.isArray(data.images) ? data.images : [],
+          ...(isPython ? { cjk_font_loaded: Boolean(data.cjk_font_loaded) } : {}),
           duration_ms: data.duration_ms || 0,
         },
         ...(ok ? {} : {

@@ -38,6 +38,8 @@ const WRITE_TOOLS = new Set([
     'job_status',
     'job_resume',
     'confirm',
+    'bundle_files',
+    'site_desk_bridge',
 ]);
 
 function isMutatingTool(name, tool) {

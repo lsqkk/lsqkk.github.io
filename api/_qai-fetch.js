@@ -30,32 +30,39 @@ function cleanInline(str) {
   return String(str || '').replace(/\s+/g, ' ').trim();
 }
 
-function extractTables(root, maxTables = 6) {
+function extractTables(root, maxTables = 8) {
   const tables = [];
   function walk(node) {
     if (!node || tables.length >= maxTables) return;
     if (SKIP_TAGS.has(node.tagName)) return;
     if (node.tagName === 'table') {
+      let caption = '';
       const headers = [];
       const rows = [];
       const collectRows = (el) => {
         for (const ch of el.childNodes || []) {
-          if (ch.tagName === 'tr') {
+          if (ch.tagName === 'caption' && !caption) {
+            caption = cleanInline(textContent(ch)).slice(0, 120);
+          } else if (ch.tagName === 'tr') {
             const cells = (ch.childNodes || [])
               .filter((c) => c.tagName === 'th' || c.tagName === 'td')
               .map((c) => cleanInline(textContent(c)).slice(0, 160));
             if (!cells.length) continue;
             const isHeader = (ch.childNodes || []).some((c) => c.tagName === 'th') && !headers.length && !rows.length;
             if (isHeader) headers.push(...cells);
-            else if (rows.length < 40) rows.push(cells);
+            else if (rows.length < 60) rows.push(cells);
           } else if (['thead', 'tbody', 'tfoot'].includes(ch.tagName)) {
             collectRows(ch);
           }
         }
       };
       collectRows(node);
+      // 若无显式 <th> 且有至少 2 行，将首行提升为表头
+      if (!headers.length && rows.length >= 2) {
+        headers.push(...rows.shift());
+      }
       if (headers.length || rows.length) {
-        tables.push({ headers, rows });
+        tables.push({ ...(caption ? { caption } : {}), headers, rows });
       }
       return;
     }
@@ -268,16 +275,33 @@ export function extractWebpageContent(htmlBuffer, finalUrl, contentType = '', ma
   };
 }
 
-export default publicResourceEndpoint(async ({ url, max_chars, selector, grep, context_lines }, res) => {
+export default publicResourceEndpoint(async ({ url, max_chars, selector, grep, context_lines, raw }, res) => {
+  const isRaw = raw === '1' || raw === 'true';
   const { body, status, headers, url: finalUrl } = await publicResource(url, {
     limit: 512 * 1024,
-    accept: 'text/html,application/xhtml+xml,text/markdown,text/plain,application/json,text/csv;q=0.9,*/*;q=0.5',
+    accept: isRaw
+      ? 'text/markdown,text/plain,application/json,*/*;q=0.5'
+      : 'text/html,application/xhtml+xml,text/markdown,text/plain,application/json,text/csv;q=0.9,*/*;q=0.5',
     prefixOnly: true,
   });
   if (status < 200 || status >= 300) {
     throw new RelayError(`目标站点返回 HTTP ${status}`, status === 404 ? 404 : 502);
   }
   const contentType = headers['content-type'] || '';
+  if (isRaw) {
+    if (!/^(?:text\/|application\/(?:json|octet-stream|x-yaml|yaml))/i.test(contentType) && contentType) {
+      throw new RelayError(`该资源不是文本/Markdown 格式 (${contentType})`, 415);
+    }
+    const text = new TextDecoder('utf-8').decode(body);
+    const limit = Math.max(1000, Math.min(64000, Number(max_chars) || 64000));
+    return res.status(200).json({
+      url: finalUrl.href,
+      content_type: contentType,
+      content: text.slice(0, limit),
+      truncated: text.length > limit,
+      total_chars: text.length,
+    });
+  }
   if (!/^(?:text\/|application\/(?:xhtml\+xml|json))/i.test(contentType)) {
     throw new RelayError(`不支持抓取该内容类型 (${contentType || 'unknown'})，仅支持网页或文本资源`, 415);
   }

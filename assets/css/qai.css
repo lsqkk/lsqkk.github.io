@@ -1864,3 +1864,242 @@ body.qai-body:not(.bubble-mode) .user-msg .bubble { max-width: none; padding: 0;
 .confirm-diff-table th { background: var(--qai-surface-2, rgba(127,127,127,.08)); font-weight: 600; }
 .confirm-diff-table .diff-del { background: rgba(220,38,38,.12); color: #dc2626; }
 .confirm-diff-table .diff-add { background: rgba(22,163,74,.12); color: #16a34a; }
+
+
+/* ===== 2026 系统性优化：运行态加载条、紧凑交付停靠区、多表标签页、技能 URL 导入 ===== */
+
+/* 1. 消息气泡内实时思考/任务进行中状态条 */
+.qai-agent-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--qai-border);
+  background: color-mix(in srgb, var(--qai-accent, #2563eb) 6%, var(--qai-surface-2));
+  font-size: 12.5px;
+  color: var(--qai-text-2);
+}
+.qai-agent-status[hidden] { display: none !important; }
+.qai-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--qai-accent, #2563eb) 24%, transparent);
+  border-top-color: var(--qai-accent, #2563eb);
+  animation: qaiSpin 0.78s linear infinite;
+  flex-shrink: 0;
+}
+.qai-agent-status-text {
+  font-weight: 500;
+  color: var(--qai-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qai-agent-status-meta {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--qai-text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@keyframes qaiSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* 深度思考流式进行中圆圈指示 */
+.reasoning-box.is-streaming {
+  border-color: color-mix(in srgb, var(--qai-accent, #2563eb) 42%, var(--qai-border));
+}
+.reasoning-box.is-streaming::before {
+  color: var(--qai-accent, #2563eb);
+}
+
+/* 工具调用胶囊：运行中旋转圆环 + 完成/异常图标 */
+.qai-tc-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  font-size: 10.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.qai-tool-chip[data-state="running"] {
+  border-color: color-mix(in srgb, var(--qai-accent, #2563eb) 45%, var(--qai-border));
+}
+.qai-tool-chip[data-state="running"] .qai-tc-icon {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.8px solid color-mix(in srgb, var(--qai-accent, #2563eb) 25%, transparent);
+  border-top-color: var(--qai-accent, #2563eb);
+  animation: qaiSpin 0.75s linear infinite;
+  font-size: 0;
+}
+.qai-tool-chip[data-state="done"] .qai-tc-icon { color: #16a34a; }
+.qai-tool-chip[data-state="degraded"] .qai-tc-icon { color: #d97706; }
+.qai-tool-chip[data-state="error"] .qai-tc-icon { color: #dc2626; }
+
+/* 2. 紧凑交付文件停靠区 (Deliverables Dock) */
+.qai-deliverables-dock {
+  margin: 10px 0 4px;
+  border: 1px solid var(--qai-border-strong);
+  border-radius: 14px;
+  background: var(--qai-surface-2);
+  overflow: hidden;
+}
+.qai-deliverables-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--qai-border);
+  background: var(--qai-surface-1, rgba(127, 127, 127, 0.04));
+}
+.qai-deliverables-dock-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--qai-text);
+}
+.qai-deliverables-dock-title svg { color: var(--qai-accent); flex-shrink: 0; }
+.qai-deliverables-dock-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.qai-dock-zip-btn {
+  border-color: color-mix(in srgb, var(--qai-accent, #2563eb) 45%, var(--qai-border)) !important;
+  color: var(--qai-accent, #2563eb) !important;
+}
+.qai-deliverables-dock-list {
+  display: flex;
+  flex-direction: column;
+}
+.qai-file-row-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--qai-border);
+}
+.qai-file-row-compact:last-child { border-bottom: none; }
+.qai-file-row-compact .qai-file-card-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.qai-file-row-compact .qai-file-card-info strong { font-size: 13px; }
+.qai-file-row-compact .qai-file-card-info span { font-size: 11.5px; }
+.qai-file-row-compact .qai-file-card-actions { flex-shrink: 0; }
+.qai-file-row-compact .qai-file-fmt-btn { padding: 3px 10px; font-size: 11.5px; }
+
+/* 3. 多沙箱表格标签页容器 & 多图 2 列网格 */
+.qai-tables-tabs-wrap {
+  margin-top: 10px;
+  border: 1px solid var(--qai-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--qai-surface-1);
+}
+.qai-tables-tabbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  overflow-x: auto;
+  background: var(--qai-surface-2, rgba(127, 127, 127, 0.06));
+  border-bottom: 1px solid var(--qai-border);
+}
+.qai-tables-tab {
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--qai-text-2);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.qai-tables-tab:hover { background: var(--qai-surface); color: var(--qai-text); }
+.qai-tables-tab.active {
+  background: var(--qai-surface);
+  color: var(--qai-accent);
+  border-color: var(--qai-border-strong);
+  font-weight: 600;
+}
+.qai-tables-stage .qai-sandbox-table-card {
+  margin-top: 0;
+  border: none;
+  border-radius: 0;
+}
+.qai-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.qai-chart-grid .qai-chart-card { margin-top: 0; }
+
+/* 4. Skills 弹窗：URL/GitHub 导入栏与内置/自定义分组 */
+.skill-url-import-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.skill-url-import-bar input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--qai-border-strong);
+  background: var(--qai-surface);
+  color: var(--qai-text);
+  font-size: 12.5px;
+}
+.skill-source-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: var(--qai-surface-2);
+  border: 1px solid var(--qai-border);
+  font-size: 12px;
+  color: var(--qai-text-2);
+}
+.skill-source-meta a {
+  color: var(--qai-accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.skill-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--qai-text-3);
+  padding: 8px 8px 4px;
+  letter-spacing: 0.03em;
+}
+.skill-list-item.is-builtin { opacity: 0.85; }
+.skill-tag-pill {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--qai-surface-2);
+  color: var(--qai-text-3);
+  border: 1px solid var(--qai-border);
+  flex-shrink: 0;
+}

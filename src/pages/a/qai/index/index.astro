@@ -246,11 +246,6 @@ const settingsTabs: TabGroup = {
                 <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
               <input type="file" id="file-input" accept="image/*,audio/*,.pdf,.docx,.xlsx,.pptx,.txt,.md,.markdown,.py,.js,.mjs,.ts,.tsx,.jsx,.html,.css,.scss,.json,.csv,.tsv,.yaml,.yml,.xml,.sql,.sh,.bat,.c,.cpp,.h,.hpp,.java,.go,.rs,.rb,.php,.log,.ini,.toml,.svg" style="display:none" multiple>
-
-              <button id="qai-tool-mode" class="composer-pill" type="button" aria-pressed="false" title="启用奇夸克站内检索工具">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-                <span>站内工具</span>
-              </button>
             </div>
 
             <div class="composer-tools-right">
@@ -842,17 +837,22 @@ const settingsTabs: TabGroup = {
           </div>
         </div>
         <div class="templates-editor">
-          <p class="help-text" style="margin-bottom:12px">启用的技能会自动注入系统提示词；也可在输入框用 <code>/触发词</code> 快速唤起。</p>
+          <p class="help-text" style="margin-bottom:10px">遵循渐进式披露规范：所有技能按名称与描述陈列给模型，<strong>无需手动开关</strong>，模型会根据任务自动按需读取；也可在输入框用 <code>/触发词</code> 显式唤起。</p>
+          <div class="skill-url-import-bar">
+            <input type="text" id="skill-url-input" placeholder="从 URL / GitHub 导入：粘贴 SKILL.md 链接、GitHub 仓库链接或 owner/repo…">
+            <button id="skill-url-import-btn" class="secondary-btn" type="button">URL 导入</button>
+          </div>
+          <div id="skill-source-meta" class="skill-source-meta" hidden></div>
           <div class="form-row-icon">
             <div class="input-group" style="width:72px"><label>图标</label><input type="text" id="skill-icon-input" maxlength="4" placeholder="⚡" style="text-align:center"></div>
             <div class="input-group" style="flex:1"><label>技能名称</label><input type="text" id="skill-name-input" placeholder="例如：代码审查"></div>
             <div class="input-group" style="width:140px"><label>命令触发词</label><input type="text" id="skill-trigger-input" placeholder="review"></div>
           </div>
-          <div class="input-group"><label>简短描述</label><input type="text" id="skill-desc-input" placeholder="这个技能擅长做什么？"></div>
-          <div class="input-group"><label>技能指令</label><textarea id="skill-prompt-input" rows="7" placeholder="输入行为准则与输出格式…"></textarea></div>
+          <div class="input-group"><label>触发描述（模型据此自动判断是否加载此技能）</label><input type="text" id="skill-desc-input" placeholder="例如：当用户要求审查代码、排查 Bug、评估安全与性能时使用"></div>
+          <div class="input-group"><label>技能指令（支持标准 SKILL.md 正文）</label><textarea id="skill-prompt-input" rows="7" placeholder="输入行为准则、工作流与输出格式…"></textarea></div>
           <div class="templates-editor-actions">
-            <button id="toggle-skill-active-btn" class="primary-btn" type="button">启用 / 停用</button>
-            <button id="save-skill-btn" class="secondary-btn" type="button">保存技能</button>
+            <button id="save-skill-btn" class="primary-btn" type="button">保存技能</button>
+            <button id="export-skill-btn" class="secondary-btn" type="button">导出 SKILL.md</button>
             <button id="delete-skill-btn" class="danger-btn" type="button">删除</button>
           </div>
         </div>

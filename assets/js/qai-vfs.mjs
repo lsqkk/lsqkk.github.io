@@ -24,13 +24,204 @@ const CODE_EXTS = new Set([
   'c', 'cpp', 'h', 'hpp', 'java', 'go', 'rs', 'rb', 'php', 'swift', 'kt',
 ]);
 
+const BINARY_MIME_MAP = {
+  zip: 'application/zip',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  ico: 'image/x-icon',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  mp4: 'video/mp4',
+  gz: 'application/gzip',
+  tar: 'application/x-tar',
+  wasm: 'application/wasm',
+  bin: 'application/octet-stream',
+};
+
+const TEXT_MIME_MAP = {
+  md: 'text/markdown;charset=utf-8',
+  markdown: 'text/markdown;charset=utf-8',
+  txt: 'text/plain;charset=utf-8',
+  html: 'text/html;charset=utf-8',
+  htm: 'text/html;charset=utf-8',
+  csv: 'text/csv;charset=utf-8',
+  tsv: 'text/tab-separated-values;charset=utf-8',
+  json: 'application/json;charset=utf-8',
+  svg: 'image/svg+xml;charset=utf-8',
+  xml: 'application/xml;charset=utf-8',
+  yaml: 'text/yaml;charset=utf-8',
+  yml: 'text/yaml;charset=utf-8',
+  js: 'text/javascript;charset=utf-8',
+  mjs: 'text/javascript;charset=utf-8',
+  ts: 'text/typescript;charset=utf-8',
+  py: 'text/x-python;charset=utf-8',
+  css: 'text/css;charset=utf-8',
+  doc: 'application/msword;charset=utf-8',
+};
+
+export function inferMime(filename, explicitMime = '') {
+  if (explicitMime && typeof explicitMime === 'string' && explicitMime.includes('/')) return explicitMime;
+  const m = String(filename || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+  const ext = m ? m[1] : '';
+  return BINARY_MIME_MAP[ext] || TEXT_MIME_MAP[ext] || 'text/plain;charset=utf-8';
+}
+
+export function isBinaryExt(filename) {
+  const m = String(filename || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+  return Boolean(m && Object.prototype.hasOwnProperty.call(BINARY_MIME_MAP, m[1]));
+}
+
+export function formatByteSize(bytes) {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function bytesToBase64(bytes) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+  if (typeof Buffer !== 'undefined') return Buffer.from(u8.buffer, u8.byteOffset, u8.byteLength).toString('base64');
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < u8.length; i += chunk) {
+    bin += String.fromCharCode(...u8.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+export function base64ToBytes(b64) {
+  const clean = String(b64 || '').replace(/\s+/g, '');
+  if (typeof Buffer !== 'undefined') return new Uint8Array(Buffer.from(clean, 'base64'));
+  const bin = atob(clean);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+export function dataUrlToBytes(dataUrl) {
+  const s = String(dataUrl || '');
+  const idx = s.indexOf(',');
+  if (idx < 0) return base64ToBytes(s);
+  const header = s.slice(0, idx);
+  const body = s.slice(idx + 1);
+  if (/;base64$/i.test(header)) return base64ToBytes(body);
+  return new TextEncoder().encode(decodeURIComponent(body));
+}
+
+export function bytesToDataUrl(bytes, mime = 'application/octet-stream') {
+  return `data:${mime || 'application/octet-stream'};base64,${bytesToBase64(bytes)}`;
+}
+
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC32_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+/**
+ * 零依赖标准 ZIP 打包器（Store 模式，支持 UTF-8 文件名，浏览器与 Node 通用）
+ * @param {Array<{ name: string, bytes: Uint8Array }>} entries
+ * @returns {Uint8Array}
+ */
+export function createZipBytes(entries) {
+  const enc = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    const safeName = String(entry?.name || 'file').replace(/^\/+/, '').replace(/\\/g, '/');
+    const nameBytes = enc.encode(safeName);
+    const data = entry?.bytes instanceof Uint8Array ? entry.bytes : enc.encode(String(entry?.content ?? ''));
+    const crc = crc32(data);
+    const size = data.length;
+
+    const local = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true); // UTF-8 flag
+    lv.setUint16(8, 0, true); // store
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, size, true);
+    lv.setUint32(22, size, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    local.set(nameBytes, 30);
+    localParts.push(local, data);
+
+    const central = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(central.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, size, true);
+    cv.setUint32(24, size, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    central.set(nameBytes, 46);
+    centralParts.push(central);
+
+    offset += local.length + data.length;
+  }
+
+  const cdSize = centralParts.reduce((s, p) => s + p.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, centralParts.length, true);
+  ev.setUint16(10, centralParts.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  const totalLen = offset + cdSize + eocd.length;
+  const out = new Uint8Array(totalLen);
+  let pos = 0;
+  for (const part of localParts) { out.set(part, pos); pos += part.length; }
+  for (const part of centralParts) { out.set(part, pos); pos += part.length; }
+  out.set(eocd, pos);
+  return out;
+}
+
 function normalizeFilename(filename, format = '') {
   const cleaned = String(filename || 'document')
     .trim()
     .replace(/[\\/:*?"<>|]+/g, '-')
     .replace(/^\.+/, '')
     .slice(0, 120) || 'document';
-  const extMap = { word: 'doc', md: 'md', html: 'html', csv: 'csv', json: 'json', txt: 'txt', svg: 'svg', js: 'js', py: 'py' };
+  const extMap = { word: 'doc', md: 'md', html: 'html', csv: 'csv', json: 'json', txt: 'txt', svg: 'svg', js: 'js', py: 'py', zip: 'zip' };
   const ext = extMap[format] || '';
   if (ext && !/\.[a-z0-9]{1,8}$/i.test(cleaned)) {
     return `${cleaned}.${ext}`;
@@ -42,9 +233,10 @@ export function inferFormat(filename, explicitFormat = '') {
   const m = String(filename || '').toLowerCase().match(/\.([a-z0-9]+)$/);
   const ext = m ? m[1] : '';
   if (CODE_EXTS.has(ext)) return 'code';
-  if (['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext)) return 'image';
-  if (['pdf', 'docx', 'xlsx', 'pptx'].includes(ext)) return ext;
-  if (['md', 'word', 'html', 'csv', 'json', 'txt', 'svg', 'dsui', 'code', 'image', 'binary'].includes(explicitFormat)) {
+  if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'ico'].includes(ext)) return 'image';
+  if (['pdf', 'docx', 'xlsx', 'pptx', 'zip'].includes(ext)) return ext;
+  if (['bin', 'wasm', 'gz', 'tar', 'mp3', 'wav', 'mp4'].includes(ext)) return 'binary';
+  if (['md', 'word', 'html', 'csv', 'json', 'txt', 'svg', 'dsui', 'code', 'image', 'binary', 'zip', 'pdf', 'docx', 'xlsx', 'pptx'].includes(explicitFormat)) {
     return explicitFormat;
   }
   if (ext === 'doc') return 'word';
@@ -166,6 +358,68 @@ export function validateFileContent(file, { checks = 'format', sourceFile = null
   if (!content.trim() && !file?.dataUrl) {
     issues.push({ severity: 'error', level: 'error', rule: 'non_empty', line: 1, message: '文件内容为空', fix_hint: '请先写入有效内容后再交付' });
     return { valid: false, ok: false, score: 0, format, chars: 0, lines: 0, issues };
+  }
+
+  // 二进制完整性校验（Magic Number & MIME 一致性）
+  const ext = (String(file?.filename || '').split('.').pop() || '').toLowerCase();
+  const isBinFile = file?.kind === 'binary' || file?.kind === 'image' || ['zip', 'xlsx', 'docx', 'pptx', 'pdf', 'image', 'binary'].includes(format);
+  if (isBinFile && file?.dataUrl && ext !== 'svg') {
+    try {
+      const bytes = dataUrlToBytes(file.dataUrl);
+      if (bytes.length === 0) {
+        issues.push({ severity: 'error', rule: 'binary_non_empty', line: 0, message: '二进制文件字节长度为 0', fix_hint: '请重新生成非空二进制产物' });
+      } else {
+        const startsWith = (sig) => sig.every((b, i) => bytes[i] === b);
+        const magicChecks = {
+          zip: [[0x50, 0x4b, 0x03, 0x04], [0x50, 0x4b, 0x05, 0x06]],
+          xlsx: [[0x50, 0x4b, 0x03, 0x04]],
+          docx: [[0x50, 0x4b, 0x03, 0x04]],
+          pptx: [[0x50, 0x4b, 0x03, 0x04]],
+          pdf: [[0x25, 0x50, 0x44, 0x46]],
+          png: [[0x89, 0x50, 0x4e, 0x47]],
+          jpg: [[0xff, 0xd8, 0xff]],
+          jpeg: [[0xff, 0xd8, 0xff]],
+          gif: [[0x47, 0x49, 0x46, 0x38]],
+          webp: [[0x52, 0x49, 0x46, 0x46]],
+        };
+        const expectedSigs = magicChecks[ext] || magicChecks[format];
+        if (expectedSigs && !expectedSigs.some(startsWith)) {
+          const hexHead = [...bytes.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join(' ');
+          issues.push({
+            severity: 'error',
+            rule: 'binary_magic_mismatch',
+            line: 0,
+            message: `文件头魔数 (${hexHead}) 与扩展名 .${ext || format} 不匹配，可能已损坏或格式错误`,
+            fix_hint: '检查生成逻辑，确保以二进制字节流（如 outputFile / output_file）写出而非文本序列化',
+          });
+        }
+        const expectedMime = BINARY_MIME_MAP[ext];
+        if (expectedMime && file.mime && file.mime !== expectedMime && !file.mime.startsWith('application/octet-stream')) {
+          issues.push({
+            severity: 'warn',
+            rule: 'mime_mismatch',
+            line: 0,
+            message: `MIME 类型 (${file.mime}) 与扩展名 .${ext} 预期 (${expectedMime}) 不一致`,
+            fix_hint: '在 outputFile / output_file 中指定正确的 MIME 类型',
+          });
+        }
+      }
+    } catch (err) {
+      issues.push({ severity: 'error', rule: 'binary_decode_error', line: 0, message: `二进制载荷解码失败：${err.message}`, fix_hint: '重新生成该二进制文件' });
+    }
+    const errorCount = issues.filter((i) => i.severity === 'error').length;
+    const warnCount = issues.filter((i) => i.severity === 'warn').length;
+    return {
+      valid: errorCount === 0,
+      ok: errorCount === 0,
+      score: Math.max(0, 100 - errorCount * 30 - warnCount * 10),
+      format,
+      mime: file.mime || inferMime(file.filename),
+      byte_length: file.byteLength || 0,
+      is_binary: true,
+      sha256_short: file.sha256_short || shortHash(file.dataUrl),
+      issues,
+    };
   }
 
   if (format === 'csv') {
@@ -356,16 +610,23 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
   }
 
   function summarizeFile(f) {
+    const isBinary = Boolean(f.kind === 'binary' || (f.dataUrl && f.format !== 'svg' && !f.content));
+    const byteLength = f.byteLength || (isBinary && f.dataUrl ? dataUrlToBytes(f.dataUrl).length : new TextEncoder().encode(f.content || '').length);
     return {
       file_id: f.id,
       filename: f.filename,
       title: f.title,
       format: f.format,
+      mime: f.mime || inferMime(f.filename),
+      kind: f.kind || (isBinary ? 'binary' : 'text'),
+      is_binary: isBinary,
+      byte_length: byteLength,
+      size_label: isBinary ? formatByteSize(byteLength) : `${(f.content || '').length} 字`,
       version: f.version,
       source: f.source || 'agent',
       chars: (f.content || '').length,
-      lines: countLines(f.content || ''),
-      sha256_short: f.sha256_short || shortHash(f.content || ''),
+      lines: isBinary ? 0 : countLines(f.content || ''),
+      sha256_short: f.sha256_short || shortHash(f.dataUrl || f.content || ''),
       updated_at: f.updatedAt,
     };
   }
@@ -389,12 +650,27 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
     /**
      * 幂等写入：同工作区同名文件或指定 fileIdOverride 自动复用同一个 file_id 并递增 version
      */
-    upsert({ filename, content, format = '', title = '', source = 'agent', mime = '', dataUrl = '', kind = '', fileIdOverride = '' }) {
+    upsert({ filename, content, format = '', title = '', source = 'agent', mime = '', dataUrl = '', bytes = null, kind = '', fileIdOverride = '' }) {
       const { all, bucket } = getBucket();
       const fmt = inferFormat(filename, format);
       const normName = normalizeFilename(filename, fmt);
-      const text = String(content ?? '').slice(0, MAX_STORED_FILE_CHARS);
-      const hash = shortHash(dataUrl ? `${text}::${dataUrl.length}` : text);
+      const resolvedMime = inferMime(normName, mime);
+      let finalDataUrl = dataUrl || '';
+      let byteLength = 0;
+      if (bytes instanceof Uint8Array) {
+        byteLength = bytes.length;
+        finalDataUrl = bytesToDataUrl(bytes, resolvedMime);
+      } else if (finalDataUrl) {
+        try { byteLength = dataUrlToBytes(finalDataUrl).length; } catch {}
+      }
+      const isBinary = Boolean(
+        kind === 'binary'
+        || (finalDataUrl && fmt !== 'svg' && (isBinaryExt(normName) || ['binary', 'zip', 'pdf', 'docx', 'xlsx', 'pptx', 'image'].includes(fmt)))
+      );
+      const resolvedKind = kind || (fmt === 'image' ? 'image' : (isBinary ? 'binary' : 'text'));
+      const text = isBinary ? '' : String(content ?? '').slice(0, MAX_STORED_FILE_CHARS);
+      if (!byteLength && !isBinary) byteLength = new TextEncoder().encode(text).length;
+      const hash = shortHash(finalDataUrl ? `${text}::${finalDataUrl.slice(0, 64)}::${finalDataUrl.length}` : text);
       const now = Date.now();
 
       const existing = (fileIdOverride && bucket[fileIdOverride])
@@ -414,9 +690,10 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
         }
         if (title) existing.title = title;
         if (fmt) existing.format = fmt;
-        if (mime) existing.mime = mime;
-        if (dataUrl) existing.dataUrl = dataUrl;
-        if (kind) existing.kind = kind;
+        if (resolvedMime) existing.mime = resolvedMime;
+        if (finalDataUrl) existing.dataUrl = finalDataUrl;
+        existing.byteLength = byteLength;
+        existing.kind = resolvedKind;
         writeAllWorkspaces(all);
         return { file: existing, summary: summarizeFile(existing), reused: true, unchanged };
       }
@@ -429,9 +706,10 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
         baseName,
         title: title || baseName,
         format: fmt,
-        mime,
-        kind: kind || (dataUrl ? 'binary' : 'text'),
-        ...(dataUrl ? { dataUrl } : {}),
+        mime: resolvedMime,
+        kind: resolvedKind,
+        byteLength,
+        ...(finalDataUrl ? { dataUrl: finalDataUrl } : {}),
         source,
         content: text,
         version: 1,
@@ -445,7 +723,7 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
       return { file: record, summary: summarizeFile(record), reused: false, unchanged: false };
     },
 
-    read(fileId, { startLine = 1, endLine = null, maxLines = 250 } = {}) {
+    read(fileId, { startLine = 1, endLine = null, maxLines = 250, encoding = 'utf8' } = {}) {
       const file = this.get(fileId);
       if (!file) {
         const available = this.list().map((f) => `${f.file_id} (${f.filename})`).slice(0, 8);
@@ -460,6 +738,21 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
           },
         };
       }
+      const summary = summarizeFile(file);
+      if (summary.is_binary) {
+        const b64 = file.dataUrl ? (file.dataUrl.includes(',') ? file.dataUrl.split(',')[1] : file.dataUrl) : '';
+        const includeFull = encoding === 'base64' && b64.length <= 180_000;
+        return {
+          ok: true,
+          data: {
+            ...summary,
+            is_binary: true,
+            encoding: includeFull ? 'base64' : 'binary_meta',
+            ...(includeFull ? { base64: b64 } : { base64_preview: b64.slice(0, 240) }),
+            note: `这是一个二进制文件 (${summary.mime}, ${summary.size_label})。如需解析 Office/PDF 内容请调用 extract_document("${file.id}")；如需在代码中读写原始字节，请直接在 run_code 中使用 JS 的 fs.readBytes("${file.filename}") 或 Python 的 open("/work/${file.filename}", "rb")；如需读取 base64 可传 encoding: "base64"。`,
+          },
+        };
+      }
       const allLines = String(file.content || '').split(/\r?\n/);
       const totalLines = allLines.length;
       const start = Math.max(1, Number(startLine) || 1);
@@ -470,7 +763,7 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
       return {
         ok: true,
         data: {
-          ...summarizeFile(file),
+          ...summary,
           start_line: start,
           end_line: end,
           total_lines: totalLines,

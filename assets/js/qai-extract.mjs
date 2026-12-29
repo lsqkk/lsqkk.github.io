@@ -174,6 +174,17 @@ async function extractXlsx(bytes) {
     }
   }
 
+  // 解析 xl/workbook.xml 获取真实 Sheet 名称
+  const realSheetNames = [];
+  if (entries.has('xl/workbook.xml')) {
+    try {
+      const wbXml = dec.decode(await entries.get('xl/workbook.xml')());
+      for (const m of wbXml.matchAll(/<sheet\b[^>]*\bname="([^"]+)"/gi)) {
+        realSheetNames.push(decodeXmlEntities(m[1]));
+      }
+    } catch {}
+  }
+
   const sheetNames = [...entries.keys()]
     .filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k))
     .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
@@ -209,10 +220,10 @@ async function extractXlsx(bytes) {
       if (rowArr.length) matrix.push(rowArr.map((v) => v ?? ''));
     }
     if (matrix.length) {
-      const sheetLabel = `Sheet${sIdx + 1}`;
+      const sheetLabel = realSheetNames[sIdx] || `Sheet${sIdx + 1}`;
       const maxCols = Math.max(...matrix.map((r) => r.length));
       const normalized = matrix.map((r) => [...r, ...Array(Math.max(0, maxCols - r.length)).fill('')]);
-      tables.push({ sheet: sheetLabel, header: normalized[0], rows: normalized.slice(1) });
+      tables.push({ sheet: sheetLabel, sheet_index: sIdx + 1, header: normalized[0], rows: normalized.slice(1) });
       const previewRows = normalized.slice(0, 12);
       mdParts.push(`## ${sheetLabel}（共 ${normalized.length - 1} 行）\n\n` + previewRows.map((r) => `| ${r.join(' | ')} |`).join('\n'));
     }
@@ -220,7 +231,7 @@ async function extractXlsx(bytes) {
   return {
     content_md: mdParts.join('\n\n'),
     tables,
-    meta: { pages: sheetNames.length, warnings: [] },
+    meta: { pages: sheetNames.length, sheet_names: tables.map((t) => t.sheet), warnings: [] },
   };
 }
 
@@ -233,17 +244,33 @@ async function extractPptx(bytes, pagesStr) {
 
   const allowed = parsePageRange(pagesStr, slideKeys.length);
   const parts = [];
+  const notesCount = { total: 0 };
   for (let i = 0; i < slideKeys.length; i++) {
     const pageNum = i + 1;
     if (allowed && !allowed.has(pageNum)) continue;
     const xml = dec.decode(await entries.get(slideKeys[i])());
     const texts = [...xml.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g)].map((m) => decodeXmlEntities(m[1]).trim()).filter(Boolean);
-    if (texts.length) parts.push(`## Slide ${pageNum}\n${texts.join('\n')}`);
+    let slideBlock = texts.length ? `## Slide ${pageNum}\n${texts.join('\n')}` : '';
+    // 尝试提取对应演讲者备注 (ppt/notesSlides/notesSlideN.xml)
+    const noteKey = `ppt/notesSlides/notesSlide${pageNum}.xml`;
+    if (entries.has(noteKey)) {
+      try {
+        const noteXml = dec.decode(await entries.get(noteKey)());
+        const noteTexts = [...noteXml.matchAll(/<a:t\b[^>]*>([\s\S]*?)<\/a:t>/g)]
+          .map((m) => decodeXmlEntities(m[1]).trim())
+          .filter((t) => t && t !== String(pageNum));
+        if (noteTexts.length) {
+          notesCount.total++;
+          slideBlock += `${slideBlock ? '\n\n' : `## Slide ${pageNum}\n`}> 演讲者备注：${noteTexts.join(' ')}`;
+        }
+      } catch {}
+    }
+    if (slideBlock) parts.push(slideBlock);
   }
   return {
     content_md: parts.join('\n\n'),
     tables: [],
-    meta: { pages: slideKeys.length, warnings: [] },
+    meta: { pages: slideKeys.length, notes_extracted: notesCount.total, warnings: [] },
   };
 }
 
@@ -257,14 +284,41 @@ async function extractPdf(bytes, pagesStr) {
       const doc = await pdfjs.getDocument({ data: bytes }).promise;
       const allowed = parsePageRange(pagesStr, doc.numPages);
       const parts = [];
+      const tables = [];
       for (let p = 1; p <= doc.numPages; p++) {
         if (allowed && !allowed.has(p)) continue;
         const page = await doc.getPage(p);
         const tc = await page.getTextContent();
-        const text = tc.items.map((it) => it.str || '').join(' ').replace(/\s+/g, ' ').trim();
+        // 按 Y 坐标分行以同时还原文本段落与简单表格结构
+        const rowMap = new Map();
+        for (const it of tc.items || []) {
+          const str = String(it.str || '').trim();
+          if (!str) continue;
+          const y = Math.round((it.transform?.[5] ?? 0) / 3) * 3;
+          const x = it.transform?.[4] ?? 0;
+          if (!rowMap.has(y)) rowMap.set(y, []);
+          rowMap.get(y).push({ x, str });
+        }
+        const sortedLines = [...rowMap.entries()]
+          .sort((a, b) => b[0] - a[0])
+          .map(([, items]) => items.sort((a, b) => a.x - b.x).map((i) => i.str));
+        const text = sortedLines.map((cells) => cells.join(' ')).join('\n').trim();
         if (text) parts.push(`## Page ${p}\n${text}`);
+        // 检测连续 3 行以上具有 >=3 个对齐分列的行作为表格
+        const candidateRows = sortedLines.filter((cells) => cells.length >= 3);
+        if (candidateRows.length >= 3 && tables.length < 12) {
+          const colCount = candidateRows[0].length;
+          const aligned = candidateRows.filter((r) => Math.abs(r.length - colCount) <= 1).slice(0, 60);
+          if (aligned.length >= 3) {
+            tables.push({
+              page: p,
+              header: aligned[0],
+              rows: aligned.slice(1).map((r) => [...r, ...Array(Math.max(0, aligned[0].length - r.length)).fill('')].slice(0, aligned[0].length)),
+            });
+          }
+        }
       }
-      return { content_md: parts.join('\n\n'), tables: [], meta: { pages: doc.numPages, warnings } };
+      return { content_md: parts.join('\n\n'), tables, meta: { pages: doc.numPages, warnings } };
     } catch {
       warnings.push('pdf.js 在线模块加载失败，已降级为轻量文本流抽取（扫描件可能无法提取文字）。');
     }

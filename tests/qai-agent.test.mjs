@@ -1,10 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createWorkspaceVfs, validateFileContent } from '../assets/js/qai-vfs.mjs';
-import { BUILTIN_AGENT_SKILLS, buildSkillsIndexPrompt, findSkillByName } from '../assets/js/qai-skills.mjs';
+import { createWorkspaceVfs, validateFileContent, createZipBytes, dataUrlToBytes } from '../assets/js/qai-vfs.mjs';
+import {
+  BUILTIN_AGENT_SKILLS,
+  buildSkillsIndexPrompt,
+  findSkillByName,
+  parseSkillMarkdown,
+  formatSkillMarkdown,
+  resolveSkillImportUrls,
+} from '../assets/js/qai-skills.mjs';
 import { safeMathEval, convertUnit, calcDateMath, createQaiAgentTools } from '../assets/js/qai-tools.mjs';
 import { extractWebpageContent } from '../api/_qai-fetch.js';
+import { readZipEntries } from '../assets/js/qai-extract.mjs';
 
 test('VFS: 幂等版本控制、行范围读取与 patch_file 模糊锚点修复建议', () => {
   const vfs = createWorkspaceVfs({ workspaceId: 'unit_ws' });
@@ -242,4 +250,120 @@ test('Backend qai-fetch: selector 与 grep 精准片段抽取', () => {
   assert.equal(out.matches.length, 1);
   assert.match(out.matches[0].text, /Enterprise: \$299\/mo/);
   assert.ok(!out.content_md.includes('Welcome'));
+});
+
+test('VFS Binary & ZIP Bundler & Magic Number Validation', async () => {
+  const vfs = createWorkspaceVfs({ workspaceId: 'unit_bin' });
+  const zipBytes = createZipBytes([
+    { name: 'hello.txt', bytes: new TextEncoder().encode('hello world') },
+    { name: 'data.bin', bytes: new Uint8Array([0, 1, 2, 255]) },
+  ]);
+  const up = vfs.upsert({ filename: 'pack.zip', bytes: zipBytes, mime: 'application/zip', kind: 'binary' });
+  assert.equal(up.summary.is_binary, true);
+  assert.equal(up.summary.format, 'zip');
+  assert.equal(up.summary.mime, 'application/zip');
+  assert.equal(up.summary.byte_length, zipBytes.length);
+
+  // read_file 对二进制应返回元数据而不是字节数组 JSON
+  const readMeta = vfs.read(up.summary.file_id);
+  assert.equal(readMeta.ok, true);
+  assert.equal(readMeta.data.is_binary, true);
+  assert.equal(readMeta.data.encoding, 'binary_meta');
+
+  const readB64 = vfs.read(up.summary.file_id, { encoding: 'base64' });
+  assert.equal(readB64.ok, true);
+  assert.ok(readB64.data.base64.length > 10);
+
+  // 校验 ZIP 魔数通过，且能被 readZipEntries 完整解包
+  const valOk = vfs.validate(up.summary.file_id);
+  assert.equal(valOk.ok, true);
+  assert.equal(valOk.data.valid, true);
+  const entries = await readZipEntries(dataUrlToBytes(up.file.dataUrl));
+  assert.equal(entries.has('hello.txt'), true);
+  assert.equal(new TextDecoder().decode(await entries.get('hello.txt')()), 'hello world');
+
+  // 损坏的 ZIP 应被魔数校验拦截
+  const badZip = vfs.upsert({ filename: 'broken.zip', bytes: new TextEncoder().encode('not a zip'), mime: 'application/zip', kind: 'binary' });
+  const valBad = vfs.validate(badZip.summary.file_id);
+  assert.equal(valBad.data.valid, false);
+  assert.ok(valBad.data.issues.some((i) => i.rule === 'binary_magic_mismatch'));
+});
+
+test('Toolset: bundle_files 打包、站内工作台工具默认注册与 DAG 长任务依赖', async () => {
+  const workTools = createQaiAgentTools({ mode: 'work', workspaceId: 'unit_bundle_dag' });
+  const chatTools = createQaiAgentTools({ mode: 'chat', workspaceId: 'unit_chat_site' });
+
+  // 站内工作台工具在 Chat 与 Work 模式均默认注册
+  for (const name of ['site_query_catalog', 'site_read_post', 'site_desk_bridge']) {
+    assert.ok(workTools.some((t) => t.definition.function.name === name), `work missing ${name}`);
+    assert.ok(chatTools.some((t) => t.definition.function.name === name), `chat missing ${name}`);
+  }
+
+  // bundle_files 打包多个文件为有效 ZIP
+  const gen = workTools.find((t) => t.definition.function.name === 'generate_document');
+  const bundle = workTools.find((t) => t.definition.function.name === 'bundle_files');
+  const f1 = await gen.run({ filename: 'a.txt', content: 'alpha' });
+  const f2 = await gen.run({ filename: 'b.csv', content: 'k,v\nx,1' });
+  const bRes = await bundle.run({ file_ids: [f1.result.data.file_id, f2.result.data.file_id], filename: 'deliver.zip' });
+  assert.equal(bRes.result.ok, true);
+  assert.equal(bRes.result.data.bundled_count, 2);
+  assert.equal(bRes.result.data.format, 'zip');
+
+  // DAG job_submit -> ready_steps / blocked_steps
+  const jobSubmit = workTools.find((t) => t.definition.function.name === 'job_submit');
+  const jobStatus = workTools.find((t) => t.definition.function.name === 'job_status');
+  const j = await jobSubmit.run({
+    goal: 'DAG 测试',
+    steps: [
+      { id: 'fetch', title: '抓取源数据' },
+      { id: 'clean', title: '清洗数据', depends_on: ['fetch'] },
+      { id: 'report', title: '生成报告', depends_on: ['clean'] },
+    ],
+  });
+  assert.equal(j.result.ok, true);
+  assert.equal(j.result.data.ready_steps.length, 1);
+  assert.equal(j.result.data.ready_steps[0].id, 'fetch');
+  assert.equal(j.result.data.blocked_steps.length, 2);
+
+  // 完成 fetch 后 clean 解锁
+  const j2 = await jobStatus.run({ job_id: j.result.data.id, step_id: 'fetch', step_status: 'done' });
+  assert.equal(j2.result.data.ready_steps[0].id, 'clean');
+  assert.equal(j2.result.data.blocked_steps.length, 1);
+});
+
+test('Skills v2: YAML Frontmatter 解析、序列化与 GitHub/URL 导入解析', () => {
+  const md = `---
+name: "SQL 优化专家"
+description: "当用户需要分析慢查询、设计索引或优化 SQL 执行计划时触发"
+trigger: "sql-opt"
+icon: "DB"
+---
+
+# SQL 优化专家
+1. 先分析 EXPLAIN 执行计划。
+2. 给出索引与改写建议。`;
+  const parsed = parseSkillMarkdown(md);
+  assert.equal(parsed.name, 'SQL 优化专家');
+  assert.equal(parsed.trigger, 'sql-opt');
+  assert.equal(parsed.icon, 'DB');
+  assert.match(parsed.description, /慢查询/);
+  assert.match(parsed.prompt, /EXPLAIN/);
+
+  const exported = formatSkillMarkdown(parsed);
+  assert.match(exported, /^---\nname: "SQL 优化专家"/);
+
+  // GitHub blob -> raw
+  assert.deepEqual(
+    resolveSkillImportUrls('https://github.com/acme/skills/blob/main/sql/SKILL.md'),
+    ['https://raw.githubusercontent.com/acme/skills/main/sql/SKILL.md']
+  );
+  // GitHub owner/repo 简写
+  const repoUrls = resolveSkillImportUrls('acme/my-skill');
+  assert.equal(repoUrls[0], 'https://raw.githubusercontent.com/acme/my-skill/main/SKILL.md');
+  assert.ok(repoUrls.some((u) => u.endsWith('/master/SKILL.md')));
+  // Gist
+  assert.deepEqual(
+    resolveSkillImportUrls('https://gist.github.com/alice/123456'),
+    ['https://gist.githubusercontent.com/alice/123456/raw']
+  );
 });

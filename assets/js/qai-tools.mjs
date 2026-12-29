@@ -17,7 +17,15 @@
  * - 多模态图片元信息辅助：inspect_image
  */
 
-import { createWorkspaceVfs, validateFileContent } from './qai-vfs.mjs';
+import {
+  createWorkspaceVfs,
+  validateFileContent,
+  createZipBytes,
+  dataUrlToBytes,
+  bytesToDataUrl,
+  formatByteSize,
+  inferMime,
+} from './qai-vfs.mjs';
 import { executeInBrowserSandbox } from './qai-sandbox.mjs';
 import { getAllAvailableSkills, findSkillByName } from './qai-skills.mjs';
 import { extractDocumentFromFile } from './qai-extract.mjs';
@@ -273,16 +281,19 @@ export function safeMathEval(expr) {
  * 2. 持久化 Job 存储（长任务与检查点）
  * ============================================================================ */
 
+let memoryJobsFallback = [];
+
 export function loadJobs(storage = null) {
   const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
-  if (!store) return [];
+  if (!store) return memoryJobsFallback;
   try { return JSON.parse(store.getItem(JOBS_STORAGE_KEY) || '[]'); } catch { return []; }
 }
 
 export function saveJobs(jobs, storage = null) {
+  const sliced = (Array.isArray(jobs) ? jobs : []).slice(0, 40);
   const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
-  if (!store) return;
-  store.setItem(JOBS_STORAGE_KEY, JSON.stringify(jobs.slice(0, 40)));
+  if (!store) { memoryJobsFallback = sliced; return; }
+  store.setItem(JOBS_STORAGE_KEY, JSON.stringify(sliced));
 }
 
 /* ============================================================================
@@ -430,13 +441,14 @@ export function createQaiAgentTools({
         type: 'function',
         function: {
           name: 'read_file',
-          description: '按 file_id 读取工作区文件内容，支持 start_line / end_line 行号范围读取，防止 token 过载。',
+          description: '按 file_id 读取工作区文件内容。文本文件支持 start_line / end_line 行号范围读取；二进制文件自动返回 MIME/大小元数据（传 encoding: "base64" 可读取 base64）。',
           parameters: {
             type: 'object',
             properties: {
               file_id: { type: 'string', description: '文件 ID 或文件名' },
               start_line: { type: 'number', description: '起始行号（从 1 开始，默认 1）' },
               end_line: { type: 'number', description: '结束行号（可选，单次最多返回 400 行）' },
+              encoding: { type: 'string', enum: ['utf8', 'base64'], description: '可选，读取二进制文件时传 base64 获取编码内容' },
             },
             required: ['file_id'],
             additionalProperties: false,
@@ -445,9 +457,10 @@ export function createQaiAgentTools({
       },
       activity: '正在读取工作区文件…',
       async run(args) {
-        const res = vfs.read(args.file_id, { startLine: args.start_line, endLine: args.end_line });
+        const res = vfs.read(args.file_id, { startLine: args.start_line, endLine: args.end_line, encoding: args.encoding || 'utf8' });
         if (!res.ok) return { result: res, detail: '读取失败' };
-        return okRes(res.data, `${res.data.filename} L${res.data.start_line}-${res.data.end_line}`);
+        const d = res.data;
+        return okRes(d, d.is_binary ? `${d.filename} (${d.size_label})` : `${d.filename} L${d.start_line}-${d.end_line}`);
       },
     }
   );
@@ -657,15 +670,96 @@ export function createQaiAgentTools({
         definition: {
           type: 'function',
           function: {
-            name: 'run_code',
-            description: '在浏览器隔离 Web Worker 沙箱中无网执行 JavaScript 或 Python(Pyodide) 代码。支持挂载 files、write_back 原地回写已有 file_id、自动将 pandas DataFrame / outputTable 转为富表格、自动捕获 matplotlib 图表为图片卡片。',
+            name: 'bundle_files',
+            description: '将工作区中的多个文件（支持文本与二进制）一键打包为标准 .zip 压缩包并生成下载交付卡片。',
             parameters: {
               type: 'object',
               properties: {
-                language: { type: 'string', enum: ['js', 'python'], description: '运行语言（轻量任务首选 js，需 numpy/pandas/matplotlib 用 python）' },
+                file_ids: {
+                  type: 'array',
+                  items: { type: 'string' },
+                  description: '要打包的 file_id 或文件名列表（留空则自动打包当前工作区全部非 zip 文件）',
+                },
+                filename: { type: 'string', description: '输出 zip 文件名，默认 bundle.zip' },
+                title: { type: 'string', description: '可选交付标题' },
+              },
+              additionalProperties: false,
+            },
+          },
+        },
+        activity: '正在打包 ZIP 交付物…',
+        async run(args) {
+          const requestedIds = Array.isArray(args.file_ids) && args.file_ids.length
+            ? args.file_ids
+            : vfs.list().filter((f) => f.format !== 'zip').map((f) => f.file_id);
+          const entries = [];
+          const missing = [];
+          const enc = new TextEncoder();
+          const seenNames = new Set();
+          for (const fid of requestedIds.slice(0, 40)) {
+            const f = vfs.get(fid);
+            if (!f) { missing.push(fid); continue; }
+            let name = f.filename;
+            if (seenNames.has(name)) name = `${f.id}_${name}`;
+            seenNames.add(name);
+            const isBin = Boolean(f.kind === 'binary' || (f.dataUrl && f.format !== 'svg' && !f.content));
+            const bytes = isBin && f.dataUrl ? dataUrlToBytes(f.dataUrl) : enc.encode(f.content || '');
+            entries.push({ name, bytes });
+          }
+          if (!entries.length) {
+            return errRes('NOT_FOUND', '没有可打包的有效文件', '请先生成文件或用 list_files 核对 file_ids。');
+          }
+          const zipBytes = createZipBytes(entries);
+          let outName = String(args.filename || 'bundle.zip').trim() || 'bundle.zip';
+          if (!/\.zip$/i.test(outName)) outName += '.zip';
+          const { file, summary } = vfs.upsert({
+            filename: outName,
+            format: 'zip',
+            title: args.title || `打包交付 (${entries.length} 个文件)`,
+            mime: 'application/zip',
+            bytes: zipBytes,
+            kind: 'binary',
+            source: 'agent',
+          });
+          onArtifactGenerated?.({
+            id: file.id,
+            file_id: file.id,
+            baseName: file.baseName,
+            filename: file.filename,
+            title: file.title,
+            format: file.format,
+            mime: file.mime,
+            is_binary: true,
+            byteLength: file.byteLength,
+            size_label: summary.size_label,
+            dataUrl: file.dataUrl,
+            version: file.version,
+            content: '',
+            createdAt: file.updatedAt,
+          });
+          onFileChanged?.(summary);
+          return okRes({
+            ...summary,
+            bundled_count: entries.length,
+            bundled_files: entries.map((e) => e.name),
+            ...(missing.length ? { missing } : {}),
+          }, `${file.filename} (${entries.length} 文件 · ${summary.size_label})`);
+        },
+      },
+      {
+        mutating: true,
+        definition: {
+          type: 'function',
+          function: {
+            name: 'run_code',
+            description: '在浏览器隔离 Web Worker 沙箱中执行 JS 或 Python(Pyodide) 代码。工作区所有文本与二进制文件自动双向挂载到 JS fs 与 Python /work；支持 JS outputFile/outputChart(render_chart) 与 Python output_file、micropip 白名单文档库 (openpyxl/python-docx/pypdf/reportlab/scikit-learn 等)、matplotlib 中文字体及 write_back 原地回写。',
+            parameters: {
+              type: 'object',
+              properties: {
+                language: { type: 'string', enum: ['js', 'python'], description: '运行语言（轻量任务首选 js，需 numpy/pandas/matplotlib/openpyxl/pypdf 用 python）' },
                 code: { type: 'string', description: '要执行的完整代码' },
                 stdin: { type: 'string', description: '可选标准输入文本' },
-                files: { type: 'array', items: { type: 'string' }, description: '可选，要挂载进沙箱的工作区 file_id 列表' },
+                files: { type: 'array', items: { type: 'string' }, description: '可选，优先挂载的工作区 file_id 列表（其余工作区文件也会自动挂载）' },
                 write_back: {
                   type: 'array',
                   description: '可选，将沙箱内指定路径产物原地回写到已有 file_id 并递增版本',
@@ -679,8 +773,8 @@ export function createQaiAgentTools({
                     required: ['file_id', 'path'],
                   },
                 },
-                packages: { type: 'array', items: { type: 'string' }, description: 'Python 模式下预加载的内置科学包（如 numpy, pandas, matplotlib）' },
-                timeout_ms: { type: 'number', description: '代码执行超时毫秒（默认 js 15000 / python 30000，上限 45000；Pyodide 加载单独计时）' },
+                packages: { type: 'array', items: { type: 'string' }, description: 'Python 模式下预加载的科学包或白名单文档库（如 numpy, pandas, matplotlib, scikit-learn, openpyxl, python-docx, pypdf, reportlab）' },
+                timeout_ms: { type: 'number', description: '代码执行超时毫秒（默认 js 15000 / python 30000，上限 45000；Pyodide 与包加载单独计时）' },
                 on_sandbox_unavailable: { type: 'string', enum: ['error', 'fallback_js', 'fallback_math'], description: '沙箱不可用时的降级提示偏好' },
               },
               required: ['language', 'code'],
@@ -690,11 +784,30 @@ export function createQaiAgentTools({
         },
         activity: '正在浏览器沙箱运行代码…',
         async run(args) {
+          // 统一工作区 VFS 自动挂载：优先挂载 args.files，再自动补齐当前工作区其余文件（支持文本与二进制双向互通）
           const mounted = {};
+          let mountedBytes = 0;
+          const MAX_MOUNT_BYTES = 16 * 1024 * 1024;
+          const mountOne = (f) => {
+            if (!f || Object.prototype.hasOwnProperty.call(mounted, f.filename)) return;
+            const isBin = Boolean(f.kind === 'binary' || (f.dataUrl && f.format !== 'svg' && !f.content));
+            const size = f.byteLength || (f.content ? f.content.length : 0);
+            if (mountedBytes + size > MAX_MOUNT_BYTES) return;
+            mountedBytes += size;
+            if (isBin && f.dataUrl) {
+              const b64 = f.dataUrl.includes(',') ? f.dataUrl.split(',')[1] : f.dataUrl;
+              mounted[f.filename] = { is_binary: true, base64: b64, mime: f.mime || inferMime(f.filename) };
+            } else {
+              mounted[f.filename] = { is_binary: false, content: f.content || '', mime: f.mime || inferMime(f.filename) };
+            }
+          };
           for (const fid of Array.isArray(args.files) ? args.files : []) {
-            const f = vfs.get(fid);
-            if (f) mounted[f.filename] = f.content;
+            mountOne(vfs.get(fid));
           }
+          for (const summary of vfs.list().slice(0, 24)) {
+            mountOne(vfs.get(summary.file_id));
+          }
+
           const execRes = await executeInBrowserSandbox({
             language: args.language,
             code: args.code,
@@ -723,33 +836,50 @@ export function createQaiAgentTools({
           for (const rawArt of execRes.data.raw_artifacts || []) {
             const wb = wbMap.get(rawArt.filename);
             const targetFile = wb ? vfs.get(wb.file_id) : null;
+            const isBin = Boolean(rawArt.is_binary);
             const { file, summary } = vfs.upsert({
               filename: targetFile ? targetFile.filename : rawArt.filename,
-              content: rawArt.content,
+              content: isBin ? '' : (rawArt.content ?? ''),
+              ...(isBin ? { dataUrl: rawArt.data_url, kind: 'binary' } : {}),
+              mime: rawArt.mime || '',
               source: 'sandbox',
               ...(targetFile ? { fileIdOverride: targetFile.id } : {}),
             });
             if (targetFile) writtenBack.push({ file_id: file.id, filename: file.filename, version: file.version });
             else artifactIds.push(summary);
             onArtifactGenerated?.({
-              id: file.id, file_id: file.id, baseName: file.baseName, filename: file.filename,
-              title: file.title, format: file.format, version: file.version, content: file.content, createdAt: file.updatedAt,
+              id: file.id,
+              file_id: file.id,
+              baseName: file.baseName,
+              filename: file.filename,
+              title: file.title,
+              format: file.format,
+              mime: file.mime,
+              is_binary: summary.is_binary,
+              byteLength: summary.byte_length,
+              size_label: summary.size_label,
+              ...(file.dataUrl ? { dataUrl: file.dataUrl } : {}),
+              version: file.version,
+              content: file.content,
+              createdAt: file.updatedAt,
             });
           }
 
           // 自动将 matplotlib / PNG / SVG 图像产物存入 VFS 并直接呈现在对话中
           const imageArtifacts = [];
           for (const img of execRes.data.images || []) {
+            const isSvg = img.mime === 'image/svg+xml';
+            const existingSvg = isSvg ? vfs.get(img.filename) : null;
             const { file, summary } = vfs.upsert({
               filename: img.filename,
-              content: '',
-              format: img.mime === 'image/svg+xml' ? 'svg' : 'image',
+              content: existingSvg?.content || '',
+              format: isSvg ? 'svg' : 'image',
               mime: img.mime,
               dataUrl: img.data_url,
               kind: 'image',
               source: 'sandbox',
             });
-            imageArtifacts.push({ file_id: file.id, filename: file.filename, mime: img.mime });
+            imageArtifacts.push({ file_id: file.id, filename: file.filename, mime: img.mime, byte_length: summary.byte_length });
             onImageOutput?.({ ...img, file_id: file.id, version: summary.version });
           }
 
@@ -765,6 +895,8 @@ export function createQaiAgentTools({
             artifacts: artifactIds,
             written_back: writtenBack,
             images: imageArtifacts,
+            mounted_files: Object.keys(mounted),
+            ...(execRes.data.cjk_font_loaded !== undefined ? { cjk_font_loaded: execRes.data.cjk_font_loaded } : {}),
             duration_ms: execRes.data.duration_ms,
           };
           return {
@@ -1664,7 +1796,273 @@ export function createQaiAgentTools({
     }
   );
 
-  // --- 9. 长任务与检查点 + 人类确认门 + 图片元信息 (Work 模式) ---
+  // --- 8.5. 奇夸克站内知识库与工作台联动工具 (默认注册，由模型按用户提示词自主触发) ---
+  tools.push(
+    {
+      definition: {
+        type: 'function',
+        function: {
+          name: 'site_query_catalog',
+          description: '查询奇夸克博客站内结构化目录与统计：支持文章索引 (posts)、工具箱 (tools)、小游戏 (games)、实验室 (labs)、博客板块 (blog)、更新日志 (log)、站长动态 (dynamics) 与实时访问量 (stats)。仅在用户询问本站内容时按需调用。',
+          parameters: {
+            type: 'object',
+            properties: {
+              category: {
+                type: 'string',
+                enum: ['posts', 'tools', 'games', 'labs', 'blog', 'log', 'dynamics', 'stats'],
+                description: '要查询的站内类别',
+              },
+              keyword: { type: 'string', description: '可选关键词（用于 posts/tools/games/labs 筛选）' },
+              tag: { type: 'string', description: '可选标签或专栏名（仅 posts）' },
+              limit: { type: 'number', description: '返回数量上限（默认 8，最大 20）' },
+            },
+            required: ['category'],
+            additionalProperties: false,
+          },
+        },
+      },
+      activity: '正在查阅站内目录…',
+      async run(args) {
+        const cat = String(args.category || 'posts').toLowerCase();
+        const limit = Math.max(1, Math.min(20, Number(args.limit) || 8));
+        const kw = String(args.keyword || '').trim().toLowerCase();
+        const origin = typeof location !== 'undefined' ? location.origin : '';
+        const fetchJson = async (url) => {
+          const r = await fetch(url, { credentials: 'omit', signal: signal || AbortSignal.timeout(8000) });
+          return r.ok ? r.json() : null;
+        };
+        try {
+          if (cat === 'stats') {
+            const base = API_BASE.startsWith('http') ? API_BASE : '';
+            const data = await fetchJson(`${base}/api/stats?path=${encodeURIComponent(typeof location !== 'undefined' ? location.pathname : '/')}`);
+            if (!data || !data.ok) return errRes('FETCH_FAILED', '暂时无法读取站点统计服务', '稍后重试或改查其他站内目录。', { degraded: true });
+            return okRes({ site_pv: data.site_pv, site_uv: data.site_uv, page_pv: data.page_pv, path: data.path }, `PV ${data.site_pv} · UV ${data.site_uv}`);
+          }
+          if (cat === 'log') {
+            const data = await fetchJson('/assets/data/log.json');
+            const items = Array.isArray(data) ? data.slice(0, limit) : [];
+            return okRes({ category: 'log', total: Array.isArray(data) ? data.length : 0, items }, `${items.length} 条更新日志`);
+          }
+          if (cat === 'dynamics') {
+            const data = await fetchJson('/assets/data/dt.json');
+            const list = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : []);
+            const items = list.slice(0, limit).map((d) => ({
+              date: d.date || d.time || '',
+              content: String(d.content || d.text || d.title || '').replace(/\s+/g, ' ').slice(0, 220),
+              ...(d.id && origin ? { href: new URL(`/blog/dt/${d.id}`, origin).href } : {}),
+            }));
+            return okRes({ category: 'dynamics', total: list.length, items }, `${items.length} 条动态`);
+          }
+          if (cat === 'posts') {
+            const data = await fetchJson('/json/posts.json');
+            const list = Array.isArray(data) ? data : [];
+            const tag = String(args.tag || '').trim().toLowerCase();
+            const filtered = list.filter((p) => {
+              const tags = (p.tags || []).map((t) => String(t).toLowerCase());
+              const cols = (p.columns || []).map((c) => String(c).toLowerCase());
+              if (tag && !tags.some((t) => t.includes(tag)) && !cols.some((c) => c.includes(tag))) return false;
+              if (kw) {
+                const hay = `${p.title || ''} ${p.description || ''} ${p.summary || ''} ${tags.join(' ')} ${cols.join(' ')}`.toLowerCase();
+                if (!hay.includes(kw)) return false;
+              }
+              return true;
+            }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+            const items = filtered.slice(0, limit).map((p) => ({
+              title: p.title,
+              slug: p.file ? p.file.replace(/\.md$/, '') : '',
+              date: p.date || '',
+              tags: p.tags || [],
+              wordCount: p.wordCount || 0,
+              desc: String(p.description || p.summary || '').slice(0, 140),
+              href: p.file && origin ? new URL(`/posts/${p.file.replace(/\.md$/, '')}`, origin).href : `/posts/${p.file ? p.file.replace(/\.md$/, '') : ''}`,
+            }));
+            return okRes({ category: 'posts', total: list.length, matched: filtered.length, items }, `匹配 ${filtered.length} 篇文章`);
+          }
+          // tools / games / labs / blog -> 统一读取 feature-catalog
+          const { loadFeatureRegistry, getFeatureGroups } = await import('./feature-catalog.mjs');
+          const registry = await loadFeatureRegistry();
+          const dirMap = { tools: 'tool', games: 'games', labs: 'a', blog: 'blog' };
+          const dir = dirMap[cat] || 'tool';
+          let items = getFeatureGroups(registry, dir).flatMap((group) =>
+            group.items.map((item) => ({
+              name: item.name,
+              desc: item.description || '',
+              group: group.name,
+              tags: item.tags || [],
+              href: /^https?:/.test(item.href) ? item.href : (origin ? new URL(item.href, origin).href : item.href),
+            }))
+          );
+          if (kw) {
+            items = items.filter((it) => `${it.name} ${it.desc} ${it.group} ${it.tags.join(' ')}`.toLowerCase().includes(kw));
+          }
+          return okRes({ category: cat, total: items.length, items: items.slice(0, limit) }, `${items.length} 项`);
+        } catch (err) {
+          return errRes('FETCH_FAILED', `站内目录查询失败：${err.message}`, '请改用 search_site 检索或稍后重试。', { degraded: true });
+        }
+      },
+    },
+    {
+      definition: {
+        type: 'function',
+        function: {
+          name: 'site_read_post',
+          description: '精读奇夸克博客中的指定文章（返回标题、章节大纲、字数、正文与代码块），可选 save_to_workspace=true 直接导入当前 Q-AI 工作区进行深度分析、翻译或代码复现。',
+          parameters: {
+            type: 'object',
+            properties: {
+              url_or_slug: { type: 'string', description: '站内文章 slug 或站内路径/URL，如 "/posts/xxx" 或从 search_site / site_query_catalog 获得的链接' },
+              save_to_workspace: { type: 'boolean', description: '是否同时保存为工作区 Markdown 文件以便 run_code / patch_file 深度处理（默认 false）' },
+              max_chars: { type: 'number', description: '最大返回正文字符数（默认 14000，上限 32000）' },
+            },
+            required: ['url_or_slug'],
+            additionalProperties: false,
+          },
+        },
+      },
+      activity: '正在读取站内文章…',
+      async run(args) {
+        const raw = String(args.url_or_slug || '').trim();
+        if (!raw) return errRes('INVALID_ARGS', '请提供文章 slug 或站内路径');
+        let targetPath = raw;
+        if (/^https?:\/\//i.test(raw)) {
+          try {
+            const u = new URL(raw);
+            if (typeof location !== 'undefined' && u.origin !== location.origin) {
+              return errRes('INVALID_ARGS', 'site_read_post 仅读取本站文章，外站网页请使用 fetch_url');
+            }
+            targetPath = u.pathname;
+          } catch {
+            return errRes('INVALID_ARGS', '无效的文章路径');
+          }
+        } else if (!targetPath.startsWith('/')) {
+          targetPath = `/posts/${targetPath.replace(/^posts\//, '').replace(/\.md$/, '')}`;
+        }
+        try {
+          const resp = await fetch(targetPath, { credentials: 'omit', signal: signal || AbortSignal.timeout(10000) });
+          if (!resp.ok) return errRes('NOT_FOUND', `文章页面返回 HTTP ${resp.status}`, '请先调用 site_query_catalog(category="posts") 或 search_site 核对文章路径。');
+          const html = await resp.text();
+          let title = targetPath;
+          let headings = [];
+          let bodyText = '';
+          if (typeof DOMParser !== 'undefined') {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            title = (doc.querySelector('h1')?.textContent || doc.title || targetPath).trim();
+            const root = doc.querySelector('.post-content') || doc.querySelector('article') || doc.querySelector('main') || doc.body;
+            root?.querySelectorAll('script,style,nav,.toc').forEach((el) => el.remove());
+            headings = [...(root?.querySelectorAll('h2,h3,h4') || [])].slice(0, 24).map((h) => h.textContent.trim()).filter(Boolean);
+            bodyText = (root?.innerText || root?.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
+          } else {
+            title = html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim() || targetPath;
+            bodyText = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+          }
+          const limit = Math.max(1000, Math.min(32000, Number(args.max_chars) || 14000));
+          const content = bodyText.slice(0, limit);
+          let workspaceFile = null;
+          if (args.save_to_workspace) {
+            const slug = targetPath.split('/').filter(Boolean).pop() || 'post';
+            const md = `# ${title}\n\n来源：${targetPath}\n\n${bodyText}`;
+            const { file, summary } = vfs.upsert({ filename: `${slug}.md`, title, content: md, format: 'md', source: 'site' });
+            workspaceFile = summary;
+            onArtifactGenerated?.({
+              id: file.id, file_id: file.id, baseName: file.baseName, filename: file.filename,
+              title: file.title, format: file.format, version: file.version, content: file.content, createdAt: file.updatedAt,
+            });
+          }
+          return okRes({
+            title,
+            path: targetPath,
+            headings,
+            total_chars: bodyText.length,
+            truncated: bodyText.length > limit,
+            content,
+            ...(workspaceFile ? { workspace_file: workspaceFile } : {}),
+          }, `${title.slice(0, 22)}${workspaceFile ? ' · 已入工作区' : ''}`);
+        } catch (err) {
+          return errRes('FETCH_FAILED', `读取文章失败：${err.message}`, '请确认文章路径存在，或先用 search_site 检索。');
+        }
+      },
+    },
+    {
+      mutating: true,
+      definition: {
+        type: 'function',
+        function: {
+          name: 'site_desk_bridge',
+          description: '联动奇夸克「拾页阅读台」(/desk/)：读取用户的本机待读清单与摘录 (read_queue)，或在用户要求时批量把推荐的站内文章加入待读清单 (add_to_queue)。',
+          parameters: {
+            type: 'object',
+            properties: {
+              action: { type: 'string', enum: ['read_queue', 'add_to_queue'], description: '操作类型' },
+              items: {
+                type: 'array',
+                description: 'add_to_queue 时传入的文章列表 [{ title, url, minutes? }]',
+                items: {
+                  type: 'object',
+                  properties: {
+                    title: { type: 'string' },
+                    url: { type: 'string' },
+                    minutes: { type: 'number' },
+                  },
+                  required: ['title', 'url'],
+                },
+              },
+            },
+            required: ['action'],
+            additionalProperties: false,
+          },
+        },
+      },
+      activity: '正在联动拾页阅读台…',
+      async run(args) {
+        try {
+          const { readDesk, createDesk } = await import('./reading-desk-store.mjs');
+          if (args.action === 'read_queue') {
+            const desk = readDesk(undefined, true);
+            const pending = (desk.queue || []).filter((it) => !it.completed);
+            const completed = (desk.queue || []).filter((it) => it.completed);
+            return okRes({
+              desk_url: '/desk/',
+              pending_count: pending.length,
+              completed_count: completed.length,
+              notes_count: (desk.notes || []).length,
+              pending: pending.slice(0, 15).map((it) => ({ title: it.title, url: it.url, minutes: it.minutes, tags: it.tags || [] })),
+            }, `待读 ${pending.length} 篇`);
+          }
+          if (args.action === 'add_to_queue') {
+            const incoming = (Array.isArray(args.items) ? args.items : []).slice(0, 8).map((it) => ({
+              title: String(it.title || '').trim().slice(0, 120),
+              url: String(it.url || '').trim(),
+              minutes: Math.max(1, Math.min(180, Number(it.minutes) || 5)),
+            })).filter((it) => it.title && it.url);
+            if (!incoming.length) return errRes('INVALID_ARGS', 'items 不能为空，每项需包含 title 和 url');
+            const desk = createDesk();
+            const ok = desk.add(incoming);
+            if (!ok) return errRes('DESK_ERROR', desk.error || '写入拾页待读失败');
+            return okRes({ added: incoming.length, desk_url: '/desk/', items: incoming }, `已加入 ${incoming.length} 篇待读`);
+          }
+          return errRes('INVALID_ARGS', `未知操作：${args.action}`);
+        } catch (err) {
+          return errRes('DESK_UNAVAILABLE', `拾页阅读台暂不可用：${err.message}`, '可引导用户直接访问 /desk/ 查看。', { degraded: true });
+        }
+      },
+    }
+  );
+
+  // --- 9. 长任务与检查点 (支持 DAG depends_on) + 人类确认门 + 图片元信息 (Work 模式) ---
+  function computeJobDagState(job) {
+    const doneIds = new Set(job.steps.filter((s) => s.status === 'done').map((s) => s.id));
+    const ready = [];
+    const blocked = [];
+    for (const s of job.steps) {
+      if (s.status !== 'pending' && s.status !== 'running') continue;
+      const deps = Array.isArray(s.depends_on) ? s.depends_on : [];
+      const unmet = deps.filter((d) => !doneIds.has(d));
+      if (unmet.length) blocked.push({ id: s.id, index: s.index, title: s.title, waiting_for: unmet });
+      else ready.push({ id: s.id, index: s.index, title: s.title, status: s.status });
+    }
+    return { ready_steps: ready, blocked_steps: blocked };
+  }
+
   if (mode === 'work') {
     tools.push(
       {
@@ -1673,13 +2071,30 @@ export function createQaiAgentTools({
           type: 'function',
           function: {
             name: 'job_submit',
-            description: '提交一个跨轮次长任务并建立持久化检查点，拆分为可执行 steps，适合批处理、调研与多阶段交付。',
+            description: '提交一个跨轮次长任务并建立持久化检查点，拆分为可执行 steps（支持字符串数组，或含 id / title / depends_on 的 DAG 依赖图对象数组）。',
             parameters: {
               type: 'object',
               properties: {
                 goal: { type: 'string', description: '长任务总目标' },
                 plan: { type: 'string', description: '执行策略简述' },
-                steps: { type: 'array', items: { type: 'string' }, description: '有序步骤列表' },
+                steps: {
+                  type: 'array',
+                  description: '步骤列表：字符串（线性）或对象 { id?, title, depends_on?: string[] }（DAG 依赖图）',
+                  items: {
+                    oneOf: [
+                      { type: 'string' },
+                      {
+                        type: 'object',
+                        properties: {
+                          id: { type: 'string' },
+                          title: { type: 'string' },
+                          depends_on: { type: 'array', items: { type: 'string' } },
+                        },
+                        required: ['title'],
+                      },
+                    ],
+                  },
+                },
               },
               required: ['goal', 'steps'],
               additionalProperties: false,
@@ -1688,12 +2103,29 @@ export function createQaiAgentTools({
         },
         activity: '正在创建长任务检查点…',
         async run(args) {
-          const steps = (Array.isArray(args.steps) ? args.steps : []).map((s, i) => ({
-            index: i,
-            title: String(s).slice(0, 160),
-            status: i === 0 ? 'running' : 'pending',
-            note: '',
-          }));
+          const rawSteps = Array.isArray(args.steps) ? args.steps : [];
+          const hasDag = rawSteps.some((s) => s && typeof s === 'object' && Array.isArray(s.depends_on) && s.depends_on.length > 0);
+          const steps = rawSteps.map((s, i) => {
+            if (s && typeof s === 'object') {
+              const deps = Array.isArray(s.depends_on) ? s.depends_on.map(String) : [];
+              return {
+                id: String(s.id || `step_${i + 1}`),
+                index: i,
+                title: String(s.title || `步骤 ${i + 1}`).slice(0, 160),
+                depends_on: deps,
+                status: (!hasDag && i === 0) || (hasDag && deps.length === 0) ? 'running' : 'pending',
+                note: '',
+              };
+            }
+            return {
+              id: `step_${i + 1}`,
+              index: i,
+              title: String(s).slice(0, 160),
+              depends_on: [],
+              status: i === 0 ? 'running' : 'pending',
+              note: '',
+            };
+          });
           if (!steps.length) return errRes('INVALID_ARGS', 'steps 至少需要 1 个步骤');
           const jobs = loadJobs();
           const job = {
@@ -1710,7 +2142,7 @@ export function createQaiAgentTools({
           jobs.unshift(job);
           saveJobs(jobs);
           onJobUpdated?.(job);
-          return okRes(job, `已建任务 ${job.id}`);
+          return okRes({ ...job, ...computeJobDagState(job) }, `已建任务 ${job.id}`);
         },
       },
       {
@@ -1719,12 +2151,13 @@ export function createQaiAgentTools({
           type: 'function',
           function: {
             name: 'job_status',
-            description: '查看或更新长任务检查点进度（可标记步骤状态、记录中间进度文案如 "137/200" 和产物 file_id）。',
+            description: '查看或更新长任务检查点进度（支持按 step_index 或 step_id 更新状态、记录进度文案和产物 file_id，并自动返回 DAG ready_steps）。',
             parameters: {
               type: 'object',
               properties: {
                 job_id: { type: 'string', description: '任务 ID（留空则返回当前工作区最新任务列表）' },
                 step_index: { type: 'number', description: '可选，要更新的步骤下标' },
+                step_id: { type: 'string', description: '可选，要更新的步骤 ID（DAG 模式推荐）' },
                 step_status: { type: 'string', enum: ['pending', 'running', 'done', 'paused', 'failed'] },
                 note: { type: 'string', description: '步骤备注或进度说明' },
                 progress_label: { type: 'string', description: '如 "137/200"' },
@@ -1743,9 +2176,12 @@ export function createQaiAgentTools({
           }
           const job = jobs.find((j) => j.id === args.job_id);
           if (!job) return errRes('NOT_FOUND', `未找到任务 ${args.job_id}`, '请调用 job_status() 不带参数查看当前任务列表。');
-          if (args.step_index !== undefined && job.steps[args.step_index]) {
-            if (args.step_status) job.steps[args.step_index].status = args.step_status;
-            if (args.note !== undefined) job.steps[args.step_index].note = String(args.note).slice(0, 240);
+          const targetStep = args.step_id
+            ? job.steps.find((s) => s.id === args.step_id)
+            : (args.step_index !== undefined ? job.steps[args.step_index] : null);
+          if (targetStep) {
+            if (args.step_status) targetStep.status = args.step_status;
+            if (args.note !== undefined) targetStep.note = String(args.note).slice(0, 240);
           }
           if (args.artifact_id && !job.artifacts.includes(args.artifact_id)) job.artifacts.push(args.artifact_id);
           const doneCount = job.steps.filter((s) => s.status === 'done').length;
@@ -1757,7 +2193,7 @@ export function createQaiAgentTools({
           job.updatedAt = new Date().toISOString();
           saveJobs(jobs);
           onJobUpdated?.(job);
-          return okRes(job, `${job.progress} (${job.status})`);
+          return okRes({ ...job, ...computeJobDagState(job) }, `${job.progress} (${job.status})`);
         },
       },
       {
@@ -1766,7 +2202,7 @@ export function createQaiAgentTools({
           type: 'function',
           function: {
             name: 'job_resume',
-            description: '从检查点恢复一个暂停或未完成的长任务，返回已完成摘要、关联产物与下一个待执行步骤。',
+            description: '从检查点恢复一个暂停或未完成的长任务，返回已完成摘要、关联产物及 DAG 就绪步骤 ready_steps。',
             parameters: {
               type: 'object',
               properties: { job_id: { type: 'string', description: '任务 ID' } },
@@ -1780,13 +2216,14 @@ export function createQaiAgentTools({
           const jobs = loadJobs();
           const job = jobs.find((j) => j.id === args.job_id);
           if (!job) return errRes('NOT_FOUND', `未找到任务 ${args.job_id}`, '请调用 job_status() 查看已有任务。');
-          const nextStep = job.steps.find((s) => s.status !== 'done') || null;
-          if (nextStep) nextStep.status = 'running';
-          job.status = nextStep ? 'running' : 'done';
+          const dag = computeJobDagState(job);
+          const nextReady = dag.ready_steps[0] ? job.steps[dag.ready_steps[0].index] : (job.steps.find((s) => s.status !== 'done') || null);
+          if (nextReady) nextReady.status = 'running';
+          job.status = nextReady ? 'running' : 'done';
           job.updatedAt = new Date().toISOString();
           saveJobs(jobs);
           onJobUpdated?.(job);
-          return okRes({ job, next_step: nextStep }, nextStep ? `恢复至步骤 ${nextStep.index + 1}` : '任务已全部完成');
+          return okRes({ job, next_step: nextReady, ...computeJobDagState(job) }, nextReady ? `恢复至步骤 ${nextReady.index + 1}` : '任务已全部完成');
         },
       },
       {
@@ -2038,26 +2475,57 @@ export function renderImageArtifactCard(img, { onPreview } = {}) {
   return wrap;
 }
 
-export function renderDeliverableCard(artifact, { onPreviewArtifact } = {}) {
-  const wrap = document.createElement('div');
-  wrap.className = 'qai-file-card';
+function downloadArtifact(artifact) {
+  const rawFilename = artifact.filename || `${artifact.baseName || 'document'}.${artifact.format === 'word' ? 'doc' : (artifact.format || 'md')}`;
+  const ext = (rawFilename.split('.').pop() || '').toLowerCase();
+  if (artifact.is_binary || (artifact.dataUrl && ext !== 'svg')) {
+    const bytes = dataUrlToBytes(artifact.dataUrl || '');
+    downloadBlob(bytes, rawFilename, artifact.mime || inferMime(rawFilename));
+    return;
+  }
+  if (artifact.format === 'csv' || ext === 'csv' || ext === 'tsv') {
+    downloadBlob('\uFEFF' + (artifact.content || ''), rawFilename, 'text/csv;charset=utf-8');
+    return;
+  }
+  downloadBlob(artifact.content || '', rawFilename, artifact.mime || inferMime(rawFilename));
+}
 
-  const top = document.createElement('div');
-  top.className = 'qai-file-card-main';
-  top.innerHTML = `<span class="qai-file-card-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span><div class="qai-file-card-info"><strong></strong><span></span></div>`;
+export function renderImageGallery(images, { onPreview } = {}) {
+  const list = Array.isArray(images) ? images : [];
+  if (list.length <= 1) {
+    return list[0] ? renderImageArtifactCard(list[0], { onPreview }) : document.createDocumentFragment();
+  }
+  const grid = document.createElement('div');
+  grid.className = 'qai-chart-grid';
+  for (const img of list) grid.append(renderImageArtifactCard(img, { onPreview }));
+  return grid;
+}
+
+export function renderDeliverableCard(artifact, { onPreviewArtifact, compact = false } = {}) {
+  const wrap = document.createElement('div');
+  wrap.className = compact ? 'qai-file-row-compact' : 'qai-file-card';
+
   const rawFilename = artifact.filename || `${artifact.baseName || 'document'}.${artifact.format === 'word' ? 'doc' : (artifact.format || 'md')}`;
   const ext = (rawFilename.split('.').pop() || '').toLowerCase();
   const ver = artifact.version ? ` v${artifact.version}` : '';
+  const isBinary = Boolean(artifact.is_binary || (artifact.dataUrl && ext !== 'svg' && !artifact.content));
+  const sizeText = artifact.size_label || (isBinary ? formatByteSize(artifact.byteLength || 0) : `${(artifact.content || '').length} 字`);
+
+  const top = document.createElement('div');
+  top.className = 'qai-file-card-main';
+  top.innerHTML = `<span class="qai-file-card-icon"><svg viewBox="0 0 24 24" width="${compact ? 15 : 17}" height="${compact ? 15 : 17}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span><div class="qai-file-card-info"><strong></strong><span></span></div>`;
   top.querySelector('strong').textContent = `${rawFilename}${ver}`;
-  top.querySelector('span:last-child').textContent = `${artifact.title || '交付文件'} · ${artifact.file_id || artifact.id} · ${(artifact.content || '').length} 字`;
+  top.querySelector('span:last-child').textContent = compact
+    ? `${(artifact.format || ext || 'file').toUpperCase()} · ${sizeText}`
+    : `${artifact.title || '交付文件'} · ${(artifact.format || ext || 'file').toUpperCase()} · ${sizeText}`;
 
   const row = document.createElement('div');
   row.className = 'qai-file-card-actions';
 
-  const isDocLike = artifact.format === 'md' || artifact.format === 'word' || ['md', 'markdown', 'doc'].includes(ext);
-  const isCsv = artifact.format === 'csv' || ext === 'csv' || ext === 'tsv';
-  const isHtml = artifact.format === 'html' || ext === 'html' || ext === 'htm';
-  const isSvg = artifact.format === 'svg' || ext === 'svg';
+  const isDocLike = !isBinary && (artifact.format === 'md' || artifact.format === 'word' || ['md', 'markdown', 'doc'].includes(ext));
+  const isCsv = !isBinary && (artifact.format === 'csv' || ext === 'csv' || ext === 'tsv');
+  const isHtml = !isBinary && (artifact.format === 'html' || ext === 'html' || ext === 'htm');
+  const isSvg = !isBinary && (artifact.format === 'svg' || ext === 'svg');
 
   const addBtn = (label, handler) => {
     const b = document.createElement('button');
@@ -2069,33 +2537,156 @@ export function renderDeliverableCard(artifact, { onPreviewArtifact } = {}) {
     return b;
   };
 
-  if (isCsv) {
-    addBtn('下载 CSV', () => downloadBlob('\uFEFF' + artifact.content, rawFilename, 'text/csv;charset=utf-8'));
-  } else if (isDocLike) {
+  if (isBinary) {
+    addBtn(compact ? '下载' : `下载 ${rawFilename}`, () => downloadArtifact(artifact));
+  } else if (isCsv) {
+    addBtn(compact ? '下载' : '下载 CSV', () => downloadArtifact(artifact));
+  } else if (isDocLike && !compact) {
     const base = artifact.baseName || rawFilename.replace(/\.[^.]+$/, '');
-    addBtn('Word (.doc)', () => downloadBlob(mdToWordDoc(artifact.content, artifact.title), `${base}.doc`, 'application/msword;charset=utf-8'));
-    addBtn('Markdown (.md)', () => downloadBlob(artifact.content, `${base}.md`, 'text/markdown;charset=utf-8'));
+    addBtn('Word', () => downloadBlob(mdToWordDoc(artifact.content, artifact.title), `${base}.doc`, 'application/msword;charset=utf-8'));
+    addBtn('MD', () => downloadBlob(artifact.content, `${base}.md`, 'text/markdown;charset=utf-8'));
     addBtn('HTML', () => downloadBlob(mdToStyledHtml(artifact.content, artifact.title), `${base}.html`, 'text/html;charset=utf-8'));
   } else if (isHtml || isSvg) {
-    const mime = isSvg ? 'image/svg+xml;charset=utf-8' : 'text/html;charset=utf-8';
-    addBtn(`下载 .${ext}`, () => downloadBlob(artifact.content, rawFilename, mime));
+    addBtn(compact ? '下载' : `下载 .${ext}`, () => downloadArtifact(artifact));
     if (typeof onPreviewArtifact === 'function') {
-      addBtn('分屏预览', () => onPreviewArtifact({ title: artifact.title || rawFilename, code: artifact.content }));
+      addBtn('预览', () => onPreviewArtifact({ title: artifact.title || rawFilename, code: artifact.content }));
     }
   } else {
-    // 代码脚本 (.js / .py / .ts / .sql / .sh 等)、JSON、TXT 等：直接下载原后缀文件！
-    const mime = ext === 'json' ? 'application/json;charset=utf-8' : 'text/plain;charset=utf-8';
-    addBtn(`下载 ${rawFilename}`, () => downloadBlob(artifact.content, rawFilename, mime));
+    addBtn(compact ? '下载' : `下载 ${rawFilename}`, () => downloadArtifact(artifact));
   }
 
-  const copyBtn = addBtn('复制内容', () => {
-    navigator.clipboard?.writeText(artifact.content || '').then(() => {
-      copyBtn.textContent = '已复制 ✓';
-      setTimeout(() => { copyBtn.textContent = '复制内容'; }, 1400);
+  if (!isBinary) {
+    const copyBtn = addBtn(compact ? '复制' : '复制内容', () => {
+      navigator.clipboard?.writeText(artifact.content || '').then(() => {
+        copyBtn.textContent = '已复制 ✓';
+        setTimeout(() => { copyBtn.textContent = compact ? '复制' : '复制内容'; }, 1400);
+      });
     });
-  });
+  }
 
   wrap.append(top, row);
+  return wrap;
+}
+
+/**
+ * 紧凑多文件交付停靠区：1 个文件展示精简卡片；>=2 个文件展示可折叠聚合面板 + 一键打包下载 ZIP
+ */
+export function renderDeliverablesDock(artifacts, { onPreviewArtifact } = {}) {
+  const list = Array.isArray(artifacts) ? artifacts : [];
+  if (!list.length) return document.createDocumentFragment();
+  if (list.length === 1) {
+    return renderDeliverableCard(list[0], { onPreviewArtifact, compact: false });
+  }
+
+  const dock = document.createElement('div');
+  dock.className = 'qai-deliverables-dock';
+
+  const head = document.createElement('div');
+  head.className = 'qai-deliverables-dock-head';
+
+  const left = document.createElement('div');
+  left.className = 'qai-deliverables-dock-title';
+  left.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><strong></strong>`;
+  left.querySelector('strong').textContent = `产出文件 (${list.length})`;
+
+  const actions = document.createElement('div');
+  actions.className = 'qai-deliverables-dock-actions';
+
+  const zipBtn = document.createElement('button');
+  zipBtn.type = 'button';
+  zipBtn.className = 'qai-file-fmt-btn qai-dock-zip-btn';
+  zipBtn.textContent = '打包下载 .zip';
+  zipBtn.onclick = () => {
+    const enc = new TextEncoder();
+    const seen = new Set();
+    const entries = list.map((art, idx) => {
+      let name = art.filename || `file_${idx + 1}.txt`;
+      if (seen.has(name)) name = `${idx + 1}_${name}`;
+      seen.add(name);
+      const ext = (name.split('.').pop() || '').toLowerCase();
+      const isBin = Boolean(art.is_binary || (art.dataUrl && ext !== 'svg' && !art.content));
+      const bytes = isBin && art.dataUrl ? dataUrlToBytes(art.dataUrl) : enc.encode(art.content || '');
+      return { name, bytes };
+    });
+    const zipBytes = createZipBytes(entries);
+    downloadBlob(zipBytes, `qai-deliverables-${new Date().toISOString().slice(0, 10)}.zip`, 'application/zip');
+  };
+  actions.append(zipBtn);
+
+  const MAX_VISIBLE = 3;
+  let expanded = list.length <= MAX_VISIBLE;
+  let toggleBtn = null;
+  if (list.length > MAX_VISIBLE) {
+    toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'qai-file-fmt-btn';
+    toggleBtn.textContent = `展开全部 (${list.length})`;
+    actions.append(toggleBtn);
+  }
+
+  head.append(left, actions);
+
+  const body = document.createElement('div');
+  body.className = 'qai-deliverables-dock-list';
+
+  const renderRows = () => {
+    body.innerHTML = '';
+    const shown = expanded ? list : list.slice(0, MAX_VISIBLE);
+    for (const art of shown) {
+      body.append(renderDeliverableCard(art, { onPreviewArtifact, compact: true }));
+    }
+    if (toggleBtn) {
+      toggleBtn.textContent = expanded ? '收起' : `展开其余 ${list.length - MAX_VISIBLE} 个`;
+    }
+  };
+
+  if (toggleBtn) {
+    toggleBtn.onclick = () => {
+      expanded = !expanded;
+      renderRows();
+    };
+  }
+
+  renderRows();
+  dock.append(head, body);
+  return dock;
+}
+
+/**
+ * 沙箱多表格标签页容器：1 张表直接渲染；>=2 张表合并为可切换标签页，避免垂直刷屏
+ */
+export function renderSandboxTablesGroup(tables) {
+  const list = Array.isArray(tables) ? tables : [];
+  if (!list.length) return document.createDocumentFragment();
+  if (list.length === 1) return renderSandboxTableCard(list[0]);
+
+  const wrap = document.createElement('div');
+  wrap.className = 'qai-tables-tabs-wrap';
+
+  const tabBar = document.createElement('div');
+  tabBar.className = 'qai-tables-tabbar';
+  const stage = document.createElement('div');
+  stage.className = 'qai-tables-stage';
+
+  let activeIdx = 0;
+  const renderActive = () => {
+    tabBar.querySelectorAll('button').forEach((b, i) => b.classList.toggle('active', i === activeIdx));
+    stage.innerHTML = '';
+    stage.append(renderSandboxTableCard(list[activeIdx]));
+  };
+
+  list.forEach((tbl, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'qai-tables-tab';
+    const label = typeof tbl.title === 'string' && tbl.title.trim() ? tbl.title.trim() : `表格 ${idx + 1}`;
+    btn.textContent = `${label.slice(0, 20)} (${tbl.total_rows ?? tbl.rows?.length ?? 0})`;
+    btn.onclick = () => { activeIdx = idx; renderActive(); };
+    tabBar.append(btn);
+  });
+
+  renderActive();
+  wrap.append(tabBar, stage);
   return wrap;
 }
 
