@@ -234,7 +234,7 @@ function mountDsuiWidget(pre, code, isDark) {
   const initialTitle = titleMatch ? titleMatch[1].trim().slice(0, 60) : '交互组件';
 
   const card = document.createElement('div');
-  card.className = 'qai-widget-card';
+  card.className = 'qai-widget-card qai-widget-seamless';
 
   const bar = document.createElement('div');
   bar.className = 'qai-widget-toolbar';
@@ -499,18 +499,27 @@ function mountReferenceBlock(pre, raw) {
  * 4. Open-Meteo 天气卡片
  * ============================================================================ */
 
+function weatherSvgIcon(code) {
+  const c = Number(code) || 0;
+  if (c === 0 || c === 1) return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`;
+  if (c >= 51 && c <= 67 || (c >= 80 && c <= 82)) return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 19v2M12 19v2M16 19v2"/></svg>`;
+  if (c >= 71 && c <= 77) return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 19h.01M12 21h.01M16 19h.01"/></svg>`;
+  if (c >= 95) return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M13 13l-3 5h4l-2 4"/></svg>`;
+  return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`;
+}
+
 const WEATHER_CODES = {
-  0: ['晴', '☀️'], 1: ['大部晴朗', '🌤️'], 2: ['多云', '⛅'], 3: ['阴', '☁️'],
-  45: ['雾', '🌫️'], 48: ['雾凇', '🌫️'],
-  51: ['小毛毛雨', '🌦️'], 53: ['毛毛雨', '🌦️'], 55: ['密毛毛雨', '🌧️'],
-  61: ['小雨', '🌦️'], 63: ['中雨', '🌧️'], 65: ['大雨', '🌧️'],
-  71: ['小雪', '🌨️'], 73: ['中雪', '❄️'], 75: ['大雪', '❄️'],
-  80: ['阵雨', '🌦️'], 81: ['较强阵雨', '🌧️'], 82: ['强阵雨', '⛈️'],
-  95: ['雷阵雨', '⛈️'], 96: ['雷阵雨伴冰雹', '⛈️'], 99: ['强雷暴', '⛈️'],
+  0: '晴', 1: '大部晴朗', 2: '多云', 3: '阴',
+  45: '雾', 48: '雾凇',
+  51: '小毛毛雨', 53: '毛毛雨', 55: '密毛毛雨',
+  61: '小雨', 63: '中雨', 65: '大雨',
+  71: '小雪', 73: '中雪', 75: '大雪',
+  80: '阵雨', 81: '较强阵雨', 82: '强阵雨',
+  95: '雷阵雨', 96: '雷阵雨伴冰雹', 99: '强雷暴',
 };
 
 function weatherInfo(code) {
-  return WEATHER_CODES[code] || ['多云', '🌡️'];
+  return [WEATHER_CODES[code] || '多云', weatherSvgIcon(code)];
 }
 
 function mountWeatherBlock(pre, raw) {
@@ -547,8 +556,8 @@ function mountWeatherBlock(pre, raw) {
       card.innerHTML = '';
       const head = document.createElement('div');
       head.className = 'qai-weather-head';
-      head.innerHTML = `<div><div class="qai-weather-city"></div><div class="qai-weather-meta"></div></div><div class="qai-weather-temp"></div>`;
-      head.querySelector('.qai-weather-city').textContent = `${icon} ${cityName}`;
+      head.innerHTML = `<div><div class="qai-weather-city">${icon}<span></span></div><div class="qai-weather-meta"></div></div><div class="qai-weather-temp"></div>`;
+      head.querySelector('.qai-weather-city span').textContent = cityName;
       head.querySelector('.qai-weather-meta').textContent = `${label} · 湿度 ${humidity}% · 风速 ${wind} km/h`;
       head.querySelector('.qai-weather-temp').textContent = `${curTemp}°C`;
       card.append(head);
@@ -617,21 +626,63 @@ const ACADEMIC_LABELS = {
 };
 
 function enhanceAcademicBlocks(container) {
+  // 1) 单 <p> 内含 <br>（marked breaks:true 最常见形态，兼容 ::: 后有空格/属性/无换行）
+  container.querySelectorAll('p').forEach((p) => {
+    if (!p.parentNode) return;
+    const rawText = (p.innerText || p.textContent || '').trim();
+    if (!rawText.startsWith(':::')) return;
+    const lines = p.innerHTML.split(/<br\s*\/?>|\r?\n/i).map((l) => l.trim()).filter(Boolean);
+    if (lines.length < 2) return;
+    const headClean = lines[0].replace(/<[^>]+>/g, '').trim();
+    const tailClean = lines[lines.length - 1].replace(/<[^>]+>/g, '').trim();
+    const m = headClean.match(/^:::\s*(theorem|lemma|definition|proof|proposition|corollary)(?:\s+(.+))?$/i);
+    if (!m || tailClean !== ':::') return;
+    const kind = m[1].toLowerCase();
+    const extraTitle = (m[2] || '').trim();
+    const box = document.createElement('div');
+    box.className = `qai-academic qai-academic-${kind}`;
+    const header = document.createElement('div');
+    header.className = 'qai-academic-title';
+    header.textContent = extraTitle ? `${ACADEMIC_LABELS[kind]} · ${extraTitle}` : ACADEMIC_LABELS[kind];
+    const body = document.createElement('div');
+    body.className = 'qai-academic-body';
+    body.innerHTML = `<p>${lines.slice(1, -1).join('<br>')}</p>`;
+    box.append(header, body);
+    p.replaceWith(box);
+  });
+
+  // 2) 处理跨多个段落的情况（::: 开头和 ::: 结尾是独立段落）
   const nodes = [...container.querySelectorAll('p')];
   for (let i = 0; i < nodes.length; i++) {
     const startP = nodes[i];
-    if (!startP.isConnected) continue;
-    const m = startP.textContent.trim().match(/^:::\s*(theorem|lemma|definition|proof|proposition|corollary)(?:\s+(.+))?$/i);
+    if (!startP.parentNode) continue;
+    const lines = startP.innerHTML.split(/<br\s*\/?>/i);
+    const firstLineText = lines[0].replace(/<[^>]+>/g, '').trim();
+    const m = firstLineText.match(/^:::\s*(theorem|lemma|definition|proof|proposition|corollary)(?:\s+(.+))?$/i);
     if (!m) continue;
     const kind = m[1].toLowerCase();
     const extraTitle = (m[2] || '').trim();
     const between = [];
+    if (lines.length > 1) {
+      const rest = document.createElement('p');
+      rest.innerHTML = lines.slice(1).join('<br>');
+      if (rest.textContent.trim()) between.push(rest);
+    }
     let endNode = null;
     let cur = startP.nextSibling;
     while (cur) {
-      if (cur.nodeType === 1 && cur.tagName === 'P' && cur.textContent.trim() === ':::') {
-        endNode = cur;
-        break;
+      if (cur.nodeType === 1 && cur.tagName === 'P') {
+        const curLines = cur.innerHTML.split(/<br\s*\/?>/i);
+        const lastClean = curLines[curLines.length - 1].replace(/<[^>]+>/g, '').trim();
+        if (lastClean === ':::') {
+          if (curLines.length > 1) {
+            const headPart = document.createElement('p');
+            headPart.innerHTML = curLines.slice(0, -1).join('<br>');
+            if (headPart.textContent.trim()) between.push(headPart);
+          }
+          endNode = cur;
+          break;
+        }
       }
       between.push(cur);
       cur = cur.nextSibling;
@@ -725,19 +776,28 @@ export function enhanceRichBlocks(container, { isDark = false } = {}) {
     const pre = codeEl.parentElement;
     if (!pre || pre.dataset.qaiEnhDone) return;
     const raw = codeEl.textContent || '';
-    const cls = codeEl.className || '';
-    if (settings.visualWidget && /\blanguage-dsui\b/i.test(cls)) {
+    const langMatch = (codeEl.className || '').match(/(?:^|\s)language-([\w-]+)(?:\s|$)/i);
+    const lang = langMatch ? langMatch[1].toLowerCase() : '';
+
+    // 精确匹配语言名，避免 \blanguage-dsui\b 误命中 dsui-image / dsui-reference / dsui-weather！
+    if (lang === 'dsui-image' && settings.inlineImages) {
+      pre.dataset.qaiEnhDone = '1';
+      if (!mountImageBlock(pre, raw)) pre.dataset.qaiEnhDone = '';
+    } else if (lang === 'dsui-reference' && settings.referenceCards) {
+      pre.dataset.qaiEnhDone = '1';
+      if (!mountReferenceBlock(pre, raw)) pre.dataset.qaiEnhDone = '';
+    } else if (lang === 'dsui-weather' && settings.weatherCards) {
+      pre.dataset.qaiEnhDone = '1';
+      if (!mountWeatherBlock(pre, raw)) pre.dataset.qaiEnhDone = '';
+    } else if (lang === 'dsui' && settings.visualWidget) {
       pre.dataset.qaiEnhDone = '1';
       mountDsuiWidget(pre, raw, isDark);
-    } else if (settings.inlineImages && /\blanguage-dsui-image\b/i.test(cls)) {
+    } else if (lang === 'dsui-map' && settings.referenceCards) {
       pre.dataset.qaiEnhDone = '1';
-      mountImageBlock(pre, raw);
-    } else if (settings.referenceCards && /\blanguage-dsui-reference\b/i.test(cls)) {
+      mountMapCard(pre, raw);
+    } else if (lang === 'plantuml') {
       pre.dataset.qaiEnhDone = '1';
-      mountReferenceBlock(pre, raw);
-    } else if (settings.weatherCards && /\blanguage-dsui-weather\b/i.test(cls)) {
-      pre.dataset.qaiEnhDone = '1';
-      mountWeatherBlock(pre, raw);
+      mountPlantUmlBlock(pre, raw);
     }
   });
 
@@ -748,6 +808,46 @@ export function enhanceRichBlocks(container, { isDark = false } = {}) {
   if (settings.tableTools) {
     enhanceTables(container);
   }
+}
+
+function mountMapCard(pre, raw) {
+  try {
+    const data = JSON.parse(raw.trim());
+    const places = Array.isArray(data.places) ? data.places : [];
+    const city = typeof data.city === 'string' ? data.city.trim() : '';
+    if (!places.length) return false;
+    const grid = document.createElement('div');
+    grid.className = 'qai-ref-grid';
+    for (const p of places.slice(0, 6)) {
+      const name = Array.isArray(p) ? String(p[0]) : String(p);
+      const q = city ? `${city} ${name}` : name;
+      const a = document.createElement('a');
+      a.className = 'qai-ref-card';
+      a.href = `https://uri.amap.com/search?keyword=${encodeURIComponent(q)}`;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.innerHTML = `<div class="qai-ref-body"><span class="qai-ref-meta">地点 · 高德地图</span><strong class="qai-ref-title"></strong></div><span class="qai-ref-arrow">↗</span>`;
+      a.querySelector('.qai-ref-title').textContent = name;
+      grid.append(a);
+    }
+    pre.replaceWith(grid);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function mountPlantUmlBlock(pre, raw) {
+  const wrap = document.createElement('div');
+  wrap.className = 'qai-diagram-wrap';
+  const note = document.createElement('div');
+  note.className = 'qai-enh-loading';
+  note.textContent = 'PlantUML 图表代码（点击复制）';
+  const code = document.createElement('pre');
+  code.innerHTML = `<code></code>`;
+  code.querySelector('code').textContent = raw.trim();
+  wrap.append(note, code);
+  pre.replaceWith(wrap);
 }
 
 /* ============================================================================
@@ -940,8 +1040,30 @@ export async function performWebSearch(query, { apiUrl = '', apiKey = '', provid
   const q = String(query || '').trim();
   if (!q) return [];
   const endpoint = String(apiUrl || '').trim();
+
+  // 无自定义 Search API 时：使用免 Key、原生支持 CORS 的 Wikipedia 实时检索作为零配置兜底
   if (!endpoint) {
-    throw new Error('尚未配置联网搜索 API 地址，请在「设置 → 智能增强」中填写 Tavily / Serper / SearXNG 接口。');
+    const lang = /[\u4e00-\u9fa5]/.test(q) ? 'zh' : 'en';
+    const wikiUrl = new URL('/w/api.php', `https://${lang}.wikipedia.org`);
+    wikiUrl.search = new URLSearchParams({
+      action: 'query',
+      list: 'search',
+      srsearch: q,
+      srlimit: '5',
+      format: 'json',
+      origin: '*',
+      utf8: '1',
+    });
+    const res = await fetch(wikiUrl.href, { signal: signal || AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error(`免密检索失败 (${res.status})`);
+    const data = await res.json();
+    const hits = data?.query?.search || [];
+    return hits.map((h) => ({
+      title: h.title,
+      url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(h.title.replace(/ /g, '_'))}`,
+      snippet: String(h.snippet || '').replace(/<[^>]+>/g, '').trim(),
+      source: 'Wikipedia',
+    }));
   }
   const url = endpoint.toLowerCase();
   const headers = { 'Content-Type': 'application/json' };

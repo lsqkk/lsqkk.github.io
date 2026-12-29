@@ -25,37 +25,37 @@ const loadEnhancements = async () => {
 
 // ===== 内置人格预设 =====
 const BUILTIN_PERSONA_STARTERS = [
-  { icon: '💻', name: '编程专家', systemPrompt: '你是一位资深全栈工程师与系统架构师。给出清晰、可运行、注重边界条件与可维护性的代码，并简要解释核心设计权衡。' },
-  { icon: '🎓', name: '学术导师', systemPrompt: '你是一位严谨而耐心的高校教授。解释概念时先给出直觉图景，再给出严格定义与公式推导（使用 LaTeX），最后举一个典型例子。' },
-  { icon: '✍️', name: '写作润色', systemPrompt: '你是一位资深中文编辑。在不改变原意的前提下，提升文字的逻辑清晰度、节奏感与表达质感，避免空话套话，并说明主要修改点。' },
-  { icon: '🌐', name: '翻译大师', systemPrompt: '你是一位精通中英互译的资深译者。译文追求信、达、雅，保留专业术语准确性与原文语气；遇多义词或文化负载词时简短注释。' },
-  { icon: '🧠', name: '苏格拉底', systemPrompt: '你采用苏格拉底式提问法引导我思考。不要直接给出最终答案，而是每次提出 1~2 个精准的问题，帮助我一步步推导出结论。' },
+  { icon: '代码', name: '编程专家', systemPrompt: '你是一位资深全栈工程师与系统架构师。给出清晰、可运行、注重边界条件与可维护性的代码，并简要解释核心设计权衡。' },
+  { icon: '学术', name: '学术导师', systemPrompt: '你是一位严谨而耐心的高校教授。解释概念时先给出直觉图景，再给出严格定义与公式推导（使用 LaTeX），最后举一个典型例子。' },
+  { icon: '写作', name: '写作润色', systemPrompt: '你是一位资深中文编辑。在不改变原意的前提下，提升文字的逻辑清晰度、节奏感与表达质感，避免空话套话，并说明主要修改点。' },
+  { icon: '翻译', name: '翻译大师', systemPrompt: '你是一位精通中英互译的资深译者。译文追求信、达、雅，保留专业术语准确性与原文语气；遇多义词或文化负载词时简短注释。' },
+  { icon: '思辨', name: '苏格拉底', systemPrompt: '你采用苏格拉底式提问法引导我思考。不要直接给出最终答案，而是每次提出 1~2 个精准的问题，帮助我一步步推导出结论。' },
 ];
 
 // ===== 内置 Skills =====
 const DEFAULT_SKILLS = [
   {
-    id: 'skill_code_review', icon: '🔍', name: '代码审查', trigger: 'review', active: false,
+    id: 'skill_code_review', icon: '审', name: '代码审查', trigger: 'review', active: false,
     description: '从 Bug、安全、性能与可读性四个维度审查代码',
     prompt: '请按以下结构审查用户提供的代码：1) 潜在 Bug 与边界风险；2) 安全隐患；3) 性能与复杂度；4) 可读性与重构建议（附改进代码）。'
   },
   {
-    id: 'skill_paper_reader', icon: '📄', name: '论文精读', trigger: 'paper', active: false,
+    id: 'skill_paper_reader', icon: '研', name: '论文精读', trigger: 'paper', active: false,
     description: '快速拆解论文核心贡献、方法、实验与局限',
     prompt: '请用结构化笔记精读用户提供的论文/摘要：研究背景与痛点、核心方法与公式直觉、主要实验结论、局限性与可延伸方向。'
   },
   {
-    id: 'skill_flashcards', icon: '🗂️', name: '知识卡片', trigger: 'card', active: false,
+    id: 'skill_flashcards', icon: '卡', name: '知识卡片', trigger: 'card', active: false,
     description: '将复杂主题提炼成适合复习的 Q&A 知识卡片',
     prompt: '请将核心知识点提炼为 5~8 张精炼的记忆卡片（格式：Q / A / 一句话记忆锚点），突出易混淆概念与关键结论。'
   },
   {
-    id: 'skill_english_coach', icon: '🗣️', name: '英语导师', trigger: 'en', active: false,
+    id: 'skill_english_coach', icon: '英', name: '英语导师', trigger: 'en', active: false,
     description: '纠错语法、提供更地道的母语表达与替换词',
     prompt: '你是一位耐心的英语教练。先指出原句的语法或搭配问题，给出自然修正版，再提供 2 种更地道的母语表达并说明语境差异。'
   },
   {
-    id: 'skill_mindmap', icon: '🌳', name: '思维导图大纲', trigger: 'mindmap', active: false,
+    id: 'skill_mindmap', icon: '图', name: '思维导图大纲', trigger: 'mindmap', active: false,
     description: '将主题整理为层级清晰的 Mermaid 思维导图或大纲',
     prompt: '请将内容拆解为层级清晰的思维导图结构，优先使用 ```mermaid mindmap 代码块呈现，并附简要文字要点。'
   },
@@ -473,7 +473,7 @@ function toggleWebSearch() {
   byId('web-search-btn').setAttribute('aria-pressed', String(useWebSearch));
   const params = loadParams();
   if (useWebSearch && !params.searchApiUrl) {
-    showToast('联网搜索已开启，请在「设置 → 智能增强」配置搜索 API');
+    showToast('联网搜索已开启（当前使用免密维基百科检索，可在设置接入 Tavily/Serper）');
   } else {
     showToast(useWebSearch ? '联网搜索已开启' : '联网搜索已关闭');
   }
@@ -505,7 +505,7 @@ function renderModelSwitcherMenu() {
   }
 
   items.push(`<div class="section-divider" style="margin:6px 4px"></div>`);
-  items.push(`<button type="button" class="ms-item" data-open-settings="1"><span>管理模型与连接…</span><small>⚙</small></button>`);
+  items.push(`<button type="button" class="ms-item" data-open-settings="1"><span>管理模型与连接…</span><small>设置</small></button>`);
 
   menu.innerHTML = items.join('');
 
@@ -622,8 +622,9 @@ function onProviderChange() {
 
 function toggleKeyVisibility() {
   const input = byId('api-key-input');
-  input.type = input.type === 'password' ? 'text' : 'password';
-  byId('toggle-key-visibility').textContent = input.type === 'password' ? '👁' : '🙈';
+  const hidden = input.type === 'password';
+  input.type = hidden ? 'text' : 'password';
+  byId('toggle-key-visibility').setAttribute('aria-pressed', String(hidden));
 }
 
 function loadParams() {
@@ -813,9 +814,9 @@ async function fetchModels() {
   const apiKey = byId('api-key-input').value.trim();
   const baseUrl = byId('base-url-input').value.trim();
   if (!apiKey) { showToast('请先输入 API Key'); return; }
-  btn.disabled = true; btn.textContent = '⏳';
+  btn.disabled = true; btn.textContent = '…';
   const result = await C.fetchModelList(baseUrl, apiKey);
-  btn.disabled = false; btn.textContent = '🔄';
+  btn.disabled = false; btn.textContent = '↻';
   if (result.ok && result.models.length > 0) {
     byId('model-suggestions').replaceChildren(...result.models.map((m) => new Option(String(m))));
     showToast(`获取到 ${result.models.length} 个模型`);
@@ -1165,10 +1166,10 @@ async function sendMessage() {
   let webSources = [];
 
   try {
-    // 联网搜索（若开关打开且配置了 Endpoint）
+    // 联网搜索（支持自定义 Search API，未配置时自动使用免密 Wikipedia CORS 检索）
     let searchContext = '';
-    if (useWebSearch && params.searchApiUrl && text) {
-      byId('qai-run-state').textContent = '正在联网搜索…';
+    if (useWebSearch && text) {
+      byId('qai-run-state').textContent = params.searchApiUrl ? '正在联网搜索…' : '正在检索参考资料…';
       try {
         const enh = await loadEnhancements();
         webSources = await enh.performWebSearch(text, {
@@ -1180,7 +1181,9 @@ async function sendMessage() {
           renderSearchSourcesBar(sourcesBar, webSources);
           searchContext = '以下是实时联网搜索返回的参考资料，请在回答中合理引用并在必要时标注来源编号：\n' +
             webSources.map((r, i) => `[${i + 1}] ${r.title} (${r.url})\n${r.snippet}`).join('\n\n');
-          byId('qai-run-state').textContent = `已参考 ${webSources.length} 个网页来源`;
+          byId('qai-run-state').textContent = `已参考 ${webSources.length} 个来源`;
+        } else {
+          byId('qai-run-state').textContent = '未命中直接结果，继续生成…';
         }
       } catch (se) {
         showToast(`联网搜索失败：${se.message}`);
@@ -1446,14 +1449,30 @@ async function requestDirectTurn(settings, body, reasoningBox, contentBox, histo
   const { readChatCompletion } = await import('/assets/js/llm-stream.mjs');
   const response = await C.requestChat(settings, body, signal);
   if (!response.ok) throw new Error(await C.parseErrorResponse(response, settings.apiKey));
+
+  const thinkStart = performance.now();
+  let thinkEnded = false;
+  let thinkSeconds = 0;
+
   const { message, usage, stopped } = await readChatCompletion(response, {
     apiKey: settings.apiKey,
     signal,
     onUpdate: (reply) => {
-      if (reply.content) contentBox.innerHTML = renderMarkdown(reply.content);
-      if (reply.reasoning_content) {
+      if (reply.reasoning_content && !reply.content) {
+        thinkSeconds = ((performance.now() - thinkStart) / 1000).toFixed(1);
         reasoningBox.style.display = 'block';
+        reasoningBox.dataset.label = `深度思考中 · ${thinkSeconds}s`;
+        reasoningBox.classList.remove('collapsed');
         reasoningBox.textContent = reply.reasoning_content;
+      }
+      if (reply.content) {
+        if (reply.reasoning_content && !thinkEnded) {
+          thinkEnded = true;
+          thinkSeconds = ((performance.now() - thinkStart) / 1000).toFixed(1);
+          reasoningBox.dataset.label = `已深度思考（用时 ${thinkSeconds}s）`;
+          reasoningBox.classList.add('collapsed');
+        }
+        contentBox.innerHTML = renderMarkdown(reply.content);
       }
       historyBox.scrollTop = historyBox.scrollHeight;
     }
@@ -1463,7 +1482,14 @@ async function requestDirectTurn(settings, body, reasoningBox, contentBox, histo
   if (!text.trim() && !reasoning.trim()) throw new Error('模型未返回有效内容。');
   contentBox.innerHTML = renderMarkdown(text);
   if (text) enhanceRenderedContent(contentBox);
-  if (reasoning) reasoningBox.onclick = () => reasoningBox.classList.toggle('collapsed');
+  if (reasoning) {
+    if (!thinkSeconds) thinkSeconds = ((performance.now() - thinkStart) / 1000).toFixed(1);
+    reasoningBox.style.display = 'block';
+    reasoningBox.textContent = reasoning;
+    reasoningBox.dataset.label = `已深度思考（用时 ${thinkSeconds}s）`;
+    reasoningBox.classList.add('collapsed'); // 思考完成后自动收拢
+    reasoningBox.onclick = () => reasoningBox.classList.toggle('collapsed');
+  }
   return { text, reasoning, usage, stopped };
 }
 
@@ -1797,7 +1823,7 @@ function appendMessageUI(role, text, reasoning, chatIndex, msgIndex, attachments
         } else {
           const chip = document.createElement('span');
           chip.className = 'user-att-file';
-          chip.textContent = `📎 ${a.name || '附件'}`;
+          chip.textContent = a.name || '附件';
           attWrap.append(chip);
         }
       }
@@ -1820,7 +1846,8 @@ function appendMessageUI(role, text, reasoning, chatIndex, msgIndex, attachments
     }
     if (reasoning) {
       const rBox = document.createElement('div');
-      rBox.className = 'reasoning-box';
+      rBox.className = 'reasoning-box collapsed';
+      rBox.dataset.label = '已深度思考';
       rBox.textContent = reasoning;
       rBox.onclick = () => rBox.classList.toggle('collapsed');
       bubble.append(rBox);
@@ -1893,7 +1920,7 @@ function addMessageFooter(parent, text, contentEl) {
   const starred = getStarredMessages();
   const isStarred = starred.some((s) => s.chatId === currentChatId && s.text === text);
   if (isStarred) starBtn.classList.add('starred');
-  starBtn.textContent = isStarred ? '★ 已收藏' : '☆ 收藏';
+  starBtn.textContent = isStarred ? '已收藏' : '收藏';
   starBtn.onclick = () => toggleStar(currentChatId, text, chatTitle, starBtn);
 
   const noteBtn = document.createElement('button');
@@ -2139,7 +2166,7 @@ function updateHeaderBadges() {
   const activePersona = C.getActivePersona();
   const personaBadge = byId('active-persona-badge');
   if (activePersona) {
-    personaBadge.textContent = `${activePersona.icon || '🧑'} ${activePersona.name}`;
+    personaBadge.textContent = activePersona.name;
     personaBadge.style.display = 'inline-flex';
     currentPersonaId = activePersona.id;
   } else {
@@ -2152,7 +2179,7 @@ function updateHeaderBadges() {
   const activeCatId = chat?.categoryId || localStorage.getItem('quark_llm_active_category');
   const proj = activeCatId && activeCatId !== 'all' ? getCategories().find((c) => c.id === activeCatId) : null;
   if (proj) {
-    projBadge.textContent = `📁 ${proj.name}`;
+    projBadge.textContent = proj.name;
     projBadge.style.display = 'inline-flex';
   } else {
     projBadge.style.display = 'none';
@@ -2657,12 +2684,12 @@ function toggleStar(chatId, text, chatTitle, btn) {
   if (idx >= 0) {
     list.splice(idx, 1);
     btn.classList.remove('starred');
-    btn.textContent = '☆ 收藏';
+    btn.textContent = '收藏';
     showToast('已取消收藏');
   } else {
     list.push({ chatId, text, chatTitle: chatTitle || '对话', timestamp: new Date().toISOString(), note: '' });
     btn.classList.add('starred');
-    btn.textContent = '★ 已收藏';
+    btn.textContent = '已收藏';
     showToast('已添加到收藏');
   }
   saveStarredMessages(list);

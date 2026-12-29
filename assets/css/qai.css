@@ -708,13 +708,13 @@ body.qai-body:not(.bubble-mode) .user-msg .bubble { max-width: none; padding: 0;
 .search-source-chip:hover { background: var(--qai-surface-3); color: var(--qai-text) !important; }
 .search-source-num { font-size: 10px; font-weight: 700; color: var(--qai-accent); background: var(--qai-accent-soft); border-radius: 50%; width: 17px; height: 17px; display: inline-grid; place-items: center; flex-shrink: 0; }
 
-/* 思考过程卡片 */
+/* 思考过程卡片（参考 DeepSeek R1 / ChatGPT o3） */
 .reasoning-box {
   width: 100%;
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   padding: 12px 16px;
-  border-left: 3px solid var(--qai-accent-border);
-  border-radius: 0 12px 12px 0;
+  border: 1px solid var(--qai-border);
+  border-radius: 14px;
   background: var(--qai-surface-2);
   color: var(--qai-text-2);
   font-size: 13px;
@@ -723,17 +723,45 @@ body.qai-body:not(.bubble-mode) .user-msg .bubble { max-width: none; padding: 0;
   max-height: 320px;
   overflow-y: auto;
   cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
 }
+.reasoning-box:hover { border-color: var(--qai-border-strong); }
 .reasoning-box::before {
   content: attr(data-label);
-  display: block;
-  font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--qai-accent);
+  color: var(--qai-text-2);
   margin-bottom: 6px;
 }
-.reasoning-box:not([data-label])::before { content: "深度思考 · 点击折叠/展开"; }
-.reasoning-box.collapsed { max-height: 40px; overflow: hidden; padding-bottom: 8px; }
+.reasoning-box:not([data-label])::before { content: "已深度思考"; }
+.reasoning-box.collapsed {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  max-width: 100%;
+  height: 34px;
+  padding: 0 14px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  background: var(--qai-surface-2);
+  border: 1px solid var(--qai-border);
+  font-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.reasoning-box.collapsed::before {
+  margin-bottom: 0;
+  color: var(--qai-text-2);
+}
+.reasoning-box.collapsed::after {
+  content: "▾";
+  font-size: 11px;
+  color: var(--qai-text-3);
+  margin-left: 6px;
+}
 
 /* Markdown 正文 */
 .markdown-content { width: 100%; color: var(--qai-text); font-size: 15px; line-height: 1.78; overflow-wrap: break-word; }
@@ -771,15 +799,41 @@ body.qai-body:not(.bubble-mode) .user-msg .bubble { max-width: none; padding: 0;
 .markdown-content th { background: var(--qai-surface-2); font-weight: 600; }
 .qai-sortable-th { cursor: pointer; }
 
-/* 增强卡片（dsui / 配图 / 推荐 / 天气 / 学术） */
-.qai-widget-card { margin: 14px 0; border: 1px solid var(--qai-border-strong); border-radius: 14px; background: var(--qai-surface); overflow: hidden; }
-.qai-widget-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 13px; background: var(--qai-surface-2); border-bottom: 1px solid var(--qai-border); font-size: 12.5px; }
-.qai-widget-title { font-weight: 600; color: var(--qai-text-2); }
-.qai-widget-actions { display: flex; gap: 6px; }
-.qai-widget-btn { border: 1px solid var(--qai-border-strong); background: var(--qai-surface); color: var(--qai-text-2); font-size: 11.5px; padding: 3px 10px; border-radius: 7px; cursor: pointer; }
+/* 无边无感 dsui 交互组件（融入对话，仅悬停显示极简操作） */
+.qai-widget-card {
+  position: relative;
+  margin: 10px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.qai-widget-seamless .qai-widget-toolbar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 5;
+  padding: 3px 6px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--qai-surface) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--qai-border);
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  font-size: 11.5px;
+}
+.qai-widget-seamless:hover .qai-widget-toolbar,
+.qai-widget-seamless:focus-within .qai-widget-toolbar { opacity: 1; }
+.qai-widget-seamless .qai-widget-title { display: none; }
+.qai-widget-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.qai-widget-actions { display: flex; gap: 4px; }
+.qai-widget-btn { border: 1px solid var(--qai-border); background: var(--qai-surface); color: var(--qai-text-2); font-size: 11px; padding: 2px 8px; border-radius: 6px; cursor: pointer; }
 .qai-widget-btn:hover { color: var(--qai-text); border-color: var(--qai-accent-border); }
-.qai-widget-frame { width: 100%; min-height: 120px; border: none; display: block; background: transparent; }
-.qai-widget-source { margin: 0 !important; border-radius: 0 !important; border: none !important; }
+.qai-widget-frame { width: 100%; min-height: 80px; border: none; display: block; background: transparent; }
+.qai-widget-source { margin: 8px 0 0 !important; border-radius: 12px !important; }
+.qai-weather-city { display: inline-flex; align-items: center; gap: 7px; }
+.qai-wd-icon { display: inline-flex; align-items: center; color: var(--qai-accent); }
+.qai-diagram-wrap { margin: 12px 0; }
 
 .qai-image-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 14px 0; }
 .qai-image-card { display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; border: 1px solid var(--qai-border); background: var(--qai-surface-2); text-decoration: none !important; }
@@ -922,6 +976,7 @@ body.qai-body:not(.bubble-mode) .user-msg .bubble { max-width: none; padding: 0;
 .composer-icon-btn {
   width: 34px;
   height: 34px;
+  flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid var(--qai-border-strong);
   background: transparent;
@@ -1368,22 +1423,44 @@ body.qai-body:not(.bubble-mode) .user-msg .bubble { max-width: none; padding: 0;
 .about-section { line-height: 1.78; font-size: 13.5px; color: var(--qai-text-2); }
 .about-section h4 { color: var(--qai-text); margin: 4px 0 6px; font-size: 15px; }
 
-/* ===== 响应式 ===== */
+/* ===== 响应式（移动端精调） ===== */
 @media (max-width: 768px) {
   #sidebar { position: fixed; top: 0; left: 0; bottom: 0; box-shadow: var(--qai-shadow-pop); }
   body.qai-body #sidebar-toggle { display: inline-flex; }
   .artifact-panel { position: fixed; inset: 0; width: 100%; min-width: 0; z-index: 900; }
-  .header-pill { max-width: 100px; font-size: 11px; }
+  .header-pill { max-width: 96px; font-size: 11px; padding: 3px 8px; }
+  #chat-header { padding: 0 12px; height: 52px; }
   #chat-title { display: none; }
-  #chat-history { padding: 14px 14px 24px; }
-  #input-area { padding: 8px 12px max(12px, env(safe-area-inset-bottom)); }
-  .modal-settings { height: 92vh; }
-  .settings-shell { flex-direction: column; }
-  .settings-nav-col { width: 100%; min-width: 0; border-right: none; border-bottom: 1px solid var(--qai-border); padding: 12px; }
-  .tabs-nav-vertical { flex-direction: row; overflow-x: auto; }
-  .tabs-nav-vertical .tab-btn { width: auto; white-space: nowrap; }
+  #chat-history { padding: 12px 14px 20px; }
+  #input-area { padding: 6px 10px max(12px, env(safe-area-inset-bottom)); }
+  .composer-shell { padding: 12px 12px 10px; border-radius: 22px; }
+  #user-input { min-height: 40px; font-size: 15px; padding: 2px 4px 10px; }
+  .composer-pill { height: 32px; padding: 0 9px; font-size: 11.5px; gap: 4px; flex-shrink: 0; }
+  .composer-icon-btn { width: 32px; height: 32px; }
+  .composer-send-btn { width: 32px; height: 32px; }
+  .composer-tools-left, .composer-tools-right { gap: 5px; }
+  #qai-tool-mode { display: none; }
+  #template-quick-btn { display: none; }
+  .composer-disclaimer { display: none; }
+  .starter-chips { gap: 8px; margin-top: 16px; }
+  .starter-chip { padding: 7px 13px; font-size: 12.5px; }
+
+  /* 移动端设置弹窗：全屏吸顶导航 + 吸底保存栏，杜绝顶部裁剪 */
+  #settings-modal.modal { padding: 0; align-items: stretch; }
+  .modal-settings { width: 100%; height: 100vh; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .settings-shell { flex-direction: column; height: 100%; }
+  .settings-nav-col { width: 100%; min-width: 0; flex-shrink: 0; border-right: none; border-bottom: 1px solid var(--qai-border); padding: 12px 12px 8px; gap: 10px; }
+  .settings-nav-title { font-size: 15px; padding: 0 4px; }
+  .tabs-nav-vertical { flex-direction: row; overflow-x: auto; gap: 4px; scrollbar-width: none; }
+  .tabs-nav-vertical::-webkit-scrollbar { display: none; }
+  .tabs-nav-vertical .tab-btn { width: auto; white-space: nowrap; flex-shrink: 0; padding: 7px 12px; font-size: 12.5px; border-radius: 999px; }
+  .settings-main-col { flex: 1; min-height: 0; }
+  .settings-main-head { padding: 12px 16px; }
+  .tab-content { padding: 16px; }
+  .modal-actions { padding: 10px 16px max(12px, env(safe-area-inset-bottom)); }
   .form-row-2 { grid-template-columns: 1fr; }
-  .theme-card-grid { grid-template-columns: 1fr; }
+  .theme-card-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .theme-choice-card { padding: 14px 8px; font-size: 12px; }
   .persona-layout, .templates-layout { flex-direction: column; }
   .persona-sidebar, .templates-sidebar { width: 100%; min-width: 0; max-height: 150px; border-right: none; border-bottom: 1px solid var(--qai-border); }
 }

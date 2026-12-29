@@ -212,7 +212,7 @@ const settingsTabs: TabGroup = {
           <!-- 附件预览条 -->
           <div id="attachment-strip" class="attachment-strip" hidden></div>
 
-          <textarea id="user-input" aria-label="消息" placeholder="给 Q-AI 发送消息，粘贴图片或拖入文件，输入 / 调用命令…" rows="1"></textarea>
+          <textarea id="user-input" aria-label="消息" placeholder="给 Q-AI 发送消息…" rows="1"></textarea>
 
           <div class="composer-toolbar">
             <div class="composer-tools-left">
@@ -258,16 +258,20 @@ const settingsTabs: TabGroup = {
         <!-- 欢迎页快捷建议 -->
         <div id="starter-chips" class="starter-chips">
           <button type="button" class="starter-chip" data-prompt="帮我用交互式可视化组件演示傅里叶级数合成方波的过程，支持拖动滑块调整谐波阶数">
-            <span class="chip-ico">📊</span><span>交互式可视化</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-6"/></svg>
+            <span>交互式可视化</span>
           </button>
           <button type="button" class="starter-chip" data-prompt="介绍一下小熊猫的习性、分布和保护现状，并附上维基配图">
-            <span class="chip-ico">🖼️</span><span>百科图文卡片</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+            <span>百科图文卡片</span>
           </button>
           <button type="button" class="starter-chip" data-prompt="查询北京未来 5 天的天气情况，并给出穿衣和出行建议">
-            <span class="chip-ico">🌤️</span><span>实时天气卡</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+            <span>实时天气卡</span>
           </button>
           <button type="button" class="starter-chip" data-prompt="推荐 3 本适合入门机器学习与深度学习的经典书籍，使用推荐卡片呈现">
-            <span class="chip-ico">📚</span><span>精选资源推荐</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            <span>精选资源推荐</span>
           </button>
         </div>
 
@@ -367,7 +371,9 @@ const settingsTabs: TabGroup = {
               <label>API Key</label>
               <div class="input-with-btn">
                 <input type="password" id="api-key-input" placeholder="sk-...">
-                <button id="toggle-key-visibility" class="icon-btn" type="button" title="显示/隐藏">👁</button>
+                <button id="toggle-key-visibility" class="icon-btn" type="button" title="显示/隐藏" aria-label="显示或隐藏 API Key">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
               </div>
             </div>
             <div class="input-group">
