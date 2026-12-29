@@ -1042,7 +1042,7 @@ export function createQaiAgentTools({
     let lastErr = null;
     for (let i = 0; i < attempts; i++) {
       try {
-        const res = await fetch(endpoint, { signal: signal || AbortSignal.timeout(15000), credentials: 'include' });
+        const res = await fetch(endpoint, { signal: signal || AbortSignal.timeout(15000), credentials: 'omit' });
         const data = await res.json().catch(() => ({}));
         if (res.ok && !data.error) {
           if (cacheTtl > 0) fetchUrlCache.set(cacheKey, { data, expiresAt: Date.now() + Math.min(600, cacheTtl) * 1000 });
@@ -1055,6 +1055,37 @@ export function createQaiAgentTools({
       }
       if (i + 1 < attempts) await new Promise((r) => setTimeout(r, 400));
     }
+    // 兜底：若主代理网络不可达或临时异常，尝试 Jina Reader 公开正文抽取
+    try {
+      const jinaRes = await fetch(`https://r.jina.ai/${rawUrl}`, {
+        headers: { Accept: 'text/plain' },
+        credentials: 'omit',
+        signal: signal || AbortSignal.timeout(12000),
+      });
+      if (jinaRes.ok) {
+        const rawText = await jinaRes.text();
+        if (rawText && rawText.trim().length > 40) {
+          const title = rawText.match(/^Title:\s*(.+)$/m)?.[1]?.trim() || rawUrl;
+          const body = rawText.replace(/^Title:.*\n(?:URL Source:.*\n)?(?:Markdown Content:\n)?/m, '').trim();
+          const content_md = body.slice(0, maxChars);
+          const data = {
+            title,
+            author: '',
+            published_date: '',
+            canonical_url: rawUrl,
+            content_md,
+            tables: [],
+            matches: [],
+            truncated: body.length > maxChars,
+            total_chars: body.length,
+            estimated_tokens: Math.ceil(content_md.length / 3),
+            via: 'jina-fallback',
+          };
+          if (cacheTtl > 0) fetchUrlCache.set(cacheKey, { data, expiresAt: Date.now() + Math.min(600, cacheTtl) * 1000 });
+          return { ok: true, data };
+        }
+      }
+    } catch {}
     return { ok: false, ...(lastErr || { code: 'FETCH_FAILED', error: '抓取失败' }) };
   }
 

@@ -274,13 +274,16 @@ function setupEventListeners() {
   byId('close-skills').onclick = () => toggleModal('skills-modal', false);
   byId('new-skill-btn').onclick = createNewSkill;
   byId('save-skill-btn').onclick = saveCurrentSkill;
-  byId('export-skill-btn').onclick = exportCurrentSkill;
+  byId('export-skill-btn').onclick = () => void exportCurrentSkill();
   byId('delete-skill-btn').onclick = deleteSelectedSkill;
   byId('skill-import-input').onchange = importSkillFile;
+  byId('open-skill-url-view-btn').onclick = openSkillUrlImportView;
   byId('skill-url-import-btn').onclick = () => void importSkillFromUrl();
   byId('skill-url-input').onkeydown = (e) => {
     if (e.key === 'Enter') { e.preventDefault(); void importSkillFromUrl(); }
   };
+  byId('clone-builtin-skill-btn').onclick = cloneCurrentBuiltinSkill;
+  byId('export-builtin-skill-btn').onclick = () => void exportCurrentBuiltinSkill();
 
   // 长期记忆入口 & 弹窗内操作
   byId('memory-nav-btn').onclick = () => openSettingsTab('memory');
@@ -2671,10 +2674,28 @@ function updateSkillsBadge() {
   pill.hidden = count === 0;
   pill.textContent = String(count);
 }
-function openSkillsModal() {
+let selectedBuiltinSkill = null;
+
+function setSkillsPaneMode(mode) {
+  const builtinView = byId('skill-builtin-view');
+  const editorView = byId('skill-editor-view');
+  const importView = byId('skill-import-view');
+  if (builtinView) builtinView.hidden = mode !== 'builtin';
+  if (editorView) editorView.hidden = mode !== 'editor';
+  if (importView) importView.hidden = mode !== 'import';
+}
+function openSkillUrlImportView() {
+  selectedBuiltinSkill = null;
+  byId('skill-name-input').dataset.skillId = '__import__';
+  setSkillsPaneMode('import');
   void renderSkillsList();
+  byId('skill-url-input')?.focus();
+}
+function openSkillsModal() {
   const first = getSkills()[0];
   if (first) loadSkillIntoEditor(first);
+  else createNewSkill();
+  void renderSkillsList();
   toggleModal('skills-modal', true);
 }
 async function renderSkillsList() {
@@ -2688,15 +2709,15 @@ async function renderSkillsList() {
     builtins = mod.BUILTIN_AGENT_SKILLS || [];
   } catch {}
 
-  const userHtml = list.length
-    ? `<div class="skill-section-label">自定义技能 (${list.length})</div>` + list.map((s) =>
-      `<div class="skill-list-item ${curId === s.id ? 'active' : ''}" data-id="${escHtml(s.id)}" data-source="user"><span>${escHtml(s.icon || '⚡')} ${escHtml(s.name)}</span><span class="skill-tag-pill">/${escHtml(s.trigger || 'auto')}</span></div>`
+  const userHtml = `<div class="skill-section-label">我的技能 (${list.length})</div>` + (list.length
+    ? list.map((s) =>
+      `<div class="skill-list-item ${curId === s.id ? 'active' : ''}" data-id="${escHtml(s.id)}" data-source="user" title="${escHtml(s.name)}"><span class="skill-item-label">${escHtml(s.icon || '⚡')} ${escHtml(s.name)}</span><span class="skill-tag-pill">/${escHtml(s.trigger || 'auto')}</span></div>`
     ).join('')
-    : '<div class="skill-section-label">自定义技能 (0)</div>';
+    : '<div class="skill-empty-hint">点击右上角 + 或底部按钮导入</div>');
 
   const builtinHtml = builtins.length
-    ? `<div class="skill-section-label">系统内置技能 (${builtins.length})</div>` + builtins.map((b) =>
-      `<div class="skill-list-item is-builtin ${curId === 'builtin:' + b.id ? 'active' : ''}" data-id="${escHtml(b.id)}" data-source="builtin"><span>${escHtml(b.name)}</span><span class="skill-tag-pill">内置</span></div>`
+    ? `<div class="skill-section-label">系统内置 (${builtins.length})</div>` + builtins.map((b) =>
+      `<div class="skill-list-item is-builtin ${curId === 'builtin:' + b.id ? 'active' : ''}" data-id="${escHtml(b.id)}" data-source="builtin" title="${escHtml(b.name)}"><span class="skill-item-label">${escHtml(b.name)}</span><span class="skill-tag-pill">内置</span></div>`
     ).join('')
     : '';
 
@@ -2713,36 +2734,51 @@ async function renderSkillsList() {
     };
   });
 }
-function setSkillEditorReadOnly(readOnly) {
-  for (const id of ['skill-icon-input', 'skill-name-input', 'skill-trigger-input', 'skill-desc-input', 'skill-prompt-input']) {
-    const el = byId(id);
-    if (el) el.readOnly = Boolean(readOnly);
-  }
-  const saveBtn = byId('save-skill-btn');
-  const delBtn = byId('delete-skill-btn');
-  if (saveBtn) saveBtn.disabled = Boolean(readOnly);
-  if (delBtn) delBtn.disabled = Boolean(readOnly);
-}
 function loadBuiltinSkillPreview(b) {
-  setSkillEditorReadOnly(true);
-  byId('skill-icon-input').value = '⚙';
-  byId('skill-name-input').value = b.name || '';
-  byId('skill-trigger-input').value = b.id || '';
-  byId('skill-desc-input').value = b.summary || '';
-  byId('skill-prompt-input').value = b.content || '';
+  selectedBuiltinSkill = b;
   byId('skill-name-input').dataset.skillId = 'builtin:' + b.id;
-  byId('skill-name-input').dataset.sourceUrl = '';
-  const metaEl = byId('skill-source-meta');
-  if (metaEl) { metaEl.hidden = false; metaEl.innerHTML = '<span>系统内置技能（只读，模型按需自动触发 load_skill）</span>'; }
+  byId('skill-builtin-id').textContent = b.id || '';
+  byId('skill-builtin-name').textContent = b.name || '';
+  byId('skill-builtin-desc').textContent = b.summary || '';
+  byId('skill-builtin-content').textContent = b.content || '';
+  setSkillsPaneMode('builtin');
+}
+function cloneCurrentBuiltinSkill() {
+  if (!selectedBuiltinSkill) return;
+  const b = selectedBuiltinSkill;
+  loadSkillIntoEditor({
+    id: '',
+    icon: '⚡',
+    name: `${b.name}（自定义）`,
+    trigger: `${b.id}-custom`,
+    description: b.summary || '',
+    prompt: b.content || '',
+  });
+  void renderSkillsList();
+  showToast('已复制为草稿，修改后点击「保存技能」即可生效');
+}
+async function exportCurrentBuiltinSkill() {
+  if (!selectedBuiltinSkill) return;
+  const b = selectedBuiltinSkill;
+  const { formatSkillMarkdown } = await loadQaiSkills();
+  const md = formatSkillMarkdown({ name: b.name, description: b.summary, trigger: b.id, prompt: b.content });
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${b.id}-SKILL.md`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function loadSkillIntoEditor(s) {
-  setSkillEditorReadOnly(false);
+  selectedBuiltinSkill = null;
+  setSkillsPaneMode('editor');
   byId('skill-icon-input').value = s.icon || '⚡';
   byId('skill-name-input').value = s.name || '';
   byId('skill-trigger-input').value = s.trigger || '';
   byId('skill-desc-input').value = s.description || '';
   byId('skill-prompt-input').value = s.prompt || '';
-  byId('skill-name-input').dataset.skillId = s.id;
+  byId('skill-name-input').dataset.skillId = s.id || '';
   byId('skill-name-input').dataset.sourceUrl = s.sourceUrl || '';
   const metaEl = byId('skill-source-meta');
   if (metaEl) {
@@ -2758,7 +2794,8 @@ function loadSkillIntoEditor(s) {
   }
 }
 function createNewSkill() {
-  setSkillEditorReadOnly(false);
+  selectedBuiltinSkill = null;
+  setSkillsPaneMode('editor');
   byId('skill-icon-input').value = '⚡';
   byId('skill-name-input').value = '';
   byId('skill-trigger-input').value = '';
@@ -2768,6 +2805,7 @@ function createNewSkill() {
   byId('skill-name-input').dataset.sourceUrl = '';
   const metaEl = byId('skill-source-meta');
   if (metaEl) { metaEl.hidden = true; metaEl.innerHTML = ''; }
+  void renderSkillsList();
   byId('skill-name-input').focus();
 }
 function saveCurrentSkill() {
@@ -2859,7 +2897,7 @@ async function importSkillFromUrl(explicitUrl = '', updateExistingId = '') {
     for (const candidateUrl of candidates) {
       const endpoint = `${base}/api/resources?${new URLSearchParams({ resourceRoute: 'qai-fetch', raw: '1', url: candidateUrl, max_chars: '64000' }).toString()}`;
       try {
-        const resp = await fetch(endpoint, { credentials: 'include', signal: AbortSignal.timeout(12000) });
+        const resp = await fetch(endpoint, { credentials: 'omit', signal: AbortSignal.timeout(12000) });
         const data = await resp.json().catch(() => ({}));
         if (resp.ok && data.content) {
           fetchedText = data.content;

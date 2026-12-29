@@ -819,41 +819,81 @@ const settingsTabs: TabGroup = {
   <div id="skills-modal" class="modal">
     <div class="modal-content modal-xl">
       <div class="modal-header">
-        <h3>Skills 技能管理</h3>
+        <div class="modal-title-group">
+          <h3>Skills 技能库</h3>
+          <span class="skill-header-hint">按描述自动触发 · 无需手动开关</span>
+        </div>
         <button class="modal-close icon-btn" id="close-skills" type="button">✕</button>
       </div>
-      <div class="templates-layout">
-        <div class="templates-sidebar">
+      <div class="templates-layout skills-layout">
+        <div class="templates-sidebar skills-sidebar">
           <div class="templates-sidebar-header">
-            <span>技能库</span>
-            <button id="new-skill-btn" class="icon-btn icon-btn-xs" type="button" title="新建技能">+</button>
+            <span>全部技能</span>
+            <button id="new-skill-btn" class="icon-btn icon-btn-xs" type="button" title="新建自定义技能">+</button>
           </div>
           <div id="skills-list"></div>
-          <div class="persona-upload-area">
-            <label class="upload-label">
+          <div class="skills-import-footer">
+            <label class="upload-label" style="flex:1">
               <input type="file" id="skill-import-input" accept=".md,.txt,.json" style="display:none">
-              <span class="secondary-btn upload-btn">导入 SKILL.md</span>
+              <span class="secondary-btn upload-btn">本地导入</span>
             </label>
+            <button id="open-skill-url-view-btn" class="secondary-btn" type="button" style="flex:1">URL 导入</button>
           </div>
         </div>
-        <div class="templates-editor">
-          <p class="help-text" style="margin-bottom:10px">遵循渐进式披露规范：所有技能按名称与描述陈列给模型，<strong>无需手动开关</strong>，模型会根据任务自动按需读取；也可在输入框用 <code>/触发词</code> 显式唤起。</p>
-          <div class="skill-url-import-bar">
-            <input type="text" id="skill-url-input" placeholder="从 URL / GitHub 导入：粘贴 SKILL.md 链接、GitHub 仓库链接或 owner/repo…">
-            <button id="skill-url-import-btn" class="secondary-btn" type="button">URL 导入</button>
+        <div class="templates-editor skills-detail-pane">
+          <!-- 视图 1：系统内置技能（纯只读文档视图，无任何编辑表单） -->
+          <div id="skill-builtin-view" class="skill-builtin-view" hidden>
+            <div class="skill-builtin-head">
+              <div class="skill-builtin-badges">
+                <span class="skill-builtin-badge">系统内置 · 自动按需触发</span>
+                <code id="skill-builtin-id" class="skill-builtin-id"></code>
+              </div>
+              <h4 id="skill-builtin-name" class="skill-builtin-title"></h4>
+              <p id="skill-builtin-desc" class="skill-builtin-desc"></p>
+            </div>
+            <div class="skill-builtin-body-wrap">
+              <div class="skill-builtin-body-label">内置规范说明（只读）</div>
+              <pre id="skill-builtin-content" class="skill-builtin-content"></pre>
+            </div>
+            <div class="templates-editor-actions">
+              <button id="clone-builtin-skill-btn" class="secondary-btn" type="button">复制为自定义技能</button>
+              <button id="export-builtin-skill-btn" class="secondary-btn" type="button">导出 SKILL.md</button>
+            </div>
           </div>
-          <div id="skill-source-meta" class="skill-source-meta" hidden></div>
-          <div class="form-row-icon">
-            <div class="input-group" style="width:72px"><label>图标</label><input type="text" id="skill-icon-input" maxlength="4" placeholder="⚡" style="text-align:center"></div>
-            <div class="input-group" style="flex:1"><label>技能名称</label><input type="text" id="skill-name-input" placeholder="例如：代码审查"></div>
-            <div class="input-group" style="width:140px"><label>命令触发词</label><input type="text" id="skill-trigger-input" placeholder="review"></div>
+
+          <!-- 视图 2：自定义技能编辑器 -->
+          <div id="skill-editor-view" class="skill-editor-view">
+            <div id="skill-source-meta" class="skill-source-meta" hidden></div>
+            <div class="form-row-icon">
+              <div class="input-group" style="width:68px"><label>图标</label><input type="text" id="skill-icon-input" maxlength="4" placeholder="⚡" style="text-align:center"></div>
+              <div class="input-group" style="flex:1"><label>技能名称</label><input type="text" id="skill-name-input" placeholder="例如：代码审查"></div>
+              <div class="input-group" style="width:136px"><label>命令触发词</label><input type="text" id="skill-trigger-input" placeholder="review"></div>
+            </div>
+            <div class="input-group"><label>触发描述（模型据此自动判断是否加载此技能）</label><input type="text" id="skill-desc-input" placeholder="例如：当用户要求审查代码、排查 Bug、评估安全与性能时使用"></div>
+            <div class="input-group"><label>技能指令（标准 SKILL.md 正文，也可用 /触发词 显式唤起）</label><textarea id="skill-prompt-input" rows="8" placeholder="输入行为准则、工作流与输出格式…"></textarea></div>
+            <div class="templates-editor-actions">
+              <button id="save-skill-btn" class="primary-btn" type="button">保存技能</button>
+              <button id="export-skill-btn" class="secondary-btn" type="button">导出 SKILL.md</button>
+              <button id="delete-skill-btn" class="danger-btn" type="button">删除</button>
+            </div>
           </div>
-          <div class="input-group"><label>触发描述（模型据此自动判断是否加载此技能）</label><input type="text" id="skill-desc-input" placeholder="例如：当用户要求审查代码、排查 Bug、评估安全与性能时使用"></div>
-          <div class="input-group"><label>技能指令（支持标准 SKILL.md 正文）</label><textarea id="skill-prompt-input" rows="7" placeholder="输入行为准则、工作流与输出格式…"></textarea></div>
-          <div class="templates-editor-actions">
-            <button id="save-skill-btn" class="primary-btn" type="button">保存技能</button>
-            <button id="export-skill-btn" class="secondary-btn" type="button">导出 SKILL.md</button>
-            <button id="delete-skill-btn" class="danger-btn" type="button">删除</button>
+
+          <!-- 视图 3：从 URL / GitHub 仓库导入技能 -->
+          <div id="skill-import-view" class="skill-import-view" hidden>
+            <h4 class="skill-builtin-title" style="margin-bottom:6px">从网络 URL 或 GitHub 仓库导入技能</h4>
+            <p class="help-text" style="margin-bottom:14px">自动解析标准 YAML Frontmatter <code>SKILL.md</code>、JSON 或 Markdown，导入后可一键从源更新。</p>
+            <div class="skill-url-import-bar">
+              <input type="text" id="skill-url-input" placeholder="粘贴 SKILL.md 链接、GitHub 仓库/文件链接或 owner/repo…">
+              <button id="skill-url-import-btn" class="primary-btn" type="button">开始导入</button>
+            </div>
+            <div class="skill-import-examples">
+              <div class="skill-import-ex-title">支持格式示例</div>
+              <ul>
+                <li><code>https://github.com/owner/repo/blob/main/skills/foo/SKILL.md</code></li>
+                <li><code>https://github.com/owner/repo/tree/main/skills/foo</code> 或 <code>owner/repo</code></li>
+                <li><code>https://raw.githubusercontent.com/.../SKILL.md</code> 或任意公开 HTTPS 文本链接</li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>

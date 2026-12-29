@@ -809,6 +809,7 @@ body.qai-body:not(.bubble-mode) .user-msg .bubble { max-width: none; padding: 0;
   padding: 4px 12px; border-radius: 999px;
   border: 1px solid var(--qai-border-strong); background: var(--qai-surface);
   color: var(--qai-text-2); font-size: 12px; font-weight: 500; cursor: pointer;
+  white-space: nowrap; flex-shrink: 0;
   transition: background 0.12s, color 0.12s, border-color 0.12s;
 }
 .qai-file-fmt-btn:hover { background: var(--qai-accent-soft); color: var(--qai-accent); border-color: var(--qai-accent-border); }
@@ -2051,22 +2052,143 @@ body.qai-body:not(.bubble-mode) .user-msg .bubble { max-width: none; padding: 0;
 }
 .qai-chart-grid .qai-chart-card { margin-top: 0; }
 
-/* 4. Skills 弹窗：URL/GitHub 导入栏与内置/自定义分组 */
+/* 4. Skills 弹窗：清爽分组、只读内置文档卡片与独立 URL 导入视图 */
+.skill-header-hint {
+  font-size: 12px;
+  color: var(--qai-text-3);
+  font-weight: 400;
+}
+.skills-sidebar { display: flex; flex-direction: column; min-height: 0; }
+.skills-sidebar #skills-list { flex: 1; overflow-y: auto; padding-right: 2px; }
+.skills-import-footer {
+  display: flex;
+  gap: 6px;
+  padding-top: 10px;
+  margin-top: 8px;
+  border-top: 1px solid var(--qai-border);
+}
+.skills-import-footer .secondary-btn {
+  width: 100%;
+  text-align: center;
+  padding: 7px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.skill-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.skill-empty-hint {
+  font-size: 12px;
+  color: var(--qai-text-3);
+  padding: 6px 10px 10px;
+}
+.skill-builtin-view[hidden], .skill-editor-view[hidden], .skill-import-view[hidden] { display: none !important; }
+.skill-builtin-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+}
+.skill-builtin-head {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--qai-surface-2);
+  border: 1px solid var(--qai-border);
+}
+.skill-builtin-badges {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.skill-builtin-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--qai-accent, #2563eb) 12%, transparent);
+  color: var(--qai-accent, #2563eb);
+}
+.skill-builtin-id {
+  font-size: 11.5px;
+  color: var(--qai-text-3);
+  background: var(--qai-surface);
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--qai-border);
+}
+.skill-builtin-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--qai-text);
+}
+.skill-builtin-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--qai-text-2);
+}
+.skill-builtin-body-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+}
+.skill-builtin-body-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--qai-text-3);
+}
+.skill-builtin-content {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--qai-border);
+  background: var(--qai-surface-2);
+  color: var(--qai-text-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 280px;
+  overflow-y: auto;
+}
 .skill-url-import-bar {
   display: flex;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 14px;
 }
 .skill-url-import-bar input {
   flex: 1;
   min-width: 0;
-  padding: 8px 11px;
-  border-radius: 9px;
+  padding: 9px 12px;
+  border-radius: 10px;
   border: 1px solid var(--qai-border-strong);
   background: var(--qai-surface);
   color: var(--qai-text);
-  font-size: 12.5px;
+  font-size: 13px;
 }
+.skill-import-examples {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--qai-surface-2);
+  border: 1px solid var(--qai-border);
+  font-size: 12px;
+  color: var(--qai-text-2);
+}
+.skill-import-ex-title {
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--qai-text);
+}
+.skill-import-examples ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
 .skill-source-meta {
   display: flex;
   align-items: center;
@@ -2090,10 +2212,10 @@ body.qai-body:not(.bubble-mode) .user-msg .bubble { max-width: none; padding: 0;
   font-size: 11px;
   font-weight: 600;
   color: var(--qai-text-3);
-  padding: 8px 8px 4px;
+  padding: 10px 8px 4px;
   letter-spacing: 0.03em;
 }
-.skill-list-item.is-builtin { opacity: 0.85; }
+.skill-list-item.is-builtin { opacity: 0.88; }
 .skill-tag-pill {
   font-size: 10.5px;
   padding: 1px 6px;

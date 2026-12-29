@@ -120,6 +120,7 @@ export function publicResourceEndpoint(handle) {
         res.setHeader('Cache-Control', 'no-store');
         res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
         if (!allowOrigin(req, res, SITE_ORIGINS)) return res.status(403).json({ error: '此来源不可使用远程导入' });
+        res.setHeader('Access-Control-Allow-Credentials', 'true');
         if (req.method === 'OPTIONS') return res.status(204).end();
         if (req.method !== 'GET') return res.status(405).json({ error: '不支持该请求方式' });
         if (process.env.VERCEL || process.env.QUARK_API_SERVER === '1') {

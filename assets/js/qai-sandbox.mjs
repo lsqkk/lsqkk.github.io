@@ -14,10 +14,10 @@ const MAX_TABLE_ROWS = 50;
 const MAX_TEXT_ARTIFACT_BYTES = 400_000;
 const MAX_BINARY_ARTIFACT_BYTES = 4 * 1024 * 1024;
 const PYODIDE_CDN = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
-// 轻量可跨域中文字体 TTF 源（仅在 matplotlib 加载时于启动阶段尝试，4s 超时，离线静默降级）
+// 可跨域中文字体 OTF/TTF 源（经验证支持 CORS *，并在浏览器 CacheStorage 中持久缓存）
 const CJK_FONT_URLS = [
-  'https://cdn.jsdelivr.net/gh/googlefonts/noto-cjk@main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf',
-  'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.0.18/files/noto-sans-sc-chinese-simplified-400-normal.woff',
+  'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf',
+  'https://cdn.jsdelivr.net/gh/lxgw/LxgwWenKai-Lite@main/fonts/TTF/LXGWWenKaiLite-Regular.ttf',
 ];
 
 function truncateText(text, limit) {
@@ -461,21 +461,25 @@ function buildPythonWorkerSource() {
           }
         }
 
-        // 2. 若加载了 matplotlib，在断网前尝试拉取中文字体并注册
+        // 2. 若加载了 matplotlib，在断网前尝试拉取中文字体（优先复用 CacheStorage 缓存，首次 18s 超时）
         let cjkFontPath = '';
         if (builtinPkgs.has('matplotlib')) {
+          let fontCache = null;
+          try { if (typeof caches !== 'undefined') fontCache = await caches.open('qai-pyodide-fonts-v1'); } catch {}
           for (const fUrl of __CJK_FONT_URLS) {
             try {
-              const resp = await fetch(fUrl, { signal: AbortSignal.timeout(4500) });
-              if (!resp.ok) continue;
+              let resp = fontCache ? await fontCache.match(fUrl) : null;
+              if (!resp) {
+                resp = await fetch(fUrl, { signal: AbortSignal.timeout(18000), credentials: 'omit' });
+                if (!resp.ok) continue;
+                if (fontCache) { try { await fontCache.put(fUrl, resp.clone()); } catch {} }
+              }
               const buf = new Uint8Array(await resp.arrayBuffer());
               if (buf.byteLength > 20_000) {
-                const ext = fUrl.endsWith('.otf') ? '.otf' : fUrl.endsWith('.ttf') ? '.ttf' : '.woff';
-                if (ext === '.otf' || ext === '.ttf') {
-                  cjkFontPath = '/tmp/qai_cjk' + ext;
-                  pyodide.FS.writeFile(cjkFontPath, buf);
-                  break;
-                }
+                const ext = fUrl.endsWith('.otf') ? '.otf' : '.ttf';
+                cjkFontPath = '/tmp/qai_cjk' + ext;
+                pyodide.FS.writeFile(cjkFontPath, buf);
+                break;
               }
             } catch {}
           }
@@ -539,18 +543,26 @@ def output_file(name, data, mime=None):
         _explicit_outputs[safe] = {'is_binary': False, 'mime': mime or ''}
     return path
 
+_cjk_font_name = ''
 if __QAI_CJK_FONT__:
     try:
         import matplotlib
         from matplotlib import font_manager
         font_manager.fontManager.addfont(__QAI_CJK_FONT__)
         _prop = font_manager.FontProperties(fname=__QAI_CJK_FONT__)
-        matplotlib.rcParams['font.sans-serif'] = [_prop.get_name(), 'DejaVu Sans']
+        _cjk_font_name = _prop.get_name()
+        # 为常见中文字体名注册别名，避免模型代码写 SimHei / Microsoft YaHei 时仍回退到 DejaVu Sans
+        for _alias in ('SimHei', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', 'WenQuanYi Micro Hei', 'Source Han Sans SC'):
+            font_manager.fontManager.ttflist.append(font_manager.FontEntry(
+                fname=__QAI_CJK_FONT__, name=_alias, style='normal', variant='normal', weight=400, stretch='normal', size='scalable'
+            ))
+        matplotlib.rcParams['font.family'] = 'sans-serif'
+        matplotlib.rcParams['font.sans-serif'] = [_cjk_font_name, 'SimHei', 'DejaVu Sans']
         matplotlib.rcParams['axes.unicode_minus'] = False
     except Exception:
         pass
 
-_ns = {'__name__': '__main__', 'output_file': output_file}
+_ns = {'__name__': '__main__', 'output_file': output_file, 'QAI_CJK_FONT_NAME': _cjk_font_name}
 
 def _df_to_table(df, title='DataFrame'):
     try:
