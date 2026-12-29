@@ -25,51 +25,76 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
   </head>
   <body class="admin-users-body">
     <div class="console-layout">
-      <aside class="console-sidebar">
+      <aside class="console-sidebar" aria-label="控制台侧栏">
         <div class="console-brand">
           <div class="console-brand-mark">Q</div>
           <div class="console-brand-meta">
             <strong>Quark Console</strong>
-            <span>ECS · SQLite 生产环境</span>
+            <span>个人站点管理后台</span>
           </div>
         </div>
 
         <nav class="console-nav" aria-label="控制台导航">
-          <button class="nav-tab is-active" type="button" data-tab="overview">
-            <span class="nav-dot"></span>总览
-          </button>
-          <button class="nav-tab" type="button" data-tab="analytics">
-            <span class="nav-dot"></span>访问分析
-          </button>
-          <button class="nav-tab" type="button" data-tab="users">
-            <span class="nav-dot"></span>用户与注册
-          </button>
-          <button class="nav-tab" type="button" data-tab="dynamic">
-            <span class="nav-dot"></span>动态管理
-          </button>
-          <button class="nav-tab" type="button" data-tab="lyb">
-            <span class="nav-dot"></span>留言审核
-          </button>
-          <button class="nav-tab" type="button" data-tab="notices">
-            <span class="nav-dot"></span>公告中心
-          </button>
-          <button class="nav-tab" type="button" data-tab="r2">
-            <span class="nav-dot"></span>图床管理
-          </button>
-          <button class="nav-tab" type="button" data-tab="badges">
-            <span class="nav-dot"></span>徽章管理
-          </button>
-          <button class="nav-tab" type="button" data-tab="config">
-            <span class="nav-dot"></span>站点热配置
-          </button>
-          <button class="nav-tab" type="button" data-tab="server">
-            <span class="nav-dot"></span>服务器诊断
-          </button>
+          <div class="nav-group">
+            <div class="nav-group-label">概览</div>
+            <button class="nav-tab is-active" type="button" data-tab="overview">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              总览
+            </button>
+            <button class="nav-tab" type="button" data-tab="analytics">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+              访问分析
+            </button>
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-group-label">内容</div>
+            <button class="nav-tab" type="button" data-tab="dynamic">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              动态管理
+            </button>
+            <button class="nav-tab" type="button" data-tab="lyb">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              留言审核
+            </button>
+            <button class="nav-tab" type="button" data-tab="notices">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              公告中心
+            </button>
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-group-label">用户与资源</div>
+            <button class="nav-tab" type="button" data-tab="users">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              用户与注册
+            </button>
+            <button class="nav-tab" type="button" data-tab="badges">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+              徽章管理
+            </button>
+            <button class="nav-tab" type="button" data-tab="r2">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              图床管理
+            </button>
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-group-label">系统</div>
+            <button class="nav-tab" type="button" data-tab="config">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+              站点热配置
+            </button>
+            <button class="nav-tab" type="button" data-tab="server">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+              服务器诊断
+            </button>
+          </div>
         </nav>
 
         <div class="console-status" id="adminStatusCard">
           <div class="status-row">
-            <span>管理员会话</span>
+            <span>会话状态</span>
             <strong id="adminSessionState">未验证</strong>
           </div>
           <div class="status-row">
@@ -80,6 +105,7 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
             <span>当前时间</span>
             <strong id="adminNowTime">-</strong>
           </div>
+          <button class="admin-btn ghost sm status-logout-btn" id="adminLogoutBtn" type="button" hidden>退出验证</button>
         </div>
       </aside>
 
@@ -87,46 +113,83 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
         <header class="console-topbar">
           <div>
             <h1 class="console-title" id="consoleTabTitle">总览</h1>
-            <p class="console-subtitle">管理站点公告、用户画像、徽章与自托管 SQLite 后端。</p>
+            <p class="console-subtitle" id="consoleTabSubtitle">站点实时运行状态与快捷入口</p>
           </div>
           <div class="topbar-actions">
-            <button class="admin-btn ghost" id="adminRefreshBtn">刷新数据</button>
+            <a class="admin-btn ghost sm" href="/" target="_blank" rel="noopener">查看站点</a>
+            <button class="admin-btn ghost sm" id="adminRefreshBtn" type="button">刷新数据</button>
           </div>
         </header>
 
         <section class="auth-banner" id="admin-login-panel">
           <div class="auth-banner-copy">
             <strong>管理员验证</strong>
-            <span id="adminLoginTip">输入管理员密码后解锁完整管理与发布权限</span>
+            <span id="adminLoginTip">输入管理员密码以解锁管理、审核与发布操作</span>
           </div>
           <div class="auth-banner-form">
-            <input type="password" id="adminPassword" placeholder="输入管理员密码" autocomplete="current-password" />
-            <button class="admin-btn primary" id="adminLoginBtn">验证登录</button>
+            <input type="password" id="adminPassword" placeholder="管理员密码" autocomplete="current-password" />
+            <button class="admin-btn primary" id="adminLoginBtn" type="button">验证</button>
           </div>
         </section>
 
         <!-- 总览 -->
         <section class="tab-panel is-active" data-panel="overview">
-          <div class="kpi-grid" id="admin-summary">
-            <div class="kpi-card">
+          <div class="kpi-strip" id="admin-summary">
+            <div class="kpi-cell">
               <div class="kpi-label">资料用户</div>
               <div class="kpi-value" id="summaryUsers">-</div>
             </div>
-            <div class="kpi-card">
+            <div class="kpi-cell">
               <div class="kpi-label">当前在线</div>
               <div class="kpi-value accent" id="summaryOnline">-</div>
             </div>
-            <div class="kpi-card">
+            <div class="kpi-cell">
               <div class="kpi-label">近 24h 登录</div>
               <div class="kpi-value" id="summaryLogins">-</div>
             </div>
-            <div class="kpi-card">
+            <div class="kpi-cell">
               <div class="kpi-label">近 1h 访问</div>
               <div class="kpi-value" id="summaryViews">-</div>
             </div>
-            <div class="kpi-card">
+            <div class="kpi-cell">
               <div class="kpi-label">已绑定账号</div>
               <div class="kpi-value" id="summaryRegistered">-</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">留言 / 公告</div>
+              <div class="kpi-value" id="summaryContent">-</div>
+            </div>
+          </div>
+
+          <div class="quick-actions-row">
+            <span class="quick-label">快捷操作</span>
+            <button class="quick-chip" type="button" data-goto-tab="dynamic">发布动态</button>
+            <button class="quick-chip" type="button" data-goto-tab="notices">发布公告</button>
+            <button class="quick-chip" type="button" data-goto-tab="lyb">审核留言</button>
+            <button class="quick-chip" type="button" data-goto-tab="config">修改近况 / 横幅</button>
+            <button class="quick-chip" type="button" data-goto-tab="server">数据库备份</button>
+          </div>
+
+          <div class="panel-grid-2 overview-chart-grid">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>近 7 天访问趋势</h3>
+                <button class="admin-btn ghost sm" type="button" data-goto-tab="analytics">详情</button>
+              </div>
+              <div class="panel-body">
+                <div id="overviewMiniChart" class="cms-chart-wrap compact">
+                  <div class="form-tip">验证管理员后自动加载</div>
+                </div>
+              </div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>热门页面</h3>
+                <span class="panel-hint">近 7 天</span>
+              </div>
+              <div class="panel-body" id="overviewTopPages">
+                <div class="form-tip">验证管理员后自动加载</div>
+              </div>
             </div>
           </div>
 
@@ -136,28 +199,44 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
                 <h3>近期登录</h3>
                 <span class="panel-hint">最近 20 条</span>
               </div>
-              <div class="panel-body scroll-box" id="adminLoginFeed"></div>
+              <div class="panel-body scroll-box list-flush" id="adminLoginFeed"></div>
             </div>
             <div class="panel-card">
               <div class="panel-head">
                 <h3>近期访问轨迹</h3>
                 <span class="panel-hint">最近 30 条</span>
               </div>
-              <div class="panel-body scroll-box" id="adminActivityFeed"></div>
+              <div class="panel-body scroll-box list-flush" id="adminActivityFeed"></div>
             </div>
           </div>
         </section>
 
         <!-- 访问分析 -->
         <section class="tab-panel" data-panel="analytics">
+          <div class="panel-card section-gap">
+            <div class="panel-head">
+              <div>
+                <h3>近 7 天 PV / UV 趋势</h3>
+              </div>
+              <div class="panel-head-actions">
+                <span class="chart-legend"><i class="legend-bar"></i>PV</span>
+                <span class="chart-legend"><i class="legend-line"></i>UV</span>
+                <button class="admin-btn ghost sm" id="analyticsRefreshBtn" type="button">刷新图表</button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div id="analyticsChart" class="cms-chart-wrap"><div class="form-tip">验证管理员后点击刷新加载数据</div></div>
+            </div>
+          </div>
+
           <div class="panel-grid-2">
             <div class="panel-card">
               <div class="panel-head">
-                <h3>近 7 天 PV / UV 趋势</h3>
-                <button class="admin-btn ghost sm" id="analyticsRefreshBtn">刷新图表</button>
+                <h3>24 小时访问分布</h3>
+                <span class="panel-hint">北京时间 · 近 7 天汇总</span>
               </div>
               <div class="panel-body">
-                <div id="analyticsChart" class="cms-chart-wrap"><div class="form-tip">验证管理员后点击刷新加载真实 SQLite 数据</div></div>
+                <div id="analyticsHourlyChart" class="cms-chart-wrap compact"><div class="form-tip">暂无数据</div></div>
               </div>
             </div>
             <div class="panel-card">
@@ -165,24 +244,24 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
                 <h3>热门页面 Top 10</h3>
                 <span class="panel-hint">近 7 天累计</span>
               </div>
-              <div class="panel-body scroll-box" id="analyticsTopPages"></div>
+              <div class="panel-body scroll-box list-flush" id="analyticsTopPages"></div>
             </div>
           </div>
         </section>
 
         <!-- 用户与注册 -->
         <section class="tab-panel" data-panel="users">
-          <div class="toolbar-card" id="admin-controls">
-            <input class="toolbar-search" type="text" id="adminSearchInput" placeholder="搜索昵称 / 账号 / 页面..." />
+          <div class="toolbar-bar" id="admin-controls">
+            <input class="toolbar-search" type="text" id="adminSearchInput" placeholder="搜索昵称、账号或页面路径…" />
             <select class="toolbar-select" id="adminViewFilter">
               <option value="all">全部用户</option>
               <option value="online">仅在线用户</option>
               <option value="recent">近 24h 活跃</option>
             </select>
             <div class="toolbar-actions">
-              <button class="admin-btn ghost" id="exportRegisteredBtn">导出注册</button>
-              <button class="admin-btn ghost" id="exportUsersBtn">导出全部</button>
-              <button class="admin-btn ghost" id="exportEventsBtn">导出访问</button>
+              <button class="admin-btn ghost sm" id="exportRegisteredBtn" type="button">导出注册 CSV</button>
+              <button class="admin-btn ghost sm" id="exportUsersBtn" type="button">导出全部 CSV</button>
+              <button class="admin-btn ghost sm" id="exportEventsBtn" type="button">导出访问 CSV</button>
             </div>
           </div>
 
@@ -192,34 +271,35 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
                 <h3>用户概览</h3>
                 <span class="panel-hint">按最近活跃排序</span>
               </div>
-              <div class="panel-body scroll-box tall" id="adminUsersBody"></div>
+              <div class="panel-body scroll-box tall list-flush" id="adminUsersBody"></div>
             </div>
             <div class="panel-card">
               <div class="panel-head">
                 <h3>已注册 / 绑定账号</h3>
-                <span class="panel-hint">仅显示有账号标识的用户</span>
+                <span class="panel-hint">有账号标识的用户</span>
               </div>
-              <div class="panel-body scroll-box tall" id="adminRegisteredBody"></div>
+              <div class="panel-body scroll-box tall list-flush" id="adminRegisteredBody"></div>
             </div>
           </div>
         </section>
 
         <!-- 动态管理 -->
         <section class="tab-panel" data-panel="dynamic">
-          <div class="panel-card" style="margin-bottom:16px;">
-            <div class="panel-head">
-              <h3>QQ 空间扫码登录与自动同步（每天 00:00 / 12:00）</h3>
-              <div class="panel-head-actions">
-                <button class="admin-btn ghost sm" id="qzoneQrBtn">扫码登录 / 续期</button>
-                <button class="admin-btn primary sm" id="qzoneSyncBtn">立即同步动态</button>
-              </div>
+          <div class="sync-strip section-gap">
+            <div class="sync-strip-info">
+              <strong>QQ 空间同步</strong>
+              <span class="form-tip" id="qzoneStatusTip">正在检查登录状态…</span>
             </div>
-            <div class="panel-body">
-              <div class="form-tip" id="qzoneStatusTip">正在检查 ECS 上的 QQ 登录态...</div>
-              <div id="qzoneQrBox" style="display:none;margin-top:12px;align-items:center;gap:16px;flex-wrap:wrap;">
-                <img id="qzoneQrImg" alt="QQ 登录二维码" style="width:160px;height:160px;border-radius:10px;border:1px solid var(--border);background:#fff;padding:6px;" />
-                <div class="form-tip" id="qzoneQrTip">请使用手机 QQ 扫描二维码</div>
-              </div>
+            <div class="panel-head-actions">
+              <button class="admin-btn ghost sm" id="qzoneQrBtn" type="button">扫码登录 / 续期</button>
+              <button class="admin-btn primary sm" id="qzoneSyncBtn" type="button">立即同步</button>
+            </div>
+          </div>
+          <div id="qzoneQrBox" class="qzone-qr-box" hidden>
+            <img id="qzoneQrImg" alt="QQ 登录二维码" width="144" height="144" />
+            <div>
+              <strong class="qr-title">使用手机 QQ 扫码授权</strong>
+              <p class="form-tip" id="qzoneQrTip">每日 00:00 / 12:00 自动同步动态</p>
             </div>
           </div>
 
@@ -227,21 +307,22 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
             <div class="panel-card">
               <div class="panel-head">
                 <h3>发布 / 编辑动态</h3>
-                <span class="panel-hint">写入 SQLite dynamic_posts，SSE 秒级推送</span>
+                <span class="form-tip" id="dynCharCount">0 / 4000</span>
               </div>
               <div class="panel-body form-stack">
                 <input type="hidden" id="dynEditId" value="" />
                 <div class="form-row">
-                  <label for="dynContentInput">动态内容</label>
-                  <textarea id="dynContentInput" rows="5" placeholder="写点此刻的想法..." maxlength="4000"></textarea>
+                  <label for="dynContentInput">正文内容</label>
+                  <textarea id="dynContentInput" rows="6" placeholder="记录此刻的想法，支持换行…" maxlength="4000"></textarea>
                 </div>
                 <div class="form-row">
                   <label for="dynImagesInput">图片链接（每行一张，最多 9 张）</label>
                   <textarea id="dynImagesInput" rows="3" placeholder="https://..."></textarea>
+                  <div id="dynImagePreview" class="dyn-img-preview" hidden></div>
                 </div>
                 <div class="form-actions">
-                  <button class="admin-btn primary" id="dynSaveBtn">发布动态</button>
-                  <button class="admin-btn ghost" id="dynClearBtn">清空</button>
+                  <button class="admin-btn primary" id="dynSaveBtn" type="button">发布动态</button>
+                  <button class="admin-btn ghost" id="dynClearBtn" type="button">清空</button>
                   <span class="form-tip" id="dynTip"></span>
                 </div>
               </div>
@@ -249,38 +330,40 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
             <div class="panel-card">
               <div class="panel-head">
                 <h3>动态列表</h3>
-                <button class="admin-btn ghost sm" id="dynRefreshBtn">刷新</button>
+                <button class="admin-btn ghost sm" id="dynRefreshBtn" type="button">刷新</button>
               </div>
-              <div class="panel-body scroll-box tall" id="dynList"></div>
+              <div class="panel-body scroll-box tall list-flush" id="dynList"></div>
             </div>
           </div>
         </section>
 
         <!-- 留言审核 -->
         <section class="tab-panel" data-panel="lyb">
-          <div class="panel-card">
-            <div class="panel-head">
-              <h3>留言板审核（chatrooms/lsqkk-lyb）</h3>
-              <button class="admin-btn ghost sm" id="lybRefreshBtn">刷新</button>
-            </div>
-            <div class="panel-body scroll-box tall" id="lybAdminList">
-              <div class="form-tip">验证管理员后点击刷新加载留言</div>
+          <div class="toolbar-bar">
+            <input class="toolbar-search" type="text" id="lybSearchInput" placeholder="搜索昵称、内容或 UID…" />
+            <select class="toolbar-select" id="lybFilterSelect">
+              <option value="all">全部留言</option>
+              <option value="pinned">仅置顶</option>
+              <option value="banned">已封禁用户</option>
+            </select>
+            <select class="toolbar-select" id="lybSortSelect">
+              <option value="newest">最新在前</option>
+              <option value="oldest">最早在前</option>
+              <option value="pinned">置顶优先</option>
+            </select>
+            <div class="toolbar-actions">
+              <button class="admin-btn ghost sm" id="lybExportBtn" type="button">导出 CSV</button>
+              <button class="admin-btn ghost sm" id="lybRefreshBtn" type="button">刷新</button>
             </div>
           </div>
-        </section>
 
-        <!-- 图床管理 -->
-        <section class="tab-panel" data-panel="r2">
           <div class="panel-card">
             <div class="panel-head">
-              <h3>R2 图床最近上传</h3>
-              <div class="panel-head-actions">
-                <input type="text" id="r2PrefixInput" placeholder="前缀过滤，如 pic/" style="max-width:160px;" />
-                <button class="admin-btn ghost sm" id="r2RefreshBtn">加载列表</button>
-              </div>
+              <h3>留言板列表</h3>
+              <span class="panel-hint" id="lybCountHint">chatrooms/lsqkk-lyb</span>
             </div>
-            <div class="panel-body scroll-box tall" id="r2List">
-              <div class="form-tip" id="r2Tip">点击「加载列表」浏览最近 100 条 R2 对象</div>
+            <div class="panel-body scroll-box tall list-flush" id="lybAdminList">
+              <div class="form-tip">验证管理员后点击刷新加载留言</div>
             </div>
           </div>
         </section>
@@ -291,32 +374,34 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
             <div class="panel-card">
               <div class="panel-head">
                 <h3>发布热更新公告</h3>
-                <span class="panel-hint">无需重新构建，秒级生效</span>
+                <span class="panel-hint">秒级同步全站</span>
               </div>
               <div class="panel-body form-stack">
-                <div class="form-row">
-                  <label for="noticeTitleInput">标题</label>
-                  <input type="text" id="noticeTitleInput" placeholder="例如：维护完成 / 新功能上线" maxlength="80" />
-                </div>
-                <div class="form-row">
-                  <label for="noticeKindSelect">类型</label>
-                  <select id="noticeKindSelect">
-                    <option value="announcement">站点公告</option>
-                    <option value="celebration">节日庆祝</option>
-                    <option value="system">站内提醒</option>
-                  </select>
+                <div class="form-row-2">
+                  <div class="form-row">
+                    <label for="noticeTitleInput">标题</label>
+                    <input type="text" id="noticeTitleInput" placeholder="例如：维护完成" maxlength="80" />
+                  </div>
+                  <div class="form-row">
+                    <label for="noticeKindSelect">类型</label>
+                    <select id="noticeKindSelect">
+                      <option value="announcement">站点公告</option>
+                      <option value="celebration">节日庆祝</option>
+                      <option value="system">站内提醒</option>
+                    </select>
+                  </div>
                 </div>
                 <div class="form-row">
                   <label for="noticeContentInput">内容</label>
-                  <textarea id="noticeContentInput" rows="4" placeholder="输入要推送给全站访客的公告内容..." maxlength="600"></textarea>
+                  <textarea id="noticeContentInput" rows="4" placeholder="输入推送给访客的公告正文…" maxlength="600"></textarea>
                 </div>
                 <div class="form-row">
                   <label for="noticeHrefInput">跳转链接（可选）</label>
                   <input type="text" id="noticeHrefInput" placeholder="/posts/... 或留空" />
                 </div>
                 <div class="form-actions">
-                  <button class="admin-btn primary" id="noticePublishBtn">立即发布</button>
-                  <span class="form-tip" id="noticeTip">也可在终端使用：quark notice "公告内容"</span>
+                  <button class="admin-btn primary" id="noticePublishBtn" type="button">立即发布</button>
+                  <span class="form-tip" id="noticeTip">终端亦可用：quark notice "内容"</span>
                 </div>
               </div>
             </div>
@@ -324,9 +409,28 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
             <div class="panel-card">
               <div class="panel-head">
                 <h3>线上公告列表</h3>
-                <button class="admin-btn ghost sm" id="noticeRefreshBtn">刷新</button>
+                <button class="admin-btn ghost sm" id="noticeRefreshBtn" type="button">刷新</button>
               </div>
-              <div class="panel-body scroll-box tall" id="noticeList"></div>
+              <div class="panel-body scroll-box tall list-flush" id="noticeList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 图床管理 -->
+        <section class="tab-panel" data-panel="r2">
+          <div class="toolbar-bar">
+            <input class="toolbar-search" type="text" id="r2PrefixInput" placeholder="按对象前缀筛选，例如 pic/" />
+            <div class="toolbar-actions">
+              <button class="admin-btn ghost sm" id="r2RefreshBtn" type="button">加载对象列表</button>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-head">
+              <h3>R2 图床对象</h3>
+              <span class="panel-hint" id="r2Tip">最多显示最近 100 条对象</span>
+            </div>
+            <div class="panel-body scroll-box tall" id="r2List">
+              <div class="form-tip">点击「加载对象列表」浏览 R2 图床文件</div>
             </div>
           </div>
         </section>
@@ -336,21 +440,21 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
           <div class="panel-grid-2">
             <div class="panel-card">
               <div class="panel-head">
-                <h3>设置用户标识</h3>
-                <span class="panel-hint">需管理员 Token</span>
+                <h3>授予 / 编辑标识</h3>
+                <span class="panel-hint">实时作用于评论与主页</span>
               </div>
               <div class="panel-body form-stack">
                 <div class="form-row">
                   <label for="badgeUserInput">用户标识</label>
-                  <input type="text" id="badgeUserInput" placeholder="如 gh_lsqkk" autocomplete="off" />
+                  <input type="text" id="badgeUserInput" placeholder="例如 gh_lsqkk" autocomplete="off" />
                 </div>
                 <div class="form-row">
                   <label for="badgeNameInput">标识名称</label>
-                  <input type="text" id="badgeNameInput" placeholder="如 站主 / VIP" />
+                  <input type="text" id="badgeNameInput" placeholder="例如 站主 / VIP" />
                 </div>
                 <div class="form-actions">
-                  <button class="admin-btn primary" id="badgeSetBtn">设置标识</button>
-                  <button class="admin-btn danger-ghost" id="badgeRemoveBtn">移除标识</button>
+                  <button class="admin-btn primary" id="badgeSetBtn" type="button">保存标识</button>
+                  <button class="admin-btn danger-ghost" id="badgeRemoveBtn" type="button">移除标识</button>
                 </div>
                 <div class="form-tip" id="badgeTip"></div>
               </div>
@@ -359,68 +463,97 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
             <div class="panel-card">
               <div class="panel-head">
                 <h3>已设置徽章</h3>
-                <span class="panel-hint">点击编辑自动填充</span>
+                <span class="panel-hint">点击行可填充编辑</span>
               </div>
-              <div class="panel-body scroll-box" id="badgeList"></div>
+              <div class="panel-body scroll-box list-flush" id="badgeList"></div>
             </div>
           </div>
         </section>
 
         <!-- 站点热配置 -->
         <section class="tab-panel" data-panel="config">
+          <div class="panel-card section-gap">
+            <div class="panel-head">
+              <div>
+                <h3>实时站点配置</h3>
+              </div>
+              <div class="panel-head-actions">
+                <button class="admin-btn ghost sm" id="cfgPreviewBtn" type="button">预览效果</button>
+                <button class="admin-btn ghost sm" id="cfgReloadBtn" type="button">重新读取</button>
+              </div>
+            </div>
+            <div class="settings-list">
+              <div class="setting-row">
+                <div class="setting-meta">
+                  <label for="cfgMoodInput">站长当前状态</label>
+                  <p>展示在首页介绍区域，简短一句话即可</p>
+                </div>
+                <div class="setting-control">
+                  <input type="text" id="cfgMoodInput" placeholder="例如：正在折腾服务器" maxlength="80" autocomplete="off" />
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-meta">
+                  <label for="cfgTaglineInput">首页副标题</label>
+                  <p>覆盖首页默认的一句话简介，留空恢复默认</p>
+                </div>
+                <div class="setting-control">
+                  <input type="text" id="cfgTaglineInput" placeholder="留空使用构建默认文案" maxlength="160" autocomplete="off" />
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-meta">
+                  <label for="cfgBannerInput">顶部临时横幅</label>
+                  <p>显示在首页顶部，访客可自行关闭；修改文案后会重新出现</p>
+                </div>
+                <div class="setting-control">
+                  <input type="text" id="cfgBannerInput" placeholder="留空则不显示横幅" maxlength="160" autocomplete="off" />
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-meta">
+                  <label for="cfgLybWelcomeInput">留言板欢迎语</label>
+                  <p>显示在留言板顶部，访客同样可自行关闭</p>
+                </div>
+                <div class="setting-control">
+                  <textarea id="cfgLybWelcomeInput" rows="2" placeholder="留空则使用默认状态" maxlength="300"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="panel-footer">
+              <span class="form-tip" id="cfgTip"></span>
+              <button class="admin-btn primary" id="cfgSaveBtn" type="button">保存并生效</button>
+            </div>
+            <div id="cfgPreviewBox" class="cms-preview-box" hidden></div>
+          </div>
+
           <div class="panel-card">
             <div class="panel-head">
-              <h3>站点热配置（无需重新构建）</h3>
-              <span class="panel-hint">保存后写入 SQLite site_config，供首页/各页面按需热读取</span>
+              <h3>历史快照</h3>
+              <button class="admin-btn ghost sm" id="cfgHistoryBtn" type="button">刷新历史</button>
             </div>
-            <div class="panel-body form-stack">
-              <div class="form-row">
-                <label for="cfgMoodInput">站长当前状态 / Mood</label>
-                <input type="text" id="cfgMoodInput" placeholder="例如：正在折腾自托管服务器 🚀" maxlength="80" autocomplete="off" />
-              </div>
-              <div class="form-row">
-                <label for="cfgTaglineInput">首页副标题 / 一句话简介</label>
-                <input type="text" id="cfgTaglineInput" placeholder="留空则使用构建时默认文案" maxlength="160" autocomplete="off" />
-              </div>
-              <div class="form-row">
-                <label for="cfgBannerInput">顶部临时横幅文案</label>
-                <input type="text" id="cfgBannerInput" placeholder="留空则不显示横幅" maxlength="160" autocomplete="off" />
-              </div>
-              <div class="form-row">
-                <label for="cfgLybWelcomeInput">留言板欢迎语</label>
-                <textarea id="cfgLybWelcomeInput" rows="2" placeholder="留空则使用默认欢迎语" maxlength="300"></textarea>
-              </div>
-              <div class="form-actions">
-                <button class="admin-btn primary" id="cfgSaveBtn">保存热配置</button>
-                <button class="admin-btn ghost" id="cfgPreviewBtn">预览效果</button>
-                <button class="admin-btn ghost" id="cfgReloadBtn">重新读取</button>
-                <span class="form-tip" id="cfgTip"></span>
-              </div>
-              <div id="cfgPreviewBox" class="cms-preview-box" style="display:none;"></div>
-              <div class="cms-history-section">
-                <div class="panel-head" style="padding:12px 0 8px;">
-                  <h3>历史快照（支持一键回滚）</h3>
-                  <button class="admin-btn ghost sm" id="cfgHistoryBtn">刷新历史</button>
-                </div>
-                <div id="cfgHistoryList" class="cms-history-list"></div>
-              </div>
+            <div class="panel-body list-flush" id="cfgHistoryList">
+              <div class="form-tip">暂无历史快照</div>
             </div>
           </div>
         </section>
 
         <!-- 服务器诊断 -->
         <section class="tab-panel" data-panel="server">
-          <div class="kpi-grid cols-3">
-            <div class="kpi-card">
-              <div class="kpi-label">运行模式</div>
+          <div class="kpi-strip cols-3 section-gap">
+            <div class="kpi-cell">
+              <div class="kpi-label">数据引擎</div>
               <div class="kpi-value" id="statBackend">-</div>
             </div>
-            <div class="kpi-card">
+            <div class="kpi-cell">
               <div class="kpi-label">进程内存 (RSS)</div>
               <div class="kpi-value" id="statMemory">-</div>
             </div>
-            <div class="kpi-card">
-              <div class="kpi-label">已运行时长</div>
+            <div class="kpi-cell">
+              <div class="kpi-label">运行时长</div>
               <div class="kpi-value" id="statUptime">-</div>
             </div>
           </div>
@@ -429,13 +562,13 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
             <div class="panel-head">
               <h3>SQLite 节点占用</h3>
               <div class="panel-head-actions">
-                <button class="admin-btn ghost sm" id="serverStatsBtn">刷新统计</button>
-                <button class="admin-btn primary sm" id="serverBackupBtn">导出 SQLite 备份</button>
-                <button class="admin-btn danger-ghost sm" id="serverCleanupBtn">一键清理过期数据</button>
+                <button class="admin-btn ghost sm" id="serverStatsBtn" type="button">刷新统计</button>
+                <button class="admin-btn primary sm" id="serverBackupBtn" type="button">导出备份</button>
+                <button class="admin-btn danger-ghost sm" id="serverCleanupBtn" type="button">清理过期数据</button>
               </div>
             </div>
             <div class="panel-body">
-              <div class="form-tip" id="serverTip">点击「刷新统计」查看各表空间占用（需先验证管理员密码）</div>
+              <div class="form-tip" id="serverTip">点击「刷新统计」查看各表空间占用</div>
               <div class="storage-list" id="serverRootsList"></div>
             </div>
           </div>

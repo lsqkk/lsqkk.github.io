@@ -13,19 +13,27 @@
     font-size: .83rem;
     font-variant-numeric: tabular-nums;
 }
-.app-pagination-controls { display: flex; align-items: center; gap: 5px; }
-.app-pagination-controls :is(button, select) {
+.app-pagination-controls { display: flex; align-items: center; gap: 6px; }
+.app-pagination-controls > :is(button, select) {
     box-sizing: border-box;
-    min-height: 40px;
+    min-height: 36px;
     border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     padding: 0 9px;
     background: var(--surface);
     color: var(--text-main);
     font: inherit;
+    font-size: 0.84rem;
     cursor: pointer;
 }
-.app-pagination-controls button { min-width: 40px; font-size: 1.35rem; line-height: 1; }
+.app-pagination-controls > button { min-width: 36px; font-size: 1.15rem; line-height: 1; }
+.app-pagination-controls .glass-select-trigger {
+    min-height: 36px;
+    padding: 0 10px 0 12px;
+    border-radius: var(--radius-md);
+    font-size: 0.84rem;
+    line-height: 1.2;
+}
 .app-pagination-controls :is(button:not(:disabled), select):hover { background: var(--surface-soft); border-color: var(--line-strong); }
-.app-pagination-controls button:disabled { color: var(--text-soft); opacity: .6; cursor: default; }
+.app-pagination-controls button:disabled { color: var(--text-soft); opacity: .55; cursor: default; }
 .app-pagination-controls :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

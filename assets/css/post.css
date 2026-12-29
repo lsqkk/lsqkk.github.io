@@ -1497,3 +1497,199 @@ body.post-layout-page :is(.post-title-main,.post-hero-title) { font-size:clamp(1
 .post-comment-section h2 { margin:0 0 14px; font:650 1.125rem/1.4 var(--interface-font); }
 .post-comment-section [data-giscus-error] { color:var(--text-subtle); font-size:.88rem; }
 .post-comment-section [data-giscus-error] a { color:var(--accent); }
+
+/* ── 文章侧栏升级（保留目录 .post-toc-box 既有样式） ── */
+@media (min-width: 1101px) {
+  body.post-layout-page .post-sidebar-scroll {
+    padding: 2px 4px 16px;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  body.post-layout-page .post-sidebar-scroll:hover {
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  body.post-layout-page .post-sidebar-scroll::-webkit-scrollbar {
+    width: 4px;
+  }
+  body.post-layout-page .post-sidebar-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 99px;
+  }
+  body.post-layout-page .post-sidebar-scroll:hover::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+  }
+}
+
+/* 顶部阅读工具：紧凑对齐、轻悬停态 */
+@media (min-width: 1101px) {
+  body.post-layout-page .post-sidebar-scroll > .post-reading-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 6px;
+    margin: 0 0 14px;
+    padding: 0 0 12px;
+    border-top: 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  body.post-layout-page .post-sidebar-scroll .desk-post-bar :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    min-height: 30px;
+    padding: 4px 7px;
+    margin: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-subtle);
+    font: 500 0.78rem/1.3 var(--interface-font);
+    text-decoration: none;
+    transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+  }
+  body.post-layout-page .post-sidebar-scroll .desk-post-bar :is(button, a):hover {
+    background: var(--surface-soft);
+    color: var(--text-main);
+  }
+  body.post-layout-page .post-sidebar-scroll .reading-compass {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 0 0;
+    margin: 2px 0 0;
+    border-top: 1px dashed var(--line-soft);
+  }
+  body.post-layout-page .post-sidebar-scroll .reading-measure,
+  body.post-layout-page .post-sidebar-scroll .reading-font-scale {
+    min-height: 28px;
+    padding: 3px 7px;
+    border: 0;
+    border-radius: var(--radius-md);
+    color: var(--text-subtle);
+    font: 500 0.76rem/1.3 var(--interface-font);
+    transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+  }
+  body.post-layout-page .post-sidebar-scroll :is(.reading-measure, .reading-font-scale):hover {
+    background: var(--surface-soft);
+    color: var(--accent);
+  }
+}
+
+/* 侧栏区块分隔统一 */
+body.post-layout-page :is(.post-nav-box, .post-related-box, .post-footer-box) {
+  margin-top: 14px;
+  padding: 14px 4px 0;
+  border-top: 1px solid var(--line-soft);
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 前后文章：编辑级细线列表，去掉臃肿浅蓝胶囊 */
+body.post-layout-page .nav-arrows-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+body.post-layout-page .nav-arrows-title {
+  margin: 0 0 6px;
+  padding: 0 6px;
+  font: 600 0.72rem/1.3 var(--interface-font);
+  color: var(--text-soft);
+  letter-spacing: 0.03em;
+}
+body.post-layout-page .nav-arrow {
+  display: block;
+  padding: 7px 6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-main);
+  font: 500 0.82rem/1.45 var(--interface-font);
+  text-align: left;
+  text-decoration: none;
+  box-shadow: none;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+body.post-layout-page .nav-arrow:hover {
+  background: var(--surface-soft);
+  color: var(--accent);
+  transform: none;
+}
+body.post-layout-page .nav-arrow + .nav-arrow {
+  border-top: 1px solid var(--line-soft);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+/* 相关文章折叠行：克制三角与数字 */
+body.post-layout-page .related-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-subtle);
+  font: 500 0.8rem/1.4 var(--interface-font);
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+body.post-layout-page .related-toggle:hover {
+  background: var(--surface-soft);
+  color: var(--text-main);
+}
+body.post-layout-page .related-toggle-icon {
+  font-size: 0.65rem;
+  color: var(--text-soft);
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+body.post-layout-page .related-toggle .related-section-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+}
+body.post-layout-page .related-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  color: var(--text-soft);
+  font: 550 0.72rem/1.3 var(--interface-font);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* 底部快捷链接：整洁双列小网格 */
+body.post-layout-page .post-quick-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 6px;
+}
+body.post-layout-page .post-quick-links a {
+  display: flex;
+  align-items: center;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-subtle);
+  font: 450 0.78rem/1.35 var(--interface-font);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+body.post-layout-page .post-quick-links a:hover {
+  background: var(--surface-soft);
+  color: var(--accent);
+}

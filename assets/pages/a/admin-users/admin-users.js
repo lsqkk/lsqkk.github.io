@@ -108,10 +108,18 @@
         return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('');
     }
 
+    function setAuthUi(verified) {
+        const panel = document.getElementById('admin-login-panel');
+        const logoutBtn = document.getElementById('adminLogoutBtn');
+        if (panel) panel.classList.toggle('is-verified', Boolean(verified));
+        if (logoutBtn) logoutBtn.hidden = !verified;
+    }
+
     async function verifyAdminSession() {
         const token = getAdminToken();
         if (!token) {
-            setText(el.sessionState, '未登录');
+            setText(el.sessionState, '未验证');
+            setAuthUi(false);
             return false;
         }
         try {
@@ -123,11 +131,13 @@
             const result = await response.json();
             const valid = !!(response.ok && result.valid);
             if (!valid) setAdminToken('');
-            setText(el.sessionState, valid ? '已验证' : '失效');
+            setText(el.sessionState, valid ? '已验证' : '已失效');
+            setAuthUi(valid);
             return valid;
         } catch (error) {
             console.error('管理员校验失败:', error);
             setText(el.sessionState, '失败');
+            setAuthUi(false);
             return false;
         }
     }
@@ -152,10 +162,15 @@
             const result = await response.json();
             if (response.ok && result.token) {
                 setAdminToken(result.token);
-                setText(el.loginTip, '管理员登录成功');
+                setText(el.loginTip, '管理员验证成功');
                 setText(el.sessionState, '已验证');
+                setAuthUi(true);
                 el.passwordInput.value = '';
                 await loadAllData();
+                if (window.QuarkConsoleCMS?.refreshActiveTab) {
+                    const active = document.querySelector('.console-nav .nav-tab.is-active')?.getAttribute('data-tab') || 'overview';
+                    window.QuarkConsoleCMS.refreshActiveTab(active);
+                }
             } else {
                 setText(el.loginTip, result.error || '管理员验证失败');
             }
@@ -722,6 +737,19 @@
         server: '服务器诊断'
     };
 
+    const tabSubtitles = {
+        overview: '站点实时运行状态、近期活动与快捷操作',
+        analytics: '近 7 天访问趋势、24 小时分布与热门页面',
+        users: '访客轨迹检索、绑定账号管理与 CSV 导出',
+        dynamic: '发布实时动态与 QQ 空间自动同步',
+        lyb: '按时间排序、筛选、置顶、删除与封禁留言',
+        notices: '向全站访客发布热更新公告',
+        r2: '浏览与清理 Cloudflare R2 图床对象',
+        badges: '管理评论区与个人主页的用户标识',
+        config: '实时调整站长状态、副标题、横幅与留言板欢迎语',
+        server: 'SQLite 空间占用、数据备份与过期清理'
+    };
+
     function activateTab(tabId) {
         if (!tabTitles[tabId]) tabId = 'overview';
         document.querySelectorAll('.nav-tab').forEach((btn) => {
@@ -732,6 +760,8 @@
         });
         const titleEl = document.getElementById('consoleTabTitle');
         if (titleEl) titleEl.textContent = tabTitles[tabId];
+        const subEl = document.getElementById('consoleTabSubtitle');
+        if (subEl) subEl.textContent = tabSubtitles[tabId] || '';
         if (tabId === 'notices') void loadNoticeList();
         if (tabId === 'config') void loadSiteConfig();
         if (tabId === 'server') void loadServerStats();
@@ -774,8 +804,14 @@
         };
         try {
             setText(tipEl, '保存中…');
-            await badgeDbSet('site_config', cfg);
-            setText(tipEl, `已保存（${formatTime(cfg.updatedAt)}）`);
+            if (window.QuarkConsoleCMS?.adminPost) {
+                const res = await window.QuarkConsoleCMS.adminPost('config-save', cfg);
+                setText(tipEl, `已保存并生成快照（${formatTime(res?.config?.updatedAt || cfg.updatedAt)}）`);
+                void window.QuarkConsoleCMS.loadConfigHistory?.();
+            } else {
+                await badgeDbSet('site_config', cfg);
+                setText(tipEl, `已保存（${formatTime(cfg.updatedAt)}）`);
+            }
         } catch (error) {
             setText(tipEl, '保存失败：' + (error.message || '请先验证管理员密码'));
         }
@@ -966,7 +1002,18 @@
             });
         });
         if (el.loginBtn) el.loginBtn.addEventListener('click', () => adminLogin());
-        if (el.refreshBtn) el.refreshBtn.addEventListener('click', () => loadAllData());
+        const logoutBtn = document.getElementById('adminLogoutBtn');
+        if (logoutBtn) logoutBtn.addEventListener('click', () => {
+            setAdminToken('');
+            setText(el.sessionState, '未验证');
+            setText(el.loginTip, '已退出验证，重新输入管理员密码以解锁管理操作');
+            setAuthUi(false);
+        });
+        if (el.refreshBtn) el.refreshBtn.addEventListener('click', () => {
+            void loadAllData();
+            const active = document.querySelector('.console-nav .nav-tab.is-active')?.getAttribute('data-tab') || 'overview';
+            window.QuarkConsoleCMS?.refreshActiveTab?.(active);
+        });
         if (el.passwordInput instanceof HTMLInputElement) {
             el.passwordInput.addEventListener('keypress', (event) => {
                 if (event.key === 'Enter') adminLogin();

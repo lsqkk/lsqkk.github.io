@@ -845,7 +845,15 @@ function initLiveHomeHydration() {
                 }
                 if (!flat.length) return;
                 logList.innerHTML = flat.map((item) => {
-                    const tagCls = item.type === '修复' ? 'is-fix' : item.type === '优化' ? 'is-opt' : 'is-update';
+                    const tagCls = item.type === '修复'
+                        ? 'fix'
+                        : item.type === '优化'
+                            ? 'optimize'
+                            : item.type === '新增'
+                                ? 'add'
+                                : item.type === '更新'
+                                    ? 'update'
+                                    : 'default';
                     return `<a class="index-log-item" href="/blog/log">` +
                         `<span class="index-log-tag ${tagCls}">${escapeText(item.type)}</span>` +
                         `<span class="index-log-detail">${escapeText(item.detail)}</span>` +
@@ -856,12 +864,14 @@ function initLiveHomeHydration() {
             .catch(() => { /* keep static build fallback */ });
     }
 
-    // 2. Live latest notice label in homepage sidebar
+    // 2. Live latest notice label is managed by site-notices.mjs (single source of truth).
+    //    Only hydrate here if site-notices.mjs has not mounted yet.
     const noticeLabel = document.querySelector('[data-quark-notice-label]');
-    if (noticeLabel) {
+    if (noticeLabel && !window.QuarkNotices?.__mounted) {
         fetch(`${apiBase}/api/db?path=site_notices`, { signal: AbortSignal.timeout(6000) })
             .then((r) => (r.ok ? r.json() : null))
             .then((payload) => {
+                if (window.QuarkNotices?.__mounted) return;
                 const map = payload?.data;
                 if (!map || typeof map !== 'object') return;
                 const items = Object.values(map)
@@ -880,28 +890,54 @@ function initLiveHomeHydration() {
         .then((payload) => {
             const cfg = payload?.data;
             if (!cfg || typeof cfg !== 'object') return;
-            if (cfg.banner && String(cfg.banner).trim()) {
-                if (!document.getElementById('quark-live-banner')) {
+            const bannerText = String(cfg.banner || '').trim();
+            if (bannerText) {
+                let dismissed = '';
+                try { dismissed = localStorage.getItem('quark_dismissed_banner') || ''; } catch {}
+                if (dismissed !== bannerText && !document.getElementById('quark-live-banner')) {
                     const bar = document.createElement('div');
                     bar.id = 'quark-live-banner';
-                    bar.textContent = String(cfg.banner).trim();
-                    bar.style.cssText = 'position:relative;z-index:20;margin:10px auto 0;max-width:1200px;padding:8px 14px;border-radius:10px;background:rgba(37,99,235,0.1);border:1px solid rgba(37,99,235,0.22);font-size:13px;text-align:center;';
-                    const anchor = document.querySelector('main, .index-container, .container');
+                    bar.className = 'home-live-banner';
+                    bar.setAttribute('role', 'status');
+                    const textEl = document.createElement('span');
+                    textEl.className = 'home-live-banner-text';
+                    textEl.textContent = bannerText;
+                    const closeBtn = document.createElement('button');
+                    closeBtn.type = 'button';
+                    closeBtn.className = 'home-live-banner-close';
+                    closeBtn.setAttribute('aria-label', '关闭横幅');
+                    closeBtn.textContent = '×';
+                    closeBtn.addEventListener('click', () => {
+                        try { localStorage.setItem('quark_dismissed_banner', bannerText); } catch {}
+                        bar.remove();
+                    });
+                    bar.append(textEl, closeBtn);
+                    const anchor = document.querySelector('.main-content, main, .index-container, .container');
                     if (anchor) anchor.prepend(bar);
                 }
             }
             if (cfg.tagline && String(cfg.tagline).trim()) {
-                const sub = document.querySelector('.index-welcome-sub, .author-bio, .home-bio, .sidebar-bio');
+                const sub = document.querySelector('#welcome-text, .index-welcome-sub, .author-bio, .home-bio, .sidebar-bio');
                 if (sub) sub.textContent = String(cfg.tagline).trim();
             }
-            if (cfg.mood && String(cfg.mood).trim()) {
-                const host = document.querySelector('.author-card, .sidebar-author, .profile-card');
-                if (host && !document.getElementById('quark-live-mood')) {
-                    const pill = document.createElement('div');
-                    pill.id = 'quark-live-mood';
-                    pill.textContent = String(cfg.mood).trim();
-                    pill.style.cssText = 'margin-top:6px;display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(37,99,235,0.1);font-size:12px;';
-                    host.append(pill);
+            const moodText = String(cfg.mood || '').trim();
+            if (moodText && !document.getElementById('quark-live-mood')) {
+                const host = document.querySelector('.intro-combo-panel .intro-copy, .intro-combo-panel, .author-card, .sidebar-author, .profile-card');
+                if (host) {
+                    const line = document.createElement('p');
+                    line.id = 'quark-live-mood';
+                    line.className = 'home-live-mood';
+                    const dot = document.createElement('span');
+                    dot.className = 'home-live-mood-dot';
+                    dot.setAttribute('aria-hidden', 'true');
+                    const label = document.createElement('span');
+                    label.className = 'home-live-mood-label';
+                    label.textContent = '近况';
+                    const val = document.createElement('span');
+                    val.className = 'home-live-mood-text';
+                    val.textContent = moodText;
+                    line.append(dot, label, val);
+                    host.append(line);
                 }
             }
         })

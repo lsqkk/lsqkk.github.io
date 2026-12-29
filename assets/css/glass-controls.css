@@ -413,29 +413,41 @@ kbd.glass-kbd {
     position: sticky;
     top: -4px;
     z-index: 1;
-    padding: 4px 2px 6px;
-    background: color-mix(in srgb, var(--surface-overlay, var(--surface-strong)) 94%, transparent);
-    border-bottom: 1px solid var(--line-soft);
-    margin-bottom: 3px;
+    padding: 6px 6px 7px;
+    margin: -4px -4px 4px;
+    background: color-mix(in srgb, var(--surface-overlay, var(--surface-strong)) 55%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+    border-radius: var(--radius-lg, 8px) var(--radius-lg, 8px) 0 0;
 }
 
 .glass-select-search {
     box-sizing: border-box;
     width: 100%;
     min-height: 30px;
-    padding: 4px 8px;
+    padding: 4px 9px;
     color: var(--text-main);
-    background: var(--surface-soft);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm, 4px);
+    background: color-mix(in srgb, var(--surface-soft) 72%, transparent);
+    border: 1px solid color-mix(in srgb, var(--line-strong) 65%, transparent);
+    border-radius: var(--radius-md, 6px);
     font: inherit;
     font-size: 0.82rem;
+    line-height: 1.35;
+    outline: none;
+    transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
 }
 
+.glass-select-search::placeholder {
+    color: var(--text-soft);
+}
+
+.glass-select-search:focus,
 .glass-select-search:focus-visible {
     outline: none;
-    border-color: var(--focus-ring, var(--accent));
-    background: var(--surface-strong);
+    border-color: color-mix(in srgb, var(--focus-ring, var(--accent)) 65%, var(--line));
+    background: color-mix(in srgb, var(--surface-strong) 88%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus-ring, var(--accent)) 18%, transparent);
 }
 
 .glass-select-empty {

@@ -849,7 +849,7 @@ function sha256(message) {
     });
 }
 
-// Live guestbook welcome message from Console site_config
+// Live guestbook welcome message from Console site_config (dismissible)
 document.addEventListener('DOMContentLoaded', function () {
     const apiBase = '__API_BASE__';
     if (!apiBase || !/^https?:\/\//i.test(apiBase)) return;
@@ -858,12 +858,27 @@ document.addEventListener('DOMContentLoaded', function () {
         .then((payload) => {
             const text = String(payload?.data?.lybWelcome || '').trim();
             if (!text || document.getElementById('quark-live-lyb-welcome')) return;
+            let dismissed = '';
+            try { dismissed = localStorage.getItem('quark_dismissed_lyb_welcome') || ''; } catch {}
+            if (dismissed === text) return;
             const host = document.querySelector('main, .lyb-container, .container');
             if (!host) return;
             const el = document.createElement('div');
             el.id = 'quark-live-lyb-welcome';
-            el.textContent = text;
-            el.style.cssText = 'margin:0 auto 14px;max-width:960px;padding:10px 14px;border-radius:10px;background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.18);font-size:13.5px;text-align:center;';
+            el.className = 'lyb-live-welcome';
+            el.style.cssText = 'position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin:0 auto 14px;max-width:960px;padding:9px 36px 9px 14px;border-radius:var(--radius-lg, 8px);background:var(--surface-strong, var(--surface));border:1px solid var(--line, #e4e7ec);color:var(--text-subtle, inherit);font-size:13.5px;line-height:1.5;text-align:center;';
+            const span = document.createElement('span');
+            span.textContent = text;
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.setAttribute('aria-label', '关闭欢迎语');
+            closeBtn.textContent = '×';
+            closeBtn.style.cssText = 'position:absolute;right:8px;top:50%;transform:translateY(-50%);width:24px;height:24px;padding:0;border:0;border-radius:var(--radius-sm, 4px);background:transparent;color:var(--text-soft, #6b7280);font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center;';
+            closeBtn.addEventListener('click', () => {
+                try { localStorage.setItem('quark_dismissed_lyb_welcome', text); } catch {}
+                el.remove();
+            });
+            el.append(span, closeBtn);
             host.prepend(el);
         })
         .catch(() => {});

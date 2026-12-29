@@ -353,26 +353,30 @@ async function syncServerNotices() {
         const serverMap = raw && typeof raw === 'object' ? raw : {};
         const serverItems = Object.entries(serverMap)
             .map(([key, item]) => ({ ...(item || {}), id: String(item?.id || key) }))
-            .filter((item) => item.id && item.content);
+            .filter((item) => item.id && (item.content || item.title));
         const serverIds = new Set(serverItems.map((item) => item.id));
         const current = getLiveNotices();
-        const nonServer = current.filter((item) => !String(item?.id || '').startsWith('srv-'));
+        const nonServer = current.filter((item) => !item?.fromServer && !String(item?.id || '').startsWith('srv-'));
         const existingById = new Map(current.map((item) => [String(item?.id || ''), item]));
-        let changed = current.some((item) => String(item?.id || '').startsWith('srv-') && !serverIds.has(String(item.id)));
+        let changed = current.some((item) => (item?.fromServer || String(item?.id || '').startsWith('srv-')) && !serverIds.has(String(item.id)));
         const mergedServer = serverItems
             .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
             .map((item) => {
                 const prev = existingById.get(item.id);
-                if (!prev || prev.content !== item.content || prev.title !== item.title) changed = true;
+                const nextTitle = String(item.title || item.content || '站点公告').slice(0, 80);
+                const nextContent = String(item.content || item.title || '').slice(0, 600);
+                const nextCreatedAt = Number(item.createdAt) || Date.now();
+                if (!prev || !prev.fromServer || prev.content !== nextContent || prev.title !== nextTitle || Number(prev.createdAt) !== nextCreatedAt) changed = true;
                 const action = item.href && safeHref(item.href)
                     ? { label: '查看详情', href: safeHref(item.href) }
                     : undefined;
                 return {
                     id: item.id,
+                    fromServer: true,
                     kind: ['announcement', 'celebration', 'system'].includes(item.kind) ? item.kind : 'announcement',
-                    title: String(item.title || '站点公告').slice(0, 80),
-                    content: String(item.content).slice(0, 600),
-                    createdAt: Number(item.createdAt) || Date.now(),
+                    title: nextTitle,
+                    content: nextContent,
+                    createdAt: nextCreatedAt,
                     ...(action ? { action } : {}),
                 };
             });
@@ -789,7 +793,8 @@ export function mountNotices() {
         updatePermButton();
         const home = document.getElementById('announcement-container');
         if (home) {
-            const latest = groups.active.find((item) => item.kind === 'announcement' || item.kind === 'celebration');
+            const serverLatest = groups.active.find((item) => item.fromServer || String(item.id || '').startsWith('srv-'));
+            const latest = serverLatest || groups.active.find((item) => item.kind === 'announcement' || item.kind === 'celebration');
             const labelEl = home.querySelector('[data-quark-notice-label]');
             if (labelEl) labelEl.textContent = latest?.title || '暂无当前站点通知';
         }
@@ -901,9 +906,9 @@ export function mountNotices() {
         if (dialog.open && !footer.hidden) renderActiveTimers();
     }, 1000);
 
-    // Server hot announcements & RTDB social polling when tab is active
+    // Server hot announcements sync immediately; RTDB social polling runs when tab is active
     setInterval(() => void syncServerNotices(), 120_000);
-    setTimeout(() => void syncServerNotices(), 1500);
+    void syncServerNotices();
     setInterval(() => void syncSocialNotices(), 90_000);
     setTimeout(() => void syncSocialNotices(), 2800);
 

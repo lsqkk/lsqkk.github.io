@@ -437,3 +437,72 @@ body.home-page .home-guestbook .message-preview-author :is(.user-badge,.login-ba
 body.home-page .home-guestbook .login-icon { display:none; }
 body.home-page .home-guestbook .message-preview-text { margin:0; color:var(--text-main); font:.86rem/1.55 var(--interface-font); overflow-wrap:anywhere; }
 body.home-page .home-guestbook .message-preview-time { font:.73rem/1.4 var(--interface-font); color:var(--text-subtle); }
+
+/* 顶部临时横幅（热配置，支持关闭） */
+.home-live-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 10px 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface-strong);
+    color: var(--text-main);
+    font: 500 0.84rem/1.5 var(--interface-font);
+}
+.home-live-banner-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.home-live-banner-close {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-soft);
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+.home-live-banner-close:hover {
+    background: var(--surface-soft);
+    color: var(--text-main);
+}
+.home-live-banner-close:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 1px;
+}
+
+/* 站长当前状态 / 近况（热配置，克制纯文字排版） */
+.home-live-mood {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 6px 0 0;
+    padding: 0;
+    color: var(--text-subtle);
+    font: 400 0.82rem/1.5 var(--interface-font);
+}
+.home-live-mood-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: var(--radius-full);
+    background: var(--ok);
+    flex-shrink: 0;
+}
+.home-live-mood-label {
+    color: var(--text-soft);
+    font-weight: 500;
+}
+.home-live-mood-text {
+    color: var(--text-subtle);
+    overflow-wrap: anywhere;
+}

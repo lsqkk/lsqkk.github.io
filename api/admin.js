@@ -257,6 +257,7 @@ export default async function handler(req, res) {
         dayMap.set(d, entry);
       }
       const pageCounts = new Map();
+      const hourly = Array.from({ length: 24 }, (_, hour) => ({ hour, pv: 0 }));
       for (const [uid, info] of Object.entries(users)) {
         const events = info?.events;
         if (!events || typeof events !== 'object') continue;
@@ -264,11 +265,13 @@ export default async function handler(req, res) {
           if (!ev || typeof ev !== 'object') continue;
           const ts = Number(ev.ts || ev.time || ev.timestamp || 0);
           if (!ts) continue;
-          const dStr = new Date(ts + 8 * 3600_000).toISOString().slice(0, 10);
+          const shDate = new Date(ts + 8 * 3600_000);
+          const dStr = shDate.toISOString().slice(0, 10);
           const bucket = dayMap.get(dStr);
           if (bucket) {
             bucket.pv += 1;
             bucket.uvSet.add(uid);
+            hourly[shDate.getUTCHours()].pv += 1;
           }
           if (ev.path && bucket) {
             const p = String(ev.path).split('?')[0].slice(0, 80);
@@ -281,7 +284,17 @@ export default async function handler(req, res) {
         .sort((a, b) => b[1] - a[1])
         .slice(0, 10)
         .map(([page, count]) => ({ page, count }));
-      return res.status(200).json({ ok: true, series, topPages });
+      const [lybSnap, noticeSnap, dynSnap] = await Promise.all([
+        db.ref('chatrooms/lsqkk-lyb/messages').once('value').catch(() => null),
+        db.ref('site_notices').once('value').catch(() => null),
+        db.ref('cms_dynamics').once('value').catch(() => null),
+      ]);
+      const counts = {
+        lyb: Object.keys(lybSnap?.val() || {}).length,
+        notices: Object.keys(noticeSnap?.val() || {}).length,
+        dynamics: Object.keys(dynSnap?.val() || {}).length,
+      };
+      return res.status(200).json({ ok: true, series, hourly, topPages, counts });
     } catch (error) {
       console.error('admin analytics error:', error);
       return res.status(500).json({ error: 'Analytics failed' });
@@ -383,9 +396,13 @@ export default async function handler(req, res) {
     ]);
     const raw = msgSnap.val() || {};
     const items = Object.entries(raw)
-      .map(([id, v]) => ({ id, ...(v && typeof v === 'object' ? v : {}) }))
-      .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (Number(b.ts || b.time || 0) - Number(a.ts || a.time || 0)))
-      .slice(0, 100);
+      .map(([id, v]) => {
+        const obj = v && typeof v === 'object' ? v : {};
+        const tsNum = Number(obj.timestamp || obj.ts || obj.time || obj.createdAt || 0) || 0;
+        return { id, ...obj, timestamp: tsNum };
+      })
+      .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.timestamp - a.timestamp))
+      .slice(0, 300);
     return res.status(200).json({ ok: true, items, banned: banSnap.val() || {} });
   }
 
