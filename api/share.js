@@ -1,6 +1,7 @@
 import { SITE_ORIGINS } from './_cors.js';
 import { handleRoom } from './_share-room.js';
 import { handleDrop, dropLimit, INLINE_BODY_LIMIT, INLINE_BYTES } from './_share-drop.js';
+import { handleQaiAction } from './_qai-share.js';
 import { ShareError } from './_share-error.js';
 import { iceConfiguration } from './_share-ice.js';
 import { reserveDailyQuota } from './_daily-quota.js';
@@ -19,11 +20,16 @@ export default async function handler(req, res) {
 
   const body = req.body;
   const inline = body?.action === 'drop-create' && typeof body.ciphertext === 'string';
-  if (!body || typeof body !== 'object' || Array.isArray(body) || JSON.stringify(body).length > (inline ? INLINE_BODY_LIMIT : 64 * 1024)) {
-    return res.status(400).json({ error: '闪传请求格式无效。' });
+  const isQai = typeof body?.action === 'string' && body.action.startsWith('qai-');
+  const maxBodyLen = isQai ? 384 * 1024 : (inline ? INLINE_BODY_LIMIT : 64 * 1024);
+  if (!body || typeof body !== 'object' || Array.isArray(body) || JSON.stringify(body).length > maxBodyLen) {
+    return res.status(400).json({ error: '请求格式无效或体积超出上限。' });
   }
 
   try {
+    if (isQai) {
+      return res.status(200).json(await handleQaiAction(req, body));
+    }
     if (body.action === 'status') {
       const maxBytes = dropLimit();
       return res.status(200).json({ offline: maxBytes > 0, maxBytes, inline: maxBytes === INLINE_BYTES });

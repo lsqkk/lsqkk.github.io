@@ -13,6 +13,7 @@ const settingsTabs: TabGroup = {
     { id: "params", label: "模型参数" },
     { id: "enhance", label: "智能增强" },
     { id: "memory", label: "长期记忆" },
+    { id: "shares", label: "分享与同步" },
     { id: "profiles", label: "预设" },
     { id: "features", label: "功能与导入" },
     { id: "about", label: "关于" },
@@ -34,6 +35,7 @@ const settingsTabs: TabGroup = {
   <script is:inline src="/assets/js/marked.min.js"></script>
   <script is:inline src="/assets/js/safe-markdown.js"></script>
   <script is:inline src="/assets/js/user-preferences.js"></script>
+  <script is:inline src="/assets/js/user-profile.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github-dark.min.css">
   <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/KaTeX/0.16.9/katex.min.css">
   <link rel="icon" href={SITE_LOGO_URL} type="image/png">
@@ -66,6 +68,7 @@ const settingsTabs: TabGroup = {
         </button>
       </div>
 
+      <div class="sidebar-scroll-region">
       <div id="search-wrapper" class="search-wrapper-hidden">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input type="text" id="search-input" placeholder="过滤历史对话…">
@@ -133,14 +136,15 @@ const settingsTabs: TabGroup = {
       </div>
 
       <div id="history-list"></div>
+      </div>
 
       <!-- 底部设置栏 -->
       <div id="sidebar-footer">
         <input type="file" id="import-chats-input" accept=".json" style="display:none">
         <button id="settings-btn" class="sidebar-account-btn" type="button" title="系统设置">
-          <span class="account-avatar" aria-hidden="true">Q</span>
+          <span class="account-avatar" id="sidebar-account-avatar" aria-hidden="true">Q</span>
           <span class="account-meta">
-            <span class="account-name">系统设置</span>
+            <span class="account-name" id="sidebar-account-name">系统设置</span>
             <span class="account-sub" id="sidebar-model-sub">deepseek-reasoner</span>
           </span>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -176,6 +180,9 @@ const settingsTabs: TabGroup = {
           <span id="active-project-badge" class="header-pill pill-project" style="display:none"></span>
           <button id="active-persona-badge" class="header-pill pill-persona" type="button" style="display:none" title="点击切换人格"></button>
           <span id="token-display" class="header-pill pill-muted" style="display:none"></span>
+          <button id="share-chat-btn" class="icon-btn" type="button" title="分享对话链接" aria-label="分享对话链接" style="display:none">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          </button>
           <button id="artifact-toggle-btn" class="icon-btn" type="button" title="预览工作区 (Artifact)" aria-label="打开预览工作区" style="display:none">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></svg>
           </button>
@@ -629,6 +636,22 @@ const settingsTabs: TabGroup = {
             <div id="memory-list" class="memory-list"></div>
           </TabPanel>
 
+          <!-- Tab 5.5: 分享与账号同步 -->
+          <TabPanel group={settingsTabs} tab="shares" class="tab-content">
+            <div class="settings-section-label">账号云同步（不含 API Key）</div>
+            <p class="help-text" style="margin-bottom:10px" id="sync-account-status">登录博客账号后，可将非敏感设置、人格、模板、技能、项目与记忆同步到云端。</p>
+            <div class="btn-row" style="margin-bottom:16px">
+              <button id="sync-upload-btn" class="primary-btn" type="button">上传设置到云端</button>
+              <button id="sync-download-btn" class="secondary-btn" type="button">从云端拉取</button>
+            </div>
+            <div class="settings-divider"></div>
+            <div class="settings-section-label">我生成的分享链接</div>
+            <p class="help-text" style="margin-bottom:10px">管理你已发布到服务器的公开对话链接。删除后链接立即失效。</p>
+            <div id="my-shares-list" class="memory-list">
+              <p class="empty-hint">暂无分享记录</p>
+            </div>
+          </TabPanel>
+
           <!-- Tab 6: 预设 -->
           <TabPanel group={settingsTabs} tab="profiles" class="tab-content">
             <div class="profiles-toolbar">
@@ -881,6 +904,40 @@ const settingsTabs: TabGroup = {
       </div>
       <div class="modal-actions">
         <button id="save-note-btn" class="primary-btn" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 分享对话弹窗（明确同意 + 轮次绑定勾选） ===== -->
+  <div id="share-modal" class="modal">
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3>分享对话</h3>
+          <div class="segmented-switch" role="tablist" aria-label="分享范围">
+            <button type="button" class="seg-btn active" data-share-mode="all">整个对话</button>
+            <button type="button" class="seg-btn" data-share-mode="turns">勾选对话轮次</button>
+          </div>
+        </div>
+        <button class="modal-close icon-btn" id="close-share-modal" type="button">✕</button>
+      </div>
+      <div class="tab-content" style="display:block">
+        <p class="help-text" id="share-quota-hint" style="margin-bottom:12px">未登录访客每日限创建 5 条（上限 64 KB）；登录博客账号后提升至 30 条/日（256 KB）并支持跨设备管理。</p>
+        <div id="share-turns-picker" class="share-turns-picker" hidden></div>
+        <label class="share-consent-row">
+          <input type="checkbox" id="share-consent-check">
+          <span>我已知晓并同意将所选对话内容保存至本站服务器以生成公开访问链接（<strong>不会</strong>包含 API Key、长期记忆或未勾选消息）。</span>
+        </label>
+        <div id="share-result-box" class="share-result-box" hidden>
+          <input type="text" id="share-result-url" readonly>
+          <button type="button" id="share-copy-link-btn" class="primary-btn">复制链接</button>
+          <a id="share-open-link-btn" class="secondary-btn" target="_blank" rel="noopener noreferrer">打开</a>
+        </div>
+        <div id="share-modal-status" class="help-text" style="margin-top:8px"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="cancel-share-btn" class="secondary-btn">取消</button>
+        <button type="button" id="confirm-share-btn" class="primary-btn" disabled>生成分享链接</button>
       </div>
     </div>
   </div>

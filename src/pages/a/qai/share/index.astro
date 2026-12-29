@@ -1,0 +1,182 @@
+---
+import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
+---
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>分享对话 · Q-AI - {SITE_TITLE}</title>
+  <link rel="stylesheet" href="/assets/css/basic.css">
+  <link rel="stylesheet" href="/assets/css/qai.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github-dark.min.css">
+  <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/KaTeX/0.16.9/katex.min.css">
+  <script is:inline src="/assets/js/marked.min.js"></script>
+  <script is:inline src="/assets/js/safe-markdown.js"></script>
+  <script is:inline src="/assets/js/user-preferences.js"></script>
+  <link rel="icon" href={SITE_LOGO_URL} type="image/png">
+  <style>
+    body.qai-share-page { overflow-y: auto !important; height: auto !important; min-height: 100dvh; }
+    .share-topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      height: 58px; padding: 0 max(16px, calc((100% - 820px) / 2));
+      background: color-mix(in srgb, var(--qai-canvas) 90%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--qai-border);
+    }
+    .share-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--qai-text) !important; text-decoration: none !important; font-size: 15px; }
+    .share-brand img { border-radius: 7px; }
+    .share-actions { display: flex; align-items: center; gap: 8px; }
+    .share-main { max-width: 820px; margin: 0 auto; padding: 28px 20px 64px; }
+    .share-hero { margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--qai-border); }
+    .share-hero h1 { font-size: clamp(22px, 3vw, 28px); font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px; }
+    .share-meta { font-size: 13px; color: var(--qai-text-3); display: flex; flex-wrap: wrap; gap: 10px 16px; }
+    .share-stream { display: flex; flex-direction: column; gap: 22px; }
+    .share-state { padding: 48px 16px; text-align: center; color: var(--qai-text-3); font-size: 14px; }
+    .share-footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--qai-border); font-size: 12px; color: var(--qai-text-3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  </style>
+</head>
+<body class="qai-body qai-share-page">
+  <header class="share-topbar">
+    <a class="share-brand" href="/a/qai/">
+      <img src={SITE_LOGO_URL} width="24" height="24" alt="" />
+      <span>Q-AI 分享对话</span>
+    </a>
+    <div class="share-actions">
+      <button type="button" id="share-theme-btn" class="icon-btn" title="切换主题" aria-label="切换主题">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button type="button" id="share-import-btn" class="primary-btn" style="display:none">导入到我的 Q-AI</button>
+    </div>
+  </header>
+
+  <main class="share-main">
+    <div id="share-state" class="share-state">正在加载分享对话…</div>
+    <article id="share-article" hidden>
+      <div class="share-hero">
+        <h1 id="share-title"></h1>
+        <div class="share-meta">
+          <span id="share-author"></span>
+          <span id="share-date"></span>
+          <span id="share-count"></span>
+        </div>
+      </div>
+      <div id="share-stream" class="share-stream"></div>
+      <footer class="share-footer">
+        <span>此页面由 Q-AI WebUI 生成，内容由 AI 创作，请注意核实。</span>
+        <a href="/a/qai/">开启我的 Q-AI 对话</a>
+      </footer>
+    </article>
+  </main>
+
+  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+  <script is:inline src="https://cdn.bootcdn.net/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+  <script is:inline src="https://cdn.bootcdn.net/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+  <script is:inline type="module">
+    const API_BASE = "__API_BASE__".replace(/\/+$/, '');
+    const id = new URLSearchParams(location.search).get('id') || '';
+    const stateEl = document.getElementById('share-state');
+    const articleEl = document.getElementById('share-article');
+    const streamEl = document.getElementById('share-stream');
+    const importBtn = document.getElementById('share-import-btn');
+    const themeBtn = document.getElementById('share-theme-btn');
+
+    const syncTheme = () => {
+      const dark = Boolean(window.QuarkUserPreferences?.get?.()?.isDark);
+      document.body.classList.toggle('dark-mode', dark);
+      document.documentElement.classList.toggle('dark-mode', dark);
+    };
+    themeBtn.onclick = () => {
+      const prefs = window.QuarkUserPreferences;
+      if (!prefs) return;
+      const next = { system: 'light', light: 'dark', dark: 'system' };
+      void prefs.update({ theme: next[prefs.get().theme] }, { sync: false });
+      syncTheme();
+    };
+    window.addEventListener(window.QuarkUserPreferences?.eventName || 'quark-prefs', syncTheme);
+    syncTheme();
+
+    async function load() {
+      if (!id) { stateEl.textContent = '缺少分享链接编号。'; return; }
+      try {
+        const res = await fetch(`${API_BASE}/api/share`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'qai-share-get', id }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || '加载失败');
+
+        document.title = `${data.title} · Q-AI 分享`;
+        document.getElementById('share-title').textContent = data.title;
+        document.getElementById('share-author').textContent = `作者：${data.author || 'Q-AI 用户'}`;
+        document.getElementById('share-date').textContent = data.createdAt ? new Date(data.createdAt).toLocaleString('zh-CN') : '';
+        document.getElementById('share-count').textContent = `共 ${data.messages.length} 条消息`;
+
+        const enh = await import('/assets/js/qai-enhancements.mjs');
+        const renderMd = window.QuarkSafeMarkdown;
+        const dark = document.body.classList.contains('dark-mode');
+
+        for (const msg of data.messages) {
+          const wrap = document.createElement('div');
+          wrap.className = msg.role === 'user' ? 'user-msg' : 'bot-msg';
+          const bubble = document.createElement('div');
+          bubble.className = 'bubble';
+          if (msg.role === 'user') {
+            bubble.textContent = msg.content;
+          } else {
+            if (msg.sources?.length) {
+              const bar = document.createElement('div');
+              bar.className = 'search-sources-bar';
+              msg.sources.forEach((s, i) => {
+                const a = document.createElement('a');
+                a.className = 'search-source-chip';
+                a.href = s.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+                a.innerHTML = `<span class="search-source-num">${i + 1}</span><span></span>`;
+                a.querySelector('span:last-child').textContent = s.title;
+                bar.append(a);
+              });
+              bubble.append(bar);
+            }
+            if (msg.reasoning) {
+              const r = document.createElement('div');
+              r.className = 'reasoning-box collapsed';
+              r.dataset.label = '已深度思考';
+              r.textContent = msg.reasoning;
+              r.onclick = () => r.classList.toggle('collapsed');
+              bubble.append(r);
+            }
+            const md = document.createElement('div');
+            md.className = 'markdown-content';
+            md.innerHTML = renderMd(msg.content);
+            bubble.append(md);
+            wrap.append(bubble);
+            streamEl.append(wrap);
+            enh.enhanceRichBlocks(md, { isDark: dark });
+            if (window.hljs) md.querySelectorAll('pre code').forEach((b) => { if (!/language-dsui/i.test(b.className)) try { window.hljs.highlightElement(b); } catch {} });
+            if (window.renderMathInElement) try { window.renderMathInElement(md, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false }); } catch {}
+            continue;
+          }
+          wrap.append(bubble);
+          streamEl.append(wrap);
+        }
+
+        importBtn.style.display = 'inline-flex';
+        importBtn.onclick = () => {
+          const chats = JSON.parse(localStorage.getItem('deepseekChats') || '[]');
+          chats.unshift({ title: data.title, messages: data.messages, createdAt: new Date().toISOString() });
+          localStorage.setItem('deepseekChats', JSON.stringify(chats));
+          location.href = '/a/qai/';
+        };
+
+        stateEl.hidden = true;
+        articleEl.hidden = false;
+      } catch (err) {
+        stateEl.textContent = err.message || '加载分享对话失败。';
+      }
+    }
+    void load();
+  </script>
+</body>
+</html>
