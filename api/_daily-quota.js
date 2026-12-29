@@ -27,7 +27,7 @@ function guestIdentity(ip) {
   return `${groups.slice(0, 4).join(':')}::/64`;
 }
 
-export async function reserveDailyQuota(req, root, { guestLimit, accountLimit, siteLimit = Infinity }) {
+export async function reserveDailyQuota(req, root, { guestLimit, accountLimit, siteLimit = Infinity, overrideLimit = null }) {
   const ip = requestIp(req);
   if (!ip) throw new Error('Missing trusted client IP');
   const account = quotaAccount(req);
@@ -35,13 +35,18 @@ export async function reserveDailyQuota(req, root, { guestLimit, accountLimit, s
     return { code: 'QUOTA_SESSION_REQUIRED', error: '账号额度凭证已失效，请重新验证当前登录。' };
   }
   const identity = account ? `account:${account.subject}` : guestIdentity(ip);
-  const limit = account ? accountLimit : guestLimit;
+  const limit = overrideLimit !== null && Number.isFinite(Number(overrideLimit))
+    ? Math.max(0, Math.floor(Number(overrideLimit)))
+    : (account ? accountLimit : guestLimit);
+  if (limit === 0) {
+    return { code: 'LIMIT_BLOCKED', error: '你的免费 AI 额度当前已被管理员设为 0。' };
+  }
   const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   const secret = process.env.FIREBASE_SERVICE_ACCOUNT || process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   const hash = (value) => createHmac('sha256', secret).update(`${day}:${value}`).digest('hex');
   const key = hash(identity);
   // Legacy password accounts share an additional network ceiling because their records are client-managed.
-  const networkKey = account?.networkLimited ? hash(`password-network:${guestIdentity(ip)}`) : '';
+  const networkKey = account?.networkLimited && overrideLimit === null ? hash(`password-network:${guestIdentity(ip)}`) : '';
   const result = await getDatabase().ref(root).transaction((current) => {
     if (current?.day > day) return;
     const quota = current?.day === day ? current : { day, total: 0, clients: {} };

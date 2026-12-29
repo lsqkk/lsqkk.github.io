@@ -77,6 +77,10 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
               <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
               站点热配置
             </button>
+            <button class="nav-tab" type="button" data-tab="ai">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/></svg>
+              AI 与风控
+            </button>
             <button class="nav-tab" type="button" data-tab="server">
               <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
               服务器诊断
@@ -108,6 +112,11 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
             <p class="console-subtitle" id="consoleTabSubtitle">站点实时运行状态与快捷入口</p>
           </div>
           <div class="topbar-actions">
+            <button class="cmd-trigger-btn" id="cmdPaletteTrigger" type="button" title="快捷指令 (Ctrl+K)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <span>指令</span>
+              <kbd>Ctrl K</kbd>
+            </button>
             <a class="admin-btn ghost sm" href="/" target="_blank" rel="noopener">查看站点</a>
             <button class="admin-btn ghost sm" id="adminRefreshBtn" type="button">刷新数据</button>
           </div>
@@ -205,27 +214,59 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 
         <!-- 访问分析 -->
         <section class="tab-panel" data-panel="analytics">
+          <div class="kpi-strip section-gap">
+            <div class="kpi-cell">
+              <div class="kpi-label">全站总 PV</div>
+              <div class="kpi-value accent" id="anTotalPv">-</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">全站总 UV</div>
+              <div class="kpi-value" id="anTotalUv">-</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">区间 PV</div>
+              <div class="kpi-value" id="anRangePv">-</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">区间 UV</div>
+              <div class="kpi-value" id="anRangeUv">-</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">当前在线</div>
+              <div class="kpi-value" id="anOnlineNow">-</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">收录页面</div>
+              <div class="kpi-value" id="anTrackedCount">-</div>
+            </div>
+          </div>
+
           <div class="panel-card section-gap">
             <div class="panel-head">
-              <div>
-                <h3>近 7 天 PV / UV 趋势</h3>
+              <div class="panel-head-left">
+                <h3 id="analyticsTrendTitle">近 7 天 PV / UV 趋势</h3>
+                <div class="seg-group" role="group" aria-label="时间范围">
+                  <button class="seg-btn is-active" type="button" data-an-range="7">7 天</button>
+                  <button class="seg-btn" type="button" data-an-range="30">30 天</button>
+                </div>
               </div>
               <div class="panel-head-actions">
                 <span class="chart-legend"><i class="legend-bar"></i>PV</span>
                 <span class="chart-legend"><i class="legend-line"></i>UV</span>
+                <button class="admin-btn ghost sm" id="anExportCsvBtn" type="button">导出 CSV</button>
                 <button class="admin-btn ghost sm" id="analyticsRefreshBtn" type="button">刷新图表</button>
               </div>
             </div>
             <div class="panel-body">
-              <div id="analyticsChart" class="cms-chart-wrap"><div class="form-tip">验证管理员后点击刷新加载数据</div></div>
+              <div id="analyticsChart" class="cms-chart-wrap"><div class="form-tip">验证管理员后自动加载数据</div></div>
             </div>
           </div>
 
-          <div class="panel-grid-2">
+          <div class="panel-grid-2 section-gap">
             <div class="panel-card">
               <div class="panel-head">
                 <h3>24 小时访问分布</h3>
-                <span class="panel-hint">北京时间 · 近 7 天汇总</span>
+                <span class="panel-hint">北京时间 · 区间汇总</span>
               </div>
               <div class="panel-body">
                 <div id="analyticsHourlyChart" class="cms-chart-wrap compact"><div class="form-tip">暂无数据</div></div>
@@ -233,10 +274,81 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
             </div>
             <div class="panel-card">
               <div class="panel-head">
-                <h3>热门页面 Top 10</h3>
-                <span class="panel-hint">近 7 天累计</span>
+                <h3>访客地域分布</h3>
+                <span class="panel-hint">按省份统计</span>
+              </div>
+              <div class="panel-body scroll-box list-flush" id="analyticsGeoList">
+                <div class="empty-state">暂无地域数据</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-grid-2 section-gap">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>热门页面（事件统计）</h3>
+                <span class="panel-hint" id="analyticsTopHint">近 7 天 · 已匹配页面标题</span>
               </div>
               <div class="panel-body scroll-box list-flush" id="analyticsTopPages"></div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>全站累计榜（自建统计）</h3>
+                <span class="panel-hint" id="anTotalsSourceBadge">源自 SQLite</span>
+              </div>
+              <div class="panel-body scroll-box list-flush" id="anTrackedPagesList">
+                <div class="empty-state">暂无已收录页面</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-grid-2">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>实时在线访客雷达</h3>
+                <span class="panel-hint">近 15 分钟心跳</span>
+              </div>
+              <div class="panel-body scroll-box list-flush" id="anLivePresenceList">
+                <div class="empty-state">当前暂无在线访客</div>
+              </div>
+            </div>
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>数据校准与不蒜子同步</h3>
+                <span class="panel-hint">慎用 · 会记入审计日志</span>
+              </div>
+              <div class="panel-body">
+                <div class="form-row-2" style="margin-bottom:10px;">
+                  <div>
+                    <label class="field-label" for="anOverridePv">全站总 PV</label>
+                    <input type="text" id="anOverridePv" placeholder="如 16733" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="anOverrideUv">全站总 UV</label>
+                    <input type="text" id="anOverrideUv" placeholder="如 7269" />
+                  </div>
+                </div>
+                <div class="inline-actions" style="margin-bottom:14px;">
+                  <button class="admin-btn primary sm" id="anSaveTotalsBtn" type="button">保存全站数值</button>
+                  <span class="form-tip" id="anTotalsTip"></span>
+                </div>
+                <div class="form-row-2" style="margin-bottom:10px;padding-top:12px;border-top:1px solid var(--line-soft);">
+                  <div>
+                    <label class="field-label" for="anSyncPathInput">校准页面路径</label>
+                    <input type="text" id="anSyncPathInput" placeholder="/ 或 /posts/xxx" value="/" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="anOverridePagePv">手动 PV（可选）</label>
+                    <input type="text" id="anOverridePagePv" placeholder="留空则仅同步不蒜子" />
+                  </div>
+                </div>
+                <div class="inline-actions">
+                  <button class="admin-btn ghost sm" id="anSyncBszPreviewBtn" type="button">探测不蒜子</button>
+                  <button class="admin-btn ghost sm" id="anSyncBszApplyBtn" type="button">拉取并覆盖</button>
+                  <button class="admin-btn ghost sm" id="anSavePagePvBtn" type="button">手动覆盖单页</button>
+                </div>
+                <div class="form-tip" id="anSyncTip" style="margin-top:8px;"></div>
+              </div>
             </div>
           </div>
         </section>
@@ -533,6 +645,160 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
           </div>
         </section>
 
+        <!-- AI 与风控 -->
+        <section class="tab-panel" data-panel="ai">
+          <div class="kpi-strip section-gap">
+            <div class="kpi-cell">
+              <div class="kpi-label">今日调用</div>
+              <div class="kpi-value accent" id="aiKpiReq">-</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">估算 Token</div>
+              <div class="kpi-value" id="aiKpiTokens">-</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">今日拦截</div>
+              <div class="kpi-value" id="aiKpiBlocked">-</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">全站剩余额度</div>
+              <div class="kpi-value" id="aiKpiRemain">-</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">近 1min RPM</div>
+              <div class="kpi-value" id="aiKpiRpm">-</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">服务状态</div>
+              <div class="kpi-value" id="aiKpiState">-</div>
+            </div>
+          </div>
+
+          <div class="panel-card section-gap">
+            <div class="panel-head">
+              <h3>近 7 天 AI 调用与 Token 趋势</h3>
+              <div class="panel-head-actions">
+                <span class="chart-legend"><i class="legend-bar"></i>调用</span>
+                <span class="chart-legend"><i class="legend-line"></i>Token</span>
+                <button class="admin-btn ghost sm" id="aiRefreshBtn" type="button">刷新大盘</button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div id="aiTrendChart" class="cms-chart-wrap compact"><div class="form-tip">验证管理员后自动加载</div></div>
+            </div>
+          </div>
+
+          <div class="panel-grid-2 section-gap">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>配额与服务热更新</h3>
+                <span class="panel-hint" id="aiEnvModelHint">保存后立即生效，无需重启</span>
+              </div>
+              <div class="panel-body">
+                <label class="toggle-row">
+                  <input type="checkbox" id="aiEnabledToggle" checked />
+                  <span><strong>启用站内免费 AI</strong><small>关闭后前台立即提示维护文案</small></span>
+                </label>
+                <div style="margin:10px 0 12px;">
+                  <label class="field-label" for="aiDisabledNotice">维护提示文案</label>
+                  <input type="text" id="aiDisabledNotice" placeholder="免费 AI 维护中…" />
+                </div>
+                <div class="form-row-3">
+                  <div>
+                    <label class="field-label" for="aiGuestLimit">访客/天</label>
+                    <input type="number" id="aiGuestLimit" min="0" max="1000" value="5" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="aiAccountLimit">账号/天</label>
+                    <input type="number" id="aiAccountLimit" min="0" max="5000" value="40" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="aiSiteLimit">全站/天</label>
+                    <input type="number" id="aiSiteLimit" min="0" max="50000" value="120" />
+                  </div>
+                </div>
+                <div class="form-row-3" style="margin-top:10px;">
+                  <div>
+                    <label class="field-label" for="aiMaxTokens">Max Tokens</label>
+                    <input type="number" id="aiMaxTokens" min="100" max="4096" value="1000" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="aiRpmLimit">每分钟 RPM</label>
+                    <input type="number" id="aiRpmLimit" min="1" max="300" value="20" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="aiMaxPromptChars">最大输入字数</label>
+                    <input type="number" id="aiMaxPromptChars" min="500" max="60000" value="12000" />
+                  </div>
+                </div>
+                <div style="margin-top:10px;">
+                  <label class="field-label" for="aiModelOverride">模型热切换（留空使用环境变量默认）</label>
+                  <input type="text" id="aiModelOverride" placeholder="如 qwen-plus / qwen-flash" />
+                </div>
+              </div>
+              <div class="panel-footer">
+                <span class="form-tip" id="aiConfigTip"></span>
+                <button class="admin-btn primary" id="aiConfigSaveBtn" type="button">保存并热生效</button>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>风控规则</h3>
+                <span class="panel-hint">违禁词与 IP 黑名单</span>
+              </div>
+              <div class="panel-body">
+                <div style="margin-bottom:12px;">
+                  <label class="field-label" for="aiBlockedKeywords">拦截关键词（逗号或换行分隔）</label>
+                  <textarea id="aiBlockedKeywords" rows="3" placeholder="留空表示不限制"></textarea>
+                </div>
+                <div>
+                  <label class="field-label" for="aiBlockedIps">IP 黑名单（每行一个 IP）</label>
+                  <textarea id="aiBlockedIps" rows="4" placeholder="例如：1.2.3.4"></textarea>
+                </div>
+              </div>
+              <div class="panel-footer">
+                <span class="form-tip">修改后点击「保存并热生效」同步提交</span>
+                <button class="admin-btn ghost sm" id="aiConfigSaveBtn2" type="button">应用风控</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-grid-2">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>IP / 账号定向配额覆盖</h3>
+                <span class="panel-hint">设 0 为封禁，设高值为放宽</span>
+              </div>
+              <div class="panel-body">
+                <div class="override-add-row">
+                  <select id="aiOverrideType">
+                    <option value="ip">IP</option>
+                    <option value="account">账号</option>
+                  </select>
+                  <input type="text" id="aiOverrideTarget" placeholder="IP 或登录名" />
+                  <input type="number" id="aiOverrideLimit" min="0" max="10000" value="200" placeholder="限额" />
+                  <input type="text" id="aiOverrideNote" placeholder="备注" />
+                  <button class="admin-btn ghost sm" id="aiAddOverrideBtn" type="button">添加</button>
+                </div>
+                <div id="aiOverridesList" class="cms-list-compact" style="margin-top:10px;">
+                  <div class="empty-state">暂无定向规则</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>今日高频调用客户端</h3>
+                <span class="panel-hint">一键拉黑 / 放宽</span>
+              </div>
+              <div class="panel-body scroll-box list-flush" id="aiClientsList">
+                <div class="empty-state">今日暂无调用记录</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- 服务器诊断 -->
         <section class="tab-panel" data-panel="server">
           <div class="kpi-strip cols-3 section-gap">
@@ -550,7 +816,19 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
             </div>
           </div>
 
-          <div class="panel-card">
+          <div class="panel-card section-gap">
+            <div class="panel-head">
+              <h3>全链路健康与延迟探针</h3>
+              <button class="admin-btn primary sm" id="healthProbeBtn" type="button">运行探针</button>
+            </div>
+            <div class="panel-body">
+              <div id="healthProbeGrid" class="probe-grid">
+                <div class="form-tip">点击「运行探针」实时检测 SQLite、不蒜子、AI 上游、GitHub API 与 R2 配置</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card section-gap">
             <div class="panel-head">
               <h3>SQLite 节点占用</h3>
               <div class="panel-head-actions">
@@ -564,11 +842,52 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
               <div class="storage-list" id="serverRootsList"></div>
             </div>
           </div>
+
+          <div class="panel-grid-2">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>节点只读浏览器</h3>
+                <button class="admin-btn ghost sm" id="dbInspectCopyBtn" type="button">复制 JSON</button>
+              </div>
+              <div class="panel-body">
+                <div class="inline-actions" style="margin-bottom:8px;">
+                  <input type="text" id="dbInspectPath" value="site_stats/totals" placeholder="输入节点路径" style="flex:1;" />
+                  <button class="admin-btn ghost sm" id="dbInspectBtn" type="button">查看</button>
+                </div>
+                <div class="quick-chip-row" style="margin-bottom:10px;">
+                  <button class="quick-chip" type="button" data-db-preset="site_stats/totals">site_stats/totals</button>
+                  <button class="quick-chip" type="button" data-db-preset="ai_config">ai_config</button>
+                  <button class="quick-chip" type="button" data-db-preset="site_config">site_config</button>
+                  <button class="quick-chip" type="button" data-db-preset="presence">presence</button>
+                </div>
+                <pre class="json-viewer" id="dbInspectOutput">点击「查看」读取节点快照</pre>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head">
+                <h3>操作审计日志</h3>
+                <button class="admin-btn ghost sm" id="auditRefreshBtn" type="button">刷新</button>
+              </div>
+              <div class="panel-body scroll-box list-flush" id="auditLogList">
+                <div class="empty-state">暂无审计记录</div>
+              </div>
+            </div>
+          </div>
         </section>
       </main>
     </div>
 
+    <!-- Ctrl+K 命令面板 -->
+    <div class="cmd-backdrop" id="cmdPaletteBackdrop" hidden>
+      <div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="控制台快捷指令">
+        <input class="cmd-input" id="cmdPaletteInput" type="text" placeholder="跳转板块或执行操作…（Esc 关闭）" autocomplete="off" />
+        <div class="cmd-list" id="cmdPaletteList"></div>
+      </div>
+    </div>
+
     <script is:inline src="/assets/pages/a/admin-users/admin-users.js"></script>
     <script is:inline src="/assets/pages/a/admin-users/console-cms.js"></script>
+    <script is:inline src="/assets/pages/a/admin-users/console-ops.js"></script>
   </body>
 </html>

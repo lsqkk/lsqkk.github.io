@@ -734,12 +734,13 @@
         r2: '图床管理',
         badges: '徽章管理',
         config: '站点热配置',
+        ai: 'AI 与风控',
         server: '服务器诊断'
     };
 
     const tabSubtitles = {
         overview: '站点实时运行状态、近期活动与快捷操作',
-        analytics: '近 7 天访问趋势、24 小时分布与热门页面',
+        analytics: '自建统计大盘、7/30 天趋势、地域分布、页面标题排行与实时雷达',
         users: '访客轨迹检索、绑定账号管理与 CSV 导出',
         dynamic: '发布实时动态与 QQ 空间自动同步',
         lyb: '按时间排序、筛选、置顶、删除与封禁留言',
@@ -747,7 +748,8 @@
         r2: '浏览与清理 Cloudflare R2 图床对象',
         badges: '管理评论区与个人主页的用户标识',
         config: '实时调整站长状态、副标题、横幅与留言板欢迎语',
-        server: 'SQLite 空间占用、数据备份与过期清理'
+        ai: '免费 AI 用量与 Token 监控、额度热更新、IP/账号定向覆盖与风控规则',
+        server: '全链路健康探针、SQLite 节点浏览器、数据备份与审计日志'
     };
 
     function activateTab(tabId) {

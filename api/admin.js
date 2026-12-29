@@ -11,6 +11,44 @@ import { allowOrigin, SITE_ORIGINS } from './_cors.js';
 import { requestIp } from './_daily-quota.js';
 import { getDatabase } from './_firebase-admin.js';
 import { publishEvent } from './_waiter-bus.js';
+import {
+  beijingDay,
+  getActiveRpmStats,
+  invalidateAiConfigCache,
+  loadAiConfig,
+  normalizeAiConfig,
+} from './_ai-config.js';
+
+function pathHashKey(normalizedPath) {
+  return crypto.createHash('sha1').update(normalizedPath).digest('hex').slice(0, 16);
+}
+
+function normalizeStatsPath(rawPath) {
+  let p = String(rawPath || '/').split('?')[0].split('#')[0].trim();
+  if (!p.startsWith('/')) p = `/${p}`;
+  p = p.replace(/\/{2,}/g, '/').slice(0, 200);
+  p = p.replace(/\/index\.html$/i, '/');
+  if (p !== '/' && p.endsWith('/')) p = p.slice(0, -1);
+  return p || '/';
+}
+
+async function logAudit(db, action, summary, meta = null) {
+  try {
+    const ref = db.ref('admin_audit_log');
+    const snap = await ref.once('value');
+    const list = Array.isArray(snap.val()) ? snap.val() : [];
+    list.unshift({
+      id: crypto.randomBytes(4).toString('hex'),
+      action,
+      summary: String(summary || '').slice(0, 180),
+      meta: meta && typeof meta === 'object' ? meta : undefined,
+      ts: Date.now(),
+    });
+    await ref.set(list.slice(0, 100));
+  } catch {
+    // Non-fatal
+  }
+}
 
 const QZONE_COOKIE_PATH = process.env.QZONE_COOKIE_PATH || '/srv/services/quark-api-proxy/data/qzone-cookie.json';
 const qzoneQrSessions = new Map(); // qrId -> { qrsig, createdAt }
@@ -117,7 +155,10 @@ export default async function handler(req, res) {
   const action = req.query?.action;
   const VALID_ACTIONS = [
     'auth', 'verify', 'stats', 'cleanup', 'backup',
-    'analytics', 'r2-list', 'r2-delete',
+    'analytics', 'stats-override', 'stats-sync-busuanzi',
+    'ai-dashboard', 'ai-config-save',
+    'health-probe', 'audit-log', 'db-inspect',
+    'r2-list', 'r2-delete',
     'config-save', 'config-history', 'config-rollback',
     'lyb-list', 'lyb-moderate',
     'dynamic-list', 'dynamic-save', 'dynamic-delete',
@@ -241,24 +282,41 @@ export default async function handler(req, res) {
     }
   }
 
-  // ── 访问分析（近 7 天 PV/UV 与热门页面 Top 10） ──
+  // ── 访问分析（支持 7 / 30 天、自建 site_stats、地域分布、实时在线雷达） ──
   if (action === 'analytics') {
     try {
       const db = getDatabase();
-      const snap = await db.ref('user_activity').once('value');
+      const rangeDays = Number(body.range) === 30 ? 30 : 7;
+      const [snap, totalsSnap, pagesSnap, presenceSnap, lybSnap, noticeSnap, dynSnap] = await Promise.all([
+        db.ref('user_activity').once('value'),
+        db.ref('site_stats/totals').once('value').catch(() => null),
+        db.ref('site_stats/pages').once('value').catch(() => null),
+        db.ref('presence').once('value').catch(() => null),
+        db.ref('chatrooms/lsqkk-lyb/messages').once('value').catch(() => null),
+        db.ref('site_notices').once('value').catch(() => null),
+        db.ref('cms_dynamics').once('value').catch(() => null),
+      ]);
       const users = snap.val() || {};
       const days = [];
       const dayMap = new Map();
-      const nowSh = new Date(Date.now() + 8 * 3600_000);
-      for (let i = 6; i >= 0; i -= 1) {
+      const nowMs = Date.now();
+      const nowSh = new Date(nowMs + 8 * 3600_000);
+      for (let i = rangeDays - 1; i >= 0; i -= 1) {
         const d = new Date(nowSh.getTime() - i * 86_400_000).toISOString().slice(0, 10);
         const entry = { date: d, pv: 0, uvSet: new Set() };
         days.push(entry);
         dayMap.set(d, entry);
       }
       const pageCounts = new Map();
+      const geoCounts = new Map();
       const hourly = Array.from({ length: 24 }, (_, hour) => ({ hour, pv: 0 }));
       for (const [uid, info] of Object.entries(users)) {
+        const prof = info?.profile;
+        const prov = String(prof?.province || '').trim();
+        if (prov) {
+          const cleanProv = prov.replace(/(省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区)$/g, '') || prov;
+          geoCounts.set(cleanProv, (geoCounts.get(cleanProv) || 0) + 1);
+        }
         const events = info?.events;
         if (!events || typeof events !== 'object') continue;
         for (const ev of Object.values(events)) {
@@ -272,32 +330,291 @@ export default async function handler(req, res) {
             bucket.pv += 1;
             bucket.uvSet.add(uid);
             hourly[shDate.getUTCHours()].pv += 1;
-          }
-          if (ev.path && bucket) {
-            const p = String(ev.path).split('?')[0].slice(0, 80);
-            pageCounts.set(p, (pageCounts.get(p) || 0) + 1);
+            if (ev.path) {
+              const p = normalizeStatsPath(ev.path);
+              pageCounts.set(p, (pageCounts.get(p) || 0) + 1);
+            }
           }
         }
       }
       const series = days.map((d) => ({ date: d.date, pv: d.pv, uv: d.uvSet.size }));
       const topPages = Array.from(pageCounts.entries())
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 10)
+        .slice(0, 20)
         .map(([page, count]) => ({ page, count }));
-      const [lybSnap, noticeSnap, dynSnap] = await Promise.all([
-        db.ref('chatrooms/lsqkk-lyb/messages').once('value').catch(() => null),
-        db.ref('site_notices').once('value').catch(() => null),
-        db.ref('cms_dynamics').once('value').catch(() => null),
-      ]);
+      const geo = Array.from(geoCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 12)
+        .map(([name, count]) => ({ name, count }));
+
+      const rawPages = pagesSnap?.val() || {};
+      const trackedPages = Object.values(rawPages)
+        .filter((p) => p && typeof p === 'object' && p.path)
+        .sort((a, b) => (Number(b.pv) || 0) - (Number(a.pv) || 0))
+        .slice(0, 50)
+        .map((p) => ({
+          path: p.path,
+          pv: Number(p.pv) || 0,
+          seededFrom: p.seededFrom || 'server',
+          updatedAt: Number(p.updatedAt) || 0,
+        }));
+
+      const onlineWindow = 15 * 60 * 1000;
+      const rawPresence = presenceSnap?.val() || {};
+      const livePresence = Object.entries(rawPresence)
+        .map(([uid, v]) => ({ uid, ...(v && typeof v === 'object' ? v : {}) }))
+        .filter((p) => p.lastSeen && (nowMs - Number(p.lastSeen)) <= onlineWindow)
+        .sort((a, b) => (Number(b.lastSeen) || 0) - (Number(a.lastSeen) || 0))
+        .slice(0, 30)
+        .map((p) => ({
+          uid: p.uid,
+          name: p.nickname || p.login || `访客${String(p.uid).slice(-4)}`,
+          login: p.login || '',
+          path: normalizeStatsPath(p.path || '/'),
+          city: p.city || p.province || '',
+          lastSeen: Number(p.lastSeen) || 0,
+        }));
+
+      const totals = totalsSnap?.val() || { site_pv: 0, site_uv: 0, seededFrom: 'none', updatedAt: 0 };
       const counts = {
         lyb: Object.keys(lybSnap?.val() || {}).length,
         notices: Object.keys(noticeSnap?.val() || {}).length,
         dynamics: Object.keys(dynSnap?.val() || {}).length,
+        trackedPages: Object.keys(rawPages).length,
       };
-      return res.status(200).json({ ok: true, series, hourly, topPages, counts });
+      return res.status(200).json({ ok: true, range: rangeDays, series, hourly, topPages, geo, totals, trackedPages, livePresence, counts });
     } catch (error) {
       console.error('admin analytics error:', error);
       return res.status(500).json({ error: 'Analytics failed' });
+    }
+  }
+
+  // ── 手动修正自建访问统计 ──
+  if (action === 'stats-override') {
+    try {
+      const db = getDatabase();
+      const target = String(body.target || 'totals').trim();
+      if (target === 'totals') {
+        const totalsRef = db.ref('site_stats/totals');
+        const snap = await totalsRef.once('value');
+        const cur = snap.val() || { site_pv: 0, site_uv: 0 };
+        const next = {
+          ...cur,
+          ...(body.site_pv !== undefined ? { site_pv: Math.max(0, Math.floor(Number(body.site_pv) || 0)) } : {}),
+          ...(body.site_uv !== undefined ? { site_uv: Math.max(0, Math.floor(Number(body.site_uv) || 0)) } : {}),
+          seededFrom: 'manual',
+          updatedAt: Date.now(),
+        };
+        await totalsRef.set(next);
+        await logAudit(db, 'stats-override', `修正全站统计：PV=${next.site_pv}, UV=${next.site_uv}`);
+        return res.status(200).json({ ok: true, totals: next });
+      }
+      const p = normalizeStatsPath(body.path);
+      const pv = Math.max(0, Math.floor(Number(body.pv) || 0));
+      const key = pathHashKey(p);
+      const next = { path: p, pv, seededFrom: 'manual', updatedAt: Date.now() };
+      await db.ref(`site_stats/pages/${key}`).set(next);
+      await logAudit(db, 'stats-override', `修正页面统计：${p} -> PV=${pv}`);
+      return res.status(200).json({ ok: true, page: next });
+    } catch (error) {
+      return res.status(500).json({ error: error.message || '修正失败' });
+    }
+  }
+
+  // ── 从不蒜子手动拉取/校准指定页面 ──
+  if (action === 'stats-sync-busuanzi') {
+    const p = normalizeStatsPath(body.path || '/');
+    const apply = body.apply === true;
+    try {
+      const referer = `https://lsqkk.github.io${p === '/' ? '/' : p}`;
+      const resp = await fetch('https://busuanzi.ibruce.info/busuanzi?jsonpCallback=QuarkAdminCb', {
+        headers: { Referer: referer, 'User-Agent': 'Mozilla/5.0 (compatible; QuarkStatsAdmin/1.0)' },
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!resp.ok) return res.status(502).json({ error: `不蒜子返回 HTTP ${resp.status}` });
+      const text = await resp.text();
+      const match = text.match(/QuarkAdminCb\((\{[\s\S]*?\})\)/);
+      if (!match) return res.status(502).json({ error: '不蒜子响应格式异常' });
+      const bsz = JSON.parse(match[1]);
+      if (apply) {
+        const db = getDatabase();
+        if (p === '/' || body.syncTotals) {
+          await db.ref('site_stats/totals').set({
+            site_pv: Math.max(0, Math.floor(Number(bsz.site_pv) || 0)),
+            site_uv: Math.max(0, Math.floor(Number(bsz.site_uv) || 0)),
+            seededFrom: 'busuanzi',
+            seededAt: Date.now(),
+            updatedAt: Date.now(),
+          });
+        }
+        await db.ref(`site_stats/pages/${pathHashKey(p)}`).set({
+          path: p,
+          pv: Math.max(0, Math.floor(Number(bsz.page_pv) || 0)),
+          seededFrom: 'busuanzi',
+          seededAt: Date.now(),
+          updatedAt: Date.now(),
+        });
+        await logAudit(db, 'stats-sync-busuanzi', `从不蒜子同步 ${p}（PV=${bsz.page_pv}，全站=${bsz.site_pv}/${bsz.site_uv}）`);
+      }
+      return res.status(200).json({ ok: true, path: p, applied: apply, busuanzi: bsz });
+    } catch (error) {
+      return res.status(502).json({ error: `拉取不蒜子失败：${error.message}` });
+    }
+  }
+
+  // ── AI 免费额度用量大盘与热更新风控规则 ──
+  if (action === 'ai-dashboard') {
+    try {
+      const db = getDatabase();
+      const config = await loadAiConfig();
+      const today = beijingDay();
+      const days = [];
+      for (let i = 6; i >= 0; i -= 1) {
+        days.push(beijingDay(Date.now() - i * 86_400_000));
+      }
+      const [usageSnap, quotaSnap] = await Promise.all([
+        db.ref('ai_usage_daily').once('value').catch(() => null),
+        db.ref('quarkbot_free_quota').once('value').catch(() => null),
+      ]);
+      const rawUsage = usageSnap?.val() || {};
+      const usage7d = days.map((d) => {
+        const u = rawUsage[d] || {};
+        return {
+          day: d,
+          requests: Number(u.requests) || 0,
+          blocked: Number(u.blocked) || 0,
+          errors: Number(u.errors) || 0,
+          guestRequests: Number(u.guestRequests) || 0,
+          accountRequests: Number(u.accountRequests) || 0,
+          estTokens: Number(u.estTokens) || 0,
+          promptTokens: Number(u.promptTokens) || 0,
+          completionTokens: Number(u.completionTokens) || 0,
+        };
+      });
+      const todayRaw = rawUsage[today] || {};
+      const clients = Object.values(todayRaw.clients || {})
+        .filter((c) => c && typeof c === 'object')
+        .sort((a, b) => ((b.count || 0) + (b.blocked || 0)) - ((a.count || 0) + (a.blocked || 0)))
+        .slice(0, 25);
+      const q = quotaSnap?.val() || {};
+      const quotaUsedToday = q.day === today ? (Number(q.total) || 0) : 0;
+      return res.status(200).json({
+        ok: true,
+        config,
+        today,
+        usage7d,
+        clients,
+        quotaUsedToday,
+        activeRpm: getActiveRpmStats(),
+        envModel: String(process.env.QUARKBOT_MODEL || 'alibaba/qwen3.5-flash'),
+        hasCustomKey: Boolean(String(process.env.QUARKBOT_API_KEY || '').trim()),
+      });
+    } catch (error) {
+      return res.status(500).json({ error: error.message || 'AI 大盘加载失败' });
+    }
+  }
+
+  if (action === 'ai-config-save') {
+    try {
+      const db = getDatabase();
+      const next = normalizeAiConfig(body);
+      next.updatedAt = Date.now();
+      await db.ref('ai_config').set(next);
+      invalidateAiConfigCache();
+      await logAudit(
+        db,
+        'ai-config-save',
+        `更新 AI 规则：enabled=${next.enabled}, 访客=${next.guestLimit}/账号=${next.accountLimit}/全站=${next.siteLimit}, RPM=${next.rpmLimit}`
+      );
+      return res.status(200).json({ ok: true, config: next });
+    } catch (error) {
+      return res.status(500).json({ error: error.message || '保存 AI 配置失败' });
+    }
+  }
+
+  // ── 全链路服务健康与延迟探针 ──
+  if (action === 'health-probe') {
+    const probe = async (name, fn) => {
+      const t0 = Date.now();
+      try {
+        const detail = await fn();
+        return { name, ok: true, latencyMs: Date.now() - t0, detail };
+      } catch (e) {
+        return { name, ok: false, latencyMs: Date.now() - t0, detail: String(e?.message || '失败').slice(0, 100) };
+      }
+    };
+    const results = await Promise.all([
+      probe('SQLite 数据引擎', async () => {
+        const snap = await getDatabase().ref('site_stats/totals').once('value');
+        return snap.exists() ? '读写正常' : '已连接（待初始化）';
+      }),
+      probe('不蒜子统计源', async () => {
+        const r = await fetch('https://busuanzi.ibruce.info/busuanzi?jsonpCallback=cb', {
+          headers: { Referer: 'https://lsqkk.github.io/' },
+          signal: AbortSignal.timeout(3500),
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return '上游正常';
+      }),
+      probe('AI 模型上游', async () => {
+        const key = String(process.env.QUARKBOT_API_KEY || '').trim();
+        const base = String(process.env.QUARKBOT_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1').trim();
+        if (!key) return '使用默认 OIDC 网关';
+        const r = await fetch(base, { method: 'GET', signal: AbortSignal.timeout(3500) });
+        return `已配置自定义 Key（HTTP ${r.status}）`;
+      }),
+      probe('GitHub API', async () => {
+        const r = await fetch('https://api.github.com/rate_limit', {
+          headers: { 'User-Agent': 'QuarkConsoleProbe/1.0' },
+          signal: AbortSignal.timeout(3500),
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const d = await r.json();
+        return `剩余额度 ${d?.rate?.remaining ?? '-'}/${d?.rate?.limit ?? '-'}`;
+      }),
+      probe('R2 对象存储', async () => {
+        const configured = Boolean(process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET);
+        if (!configured) throw new Error('环境变量未完整配置');
+        return `Bucket: ${process.env.R2_BUCKET}`;
+      }),
+    ]);
+    return res.status(200).json({
+      ok: true,
+      node: process.version,
+      uptime: Math.floor(process.uptime()),
+      memory: process.memoryUsage(),
+      probes: results,
+    });
+  }
+
+  // ── 管理员操作审计日志 ──
+  if (action === 'audit-log') {
+    const db = getDatabase();
+    const snap = await db.ref('admin_audit_log').once('value');
+    return res.status(200).json({ ok: true, items: Array.isArray(snap.val()) ? snap.val() : [] });
+  }
+
+  // ── SQLite 节点在线预览（只读） ──
+  if (action === 'db-inspect') {
+    const nodePath = String(body.path || 'site_stats/totals').trim().replace(/^\/+|\/+$/g, '').slice(0, 120);
+    if (!nodePath || nodePath.includes('..') || /auth_users|secret|password/i.test(nodePath)) {
+      return res.status(400).json({ error: '该节点不允许在线预览' });
+    }
+    try {
+      const snap = await getDatabase().ref(nodePath).once('value');
+      const val = snap.val();
+      const raw = JSON.stringify(val, null, 2) || 'null';
+      const truncated = raw.length > 30_000;
+      return res.status(200).json({
+        ok: true,
+        path: nodePath,
+        exists: snap.exists(),
+        size: Buffer.byteLength(raw, 'utf8'),
+        truncated,
+        preview: truncated ? `${raw.slice(0, 30_000)}\n…（内容过长已截断）` : raw,
+      });
+    } catch (error) {
+      return res.status(500).json({ error: error.message || '读取节点失败' });
     }
   }
 
@@ -357,6 +674,7 @@ export default async function handler(req, res) {
       await db.ref('site_config_history').set(history.slice(0, 20));
       await db.ref('site_config').set(next);
       publishEvent('config', { op: 'set', path: 'site_config' });
+      await logAudit(db, 'config-save', `更新站点热配置（状态：${next.mood || '默认'}）`);
       return res.status(200).json({ ok: true, config: next, historyCount: Math.min(history.length, 20) });
     } catch (error) {
       console.error('config-save error:', error);
@@ -381,6 +699,7 @@ export default async function handler(req, res) {
       const restored = { ...target.snapshot, updatedAt: Date.now() };
       await db.ref('site_config').set(restored);
       publishEvent('config', { op: 'rollback', path: 'site_config' });
+      await logAudit(db, 'config-rollback', `回滚站点热配置至快照 ${id}`);
       return res.status(200).json({ ok: true, config: restored });
     } catch (error) {
       return res.status(500).json({ error: '回滚失败' });

@@ -562,7 +562,10 @@
   function bind() {
     document.getElementById('qzoneQrBtn')?.addEventListener('click', startQzoneQr);
     document.getElementById('qzoneSyncBtn')?.addEventListener('click', triggerQzoneSync);
-    document.getElementById('analyticsRefreshBtn')?.addEventListener('click', () => loadAnalytics(false));
+    document.getElementById('analyticsRefreshBtn')?.addEventListener('click', () => {
+      if (window.QuarkConsoleOps?.loadAnalytics) void window.QuarkConsoleOps.loadAnalytics();
+      else void loadAnalytics(false);
+    });
     document.getElementById('dynRefreshBtn')?.addEventListener('click', loadDynamics);
     document.getElementById('dynSaveBtn')?.addEventListener('click', saveDynamic);
     document.getElementById('dynContentInput')?.addEventListener('input', updateDynamicPreview);
@@ -598,12 +601,15 @@
 
     // Expose CMS helpers for admin-users.js (single save path, overview sync)
     window.QuarkConsoleCMS = {
-      loadAnalytics: () => loadAnalytics(true),
+      loadAnalytics: () => window.QuarkConsoleOps?.loadAnalytics ? window.QuarkConsoleOps.loadAnalytics() : loadAnalytics(true),
       loadConfigHistory,
       adminPost,
       refreshActiveTab(name) {
         if (!getToken()) return;
-        if (name === 'overview' || name === 'analytics') void loadAnalytics(true);
+        if (name === 'overview' || name === 'analytics') {
+          if (window.QuarkConsoleOps?.loadAnalytics) void window.QuarkConsoleOps.loadAnalytics();
+          else void loadAnalytics(true);
+        }
         if (name === 'dynamic') { void loadDynamics(); void loadQzoneStatus(); }
         if (name === 'lyb') void loadLyb();
         if (name === 'r2') void loadR2();
