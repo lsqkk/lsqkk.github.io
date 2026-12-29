@@ -1,0 +1,982 @@
+/**
+ * Q-AI WebUI 增强模块
+ * 参考 lsqkk/intelligent-deepseek 的交互式呈现协议，以原生零依赖方式提供：
+ * 1. 可开关的系统提示词预设（智能可视化组件、维基配图、推荐卡片、天气卡片、学术块、提示块）
+ * 2. 沙箱 dsui HTML 交互组件渲染（主题同步、自动高度、安全回传到输入框）
+ * 3. Wikimedia Commons 在线配图画廊
+ * 4. Open-Meteo 实时天气卡片（免 Key、支持跨域）
+ * 5. 推荐 / 引用卡片
+ * 6. GitHub Alert 提示块与 ::: theorem 学术环境
+ * 7. Markdown 表格排序与 CSV 导出
+ * 8. ChatGPT / DeepSeek 分享链接与文本对话导入解析器
+ */
+
+export const DEFAULT_ENHANCE_SETTINGS = Object.freeze({
+  enabled: true,
+  visualWidget: true,
+  visualPreference: 'auto', // 'auto' | 'explicit' | 'frequent'
+  inlineImages: true,
+  referenceCards: true,
+  weatherCards: true,
+  calloutsAndAcademic: true,
+  tableTools: true,
+  widgetSendMode: 'draft', // 'draft' | 'send'
+  customProtocol: '',
+});
+
+const STORAGE_KEY = 'quark_qai_enhance_settings';
+
+export function loadEnhanceSettings() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_ENHANCE_SETTINGS };
+    const parsed = JSON.parse(raw);
+    const out = { ...DEFAULT_ENHANCE_SETTINGS };
+    if (parsed && typeof parsed === 'object') {
+      for (const key of Object.keys(DEFAULT_ENHANCE_SETTINGS)) {
+        if (parsed[key] !== undefined && typeof parsed[key] === typeof DEFAULT_ENHANCE_SETTINGS[key]) {
+          out[key] = parsed[key];
+        }
+      }
+      if (!['auto', 'explicit', 'frequent'].includes(out.visualPreference)) out.visualPreference = 'auto';
+      if (!['draft', 'send'].includes(out.widgetSendMode)) out.widgetSendMode = 'draft';
+    }
+    return out;
+  } catch {
+    return { ...DEFAULT_ENHANCE_SETTINGS };
+  }
+}
+
+export function saveEnhanceSettings(next) {
+  const merged = { ...DEFAULT_ENHANCE_SETTINGS, ...next };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  return merged;
+}
+
+/**
+ * 构建注入到 system prompt 的增强协议文本
+ */
+export function buildEnhancementSystemPrompt(settings = loadEnhanceSettings()) {
+  if (!settings || !settings.enabled) return '';
+  const parts = [];
+
+  if (settings.visualWidget) {
+    const trigger = settings.visualPreference === 'explicit'
+      ? '仅在用户明确要求交互界面、计算器、工具或可视化时生成 dsui 组件。'
+      : settings.visualPreference === 'frequent'
+        ? '对有实质内容的趋势、对比、计算和教学演示，优先生成 dsui 交互组件。'
+        : '当回答涉及数据可视化、计算换算、规划对比、模拟演示或互动工具且组件能明显提升理解时，生成 dsui 交互组件。';
+
+    parts.push(
+      `【智能可视化 UI 组件协议】`,
+      trigger,
+      `生成交互组件时，代码块语言必须写成 \`\`\`dsui（不要写成 html）。块内输出完整自包含的 HTML（内联 CSS/JS，禁止外链/CDN/网络请求，图片仅用 SVG/data URI/emoji，不使用 localStorage）。`,
+      `组件需在初次渲染就展示有用结果，避免 100vh；根节点/body 背景保持透明、不要再套一层大外框阴影，融入对话背景。`,
+      `在 :root 定义 --fg、--muted、--border、--accent，并在 :root[data-ds-theme="dark"] 覆盖深色配色。`,
+      `若需让用户把操作结果回传到对话，仅在用户点击控件后调用 window.dsui.sendMessage('文本')。`
+    );
+  }
+
+  if (settings.inlineImages) {
+    parts.push(
+      `【维基配图协议】`,
+      `当介绍人物、地点、景点、文物、动植物、自然现象或结构特写时，如配图能帮助理解，可在相关段落间单独使用 \`\`\`dsui-image 围栏代码块，块内写一行 JSON，例如 {"query":"red panda","count":2}（count 为 1~4）。`,
+      `query 使用简洁英文公开主题关键词，不含隐私。客户端会自动从 Wikimedia Commons 检索配图。若已有可靠 HTTPS 图片直链，可直接用 ![说明](直链)。`
+    );
+  }
+
+  if (settings.referenceCards) {
+    parts.push(
+      `【推荐与引用卡片协议】`,
+      `推荐具体网站、书籍、百科或学习资源时，可使用 \`\`\`dsui-reference 围栏块（每次最多 3 张），每块一个 JSON 对象。`,
+      `已知可靠公开 HTTPS 网址时：{"title":"MDN Web Docs","url":"https://developer.mozilla.org/","description":"前端参考文档","category":"homepage"}；不确定网址时：{"query":"三体 刘慈欣","category":"book"}。category 可选：encyclopedia、book、answer、homepage、article、resource。`
+    );
+  }
+
+  if (settings.weatherCards) {
+    parts.push(
+      `【天气卡片协议】`,
+      `询问城市实时天气或未来预报时，使用 \`\`\`dsui-weather 围栏 JSON 块，例如 {"city":"北京","days":5}（days 为 1~7）。由客户端查询真实天气，勿编造气温数据。`
+    );
+  }
+
+  if (settings.calloutsAndAcademic) {
+    parts.push(
+      `【结构化排版】`,
+      `重要提示可使用引用提示块：首行写 > [!NOTE]（或 TIP、IMPORTANT、WARNING、CAUTION）。`,
+      `数学/理论内容可使用学术环境块：以 ::: theorem 可选标题 开始，单独一行 ::: 结束（支持 theorem、lemma、definition、proof、proposition、corollary）。`
+    );
+  }
+
+  if (settings.customProtocol && settings.customProtocol.trim()) {
+    parts.push(`【附加呈现偏好】\n${settings.customProtocol.trim()}`);
+  }
+
+  return parts.join('\n');
+}
+
+/* ============================================================================
+ * 1. 全局 Widget 消息路由 (沙箱 iframe -> 宿主)
+ * ============================================================================ */
+
+const widgetsByToken = new Map();
+const allWidgets = new Set();
+let routerInstalled = false;
+let onWidgetSendCallback = null;
+
+export function setWidgetSendHandler(fn) {
+  onWidgetSendCallback = fn;
+}
+
+export function syncAllWidgetsTheme(isDark) {
+  const theme = isDark ? 'dark' : 'light';
+  for (const w of allWidgets) {
+    if (!w.iframe || !w.iframe.contentWindow) continue;
+    try {
+      w.iframe.contentWindow.postMessage({ __dsuiHost: w.token, type: 'theme', theme }, '*');
+    } catch {}
+  }
+}
+
+function ensureWidgetRouter() {
+  if (routerInstalled) return;
+  routerInstalled = true;
+  window.addEventListener('message', (event) => {
+    const data = event.data;
+    if (!data || typeof data !== 'object' || !data.__dsui) return;
+    const widget = widgetsByToken.get(data.__dsui);
+    if (!widget || !widget.iframe || event.source !== widget.iframe.contentWindow) return;
+    if (data.type === 'height') {
+      const h = Math.max(80, Math.min(900, Math.ceil(Number(data.height) || 120)));
+      widget.iframe.style.height = `${h}px`;
+    } else if (data.type === 'title' && typeof data.text === 'string' && widget.titleEl) {
+      widget.titleEl.textContent = data.text.trim().slice(0, 80) || '交互组件';
+    } else if (data.type === 'sendMessage' && typeof data.text === 'string') {
+      const settings = loadEnhanceSettings();
+      if (typeof onWidgetSendCallback === 'function') {
+        onWidgetSendCallback(data.text.slice(0, 8000), settings.widgetSendMode);
+      }
+    }
+  });
+}
+
+function buildWidgetSrcDoc(code, token, isDark) {
+  const theme = isDark ? 'dark' : 'light';
+  const bridge = `<script>(function(){
+    var T=${JSON.stringify(token)};
+    var lastH=0,lastG=0,lastS=0;
+    function post(m){try{m.__dsui=T;parent.postMessage(m,'*');}catch(e){}}
+    document.addEventListener('pointerdown',function(e){if(e.isTrusted)lastG=Date.now();},true);
+    document.addEventListener('keydown',function(e){if(e.isTrusted)lastG=Date.now();},true);
+    function measure(){
+      try{
+        var h=Math.max(document.documentElement.scrollHeight||0,(document.body&&document.body.scrollHeight)||0);
+        if(h&&Math.abs(h-lastH)>2){lastH=h;post({type:'height',height:h});}
+      }catch(e){}
+    }
+    window.dsui={
+      theme:${JSON.stringify(theme)},
+      resize:measure,
+      setTitle:function(t){post({type:'title',text:String(t||'').slice(0,80)});},
+      sendMessage:function(t){
+        var now=Date.now();
+        if(now-lastS<1000)return false;
+        if(now-lastG>5000)return false;
+        lastS=now;post({type:'sendMessage',text:String(t||'')});return true;
+      },
+      onThemeChange:function(cb){window.addEventListener('dsui:theme',function(e){try{cb(e.detail);}catch(_){}});}
+    };
+    window.addEventListener('message',function(e){
+      var d=e.data;if(!d||d.__dsuiHost!==T)return;
+      if(d.type==='theme'){
+        document.documentElement.setAttribute('data-ds-theme',d.theme);
+        document.documentElement.style.colorScheme=d.theme;
+        window.dsui.theme=d.theme;
+        window.dispatchEvent(new CustomEvent('dsui:theme',{detail:d.theme}));
+        measure();
+      }
+    });
+    document.addEventListener('click',function(e){
+      var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
+      if(a&&/^https?:\\/\\//i.test(a.getAttribute('href')||''))e.preventDefault();
+    },true);
+    if(window.ResizeObserver){try{new ResizeObserver(measure).observe(document.documentElement);}catch(e){}}
+    window.addEventListener('load',function(){measure();setTimeout(measure,150);});
+    setTimeout(measure,60);
+  })();<\/script>`;
+
+  const baseStyle = `<style>
+    :root{--fg:#111827;--muted:#6b7280;--border:#e5e7eb;--accent:#2563eb;color-scheme:light;font-family:"Microsoft YaHei UI","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
+    :root[data-ds-theme="dark"]{--fg:#f3f4f6;--muted:#9ca3af;--border:#374151;--accent:#60a5fa;color-scheme:dark;}
+    html,body{margin:0;padding:8px 2px;background:transparent;color:var(--fg);}
+  </style>`;
+
+  const trimmed = String(code || '').trim();
+  const hasHtml = /<html[\s>]/i.test(trimmed);
+  if (hasHtml) {
+    let html = trimmed.replace(/<html([^>]*)>/i, `<html$1 data-ds-theme="${theme}">`);
+    if (/<\/head>/i.test(html)) html = html.replace(/<\/head>/i, `${baseStyle}${bridge}</head>`);
+    else html = `${baseStyle}${bridge}${html}`;
+    return html;
+  }
+  return `<!DOCTYPE html><html lang="zh-CN" data-ds-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${baseStyle}${bridge}</head><body>${trimmed}</body></html>`;
+}
+
+function mountDsuiWidget(pre, code, isDark) {
+  ensureWidgetRouter();
+  const token = 'w_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const titleMatch = code.match(/<title[^>]*>([^<]+)<\/title>/i);
+  const initialTitle = titleMatch ? titleMatch[1].trim().slice(0, 60) : '交互组件';
+
+  const card = document.createElement('div');
+  card.className = 'qai-widget-card';
+
+  const bar = document.createElement('div');
+  bar.className = 'qai-widget-toolbar';
+  const titleEl = document.createElement('span');
+  titleEl.className = 'qai-widget-title';
+  titleEl.textContent = initialTitle;
+
+  const actions = document.createElement('div');
+  actions.className = 'qai-widget-actions';
+
+  const toggleCodeBtn = document.createElement('button');
+  toggleCodeBtn.type = 'button';
+  toggleCodeBtn.className = 'qai-widget-btn';
+  toggleCodeBtn.textContent = '源码';
+
+  const downloadBtn = document.createElement('button');
+  downloadBtn.type = 'button';
+  downloadBtn.className = 'qai-widget-btn';
+  downloadBtn.textContent = '下载';
+  downloadBtn.onclick = () => {
+    const blob = new Blob([code], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${initialTitle.replace(/[^\w\u4e00-\u9fa5-]+/g, '-') || 'widget'}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  actions.append(toggleCodeBtn, downloadBtn);
+  bar.append(titleEl, actions);
+
+  const iframe = document.createElement('iframe');
+  iframe.className = 'qai-widget-frame';
+  iframe.setAttribute('sandbox', 'allow-scripts');
+  iframe.setAttribute('title', initialTitle);
+  iframe.srcdoc = buildWidgetSrcDoc(code, token, isDark);
+
+  const sourceWrap = document.createElement('pre');
+  sourceWrap.className = 'qai-widget-source';
+  sourceWrap.hidden = true;
+  const sourceCode = document.createElement('code');
+  sourceCode.className = 'language-html';
+  sourceCode.textContent = code;
+  sourceWrap.append(sourceCode);
+
+  toggleCodeBtn.onclick = () => {
+    const showSource = sourceWrap.hidden;
+    sourceWrap.hidden = !showSource;
+    iframe.hidden = showSource;
+    toggleCodeBtn.textContent = showSource ? '预览' : '源码';
+  };
+
+  card.append(bar, iframe, sourceWrap);
+  const record = { token, iframe, titleEl };
+  widgetsByToken.set(token, record);
+  allWidgets.add(record);
+  pre.replaceWith(card);
+}
+
+/* ============================================================================
+ * 2. Wikimedia Commons 在线配图画廊
+ * ============================================================================ */
+
+const imageCache = new Map();
+
+async function fetchWikimediaImages(query, count) {
+  const key = `${query}::${count}`;
+  if (imageCache.has(key)) return imageCache.get(key);
+  const url = new URL('/w/api.php', 'https://commons.wikimedia.org');
+  url.search = new URLSearchParams({
+    action: 'query',
+    format: 'json',
+    formatversion: '2',
+    origin: '*',
+    generator: 'search',
+    gsrnamespace: '6',
+    gsrsearch: `${query} filetype:bitmap`,
+    gsrlimit: String(Math.min(count * 3, 12)),
+    prop: 'imageinfo',
+    iiprop: 'url|mime',
+    iiurlwidth: '640',
+  });
+  const pending = fetch(url.href, { signal: AbortSignal.timeout(10000) })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      const pages = data?.query?.pages || [];
+      return pages
+        .sort((a, b) => (a.index || 0) - (b.index || 0))
+        .flatMap(({ title, imageinfo }) => {
+          const info = imageinfo?.[0];
+          if (!title?.startsWith('File:') || !/^image\/(?:jpeg|png|webp|gif)$/.test(info?.mime || '')) return [];
+          const src = info.thumburl || info.url;
+          if (!/^https:\/\/(?:upload|thumb)\.wikimedia\.org\//.test(src || '')) return [];
+          return [{
+            src,
+            title: title.slice(5).replace(/_/g, ' '),
+            href: `https://commons.wikimedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`,
+          }];
+        })
+        .slice(0, count);
+    })
+    .catch(() => []);
+  imageCache.set(key, pending);
+  return pending;
+}
+
+function mountImageBlock(pre, raw) {
+  let req;
+  try {
+    const parsed = JSON.parse(raw.trim());
+    const query = typeof parsed?.query === 'string' ? parsed.query.trim() : '';
+    const count = Math.max(1, Math.min(4, Number(parsed?.count) || 2));
+    if (!query || query.length > 120) return false;
+    req = { query, count };
+  } catch {
+    return false;
+  }
+
+  const gallery = document.createElement('div');
+  gallery.className = 'qai-image-gallery';
+  const placeholder = document.createElement('span');
+  placeholder.className = 'qai-enh-loading';
+  placeholder.textContent = `正在检索「${req.query}」相关配图…`;
+  gallery.append(placeholder);
+  pre.replaceWith(gallery);
+
+  fetchWikimediaImages(req.query, req.count).then((images) => {
+    gallery.innerHTML = '';
+    if (!images.length) {
+      gallery.remove();
+      return;
+    }
+    for (const imgInfo of images) {
+      const a = document.createElement('a');
+      a.className = 'qai-image-card';
+      a.href = imgInfo.href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.title = imgInfo.title;
+
+      const img = document.createElement('img');
+      img.src = imgInfo.src;
+      img.alt = imgInfo.title;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = () => a.remove();
+
+      const cap = document.createElement('span');
+      cap.className = 'qai-image-caption';
+      cap.textContent = imgInfo.title.replace(/\.[^.]+$/, '').slice(0, 40) + ' ↗';
+
+      a.append(img, cap);
+      gallery.append(a);
+    }
+  });
+  return true;
+}
+
+/* ============================================================================
+ * 3. 推荐 / 引用卡片
+ * ============================================================================ */
+
+const REF_CATEGORIES = {
+  encyclopedia: '百科',
+  book: '图书',
+  answer: '问答',
+  homepage: '主页',
+  article: '文章',
+  resource: '资源',
+};
+
+const REF_SEARCH = {
+  encyclopedia: ['百度百科', 'https://baike.baidu.com/search/word', 'word'],
+  book: ['豆瓣读书', 'https://search.douban.com/book/subject_search?cat=1001', 'search_text'],
+  answer: ['知乎', 'https://www.zhihu.com/search?type=content', 'q'],
+};
+
+function mountReferenceBlock(pre, raw) {
+  let values;
+  try {
+    const parsed = JSON.parse(raw.trim());
+    values = Array.isArray(parsed) ? parsed : [parsed];
+  } catch {
+    return false;
+  }
+
+  const cards = [];
+  for (const v of values.slice(0, 3)) {
+    if (!v || typeof v !== 'object') continue;
+    const label = REF_CATEGORIES[v.category] || '资源';
+    const description = typeof v.description === 'string' ? v.description.trim().slice(0, 200) : '';
+    let href = '', title = '', source = '';
+    if (typeof v.url === 'string' && /^https?:\/\//i.test(v.url.trim())) {
+      try {
+        const u = new URL(v.url.trim());
+        if (!u.username && !u.password) {
+          href = u.href;
+          source = u.host;
+          title = (typeof v.title === 'string' ? v.title.trim() : '') || u.host;
+        }
+      } catch {}
+    } else if (typeof v.query === 'string' && v.query.trim()) {
+      const [name, endpoint, param] = REF_SEARCH[v.category] || ['Bing', 'https://www.bing.com/search', 'q'];
+      const u = new URL(endpoint);
+      u.searchParams.set(param, v.query.trim());
+      href = u.href;
+      source = `${name}搜索`;
+      title = (typeof v.title === 'string' ? v.title.trim() : '') || v.query.trim();
+    }
+    if (href && title) cards.push({ href, title, description, source, label });
+  }
+  if (!cards.length) return false;
+
+  const grid = document.createElement('div');
+  grid.className = 'qai-ref-grid';
+  for (const c of cards) {
+    const a = document.createElement('a');
+    a.className = 'qai-ref-card';
+    a.href = c.href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+
+    const body = document.createElement('div');
+    body.className = 'qai-ref-body';
+    const meta = document.createElement('span');
+    meta.className = 'qai-ref-meta';
+    meta.textContent = `${c.label} · ${c.source}`;
+    const strong = document.createElement('strong');
+    strong.className = 'qai-ref-title';
+    strong.textContent = c.title;
+    body.append(meta, strong);
+    if (c.description) {
+      const desc = document.createElement('span');
+      desc.className = 'qai-ref-desc';
+      desc.textContent = c.description;
+      body.append(desc);
+    }
+
+    const arrow = document.createElement('span');
+    arrow.className = 'qai-ref-arrow';
+    arrow.textContent = '↗';
+    a.append(body, arrow);
+    grid.append(a);
+  }
+  pre.replaceWith(grid);
+  return true;
+}
+
+/* ============================================================================
+ * 4. Open-Meteo 天气卡片
+ * ============================================================================ */
+
+const WEATHER_CODES = {
+  0: ['晴', '☀️'], 1: ['大部晴朗', '🌤️'], 2: ['多云', '⛅'], 3: ['阴', '☁️'],
+  45: ['雾', '🌫️'], 48: ['雾凇', '🌫️'],
+  51: ['小毛毛雨', '🌦️'], 53: ['毛毛雨', '🌦️'], 55: ['密毛毛雨', '🌧️'],
+  61: ['小雨', '🌦️'], 63: ['中雨', '🌧️'], 65: ['大雨', '🌧️'],
+  71: ['小雪', '🌨️'], 73: ['中雪', '❄️'], 75: ['大雪', '❄️'],
+  80: ['阵雨', '🌦️'], 81: ['较强阵雨', '🌧️'], 82: ['强阵雨', '⛈️'],
+  95: ['雷阵雨', '⛈️'], 96: ['雷阵雨伴冰雹', '⛈️'], 99: ['强雷暴', '⛈️'],
+};
+
+function weatherInfo(code) {
+  return WEATHER_CODES[code] || ['多云', '🌡️'];
+}
+
+function mountWeatherBlock(pre, raw) {
+  let req;
+  try {
+    const parsed = JSON.parse(raw.trim());
+    const city = typeof parsed?.city === 'string' ? parsed.city.trim() : '';
+    const days = Math.max(1, Math.min(7, Number(parsed?.days) || 5));
+    if (!city) return false;
+    req = { city, days };
+  } catch {
+    return false;
+  }
+
+  const card = document.createElement('div');
+  card.className = 'qai-weather-card';
+  card.innerHTML = `<span class="qai-enh-loading">正在查询「${req.city.replace(/[<>]/g, '')}」实时天气…</span>`;
+  pre.replaceWith(card);
+
+  (async () => {
+    try {
+      const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(req.city)}&count=1&language=zh&format=json`;
+      const geo = await fetch(geoUrl, { signal: AbortSignal.timeout(8000) }).then((r) => r.json());
+      const place = geo?.results?.[0];
+      if (!place) throw new Error('未找到该城市');
+      const wxUrl = `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=${req.days}`;
+      const wx = await fetch(wxUrl, { signal: AbortSignal.timeout(8000) }).then((r) => r.json());
+      const [label, icon] = weatherInfo(wx.current?.weather_code);
+      const cityName = place.name || req.city;
+      const curTemp = Math.round(wx.current?.temperature_2m ?? 0);
+      const humidity = Math.round(wx.current?.relative_humidity_2m ?? 0);
+      const wind = Math.round(wx.current?.wind_speed_10m ?? 0);
+
+      card.innerHTML = '';
+      const head = document.createElement('div');
+      head.className = 'qai-weather-head';
+      head.innerHTML = `<div><div class="qai-weather-city"></div><div class="qai-weather-meta"></div></div><div class="qai-weather-temp"></div>`;
+      head.querySelector('.qai-weather-city').textContent = `${icon} ${cityName}`;
+      head.querySelector('.qai-weather-meta').textContent = `${label} · 湿度 ${humidity}% · 风速 ${wind} km/h`;
+      head.querySelector('.qai-weather-temp').textContent = `${curTemp}°C`;
+      card.append(head);
+
+      const daily = wx.daily;
+      if (daily?.time?.length) {
+        const strip = document.createElement('div');
+        strip.className = 'qai-weather-strip';
+        daily.time.forEach((d, i) => {
+          const [dLabel, dIcon] = weatherInfo(daily.weather_code?.[i]);
+          const day = document.createElement('div');
+          day.className = 'qai-weather-day';
+          const shortDate = i === 0 ? '今天' : d.slice(5);
+          day.innerHTML = `<span class="qai-wd-date"></span><span class="qai-wd-icon" title="${dLabel}">${dIcon}</span><span class="qai-wd-range"></span>`;
+          day.querySelector('.qai-wd-date').textContent = shortDate;
+          day.querySelector('.qai-wd-range').textContent = `${Math.round(daily.temperature_2m_min?.[i] ?? 0)}° / ${Math.round(daily.temperature_2m_max?.[i] ?? 0)}°`;
+          strip.append(day);
+        });
+        card.append(strip);
+      }
+    } catch {
+      card.innerHTML = `<span class="qai-enh-loading">天气信息暂不可用</span>`;
+    }
+  })();
+  return true;
+}
+
+/* ============================================================================
+ * 5. GitHub Alert 提示块与学术块
+ * ============================================================================ */
+
+const ALERT_META = {
+  NOTE: { label: '说明', cls: 'note' },
+  TIP: { label: '提示', cls: 'tip' },
+  IMPORTANT: { label: '重要', cls: 'important' },
+  WARNING: { label: '注意', cls: 'warning' },
+  CAUTION: { label: '警示', cls: 'caution' },
+};
+
+function enhanceCallouts(container) {
+  container.querySelectorAll('blockquote').forEach((bq) => {
+    if (bq.dataset.calloutDone) return;
+    const firstP = bq.querySelector('p');
+    if (!firstP) return;
+    const m = firstP.innerHTML.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(?:<br\s*\/?>)?\s*/i);
+    if (!m) return;
+    const type = m[1].toUpperCase();
+    const meta = ALERT_META[type];
+    bq.dataset.calloutDone = '1';
+    bq.classList.add('qai-callout', `qai-callout-${meta.cls}`);
+    firstP.innerHTML = firstP.innerHTML.slice(m[0].length);
+    const title = document.createElement('div');
+    title.className = 'qai-callout-title';
+    title.textContent = meta.label;
+    bq.prepend(title);
+  });
+}
+
+const ACADEMIC_LABELS = {
+  theorem: '定理',
+  lemma: '引理',
+  definition: '定义',
+  proof: '证明',
+  proposition: '命题',
+  corollary: '推论',
+};
+
+function enhanceAcademicBlocks(container) {
+  const nodes = [...container.querySelectorAll('p')];
+  for (let i = 0; i < nodes.length; i++) {
+    const startP = nodes[i];
+    if (!startP.isConnected) continue;
+    const m = startP.textContent.trim().match(/^:::\s*(theorem|lemma|definition|proof|proposition|corollary)(?:\s+(.+))?$/i);
+    if (!m) continue;
+    const kind = m[1].toLowerCase();
+    const extraTitle = (m[2] || '').trim();
+    const between = [];
+    let endNode = null;
+    let cur = startP.nextSibling;
+    while (cur) {
+      if (cur.nodeType === 1 && cur.tagName === 'P' && cur.textContent.trim() === ':::') {
+        endNode = cur;
+        break;
+      }
+      between.push(cur);
+      cur = cur.nextSibling;
+    }
+    if (!endNode) continue;
+    const box = document.createElement('div');
+    box.className = `qai-academic qai-academic-${kind}`;
+    const header = document.createElement('div');
+    header.className = 'qai-academic-title';
+    header.textContent = extraTitle ? `${ACADEMIC_LABELS[kind]} · ${extraTitle}` : ACADEMIC_LABELS[kind];
+    box.append(header);
+    const body = document.createElement('div');
+    body.className = 'qai-academic-body';
+    for (const n of between) body.append(n);
+    box.append(body);
+    startP.replaceWith(box);
+    endNode.remove();
+  }
+}
+
+/* ============================================================================
+ * 6. Markdown 表格排序与 CSV 导出
+ * ============================================================================ */
+
+function enhanceTables(container) {
+  container.querySelectorAll('table').forEach((table) => {
+    if (table.dataset.qaiEnhanced) return;
+    table.dataset.qaiEnhanced = '1';
+    const wrap = document.createElement('div');
+    wrap.className = 'qai-table-wrap';
+    const tools = document.createElement('div');
+    tools.className = 'qai-table-tools';
+    const exportBtn = document.createElement('button');
+    exportBtn.type = 'button';
+    exportBtn.className = 'qai-table-btn';
+    exportBtn.textContent = '导出 CSV';
+    exportBtn.onclick = () => {
+      const rows = [...table.querySelectorAll('tr')].map((tr) =>
+        [...tr.querySelectorAll('th,td')]
+          .map((cell) => `"${(cell.textContent || '').replace(/"/g, '""').trim()}"`)
+          .join(',')
+      );
+      const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `table-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+    tools.append(exportBtn);
+
+    const headers = [...table.querySelectorAll('thead th')];
+    headers.forEach((th, colIdx) => {
+      th.classList.add('qai-sortable-th');
+      th.title = '点击排序';
+      let asc = true;
+      th.onclick = () => {
+        const tbody = table.querySelector('tbody');
+        if (!tbody) return;
+        const rows = [...tbody.querySelectorAll('tr')];
+        rows.sort((a, b) => {
+          const av = (a.children[colIdx]?.textContent || '').trim();
+          const bv = (b.children[colIdx]?.textContent || '').trim();
+          const an = Number(av.replace(/,/g, ''));
+          const bn = Number(bv.replace(/,/g, ''));
+          const cmp = Number.isFinite(an) && Number.isFinite(bn) && av !== '' && bv !== ''
+            ? an - bn
+            : av.localeCompare(bv, 'zh-CN');
+          return asc ? cmp : -cmp;
+        });
+        rows.forEach((r) => tbody.append(r));
+        asc = !asc;
+      };
+    });
+
+    table.parentNode.insertBefore(wrap, table);
+    wrap.append(tools, table);
+  });
+}
+
+/* ============================================================================
+ * 总增强入口（在 marked + highlight + KaTeX 之前调用）
+ * ============================================================================ */
+
+export function enhanceRichBlocks(container, { isDark = false } = {}) {
+  if (!container) return;
+  const settings = loadEnhanceSettings();
+
+  container.querySelectorAll('pre > code').forEach((codeEl) => {
+    const pre = codeEl.parentElement;
+    if (!pre || pre.dataset.qaiEnhDone) return;
+    const raw = codeEl.textContent || '';
+    const cls = codeEl.className || '';
+    if (settings.visualWidget && /\blanguage-dsui\b/i.test(cls)) {
+      pre.dataset.qaiEnhDone = '1';
+      mountDsuiWidget(pre, raw, isDark);
+    } else if (settings.inlineImages && /\blanguage-dsui-image\b/i.test(cls)) {
+      pre.dataset.qaiEnhDone = '1';
+      mountImageBlock(pre, raw);
+    } else if (settings.referenceCards && /\blanguage-dsui-reference\b/i.test(cls)) {
+      pre.dataset.qaiEnhDone = '1';
+      mountReferenceBlock(pre, raw);
+    } else if (settings.weatherCards && /\blanguage-dsui-weather\b/i.test(cls)) {
+      pre.dataset.qaiEnhDone = '1';
+      mountWeatherBlock(pre, raw);
+    }
+  });
+
+  if (settings.calloutsAndAcademic) {
+    enhanceCallouts(container);
+    enhanceAcademicBlocks(container);
+  }
+  if (settings.tableTools) {
+    enhanceTables(container);
+  }
+}
+
+/* ============================================================================
+ * 7. ChatGPT / DeepSeek 分享对话解析与导入
+ * ============================================================================ */
+
+/**
+ * 尝试从分享链接或粘贴内容解析出标准对话对象 { title, messages, createdAt, source }
+ */
+export function parseSharedConversationText(rawInput, fallbackTitle = '导入的对话') {
+  const text = String(rawInput || '').trim();
+  if (!text) throw new Error('内容为空');
+
+  // 1) JSON 解析（ChatGPT mapping / linear_conversation / DeepSeek biz_data / 通用 messages 数组）
+  if (text.startsWith('{') || text.startsWith('[')) {
+    try {
+      const json = JSON.parse(text);
+      const parsed = extractFromJson(json, fallbackTitle);
+      if (parsed && parsed.messages.length > 0) return parsed;
+    } catch {}
+  }
+
+  // 2) HTML 中提取 __NEXT_DATA__ 或 script 内嵌 JSON（针对 ChatGPT/DeepSeek 分享页源码）
+  if (/<html|<script|__NEXT_DATA__/i.test(text)) {
+    const nextMatch = text.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
+    if (nextMatch) {
+      try {
+        const json = JSON.parse(nextMatch[1]);
+        const parsed = extractFromJson(json, fallbackTitle);
+        if (parsed && parsed.messages.length > 0) return parsed;
+      } catch {}
+    }
+  }
+
+  // 3) 纯文本 / Markdown 对话记录解析（User: / Assistant: / 用户：/ AI：）
+  const roleRegex = /^\s*(?:#{1,3}\s*)?(?:\*\*)?(User|Assistant|Human|AI|ChatGPT|DeepSeek|用户|提问|回答|助手)(?:\*\*)?\s*[:：]\s*/i;
+  const lines = text.split(/\r?\n/);
+  const messages = [];
+  let curRole = null;
+  let buf = [];
+  const flush = () => {
+    const content = buf.join('\n').trim();
+    if (curRole && content) messages.push({ role: curRole, content });
+    buf = [];
+  };
+  for (const line of lines) {
+    const m = line.match(roleRegex);
+    if (m) {
+      flush();
+      const label = m[1].toLowerCase();
+      curRole = ['user', 'human', '用户', '提问'].includes(label) ? 'user' : 'assistant';
+      const rest = line.slice(m[0].length);
+      if (rest) buf.push(rest);
+    } else {
+      buf.push(line);
+    }
+  }
+  flush();
+  if (messages.length >= 1) {
+    const firstUser = messages.find((m) => m.role === 'user')?.content || '';
+    return {
+      title: fallbackTitle || firstUser.slice(0, 28) || '导入的对话',
+      messages,
+      createdAt: new Date().toISOString(),
+      source: 'text',
+    };
+  }
+
+  throw new Error('未能识别对话格式。支持 ChatGPT / DeepSeek 导出的 JSON、分享页源码，或 "用户：... / AI：..." 纯文本格式。');
+}
+
+function extractFromJson(data, fallbackTitle) {
+  if (!data || typeof data !== 'object') return null;
+
+  // Case A: Standard ChatGPT mapping tree (including Next.js serverResponse.data)
+  const chatObj = data?.props?.pageProps?.serverResponse?.data || data?.serverResponse?.data || data;
+  if (chatObj?.mapping && typeof chatObj.mapping === 'object') {
+    const mapping = chatObj.mapping;
+    let nodeId = chatObj.current_node || null;
+    const chain = [];
+    if (nodeId && mapping[nodeId]) {
+      const seen = new Set();
+      while (nodeId && mapping[nodeId] && !seen.has(nodeId)) {
+        seen.add(nodeId);
+        chain.unshift(mapping[nodeId]);
+        nodeId = mapping[nodeId].parent || null;
+      }
+    } else {
+      chain.push(...Object.values(mapping));
+    }
+    const messages = [];
+    for (const node of chain) {
+      const msg = node?.message;
+      if (!msg || !msg.author) continue;
+      const role = msg.author.role;
+      if (role !== 'user' && role !== 'assistant') continue;
+      const parts = Array.isArray(msg.content?.parts) ? msg.content.parts : [];
+      const content = parts
+        .map((p) => (typeof p === 'string' ? p : p?.text || ''))
+        .filter(Boolean)
+        .join('\n')
+        .trim();
+      if (content) messages.push({ role, content });
+    }
+    if (messages.length) {
+      return {
+        title: String(chatObj.title || fallbackTitle || 'ChatGPT 导入对话').slice(0, 60),
+        messages,
+        createdAt: chatObj.create_time ? new Date(chatObj.create_time * 1000).toISOString() : new Date().toISOString(),
+        source: 'chatgpt',
+      };
+    }
+  }
+
+  // Case B: DeepSeek share JSON (data.biz_data.chat_messages or messages array)
+  const dsMessages = data?.data?.biz_data?.chat_messages || data?.biz_data?.chat_messages || data?.chat_messages;
+  if (Array.isArray(dsMessages)) {
+    const messages = dsMessages
+      .map((m) => {
+        const role = String(m.role || '').toUpperCase() === 'USER' || m.role === 'user' ? 'user' : 'assistant';
+        const content = String(m.content || '').trim();
+        const reasoning = String(m.thinking_content || m.reasoning_content || '').trim();
+        if (!content && !reasoning) return null;
+        return reasoning ? { role, content, reasoning } : { role, content };
+      })
+      .filter(Boolean);
+    if (messages.length) {
+      const title = data?.data?.biz_data?.chat_session?.title || data?.title || fallbackTitle || 'DeepSeek 导入对话';
+      return {
+        title: String(title).slice(0, 60),
+        messages,
+        createdAt: new Date().toISOString(),
+        source: 'deepseek',
+      };
+    }
+  }
+
+  // Case C: Array of chats or single { title, messages }
+  if (Array.isArray(data?.messages)) {
+    const messages = data.messages
+      .filter((m) => m && ['user', 'assistant'].includes(m.role) && m.content)
+      .map((m) => ({
+        role: m.role,
+        content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content),
+        ...(m.reasoning ? { reasoning: String(m.reasoning) } : {}),
+      }));
+    if (messages.length) {
+      return {
+        title: String(data.title || fallbackTitle || '导入的对话').slice(0, 60),
+        messages,
+        createdAt: data.createdAt || new Date().toISOString(),
+        source: 'json',
+      };
+    }
+  }
+
+  return null;
+}
+
+export async function fetchSharedConversationUrl(rawUrl, proxyBase = '') {
+  let url;
+  try {
+    url = new URL(String(rawUrl || '').trim());
+  } catch {
+    throw new Error('请输入有效的分享链接');
+  }
+  if (!['https:', 'http:'].includes(url.protocol)) throw new Error('仅支持 http/https 链接');
+  const isChatGPT = /(?:chatgpt|chat\.openai)\.com$/i.test(url.hostname);
+  const isDeepSeek = /deepseek\.com$/i.test(url.hostname);
+
+  const target = proxyBase
+    ? `${proxyBase.replace(/\/+$/, '')}${proxyBase.includes('?') ? '' : ''}${encodeURIComponent(url.href)}`
+    : url.href;
+
+  const response = await fetch(target, {
+    signal: AbortSignal.timeout(15000),
+    referrerPolicy: 'no-referrer',
+  });
+  if (!response.ok) throw new Error(`拉取失败 (HTTP ${response.status})`);
+  const bodyText = await response.text();
+  const label = isChatGPT ? 'ChatGPT 分享对话' : isDeepSeek ? 'DeepSeek 分享对话' : '分享对话';
+  return parseSharedConversationText(bodyText, label);
+}
+
+/* ============================================================================
+ * 8. 联网搜索辅助（支持自定义 Search API / Tavily / Serper / SearXNG）
+ * ============================================================================ */
+
+export async function performWebSearch(query, { apiUrl = '', apiKey = '', provider = 'auto' } = {}, signal) {
+  const q = String(query || '').trim();
+  if (!q) return [];
+  const endpoint = String(apiUrl || '').trim();
+  if (!endpoint) {
+    throw new Error('尚未配置联网搜索 API 地址，请在「设置 → 智能增强」中填写 Tavily / Serper / SearXNG 接口。');
+  }
+  const url = endpoint.toLowerCase();
+  const headers = { 'Content-Type': 'application/json' };
+  let res;
+
+  if (provider === 'tavily' || url.includes('tavily.com')) {
+    res = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ api_key: apiKey, query: q, search_depth: 'basic', max_results: 5 }),
+      signal,
+    });
+    if (!res.ok) throw new Error(`搜索请求失败 (${res.status})`);
+    const data = await res.json();
+    return (data.results || []).slice(0, 5).map((r) => ({
+      title: r.title || r.url,
+      url: r.url,
+      snippet: (r.content || '').slice(0, 260),
+    }));
+  }
+
+  if (provider === 'serper' || url.includes('serper.dev')) {
+    if (apiKey) headers['X-API-KEY'] = apiKey;
+    res = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ q, num: 5 }),
+      signal,
+    });
+    if (!res.ok) throw new Error(`搜索请求失败 (${res.status})`);
+    const data = await res.json();
+    return (data.organic || []).slice(0, 5).map((r) => ({
+      title: r.title || r.link,
+      url: r.link,
+      snippet: (r.snippet || '').slice(0, 260),
+    }));
+  }
+
+  // SearXNG / generic GET ?q=...&format=json
+  const target = new URL(endpoint);
+  if (!target.searchParams.has('q')) target.searchParams.set('q', q);
+  if (!target.searchParams.has('format')) target.searchParams.set('format', 'json');
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+  res = await fetch(target.href, { headers, signal });
+  if (!res.ok) throw new Error(`搜索请求失败 (${res.status})`);
+  const data = await res.json();
+  const list = data.results || data.organic || data.items || [];
+  return list.slice(0, 5).map((r) => ({
+    title: r.title || r.url || r.link,
+    url: r.url || r.link || '',
+    snippet: (r.content || r.snippet || r.description || '').slice(0, 260),
+  }));
+}
