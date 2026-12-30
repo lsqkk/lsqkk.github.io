@@ -29,6 +29,7 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
       if (body.messages[0]?.content.includes('独立旁问')) {
         assert(!body.tools);
         assert(body.messages[1].content.includes('success-7'));
+        assert(!body.messages[1].content.includes('导出 CSV'));
         sideCalls++;
         return route.fulfill({json:{choices:[{message:{role:'assistant',content:'side-answer-'+sideCalls},finish_reason:'stop'}]}});
       }
@@ -121,6 +122,9 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
       const last=page.locator('#chat-history .bot-msg .markdown-content').last();
       await last.evaluate(el=>{
         const range=document.createRange();
+        const control=document.createElement('button');
+        control.textContent='导出 CSV';
+        el.prepend(control);
         range.selectNodeContents(el);
         window.getSelection().removeAllRanges();
         window.getSelection().addRange(range);

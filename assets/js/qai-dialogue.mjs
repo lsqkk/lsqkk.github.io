@@ -15,6 +15,14 @@ function action(parent,label,fn,cls) {
   return b;
 }
 
+// Keep cell and paragraph boundaries without copying controls injected by the renderer.
+function quoteText(fragment) {
+  fragment.querySelectorAll('button,.qai-widget-toolbar,.code-header,.qai-table-tools,.qai-widget-source,iframe,script,style').forEach(el=>el.remove());
+  fragment.querySelectorAll('td,th').forEach(el=>el.after('\t'));
+  fragment.querySelectorAll('p,li,br,pre,tr,h1,h2,h3,h4,h5,h6').forEach(el=>el.after('\n'));
+  return fragment.textContent.replace(/\t\n/g,'\n').trim();
+}
+
 // Sidebar threads have their own message list. Only explicit excerpts enter the main composer.
 export function initDialogue({getThreads,saveThreads,getId,settings,usage,toast,markdown,connect}) {
   const panel=byId('side-question'), reading=byId('side-reading'), tabs=byId('side-threads');
@@ -104,7 +112,7 @@ export function initDialogue({getThreads,saveThreads,getId,settings,usage,toast,
     if (b) b.textContent=count?'旁问 '+count:'旁问';
   }
   function attach(root,bar,content) {
-    const b=action(bar,'旁问',()=>ask(root,content.innerText.trim()),'msg-btn side-trigger');
+    const b=action(bar,'旁问',()=>ask(root,quoteText(content.cloneNode(true))),'msg-btn side-trigger');
     b.title='单独追问，不打断主对话。也可以选中一段话再问。';
     badge(root,b);
   }
@@ -182,7 +190,8 @@ export function initDialogue({getThreads,saveThreads,getId,settings,usage,toast,
       const node=range.startContainer;
       const content=(node.nodeType===1?node:node.parentElement)?.closest('.bot-msg .markdown-content');
       if (!content || !history.contains(content) || !content.contains(range.endContainer)) return hide();
-      const text=sel.toString().trim();
+      if ((node.nodeType===1?node:node.parentElement)?.closest('button,.code-header,.qai-table-tools')) return hide();
+      const text=quoteText(range.cloneContents());
       if (!text) return hide();
       const rect=range.getBoundingClientRect();
       selected={root:content.closest('.bot-msg'),text};
