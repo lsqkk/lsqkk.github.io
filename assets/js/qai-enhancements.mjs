@@ -58,13 +58,21 @@ export function saveEnhanceSettings(next) {
  */
 export function buildEnhancementSystemPrompt(settings = loadEnhanceSettings()) {
   if (!settings || !settings.enabled) return '';
-  const parts = [];
-  const prefHint = settings.visualPreference === 'explicit'
-    ? '仅在用户明确要求时使用可视化组件'
+  const triggerLine = settings.visualPreference === 'explicit'
+    ? '触发策略：仅在用户明确要求交互界面、可视化图表、模拟器或小工具时生成交互组件。'
     : settings.visualPreference === 'frequent'
-      ? '积极使用交互组件增强理解'
-      : '按需使用交互组件';
-  parts.push(`【富呈现能力已启用（${prefHint}）】支持：\`\`\`dsui 交互微应用（支持 window.dsui.sendPayload 结构化回传）、\`\`\`dsui-image 维基配图、\`\`\`dsui-reference 推荐卡片、\`\`\`dsui-weather 实时天气卡、GitHub Alert (> [!NOTE]) 与 ::: theorem 学术块。首次使用或需精确语法时，先调用 load_skill("dsui-visuals") 读取协议。`);
+      ? '触发策略：对有实质内容的趋势、对比、计算、规划、教学演示或参数调节，积极优先生成交互组件增强理解。'
+      : '触发策略：当用户明确要求，或回答涉及数据可视化、计算/换算、规划、对比、表单、模拟、教学演示、小游戏且交互界面能显著提升理解或决策时，主动生成交互组件；简单问答或用户要求纯文字/看源码时直接用普通文本或普通代码块。';
+
+  const parts = [
+    `【智能可视化与富呈现能力已启用】`,
+    triggerLine,
+    `1. 交互微应用：必须使用 \`\`\`dsui 代码块（禁止写成 html，否则只显示源码无法交互），输出完整自包含 HTML（内联 CSS/JS，无外链/CDN/网络请求/localStorage）。初次渲染即展示有效结果、高度自适应（避免 100vh）、body 背景透明无大外框阴影，在 :root 定义 --fg/--muted/--border/--accent 并在 :root[data-ds-theme="dark"] 适配深色。需要回传用户操作结果时调用 window.dsui.sendPayload({ type, summary, data }) 或 window.dsui.sendMessage(text)。`,
+    `2. 维基配图：介绍人物、地标、文物、动植物、科学结构或背景设施时，可用 \`\`\`dsui-image 围栏写一行 JSON（如 {"query":"red panda","count":3}，简洁英文公开关键词）；若已有可靠图片直链直接用 Markdown 图片。`,
+    `3. 实时天气卡：查询实况或预报时用 \`\`\`dsui-weather 围栏写 JSON（如 {"city":"北京","days":5}）；若需基于真实气温给建议，先调用 get_weather 工具。`,
+    `4. 地点/行程卡与推荐卡片：地点分布用 \`\`\`dsui-map（如 {"city":"西安","places":["碑林博物馆","钟楼"]}）；推荐书籍/工具/主页用 \`\`\`dsui-reference（已知网址写 {"title","url","description","category"}，未知网址写 {"query","category"}，每次最多 3 张）。`,
+    `5. 学术块与图示：提示块用 > [!NOTE|TIP|IMPORTANT|WARNING|CAUTION]；定理/定义/证明用 ::: theorem 标题 ... :::；UML 图用 \`\`\`plantuml。首次编写复杂交互组件前可调用 load_skill("dsui-visuals") 查看完整规范并用 preview_dsui 校验。`,
+  ];
   if (settings.customProtocol && settings.customProtocol.trim()) {
     parts.push(`【附加呈现偏好】\n${settings.customProtocol.trim()}`);
   }

@@ -515,12 +515,6 @@ function setupEventListeners() {
   // 标题双击重命名
   byId('chat-title').ondblclick = startRenameChat;
 
-  // 无限上下文开关
-  byId('infinite-context-toggle').onchange = function () {
-    const grp = byId('context-window-input')?.closest('.input-group');
-    if (grp) grp.style.display = this.checked ? 'none' : 'block';
-  };
-
   // 气泡模式即时切换
   byId('bubble-mode-toggle').onchange = function () {
     applyBubbleMode(this.checked);
@@ -614,10 +608,24 @@ function setupWorkbench() {
 function initMobileSidebar() {
   const sidebar = byId('sidebar');
   const chatContainer = byId('chat-container');
-  if (window.innerWidth <= 768) setSidebarCollapsed(true);
+  const NARROW_BP = 960;
+  let lastNarrow = window.innerWidth <= NARROW_BP;
+  if (lastNarrow) setSidebarCollapsed(true);
+
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const nowNarrow = window.innerWidth <= NARROW_BP;
+      if (nowNarrow !== lastNarrow) {
+        lastNarrow = nowNarrow;
+        setSidebarCollapsed(nowNarrow);
+      }
+    }, 80);
+  }, { passive: true });
 
   chatContainer.addEventListener('click', (e) => {
-    if (window.innerWidth <= 768 && !sidebar.classList.contains('collapsed')) {
+    if (window.innerWidth <= NARROW_BP && !sidebar.classList.contains('collapsed')) {
       if (!sidebar.contains(e.target) && !byId('sidebar-toggle').contains(e.target)) {
         setSidebarCollapsed(true);
       }
@@ -5208,6 +5216,7 @@ async function showWork(experiment) {
   if (artifactPanel) artifactPanel.hidden = true;
   const sourcesPanel = byId('sources-panel');
   if (sourcesPanel) sourcesPanel.hidden = true;
+  if (window.innerWidth <= 1200) setSidebarCollapsed(true);
   const {renderWork} = await import('/assets/js/qai-work-panel.mjs');
   const work = await activeWorkspace();
   renderWork(byId('work-panel'), work, {

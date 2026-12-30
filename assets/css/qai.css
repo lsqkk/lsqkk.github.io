@@ -155,6 +155,19 @@ body.qai-body ::-webkit-scrollbar-thumb:hover { background: var(--qai-text-3); }
   transition: margin-left 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
   z-index: 40;
   user-select: none;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+#sidebar *,
+#sidebar .sidebar-scroll-area {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+#sidebar::-webkit-scrollbar,
+#sidebar ::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 #sidebar.collapsed {
   margin-left: -268px;

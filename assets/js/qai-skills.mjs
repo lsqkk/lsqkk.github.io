@@ -75,18 +75,33 @@ export const BUILTIN_AGENT_SKILLS = Object.freeze([
   {
     id: 'dsui-visuals',
     name: '交互组件、配图与天气卡片',
-    summary: '编写自包含交互微应用、结构化回传参数，以及维基配图、天气卡片与学术块',
-    content: `# 技能：交互组件与富卡片呈现协议 (dsui-visuals)
+    summary: '编写自包含交互微应用、结构化回传参数，以及维基配图、天气卡片、地图与学术块',
+    content: `# 技能：交互组件与富卡片呈现协议
 
-1. **交互微应用 (\`\`\`dsui)**：
-   - 代码块语言必须写 \`dsui\`（不要写 \`html\`），输出完整自包含 HTML（内联 CSS/JS，禁止外链 CDN/网络请求/localStorage，图片仅用 SVG/data URI/emoji）。
-   - 根节点/body 背景透明、不套大外框阴影；在 \`:root\` 定义 \`--fg/--muted/--border/--accent\` 并在 \`:root[data-ds-theme="dark"]\` 适配深色。
-   - **结构化回传（推荐）**：调用 \`window.dsui.sendPayload({ type: 'params_update', summary: '利率 8%, 36 期', data: { rate: 0.08, terms: 36 } })\` 回传结构化 JSON。
-   - **交付前校验**：复杂组件先调用 \`preview_dsui(code)\` 检查内联 JS 语法、外链禁用与深色变量适配。
-2. **维基配图 (\`\`\`dsui-image)**：\`{"query":"red panda","count":2}\`（英文简洁公开关键词，count 1~4）。
-3. **天气卡片 (\`\`\`dsui-weather)**：\`{"city":"北京","days":5}\`。需要基于真实数值给穿衣/出行建议时，**先调用 \`get_weather\` 工具拿真实数据**，再配合卡片展示。
-4. **推荐卡片 (\`\`\`dsui-reference)**：已知 HTTPS URL 写 \`{"title":"...","url":"https://...","description":"...","category":"homepage"}\`；不确定 URL 写 \`{"query":"...","category":"book"}\`。
-5. **结构化排版**：提示块 \`> [!NOTE|TIP|IMPORTANT|WARNING|CAUTION]\`；学术块 \`::: theorem 标题 ... :::\`。`,
+## 一、何时使用交互微应用（\`\`\`dsui）
+当回答涉及以下场景，且可交互界面能显著帮助理解、计算或决策时，先给一句简短说明，再输出 \`\`\`dsui 代码块（**禁止写成 html**，写成 html 客户端只会显示源码）：
+- 数据可视化（趋势图、对比柱状/雷达/散点图、分布直方图、SVG 示意图）
+- 计算器与换算（房贷/复利/税务/物理/单位/配比实时滑块计算）
+- 规划与对比（行程/预算/方案权重打分/多维度参数对比表）
+- 交互教学演示与模拟（算法步骤演进、物理/数学动态模拟、电路/信号波形、小游戏）
+- 用户要求纯文字或「看源码」时，尊重需求，使用普通文本或普通代码块。
+
+## 二、交互组件编写规范
+1. **完整自包含**：单个代码块包含完整 HTML（内联 CSS 与 JS）；严禁任何外链 CDN、脚本、样式或网络请求；图片仅用 SVG、data URI 或基础几何图形；不使用 \`localStorage\` / \`sessionStorage\`，状态保存在内存中。
+2. **首屏即有效**：初次渲染就展示有意义的默认数据与结果，不要留空等待输入；明确标注示例数据与假设，妥善处理空值与非法输入，控件支持键盘操作。
+3. **无痕融入对话画布**：根节点与 \`body\` 背景保持透明（不要设大背景色），不要把整块内容再包一层带阴影的大外框/卡片；只给内部按钮、滑块、图表等元素加必要样式；避免 \`100vh\` 或写死超大高度，让内容自然撑开（宿主会自动同步高度）。
+4. **深浅色主题同步**：在 \`:root\` 定义 \`--fg\`、\`--muted\`、\`--border\`、\`--accent\` 变量，并在 \`:root[data-ds-theme="dark"]\` 下覆盖深色配色（宿主会在 \`<html>\` 上实时同步 \`data-ds-theme\`，并触发 \`window.dsui.onThemeChange(cb)\`）。
+5. **结构化回传**：需要把用户在组件里的选择/参数发回继续对话时，提供明确标注动作含义的按钮，在点击回调中调用：
+   - \`window.dsui.sendPayload({ type: 'params_update', summary: '利率 8%, 36 期', data: { rate: 0.08, terms: 36 } })\`（推荐）
+   - 或 \`window.dsui.sendMessage('用户选择、数值和单位组成的清晰消息')\`
+6. **拆分与自检**：优先一个组件；仅当各部分相互独立且无共享状态时才拆成多个块。复杂组件交付前可先调用 \`preview_dsui(code)\` 检查内联 JS 语法、外链禁用与深色变量适配。
+
+## 三、富卡片与结构化排版
+- **维基配图（\`\`\`dsui-image）**：介绍公众人物、地标建筑、历史文物、动植物辨识、科学结构或背景设施时，在相关段落间输出一行 JSON，例如 \`{"query":"red panda","count":3}\`（简洁英文公开关键词，count 1~6）。不要写「如下图」「我找到了」或承诺图片数量，正文在无图时也应完整自然。若已有可靠 HTTPS 图片直链，直接用 Markdown 图片 \`![说明](URL)\`。
+- **实时天气卡（\`\`\`dsui-weather）**：\`{"city":"北京","days":5}\`（1~7 天，指定某天可用 \`"date":"YYYY-MM-DD"\`）。若正文需基于真实气温/降雨给穿衣或出行建议，**先调用 \`get_weather\` 工具获取实测数值**，再配合卡片展示。
+- **地点与行程（\`\`\`dsui-map）**：\`{"city":"西安","places":["碑林博物馆","钟楼","大雁塔"]}\`（最多 8 个有序公开地标；跨城市时省略 \`city\` 并在每个地名里带上城市）。
+- **推荐与引用卡片（\`\`\`dsui-reference）**：每次最多 3 张，每块一个 JSON 对象。已知可靠 HTTPS 网址写 \`{"title":"Leaflet","url":"https://leafletjs.com/","description":"文档与示例","category":"homepage"}\`；不确定网址写 \`{"query":"三体 刘慈欣","category":"book"}\`（禁止猜测网址）。类别支持 \`encyclopedia\` / \`book\` / \`answer\` / \`homepage\` / \`article\` / \`resource\`。
+- **提示块、学术块与 UML**：提示块用 \`> [!NOTE|TIP|IMPORTANT|WARNING|CAUTION]\`；学术环境用 \`::: theorem 标题\` 开始、单独一行 \`:::\` 结束（支持 \`theorem/lemma/definition/proof/proposition/corollary\`）；UML 用 \`\`\`plantuml 围栏。`,
   },
   {
     id: 'batch-jobs',
