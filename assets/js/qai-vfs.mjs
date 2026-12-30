@@ -360,6 +360,10 @@ export function validateFileContent(file, { checks = 'format', sourceFile = null
     return { valid: false, ok: false, score: 0, format, chars: 0, lines: 0, issues };
   }
 
+  if (content.length >= 256 && !file.dataUrl && content.trim().split(content.trim().charAt(0)).length > content.length * .98) {
+    issues.push({severity:'error',level:'error',rule:'placeholder',line:1,message:'内容几乎全为同一字符',fix_hint:'检查是否误交了探测用占位文件'});
+  }
+
   // 二进制完整性校验（Magic Number & MIME 一致性）
   const ext = (String(file?.filename || '').split('.').pop() || '').toLowerCase();
   const isBinFile = file?.kind === 'binary' || file?.kind === 'image' || ['zip', 'xlsx', 'docx', 'pptx', 'pdf', 'image', 'binary'].includes(format);

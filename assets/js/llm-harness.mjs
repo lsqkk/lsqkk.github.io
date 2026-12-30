@@ -157,6 +157,7 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
             return null;
         }
     };
+    const costs=new Map();
     const buildHarnessTelemetry = (round) => {
         const contextPct = estimateContextPct();
         const tight = callsLeft <= 4 || round + 2 >= maxToolRounds || (contextPct !== null && contextPct >= 80);
@@ -165,6 +166,7 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
             calls_left: callsLeft,
             ...(contextPct !== null ? { context_pct: contextPct } : {}),
             ...(totalUsage?.total_tokens ? { tokens_used: totalUsage.total_tokens } : {}),
+            ...(costs.size?{top_tools:[...costs.values()].sort((a,b)=>b.ms-a.ms).slice(0,5)}:{}),
             tool_ok: `${toolStats.ok}/${toolStats.total}`,
             ...(toolStats.error ? { tool_errors: toolStats.error } : {}),
             ...(tight ? { warning: '预算偏紧，请尽快收尾并输出最终回答。' } : {}),
@@ -225,6 +227,10 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
         try {
             const { result, detail, receipt } = await tool.run(args);
             const durationMs = Math.round(performance.now() - t0);
+            const cost=costs.get(name)||{name,ms:0,result_tokens:0};
+            cost.ms+=durationMs;
+            cost.result_tokens+=result?.meta?.estimated_tokens??Math.ceil((JSON.stringify(result)||'').length/3);
+            costs.set(name,cost);
             const failed = Boolean(result && typeof result === 'object' && (result.ok === false || (result.error && !result.meta?.degraded)));
             const degraded = Boolean(result?.meta?.degraded);
             const state = failed ? 'error' : degraded ? 'degraded' : 'done';

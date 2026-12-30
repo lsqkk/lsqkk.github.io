@@ -38,6 +38,7 @@ export const BUILTIN_AGENT_SKILLS = Object.freeze([
     summary: '使用 run_code 在 JS / Python(Pyodide) 沙箱中共享同一工作区文件、读写二进制、用 micropip 装文档库并绘制中文图表',
     content: `# 技能：统一跨语言代码沙箱与数据分析 (data-sandbox)
 
+探索用 artifacts:"none"，生成文件用 "explicit" 并 outputFile/output_file。能力清单 .capabilities.json 可读。JS 支持 fs.readdirSync(".")、fs.appendFileSync、fs.rm（仅本次写入）。重要标量可用不同语言对同一输入分别输出单个数字，再 cross_check。
 直接读取工作区输入，避免把数据写死在代码里，stdout 输出主要指标，方便用户在工作区换数据复算。Python 可 import sqlite3，JS 也支持 fs.readFileSync 和 fs.writeFileSync。沙箱无网，需要网页先 fetch_url 落盘。
 1. **统一工作区文件系统（JS ↔ Python 双向互通）**：
    - 调用 \`run_code\` 时，当前工作区的文本与二进制文件会自动同步挂载到 JS \`fs\` 与 Python \`/work\`，无需手动重复搬运（也可通过 \`files: [file_id]\` 指定优先挂载）。
@@ -130,13 +131,50 @@ export const BUILTIN_AGENT_SKILLS = Object.freeze([
  * 轻量级技能路由提示（零额外模型开销）：
  * 根据用户当前问题与附件类型，匹配最相关的 1~2 项技能，降低模型遗漏重文档/可视化/沙箱技能的摩擦。
  */
+// Data only. Custom manuals can include a fenced qai-eval JSON block.
+const playbooks={
+  'field-work':['盲测','现场实验','只需理论分析','field_experiment','说明样本量与局限'],
+  'doc-workflow':['生成报告','修改文件','只需口头解释','list_files → generate_document → validate_artifact','校验通过并核对关键数字'],
+  'data-sandbox':['统计','绘图','只需解释术语','list_files → run_code','先用 artifacts:none 探索，核对输出再 explicit 导出'],
+  'web-research':['调研','核验','只需润色','fetch_url → cite_evidence → validate_artifact','有原文再绑定，检查未覆盖数字'],
+  'site-workbench':['本站','阅读台','只读外站','site_query_catalog → site_read_post','核对站内路径'],
+  'dsui-visuals':['交互','可视化','只需纯文本','preview_dsui → render_preview','修复语法、主题及窄屏溢出'],
+  'batch-jobs':['长任务','多步骤','单步问答','job_submit → job_status','核对检查点，勿声称后台执行'],
+  'ui-from-image':['截图还原','提取表格','无参考图','inspect_image → preview_dsui','对照原图核对布局与数值'],
+};
+function contract(skill) {
+  if(skill.source==='builtin') {
+    const [a,b,avoid,chain,gate]=playbooks[skill.id];
+    return {use:[a,b],avoid:[avoid],toolchain:chain.split(' → '),gates:[gate],
+      evals:[a,b,avoid].map((input,i)=>({input,expected:i<2,image:skill.id==='ui-from-image'}))};
+  }
+  try { return JSON.parse(skill.content.split('\x60\x60\x60qai-eval')[1].split('\x60\x60\x60')[0])||{}; }
+  catch { return {}; }
+}
+
+export function checkSkill(skill,userSkills=[]) {
+  const spec=contract(skill), issues=[];
+  for(const k of ['use','avoid','toolchain','gates']) {
+    if(!Array.isArray(spec[k])||!spec[k].length||!spec[k].every(s=>typeof s==='string'&&s.trim())) issues.push('补充 '+k+' 字符串数组');
+  }
+  const cases=(Array.isArray(spec.evals)?spec.evals:[]).slice(0,20);
+  if(cases.length<3||!cases.some(c=>c?.expected===false)||!cases.some(c=>c?.expected===true)) issues.push('至少三条正反路由测试');
+  const tests=cases.map(c=>{
+    const actual=matchRelevantSkills(String(c?.input||''),{userSkills,attachments:c?.image?[{type:'image/png'}]:[]}).some(s=>s.id===skill.id);
+    return {input:c?.input,expected:c?.expected,actual,pass:!!c?.input&&actual===c.expected};
+  });
+  const failed=tests.filter(t=>!t.pass).length;
+  if(failed) issues.push('修正误触发或漏触发');
+  return {score:Math.max(0,100-20*issues.length),passed:!issues.length,fix_hint:issues,tests};
+}
+
 export function matchRelevantSkills(userPrompt = '', { userSkills = [], attachments = [], mode = 'work' } = {}) {
   const text = String(userPrompt || '').toLowerCase();
   const matched = [];
   const pushIf = (id) => {
     if (matched.some((s) => s.id === id)) return;
     const hit = BUILTIN_AGENT_SKILLS.find((s) => s.id === id);
-    if (hit) matched.push({ id: hit.id, name: hit.name });
+    if (hit) matched.push({ id: hit.id, name: hit.name, reason:'内置规则' });
   };
   const hasImage = attachments.some((a) => String(a?.type || '').startsWith('image/'));
   const hasDoc = attachments.some((a) => /\.(pdf|docx?|xlsx?|pptx?|csv|json|zip)$/i.test(a?.name || ''));
@@ -150,14 +188,20 @@ export function matchRelevantSkills(userPrompt = '', { userSkills = [], attachme
   if (mode === 'work' && /(分批|多步骤|长任务|检查点|dag|批处理)/i.test(text)) pushIf('batch-jobs');
   if (mode === 'work' && /(盲测|盲选|扫码|现场实验|本机分类|隐私文本)/i.test(text)) pushIf('field-work');
 
-  for (const s of (userSkills || [])) {
-    if (matched.length >= 2) break;
-    const kw = String(s.trigger || s.name || '').toLowerCase().trim();
-    if (kw && kw.length >= 2 && text.includes(kw)) {
-      matched.push({ id: s.id || s.name, name: s.name });
-    }
+  for (const s of getAllAvailableSkills(userSkills).filter(x=>x.source==='user')) {
+    const kw=String(s.id||'').toLowerCase();
+    const spec=contract(s);
+    const hits=items=>Array.isArray(items)&&items.some(w=>typeof w==='string'&&w.trim()&&text.includes(w.toLowerCase()));
+    const explicit=kw && text.split(/\s+/).includes('/'+kw);
+    if (!explicit && (hits(spec.avoid)||(!hits(spec.use)&&!(kw.length>=2&&text.includes(kw))&&!text.includes(s.name.toLowerCase())))) continue;
+    const item={id:s.id,name:s.name,reason:explicit?'指定指令':'技能关键词'};
+    if(explicit) matched.unshift(item);
+    else matched.push(item);
   }
-  return matched.slice(0, 2);
+  // Gather inputs before computing, then produce the final document.
+  const rank=s=>s.reason==='指定指令'?0:s.id==='web-research'?1:s.id==='doc-workflow'?4:s.reason==='技能关键词'?2:3;
+  matched.sort((a,b)=>rank(a)-rank(b));
+  return matched.slice(0, 3);
 }
 
 /**
@@ -345,7 +389,7 @@ export function getAllAvailableSkills(userSkills = []) {
     name: s.name,
     summary: s.summary,
     source: 'builtin',
-    content: s.content,
+    content: s.content+'\n工作流与验收 '+JSON.stringify(contract({...s,source:'builtin'})),
   }));
   const custom = (Array.isArray(userSkills) ? userSkills : [])
     .filter((s) => s && s.name && s.prompt)

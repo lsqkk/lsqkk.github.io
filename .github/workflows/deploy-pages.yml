@@ -39,6 +39,7 @@ jobs:
           npm run check:syntax
           npm run check:docs
           npm run test:oj
+          node --test tests/qai-agent.test.mjs tests/qai-workbench.test.mjs
 
       - name: Build
         run: npm run build

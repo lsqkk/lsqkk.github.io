@@ -1026,9 +1026,11 @@ const settingsTabs: TabGroup = {
                 </div>
               </div>
               <textarea id="skill-prompt-input" rows="10" placeholder="输入行为准则、工作流与输出格式（支持 Markdown）…"></textarea>
+              <output id="skill-check-output" class="work-muted" aria-live="polite"></output>
               <div id="skill-prompt-preview" class="skill-prompt-preview markdown-content" hidden></div>
             </div>
             <div class="templates-editor-actions">
+              <button id="test-skill-btn" class="secondary-btn" type="button">检查路由</button>
               <button id="save-skill-btn" class="primary-btn" type="button">保存技能</button>
               <button id="export-skill-btn" class="secondary-btn" type="button">导出 SKILL.md</button>
               <button id="delete-skill-btn" class="danger-btn" type="button">删除</button>

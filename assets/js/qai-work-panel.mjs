@@ -1,3 +1,4 @@
+import {checkpoint,restore,review,manifest} from './qai-review.mjs';
 import {auditQuote,searchFiles} from './qai-workspace.mjs';
 import {executeInBrowserSandbox} from './qai-sandbox.mjs';
 import {sandboxSummary} from './qai-tools.mjs';
@@ -33,11 +34,20 @@ function diff(parent,before,after) {
   }
   node(parent,'pre',rows.join('\n') || '预览范围内没有文本变化');
 }
-function replay(parent,recipe,vfs) {
+function replay(parent,recipe,vfs,opts) {
   const card=node(parent,'details');
   node(card,'summary',recipe.language.toUpperCase()+' · '+new Date(recipe.at).toLocaleString()+' · '+recipe.inputs.length+' 份输入');
   node(card,'p','检查代码后运行。默认使用原版输入，替换文件仅用于本次沙箱，不写回工作区。Python 首次运行需下载依赖。');
   node(card,'pre',recipe.code);
+  if(!opts.busy && opts.createSkill) action(card,'存为技能草稿',()=>{
+    const trigger='replay-'+recipe.at.toString(36);
+    const label='复用分析 '+trigger.slice(-5);
+    const spec={use:[label],avoid:['仅解释'],toolchain:['list_files','run_code'],gates:['先核对输入结构，再对比结果'],
+      evals:[{input:'/'+trigger,expected:true},{input:label,expected:true},{input:'仅解释'+label,expected:false}]};
+    opts.createSkill({name:label,trigger,description:'使用新文件重复这次计算',
+      prompt:['检查新输入的文件名和列名，根据当前数据调整下方代码。先在探索模式运行，核对后再交付。','依赖 '+JSON.stringify(recipe.packages),
+        '\x60\x60\x60'+recipe.language,recipe.code,'\x60\x60\x60','\x60\x60\x60qai-eval',JSON.stringify(spec,null,2),'\x60\x60\x60'].join('\n')});
+  });
   const bindings=recipe.inputs.map(f=>{
     const label=node(card,'label',f.name+' v'+f.version);
     const picker=node(label,'input');
@@ -105,6 +115,24 @@ export function renderWork(root,work,opts) {
   });
   if (!topActions.children.length) topActions.remove();
 
+  if(!opts.busy) {
+    const clip=node(root,'details',null,'work-card work-clip');
+    node(clip,'summary','摘录网页选段');
+    node(clip,'p','粘贴你在网页上看到的原文。只保存你选择的内容，分析时模型可读取。','work-muted');
+    const url=node(clip,'input');
+    url.type='url'; url.placeholder='来源网址 https://…';
+    const text=node(clip,'textarea');
+    text.placeholder='粘贴原文，去掉个人信息和凭证';
+    text.rows=4;
+    action(clip,'保存到证据',async()=>{
+      const link=new URL(url.value);
+      if(!/^https?:$/.test(link.protocol)||link.username||link.password||!text.value.trim()) throw Error('请填写公开网址和原文');
+      link.hash=''; link.search='';
+      const {file}=vfs.upsert({filename:'摘录-'+Date.now()+'.txt',source:'clip',content:text.value});
+      work.record('ledger',{type:'clip',url:link.href,title:link.hostname+' · 手动摘录',file_id:file.id,version:file.version,at:Date.now()});
+      await work.commit(); refresh();
+    });
+  }
   const nav=node(root,'div',null,'work-tabs');
   const panel=node(root,'div',null,'work-body');
 
@@ -155,7 +183,28 @@ export function renderWork(root,work,opts) {
     }
   }
   function ledger() {
-    if (!state.ledger.length) {
+    for(const meta of vfs.list().filter(f=>['md','txt','word'].includes(f.format)&&!['clip','web','upload'].includes(f.source))) {
+      const f=vfs.get(meta.file_id);
+      const audit=review(f,state.ledger.filter(q=>q.report===f.id).map(q=>auditQuote(vfs,q)));
+      if(!audit.total) continue;
+      const card=node(panel,'article',null,'work-card work-audit');
+      node(card,'strong',f.filename);
+      node(card,'p','数字已绑定 '+audit.covered+' / '+audit.total+' · 仅检查逐字匹配','work-muted');
+      const meter=node(card,'progress');
+      meter.max=audit.total; meter.value=audit.covered;
+      meter.setAttribute('aria-label','数字引文覆盖');
+      for(const group of audit.possible_conflicts) {
+        node(card,'p','相似表述的数字不同，请核对时间与口径','work-status-err');
+        for(const item of group) node(card,'p',(vfs.get(item.source)?.filename||item.source)+' · '+item.claim,'work-muted');
+      }
+      if(audit.missing) {
+        const list=node(card,'details');
+        node(list,'summary',audit.missing+' 处待核对');
+        for(const gap of audit.gaps) node(list,'p','L'+gap.line+' · '+gap.value+'　'+gap.context,'work-muted');
+        if(!opts.busy) action(card,'请助手逐项核实',()=>opts.resume('先 validate_artifact 检查报告 '+f.id+' 的 coverage.gaps。逐项核对来源，原文支持的用 cite_evidence 绑定，推算值列公式，缺证据的标明。'));
+      }
+    }
+    if (!state.ledger.length && !panel.children.length) {
       node(panel,'p','暂无引文绑定与网页来源记录。','work-empty');
       return;
     }
@@ -186,9 +235,45 @@ export function renderWork(root,work,opts) {
       node(panel,'p','暂无可复算记录。通过代码沙箱分析文件后，可在此替换数据重新运行。','work-empty');
       return;
     }
-    for(const recipe of state.recipes) replay(panel,recipe,vfs);
+    for(const recipe of state.recipes) replay(panel,recipe,vfs,opts);
   }
-  const tabs=[['文件',files,vfs.list().length],['证据',ledger,state.ledger.length],['复算',recipes,state.recipes.length]];
+  function history() {
+    const box=node(panel,'section',null,'work-card work-audit');
+    node(box,'strong','工作区快照');
+    node(box,'p','本机保留最近 3 份文件、证据和复算记录。恢复前会自动保存当前状态。','work-muted');
+    if(!opts.busy) action(box,'保存当前状态',async()=>{
+      checkpoint(work,'手动保存'); await work.commit(); refresh(); navAfterRefresh();
+    });
+    for(const snap of state.snapshots||[]) {
+      const row=node(box,'details');
+      node(row,'summary',snap.label+' · '+Object.keys(snap.files).length+' 份 · '+new Date(snap.at).toLocaleString());
+      node(row,'p',Object.values(snap.files).map(f=>f.filename+' v'+f.version).join('、')||'空工作区','work-muted');
+      if(!opts.busy) action(row,'恢复快照',async()=>{
+        if(!confirm('将替换当前工作区的文件、证据和复算记录，聊天消息不变。继续？')) return;
+        restore(work,snap.id); await work.commit(); refresh();
+      });
+    }
+    const stats=node(panel,'section',null,'work-card work-audit');
+    node(stats,'strong','最近运行');
+    const routes=state.routes?.map(s=>s.name+'（'+s.reason+'）').join(' → ');
+    if(routes) node(stats,'p',routes,'work-muted');
+    const rounds=state.rounds||[];
+    if(rounds.length) node(stats,'p','本会话最近 '+rounds.length+' 次任务平均 '+(rounds.reduce((a,b)=>a+b,0)/rounds.length).toFixed(1)+' 轮','work-muted');
+    const sums=new Map();
+    for(const m of state.metrics||[]) {
+      const name=m.language||m.name;
+      const c=sums.get(name)||{name,ms:0,tokens:0,count:0,failed:0};
+      c.ms+=m.ms; c.tokens+=m.tokens; c.count++; if(!m.ok) c.failed++;
+      sums.set(name,c);
+    }
+    for(const c of [...sums.values()].sort((a,b)=>b.ms-a.ms).slice(0,5)) {
+      node(stats,'p',c.name+' × '+c.count+' · '+(c.ms/1000).toFixed(2)+' s · 约 '+c.tokens+' tokens'+(c.failed?' · '+c.failed+' 次失败':''),'work-muted');
+    }
+    node(stats,'p','清单含来源、引文、脚本与标准输入，分享前请检查隐私。','work-muted');
+    action(stats,'下载复算清单',()=>download('manifest.json',JSON.stringify(manifest(work),null,2)));
+  }
+  function navAfterRefresh(){root.querySelector('.work-tabs')?.lastElementChild?.click();}
+  const tabs=[['文件',files,vfs.list().length],['证据',ledger,state.ledger.length],['复算',recipes,state.recipes.length],['记录',history,state.snapshots?.length||0]];
   tabs.forEach(([label,draw,count],i)=>{
     const b=document.createElement('button');
     b.type='button';

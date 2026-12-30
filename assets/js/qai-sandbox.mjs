@@ -11,8 +11,15 @@
 const MAX_STDOUT_CHARS = 12_000;
 const MAX_STDERR_CHARS = 6_000;
 const MAX_TABLE_ROWS = 50;
-const MAX_TEXT_ARTIFACT_BYTES = 400_000;
+const MAX_TEXT_ARTIFACT_BYTES = 4_000_000;
 const MAX_BINARY_ARTIFACT_BYTES = 4 * 1024 * 1024;
+export const capabilities = Object.freeze({
+  network:'offline', cwd:'/work', text_file_limit:MAX_TEXT_ARTIFACT_BYTES,
+  binary_bytes:MAX_BINARY_ARTIFACT_BYTES, python_file_bytes:MAX_BINARY_ARTIFACT_BYTES,
+  mount_bytes:16*1024*1024, artifacts:['auto','none','explicit'],
+  fs_api:['list','stat','exists','readFile','readFileSync','readBytes','writeFile','writeFileSync','appendFileSync','readdirSync','rm','unlink'],
+  python:'Pyodide 0.26.4，按 import 或 packages 加载', dom:'html_parse',
+});
 const PYODIDE_CDN = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
 // 可跨域中文字体 OTF/TTF 源（经验证支持 CORS *，并在浏览器 CacheStorage 中持久缓存）
 const CJK_FONT_URLS = [
@@ -153,6 +160,7 @@ function buildJsWorkerSource() {
     }
 
     self.onmessage = async (event) => {
+      function publish(name,explicit){const {artifacts,paths}=event.data; return name!=='.capabilities.json' && artifacts!=='none' && (artifacts!=='explicit'||explicit||paths.includes(name))}
       const { code, stdin = '', files = {} } = event.data || {};
       const t0 = performance.now();
       const stdoutChunks = [];
@@ -211,6 +219,7 @@ function buildJsWorkerSource() {
 
       function writeVfsEntry(name, content, mimeOverride = '') {
         const key = String(name || '').replace(/^\\/+/, '').slice(0, 120);
+        if (key === '.capabilities.json') throw new Error('能力清单只读');
         if (!key) throw new Error('文件名无效');
         const ext = (key.split('.').pop() || '').toLowerCase();
         const bytes = __toBytes(content);
@@ -225,7 +234,7 @@ function buildJsWorkerSource() {
         }
         const text = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
         if (text.length > ${MAX_TEXT_ARTIFACT_BYTES}) {
-          throw new Error('写入文本文件超过单文件大小上限 (${MAX_TEXT_ARTIFACT_BYTES} 字符)');
+          throw new Error('写入文本文件超过单文件大小上限 (${MAX_TEXT_ARTIFACT_BYTES} 字符)，请拆成 '+Math.ceil(text.length/${MAX_TEXT_ARTIFACT_BYTES})+' 个文件');
         }
         const mime = __inferMime(key, mimeOverride);
         const isBin = __BIN_EXTS.has(ext) && !mime.startsWith('text/') && mime !== 'image/svg+xml';
@@ -274,12 +283,31 @@ function buildJsWorkerSource() {
 
       fs.readFileSync = fs.readFile;
       fs.writeFileSync = fs.writeFile;
-      const outputFile = (name, data, mime = '') => writeVfsEntry(name, data, mime);
+      const explicit = new Set();
+      fs.readdirSync = (dir='.') => {
+        const prefix = dir==='.' || dir==='/' ? '' : String(dir).replace(/\\/$/,'')+'/';
+        return [...new Set(fs.list().filter(n=>n.startsWith(prefix)).map(n=>n.slice(prefix.length).split('/')[0]))];
+      };
+      fs.rm = fs.unlink = fs.rmSync = fs.unlinkSync = name => {
+        if (!writtenFiles.has(name)) throw new Error('只能删除本次写入的临时文件');
+        writtenFiles.delete(name);
+        explicit.delete(name);
+        delete vfs[name];
+      };
+      fs.appendFileSync = (name,text) => {
+        if (vfs[name]?.is_binary) throw new Error('仅支持追加文本');
+        return writeVfsEntry(name,(vfs[name]?.text || '')+String(text));
+      };
+      const outputFile = (name,data,mime='') => {
+        const out=writeVfsEntry(name,data,mime);
+        explicit.add(out.filename);
+        return out;
+      };
       const outputChart = (spec) => {
         const svg = __buildSvgChart(spec);
         const slug = String(spec?.filename || spec?.title || 'chart').replace(/[^\\w\\u4e00-\\u9fa5.-]+/g, '-').slice(0, 48) || 'chart';
         const filename = slug.endsWith('.svg') ? slug : slug + '.svg';
-        writeVfsEntry(filename, svg, 'image/svg+xml');
+        outputFile(filename, svg, 'image/svg+xml');
         return { filename, mime: 'image/svg+xml', chars: svg.length };
       };
 
@@ -306,6 +334,7 @@ function buildJsWorkerSource() {
 
       const artifacts = [];
       for (const name of writtenFiles) {
+        if (!publish(name,explicit.has(name))) continue;
         const item = vfs[name];
         if (!item) continue;
         if (item.is_binary) {
@@ -419,12 +448,18 @@ function buildPythonWorkerSource() {
       return out;
     }
 
+    let boot;
     self.onmessage = async (event) => {
+      const {artifacts:policy,paths}=event.data;
       const { code, stdin = '', files = {}, packages = [] } = event.data || {};
       const t0 = performance.now();
       try {
-        importScripts('${PYODIDE_CDN}pyodide.js');
-        const pyodide = await loadPyodide({ indexURL: '${PYODIDE_CDN}' });
+        if (!boot) {
+          importScripts('${PYODIDE_CDN}pyodide.js');
+          boot = loadPyodide({ indexURL: '${PYODIDE_CDN}' });
+        }
+        const pyodide = await boot;
+        if (event.data.warm) return;
 
         // 1. 解析需要预加载的 Pyodide 内置包与 PyPI 纯 Python 白名单包
         const builtinPkgs = new Set();
@@ -509,11 +544,11 @@ function buildPythonWorkerSource() {
           if (entry && typeof entry === 'object' && entry.is_binary) {
             const u8 = __b64ToU8(entry.base64 || '');
             pyodide.FS.writeFile(full, u8);
-            initialSig.set(safeName, 'bin:' + u8.length + ':' + (u8[0] || 0) + ':' + (u8[u8.length - 1] || 0));
+            initialSig.set(safeName, u8);
           } else {
             const text = typeof entry === 'string' ? entry : String(entry?.content ?? '');
             pyodide.FS.writeFile(full, text, { encoding: 'utf8' });
-            initialSig.set(safeName, 'txt:' + text.length + ':' + text.slice(0, 32));
+            initialSig.set(safeName, text);
           }
         }
 
@@ -613,7 +648,7 @@ json.dumps({
     'stdout': _stdout.getvalue(),
     'stderr': _stderr.getvalue(),
     'tables': _tables,
-    'explicit_outputs': _explicit_outputs,
+    'explicit_outputs': _explicit_outputs, 'font': _cjk_font_name,
 })
 \`;
         const rawJson = await pyodide.runPythonAsync(wrapper);
@@ -629,22 +664,17 @@ json.dumps({
             const full = '/work/' + name;
             const stat = pyodide.FS.stat(full);
             if (!pyodide.FS.isFile(stat.mode)) continue;
-            if (stat.size > ${MAX_BINARY_ARTIFACT_BYTES}) continue;
+            if (name==='.capabilities.json' || policy==='none' || (policy==='explicit' && !Object.hasOwn(explicitOutputs,name) && !paths.includes(name))) continue;
+            if (stat.size > ${MAX_BINARY_ARTIFACT_BYTES}) { installWarnings.push(name+' 超出 4 MiB，未导出'); continue; }
 
             const ext = (name.split('.').pop() || '').toLowerCase();
             const rawBytes = pyodide.FS.readFile(full);
             const exp = explicitOutputs[name];
 
             // 判断是否修改过
-            const binSig = 'bin:' + rawBytes.length + ':' + (rawBytes[0] || 0) + ':' + (rawBytes[rawBytes.length - 1] || 0);
-            const isLikelyBin = Boolean(
-              exp?.is_binary
-              || __BIN_EXTS.has(ext)
-              || rawBytes.slice(0, 512).some((b) => b === 0)
-            );
-
-            if (isLikelyBin) {
-              if (!exp && initialSig.get(name) === binSig) continue;
+            const original = initialSig.get(name);
+            if (exp?.is_binary || __BIN_EXTS.has(ext) || rawBytes.slice(0,512).some(b=>b===0)) {
+              if (!exp && original instanceof Uint8Array && original.length===rawBytes.length && original.every((b,i)=>rawBytes[i]===b)) continue;
               const mime = exp?.mime || __MIME_BY_EXT[ext] || 'application/octet-stream';
               const dataUrl = 'data:' + mime + ';base64,' + __u8ToB64(rawBytes);
               if (/^(png|jpg|jpeg|webp|gif)$/.test(ext) || /^image\\/(png|jpeg|webp|gif)$/i.test(mime)) {
@@ -655,9 +685,10 @@ json.dumps({
               continue;
             }
 
-            if (stat.size > ${MAX_TEXT_ARTIFACT_BYTES}) continue;
+
             const content = new TextDecoder('utf-8').decode(rawBytes);
-            const txtSig = 'txt:' + content.length + ':' + content.slice(0, 32);
+            if (content.length > ${MAX_TEXT_ARTIFACT_BYTES}) { installWarnings.push(name+' 超出文本上限，未导出'); continue; }
+            const txtSig = content;
             if (!exp && initialSig.get(name) === txtSig) continue;
             const mime = exp?.mime || __MIME_BY_EXT[ext] || 'text/plain;charset=utf-8';
             artifacts.push({ filename: name, is_binary: false, mime, content });
@@ -675,7 +706,7 @@ json.dumps({
           tables: parsed.tables || [],
           artifacts,
           images,
-          cjk_font_loaded: Boolean(cjkFontPath),
+          cjk_font_loaded: Boolean(parsed.font),
           duration_ms: Math.round(performance.now() - t0),
         });
       } catch (err) {
@@ -692,12 +723,31 @@ json.dumps({
 /**
  * 在浏览器 Web Worker 中执行代码
  */
+// Only a pristine interpreter may be leased. Never reuse user globals, packages or files.
+let standby;
+function spawnWorker(source) {
+  const workerUrl = URL.createObjectURL(new Blob([source],{type:'application/javascript'}));
+  try { return new Worker(workerUrl); }
+  finally { URL.revokeObjectURL(workerUrl); }
+}
+export function warmPython() {
+  if (standby || typeof Worker==='undefined' || globalThis.navigator?.connection?.saveData) return;
+  const worker = spawnWorker(buildPythonWorkerSource());
+  standby = worker;
+  const retire = () => {
+    if (standby===worker) { worker.terminate(); standby=null; }
+  };
+  worker.onerror = worker.onmessage = retire;
+  worker.postMessage({warm:true});
+  setTimeout(retire,90000);
+}
+
 export async function executeInBrowserSandbox({
   language = 'js',
   code = '',
   stdin = '',
   files = {},
-  timeoutMs = 10000,
+  artifacts='auto', paths=[], timeoutMs,
   packages = [],
   signal,
 } = {}) {
@@ -730,10 +780,8 @@ export async function executeInBrowserSandbox({
     };
   }
 
-  const workerCode = isPython ? buildPythonWorkerSource() : buildJsWorkerSource();
-  const blob = new Blob([workerCode], { type: 'application/javascript' });
-  const workerUrl = URL.createObjectURL(blob);
-  const worker = new Worker(workerUrl);
+  const worker = isPython && standby || spawnWorker(isPython ? buildPythonWorkerSource() : buildJsWorkerSource());
+  if (worker===standby) standby=null;
 
   return new Promise((resolve) => {
     let settled = false;
@@ -741,7 +789,7 @@ export async function executeInBrowserSandbox({
       clearTimeout(timer);
       if (signal) signal.removeEventListener('abort', onAbort);
       try { worker.terminate(); } catch {}
-      try { URL.revokeObjectURL(workerUrl); } catch {}
+
     };
 
     const finish = (payload) => {
@@ -858,6 +906,6 @@ export async function executeInBrowserSandbox({
       });
     };
 
-    worker.postMessage({ code: String(code || ''), stdin: String(stdin || ''), files, packages });
+    worker.postMessage({ code: String(code || ''), stdin: String(stdin || ''), files:{...files,'.capabilities.json':{content:JSON.stringify(capabilities)}}, packages, artifacts, paths });
   });
 }
