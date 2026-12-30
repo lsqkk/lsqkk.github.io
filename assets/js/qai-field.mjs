@@ -194,21 +194,28 @@ export async function hostField(args,signal) {
   if (signal?.aborted) {modal.remove(); return null;}
   modal.oncancel=()=>finish(null);
   signal?.addEventListener('abort',()=>finish(null),{once:true});
-  el(modal,'small','Q-AI   /   现场实验');
-  el(modal,'h2',modes[args.mode]);
+  const blind=args.mode==='blind';
+  const header=el(modal,'header');
+  el(header,'h2',blind?'请朋友盲选':args.mode==='motion'?'比较振动':'比较声音');
+  button(header,'关闭',()=>finish(null));
+  el(modal,'p',blind?'写一个问题，填入两个选项。把生成的二维码或链接发给朋友，每个人看到的顺序随机。你可以在这里看票数。':
+    '填好两个位置，用同一台手机扫码，在每个位置测量约 4 秒。提交后在这里看对比。'+(args.mode==='sound'?'只比较相对强弱，不会上传录音。':'测量时把手机平放，避免手持晃动。'));
+  el(modal,'label',blind?'想让大家选什么？':'想比较什么？').htmlFor='field-question';
   const question=el(modal,'textarea');
   question.value=args.question || '';
+  question.id='field-question';question.rows=2;question.maxLength=240;
   question.ariaLabel='实验问题';
   const inputs=[0,1].map(i=>{
+    el(modal,'label',(blind?'选项 ':'位置 ')+(i+1)).htmlFor='field-option-'+i;
     const input=el(modal,'textarea');
+    input.id='field-option-'+i;input.rows=2;input.maxLength=500;
     input.ariaLabel='场景或候选 '+(i+1);
     input.value=args.options?.[i] || '';
     return input;
   });
-  el(modal,'p','只有问题与两项内容会提供给扫码者。链接有效 15 分钟，最多 32 份。请勿填写隐私，持链接者均能参加。');
-  const controls=el(modal,'div');
-  button(controls,'取消',()=>finish(null));
-  button(controls,'创建扫码入口',async()=>{
+  el(modal,'p','链接有效 15 分钟，最多接收 32 份结果。拿到链接的人都能看到上面三项，请勿填写隐私。','field-fine');
+  const controls=el(modal,'footer');
+  const create=button(controls,'生成二维码和链接',async()=>{
     if (!window.qaiQr) throw Error('二维码组件未加载，请刷新后重试');
     const plan=protocol({mode:args.mode,question:question.value,options:inputs.map(n=>n.value)});
     const secret=b64(crypto.getRandomValues(new Uint8Array(32)));
@@ -217,7 +224,7 @@ export async function hostField(args,signal) {
     if (closed) return relay('close',room);
     const url=location.origin+'/a/qai/field/#'+room.id+'.'+secret;
     modal.replaceChildren();
-    el(modal,'small','Q-AI   /   '+modes[plan.mode]);
+    el(modal,'p',blind?'请朋友扫码或打开链接。收齐后点“结束并使用数据”。':'用手机扫码，或在当前设备打开下方链接，按提示完成两次测量。');
     el(modal,'h2',plan.question);
     const qr=window.qaiQr(0,'M');
     qr.addData(url); qr.make();
@@ -267,6 +274,7 @@ export async function hostField(args,signal) {
     }
     void poll();
   });
+  create.classList.add('field-primary');
   modal.showModal();
   return promise;
 }

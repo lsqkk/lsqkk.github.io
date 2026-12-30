@@ -31,6 +31,7 @@ const settingsTabs: TabGroup = {
   <link rel="stylesheet" href="/assets/css/cursor.css">
   <link rel="stylesheet" href="/assets/css/qai.css">
   <link rel="stylesheet" href="/assets/css/qai-field.css">
+  <link rel="stylesheet" href="/assets/css/qai-dialogue.css">
   <script>
     import qrcode from 'qrcode-generator';
     Object.assign(window,{qaiQr:qrcode});
@@ -233,27 +234,14 @@ const settingsTabs: TabGroup = {
           <div class="greeting-badge">
             <img src={SITE_LOGO_URL} width="28" height="28" alt="" />
           </div>
-          <h2>今天想弄清什么？</h2>
-          <p class="greeting-sub">让手机替你测量，让朋友帮你盲选。扫码回传后，带着真实数据开聊。</p>
-          <div class="field-launch">
-            {[
-              ['blind','多人盲测','随机展示两个方案','M3 6h7v12H3z M14 6h7v12h-7z M5 12l1.5 1.5L9 10'],
-              ['sound','声音对照','比较两处声音强弱','M3 10v4m4-8v12M11 3v18m4-14v10m4-8v6m3-4v2'],
-              ['motion','振动对照','用手机记录振动','M2 12h4l3-8 5 16 3-8h5'],
-              ['teach','教我分两类','原文留在本机','M3 4h8v6H3z M13 14h8v6h-8z M16 4h5m-2.5-2.5v5M3 17h5']
-            ].map(([mode,label,desc,path])=>(
-              <button data-lab={mode} type="button">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={path}/></svg>
-                <strong>{label}</strong><small>{desc}</small>
-              </button>
-            ))}
-          </div>
+          <h2 id="greeting-title">今天要做什么？</h2>
         </div>
 
         <div id="composer-shell" class="composer-shell">
           <!-- 命令自动补全浮层 -->
           <div id="cmd-autocomplete" class="cmd-autocomplete" style="display:none"></div>
 
+          <div id="qai-steering" hidden aria-live="polite"></div>
           <!-- 附件预览条 -->
           <div id="attachment-strip" class="attachment-strip" hidden></div>
 
@@ -275,6 +263,7 @@ const settingsTabs: TabGroup = {
               <button id="template-quick-btn" class="composer-icon-btn" type="button" title="插入提示词模板">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
               </button>
+              <button type="button" id="qai-supplement" hidden title="在下一步前补充要求，已经执行的操作会保留">补充要求</button>
               <button id="stop-btn" class="composer-send-btn stop-btn" type="button" title="停止生成" style="display:none">
                 <svg viewBox="0 0 24 24" width="14" height="14"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
               </button>
@@ -286,24 +275,17 @@ const settingsTabs: TabGroup = {
         </div>
 
         <!-- 欢迎页快捷建议 -->
-        <div id="starter-chips" class="starter-chips">
-          <button type="button" class="starter-chip" data-prompt="帮我用交互式可视化组件演示傅里叶级数合成方波的过程，支持拖动滑块调整谐波阶数">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-6"/></svg>
-            <span>交互式可视化</span>
-          </button>
-          <button type="button" class="starter-chip" data-prompt="介绍一下小熊猫的习性、分布和保护现状，并附上维基配图">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
-            <span>百科图文卡片</span>
-          </button>
-          <button type="button" class="starter-chip" data-prompt="查询北京未来 5 天的天气情况，并给出穿衣和出行建议">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
-            <span>实时天气卡</span>
-          </button>
-          <button type="button" class="starter-chip" data-prompt="推荐 3 本适合入门机器学习与深度学习的经典书籍，使用推荐卡片呈现">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-            <span>精选资源推荐</span>
-          </button>
-        </div>
+        <section id="starter-chips" aria-label="对话示例">
+          <div class="starter-head">
+            <span id="starter-label">试试这些任务</span>
+            <button type="button" id="open-labs">更多工具</button>
+            <button type="button" id="rotate-starters">
+              <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 0 1 15-6l3 3m0-6v6h-6M21 13A9 9 0 0 1 6 19l-3-3m0 6v-6h6"/></svg>
+              换一组
+            </button>
+          </div>
+          <div id="starter-grid" aria-live="polite"></div>
+        </section>
 
         <p class="composer-disclaimer">AI 生成内容仅供参考 · 数据保存在本机浏览器 · Ctrl+K 打开命令面板</p>
 
@@ -319,6 +301,16 @@ const settingsTabs: TabGroup = {
         </div>
       </div>
     </main>
+
+    <aside hidden id="side-question" aria-label="旁问">
+      <header><strong>旁问</strong><button type="button" id="side-close" aria-label="关闭旁问">✕</button></header>
+      <div id="side-threads"></div>
+      <div id="side-reading"></div>
+      <form id="side-form">
+        <textarea rows="2" aria-label="旁问内容" placeholder="想问这段里的哪一点？"></textarea>
+        <div><small>只发送引用和这条旁问里的对话</small><button type="submit">提问</button></div>
+      </form>
+    </aside>
 
     <!-- ===== 右侧搜索结果抽屉面板（参考 DeepSeek C 端） ===== -->
     <aside id="sources-panel" class="artifact-panel sources-panel" hidden aria-label="联网搜索结果">
@@ -375,6 +367,10 @@ const settingsTabs: TabGroup = {
   </div>
 
   <!-- ===== 会话任务弹窗 ===== -->
+  <dialog id="lab-list" class="field-dialog" aria-labelledby="lab-heading">
+    <header><h2 id="lab-heading">更多工具</h2><form method="dialog"><button type="submit" aria-label="关闭工具列表">✕</button></form></header>
+    <div id="lab-items"></div>
+  </dialog>
   <dialog id="qai-work" aria-labelledby="work-heading">
     <header><h2 id="work-heading">会话工作区</h2><form method="dialog"><button class="qai-file-fmt-btn">关闭</button></form></header>
     <div id="work-panel"></div>

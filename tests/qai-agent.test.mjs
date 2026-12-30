@@ -566,3 +566,33 @@ test('Evidence: numeric boundaries, informational history and actual stale value
   vfs.upsert({filename:'r.md',content:'# A\n现在为 10'});
   assert.equal((await run('validate_artifact',args)).data.score,90);
 });
+
+test('Harness: a revision between two writes keeps only the completed operation',async()=>{
+  globalThis.window.QuarkLLMConfig ||= {};
+  const {tools,vfs}=workTools();
+  let update='', round=0;
+  const generate=tools.find(t=>t.definition.function.name==='generate_document');
+  const original=generate.run;
+  generate.run=async(...args)=>{
+    const output=await original(...args);
+    update='skip second file';
+    return output;
+  };
+  const result=await runHarness({
+    settings:{},extraTools:tools,body:{messages:[{role:'user',content:'write both'}]},
+    steering:{pending:()=>!!update,take:()=>{const text=update;update='';return text;}},
+    requestChat:async(_,request)=>{
+      if (++round===1) return Response.json({choices:[{finish_reason:'tool_calls',message:{
+        tool_calls:['first.txt','second.txt'].map(filename=>({
+          id:filename,type:'function',function:{name:'generate_document',arguments:JSON.stringify({filename,content:'done'})}
+        }))
+      }}]});
+      assert.equal(request.messages.filter(m=>m.role==='tool').length,2);
+      assert.match(request.messages.at(-1).content,/skip second file/);
+      return Response.json({choices:[{finish_reason:'stop',message:{content:'updated'}}]});
+    }
+  });
+  assert.equal(result.text,'updated');
+  assert.equal(vfs.get('first.txt').content,'done');
+  assert.equal(vfs.get('second.txt'),null);
+});

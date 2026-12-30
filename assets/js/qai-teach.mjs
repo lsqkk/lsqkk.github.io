@@ -73,30 +73,51 @@ export function teach(args={},signal) {
     const close=value=>{ dialog.close(); dialog.remove(); resolve(value); };
     signal?.addEventListener('abort',()=>close(null),{once:true});
     dialog.oncancel=()=>close(null);
-    add(dialog,'small','Q-AI   /   本机训练 · 不消耗 Token');
-    add(dialog,'h2','教我分两类');
-    add(dialog,'p','把文本按行放进来。点几条例子，观察哪些行跟着改变。原文不进入对话和工作区，只有点击交回汇总才会传递类别名与计数。');
-    const names=add(dialog,'div');
+    const head=add(dialog,'header');
+    add(head,'h2','批量分两类');
+    btn(head,'关闭',()=>close(null));
+    add(dialog,'p','比如把客服留言分成“退款”和“故障”。两边各挑一个例子，剩下的留言会按用词相似程度分组。');
+    const form=add(dialog,'section');
+    add(form,'h3','1. 想分成哪两类？');
+    const names=add(form,'div');
     const fields=[0,1].map(i=>{
       const f=add(names,'input');
       f.value=String(args.labels?.[i] || ['退款相关','技术故障'][i]).slice(0,30);
       f.maxLength=30; f.ariaLabel='类别 '+(i+1);
       return f;
     });
-    const input=add(dialog,'textarea');
-    input.placeholder='每行一条，支持粘贴表格中的一列';
+    add(form,'h3','2. 粘贴或导入要分的内容');
+    const input=add(form,'textarea');
+    input.placeholder='每行一条，也可以直接从表格复制一列';
+    input.ariaLabel='待分类文本';
     input.rows=5;
-    const file=add(dialog,'input');
-    file.type='file'; file.accept='.txt,.csv,.tsv';
-    const note=add(dialog,'p','最多 5000 行 / 50 万字符。用每行前 1200 字匹配词形，不能理解语义。');
+    const file=add(form,'input');
+    file.type='file'; file.accept='.txt,.csv,.tsv'; file.hidden=true;
+    const tools=add(form,'div'); tools.className='teach-import';
+    btn(tools,'导入文件',()=>file.click());
+    const count=add(tools,'span');
+    input.oninput=()=>count.textContent=input.value.split(/\r?\n/).filter(x=>x.trim()).length+' 条';
+    const info=add(form,'details');
+    add(info,'summary','文件格式与隐私');
+    add(info,'p','支持 TXT、CSV、TSV，每行按一条文本处理。最多 5000 条、共 50 万字，每条用前 1200 字做匹配。原文只在此页处理，关闭后不保留。你可以下载明细，或只将类别名和数量用于对话。');
+    const note=add(form,'div');
+    note.className='field-error'; note.setAttribute('role','alert');
     file.onchange=async()=>{
       const src=file.files[0];
       if (!src) return;
       if (src.size>2000000) {note.textContent='文件过大，请拆分';return;}
       input.value=await src.text();
+      input.oninput();
     };
-    btn(dialog,'载入示例',()=>{input.value=demo.join('\n');});
-    btn(dialog,'开始教',()=>{
+    const actions=add(form,'footer');
+    btn(actions,'用 10 条示例试试',()=>{
+      if(input.value.trim() && !confirm('用示例替换输入框里的内容？')) return;
+      fields[0].value='退款相关';fields[1].value='技术故障';
+      input.value=demo.join('\n');input.oninput();
+      begin(true);
+    });
+    btn(actions,'下一步，选例子',()=>begin(false)).className='field-primary';
+    function begin(example) {
       const rows=input.value.split(/\r?\n/).filter(x=>x.trim());
       const labels=fields.map(f=>f.value.trim());
       if (!labels.every(Boolean)||labels[0]===labels[1]||rows.length<2||rows.length>5000||input.value.length>500000) {
@@ -113,16 +134,21 @@ export function teach(args={},signal) {
         const counts=[0,1,null].map(p=>results.filter(r=>r.pick===p).length);
         const summary={labels,counts:counts.slice(0,2),unresolved:counts[2],manually_labeled:known.size,total:rows.length,
           method:'本地词形相似度推断，含人工标签，未独立评估准确率。'};
-        add(dialog,'small','人工标注 '+known.size+' / '+rows.length+' · 本次带动 '+changed+' 行变化');
+        dialog.append(head);
+        const seen=new Set(known.values());
+        const ready=seen.size===2;
+        add(dialog,'p',ready?'你已确认 '+known.size+' 条，刚才有 '+changed+' 条跟着变了。点列表中的任意一行可以改分类。':
+          seen.size?'再选一条属于“'+labels[seen.has(0)?1:0]+'”的内容。也可以从下方列表里挑。':
+          example?'试试点“退款相关”。接着再给“技术故障”选一个例子。':'先读下面这条内容，点它所属的类别。');
         const bar=add(dialog,'div'); bar.className='teach-bar';
         counts.forEach(n=>{const span=add(bar,'span');span.style.width=100*n/rows.length+'%';});
-        add(dialog,'p',labels[0]+' '+counts[0]+'　'+labels[1]+' '+counts[1]+'　待判断 '+counts[2]);
+        add(dialog,'p',labels[0]+' '+counts[0]+'　'+labels[1]+' '+counts[1]+'　未分类 '+counts[2]);
         const queue=results.filter(r=>!r.manual).sort((a,b)=>Math.abs(a.margin)-Math.abs(b.margin)||b.strength-a.strength);
         const row=results[focus] || queue[0];
         if (row) {
-          add(dialog,'h3',focus!=null?'重新标注':known.size?'下一条 · 优先判断分歧最大的样本':'选一条示范');
+          add(dialog,'h3',focus!=null?'这条应该分到哪一类？':ready?'再看一条不太确定的': '这条属于哪一类？');
           add(dialog,'blockquote',rows[row.i]);
-          add(dialog,'p','相似词 '+(row.why.join(' · ')||'暂无')+'　当前 '+(labels[row.pick]||'待判断'));
+          if(ready && row.why.length) add(dialog,'p','参考词语：'+row.why.join('、')+'。当前分类：'+(labels[row.pick]||'未分类'));
           labels.forEach((label,k)=>btn(dialog,label,()=>{
             history.push([row.i,known.get(row.i)]);
             known.set(row.i,k);focus=null;draw();
@@ -133,18 +159,22 @@ export function teach(args={},signal) {
           if (prev==null) known.delete(i); else known.set(i,prev);
           focus=null;draw();
         });
+        add(dialog,'p','✓ 表示你亲自确认过。其余为自动分类，请在使用前核对。');
         const list=add(dialog,'div');list.className='teach-list';
         for(const r of results.slice(page,page+20)) btn(list,(r.manual?'✓ ':'')+(labels[r.pick]||'待判断')+' · '+rows[r.i].slice(0,100),()=>{focus=r.i;draw();});
         if (page) btn(dialog,'上一页',()=>{page-=20;draw();});
         if (page+20<rows.length) btn(dialog,'下一页',()=>{page+=20;draw();});
         btn(dialog,'下载逐行 CSV',()=>download('classified.csv','\ufeff原文,类别,来源,相似词\r\n'+results.map(r=>
           [rows[r.i],labels[r.pick]||'待判断',r.manual?'人工':r.pick==null?'未分类':'推断',r.why.join(' ')].map(cell).join(',')).join('\r\n')));
-        btn(dialog,'仅交回类别与计数',()=>close(summary));
-        btn(dialog,'关闭并丢弃',()=>close(null));
+        if (ready) btn(dialog,signal?'只发送分类统计':'把统计填入对话框',()=>close(summary)).className='field-primary';
+        btn(dialog,'返回修改',()=>{
+          dialog.replaceChildren(head,form);
+          note.textContent='';
+          input.focus();
+        });
       }
       draw();
-    });
-    btn(dialog,'关闭',()=>close(null));
+    }
     dialog.showModal();
   });
 }

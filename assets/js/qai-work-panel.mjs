@@ -48,7 +48,7 @@ function replay(parent,recipe,vfs) {
   stdin.value=recipe.stdin;
   stdin.placeholder='可修改标准输入 stdin';
   const result=node(card,'section');
-  action(card,'本地复算 · 0 Token',async()=>{
+  action(card,'换数据重新计算',async()=>{
     result.replaceChildren();
     const files=Object.create(null);
     let size=0;
@@ -82,14 +82,21 @@ export function renderWork(root,work,opts) {
   const refresh=()=>renderWork(root,work,opts);
   if (opts.experiment) {
     node(root,'strong','已作为附件加入输入框，发送前可查看或移除');
-    node(root,'pre',JSON.stringify(opts.experiment.summary,null,2));
+    const {summary,plan,answers}=opts.experiment;
+    node(root,'h3',plan.question);
+    node(root,'p',answers.length+' 份结果');
+    if (summary.votes) {
+      plan.options.forEach((option,i)=>node(root,'article',option+' · '+summary.votes[i]+' 票'));
+      node(root,'p','有 '+summary.first_position_votes+' 次选了排在前面的选项，选择用时中位数为 '+(summary.median_ms/1000).toFixed(1)+' 秒。');
+    } else {
+      node(root,'p',summary.unit);
+      summary.paired_means.forEach(pair=>node(root,'article',plan.options.map((name,i)=>name+' '+pair[i]).join('　/　')));
+    }
+    node(root,'p',summary.note);
     action(root,'下载现场数据',()=>download('field.json',JSON.stringify(opts.experiment,null,2)));
   }
   if (!opts.busy && state.pending) action(root,'恢复上次中断的任务',()=>opts.resume(state.pending.prompt));
-  if (!opts.busy) {
-    const launch=node(root,'div',null,'field-launch');
-    for(const [mode,label] of [['blind','多人盲测'],['sound','声音对照'],['motion','振动对照'],['teach','教我分两类']]) action(launch,label,()=>opts.launch(mode));
-  }
+  if (!opts.busy && !opts.experiment) action(root,'更多工具',()=>{document.getElementById('qai-work').close();document.getElementById('lab-list').showModal();});
   const nav=node(root,'nav');
   const panel=node(root,'section');
   function files() {

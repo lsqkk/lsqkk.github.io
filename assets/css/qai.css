@@ -614,41 +614,6 @@ body.qai-empty #chat-title { display: none; }
   letter-spacing: -0.025em;
   color: var(--qai-text);
 }
-.greeting-sub {
-  font-size: 13.5px;
-  color: var(--qai-text-3);
-}
-
-.starter-chips {
-  display: none;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 20px;
-  max-width: 780px;
-}
-.starter-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 15px;
-  border-radius: 999px;
-  background: var(--qai-surface);
-  border: 1px solid var(--qai-border-strong);
-  color: var(--qai-text-2);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.14s, color 0.14s, border-color 0.14s, transform 0.1s;
-}
-.starter-chip:hover {
-  background: var(--qai-surface-2);
-  border-color: var(--qai-accent-border);
-  color: var(--qai-text);
-  transform: translateY(-1px);
-}
-.chip-ico { font-size: 14px; line-height: 1; }
-
 body.qai-empty #chat-history { display: none; }
 body.qai-empty #input-area {
   flex: 1;
@@ -659,7 +624,6 @@ body.qai-empty #input-area {
   padding-bottom: 10vh;
 }
 body.qai-empty .empty-greeting { display: flex; }
-body.qai-empty .starter-chips { display: flex; }
 body.qai-empty .composer-disclaimer { display: none; }
 
 /* ===== 对话内容流 ===== */
@@ -1521,9 +1485,6 @@ body.qai-body:not(.bubble-mode) .user-msg .bubble { max-width: none; padding: 0;
   #qai-tool-mode { display: none; }
   #template-quick-btn { display: none; }
   .composer-disclaimer { display: none; }
-  .starter-chips { gap: 8px; margin-top: 16px; }
-  .starter-chip { padding: 7px 13px; font-size: 12.5px; }
-
   /* 移动端设置弹窗：全屏吸顶导航 + 吸底保存栏，杜绝顶部裁剪 */
   #settings-modal.modal { padding: 0; align-items: stretch; }
   .modal-settings { width: 100%; height: 100vh; height: 100dvh; max-height: 100dvh; border-radius: 0; }

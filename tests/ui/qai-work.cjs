@@ -17,7 +17,8 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
     const page=await browser.newPage();
     page.setDefaultTimeout(18000);
     page.on('pageerror',e=>console.log('page error',e.message));
-    let n=0;
+    let n=0,sideCalls=0,delayed=false;
+    const bodies=[];
     const call=(name,args)=>({id:'step'+n,type:'function',function:{name,arguments:JSON.stringify(args)}});
     await page.route('**/*',async route=>{
       const url=route.request().url();
@@ -25,9 +26,21 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
       if (!url.includes('chat/completions')) return route.abort();
       const body=route.request().postDataJSON();
       assert.equal(body.max_tokens,undefined);
+      if (body.messages[0]?.content.includes('独立旁问')) {
+        assert(!body.tools);
+        assert(body.messages[1].content.includes('success-7'));
+        sideCalls++;
+        return route.fulfill({json:{choices:[{message:{role:'assistant',content:'side-answer-'+sideCalls},finish_reason:'stop'}]}});
+      }
+      bodies.push(body);
       n++;
+      if(n===8) {
+        delayed=true;
+        await new Promise(resolve=>setTimeout(resolve,1500));
+      }
       console.log('round',n);
       const steps={
+        8:call('generate_document',{filename:'should-not-write.txt',content:'outdated'}),
         1:call('generate_document',{filename:'example.txt',content:'12'}),
         2:call('run_code',{language:'js',code:'console.log(Number(fs.readFileSync("example.txt"))*2)'}),
         3:call('add_session_todo',{text:'复核结果'}),
@@ -42,7 +55,7 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
     if(process.env.QAI_SHOT) await page.setViewportSize({width:390,height:844});
     await page.goto(base+'/a/qai/',{waitUntil:'domcontentloaded'});
     if (process.env.QAI_SHOT) {
-      await page.waitForSelector('[data-lab=blind]');
+      await page.waitForSelector('#starter-grid .task-tile');
       await page.waitForTimeout(600);
       await page.screenshot({path:'qai-mobile.png'});
       await page.setViewportSize({width:1366,height:800});
@@ -57,6 +70,20 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
       await page.getByText(expected,{exact:true}).first().waitFor();
     };
     try {
+      await page.waitForSelector('#starter-grid .task-tile');
+      assert.equal(await page.locator('#starter-grid [data-lab]').count(),0);
+      await page.click('[data-agent-mode=chat]');
+      assert.equal(await page.textContent('#greeting-title'),'想聊点什么？');
+      const first=await page.textContent('#starter-grid');
+      await page.click('#rotate-starters');
+      assert.notEqual(first,await page.textContent('#starter-grid'));
+      await page.fill('#user-input','draft text');
+      await page.locator('#starter-grid .task-tile').first().click();
+      assert((await page.inputValue('#user-input')).includes('draft text'));
+      await page.click('[data-agent-mode=work]');
+      assert.equal(await page.textContent('#greeting-title'),'今天要做什么？');
+      await page.click('#rotate-starters');
+      assert.equal(await page.locator('#starter-grid [data-lab]').count(),1);
       await send('create','success-4');
       await page.reload({waitUntil:'domcontentloaded'});
       await page.locator('.history-item').first().click();
@@ -67,7 +94,7 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
       await page.getByText('换数据复算 1').click();
       await page.locator('#work-panel summary').first().click();
       await page.locator('#work-panel input[type=file]').first().setInputFiles({name:'other.txt',mimeType:'text/plain',buffer:Buffer.from('19')});
-      await page.getByText('本地复算 · 0 Token').click();
+      await page.getByText('换数据重新计算').click();
       await page.getByText('38',{exact:true}).waitFor();
       assert.equal(n,7);
       const checks=await page.evaluate(async()=>{
@@ -91,13 +118,52 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
       assert.deepEqual(checks,['123','branch',true,0,'12']);
       console.log('PASS reload / append / replay / export / fork / conflict / deletion');
       await page.keyboard.press('Escape');
+      const last=page.locator('#chat-history .bot-msg .markdown-content').last();
+      await last.evaluate(el=>{
+        const range=document.createRange();
+        range.selectNodeContents(el);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+      });
+      await page.locator('.excerpt-menu button').first().click();
+      await page.fill('#side-form textarea','private question');
+      await page.click('#side-form button');
+      await page.getByText('side-answer-1',{exact:true}).waitFor();
+      await page.click('#side-close');
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.locator('.history-item').first().click();
+      await page.getByText('旁问 1',{exact:true}).click();
+      await page.getByText('side-answer-1',{exact:true}).waitFor();
+      await page.click('#side-close');
+      await page.fill('#user-input','please write');
+      await page.click('#send-btn');
+      await page.waitForTimeout(250);
+      assert(delayed);
+      await page.fill('#user-input','不要写文件，给一句话');
+      await page.click('#qai-supplement');
+      await page.getByText('success-9',{exact:true}).waitFor();
+      const messages=JSON.stringify(bodies.at(-1).messages);
+      assert(messages.includes('不要写文件'));
+      assert(!messages.includes('private question') && !messages.includes('side-answer-1'));
+      assert.equal(await page.locator('#chat-history').getByText('should-not-write.txt').count(),0);
+      await page.getByText('旁问 1',{exact:true}).click();
+      if (process.env.QAI_SHOT) await page.screenshot({path:'qai-side.png'});
+      await page.getByText('引用到主对话').click();
+      assert.match(await page.inputValue('#user-input'),/side-answer-1/);
+      await page.click('#side-close');
+      await page.locator('#chat-history').evaluate(el=>{el.scrollTop=0;});
+      await page.click('#jump-latest');
+      assert(await page.locator('#chat-history').evaluate(el=>el.scrollHeight-el.scrollTop-el.clientHeight<2));
+      console.log('PASS rotation / side thread isolation / live steering');
+      await page.fill('#user-input','');
       await page.click('#new-chat-btn');
-      await page.click('[data-lab=teach]');
-      await page.getByText('载入示例').click();
-      await page.getByText('开始教').click();
+      await page.click('#open-labs');
+      await page.click('#lab-list [data-lab=teach]');
+      if (process.env.QAI_SHOT) await page.screenshot({path:'qai-teach.png'});
+      await page.getByText('用 10 条示例试试').click();
       await page.getByRole('button',{name:'退款相关',exact:true}).click();
       await page.getByRole('button',{name:'技术故障',exact:true}).click();
-      await page.getByText('仅交回类别与计数').click();
+      await page.getByText('把统计填入对话框').click();
       const prompt=await page.inputValue('#user-input');
       assert.match(prompt,/manually_labeled/);
       assert(!prompt.includes('付款两次'));
@@ -114,8 +180,9 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
         assert(test.ok);
         await page.click('#new-chat-btn');
         for(const mode of ['blind','sound']) {
-          await page.click('[data-lab='+mode+']');
-          await page.getByText('创建扫码入口').click();
+          await page.click('#open-labs');
+          await page.click('#lab-list [data-lab='+mode+']');
+          await page.getByText('生成二维码和链接').click();
           const url=await page.locator('.field-dialog a').getAttribute('href');
           const guest=await browser.newPage({viewport:{width:390,height:840}});
           await serveDist(guest);
@@ -129,7 +196,7 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
             await guest.getByText('提交两组读数').click();
           }
           await guest.getByText('已送回工作区').waitFor();
-          await page.getByText('结束并使用数据').click();
+          await page.getByRole('button',{name:'结束并使用数据'}).click();
           await page.getByText('下载现场数据').waitFor();
           console.log('PASS live',mode);
           await page.keyboard.press('Escape');

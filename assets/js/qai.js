@@ -7,6 +7,14 @@ let currentAttachments = []; // { id, kind: 'image'|'audio'|'pdf'|'text', name, 
 let currentPersonaId = null;
 let currentAbortController = null;
 let isGenerating = false;
+let starters, dialogue, steering;
+let followOutput=true;
+function jumpToLatest() {
+  const history=byId('chat-history');
+  history.scrollTop=history.scrollHeight;
+  followOutput=true;
+  byId('jump-latest').hidden=true;
+}
 let currentCmdIndex = -1;
 let isSelectionMode = false;
 let selectedChatIndices = new Set();
@@ -79,7 +87,31 @@ window.addEventListener('DOMContentLoaded', () => { void initApp(); }, { once: t
 
 async function initApp() {
   setupEventListeners();
-  document.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>startField(b.dataset.lab).catch(e=>showToast(e.message)));
+  void import('/assets/js/qai-start.mjs').then(({initStarters})=>{
+    starters=initStarters(mode=>startField(mode).catch(e=>showToast(e.message)));
+    starters(agentMode);
+  });
+  void import('/assets/js/qai-dialogue.mjs').then(({initDialogue})=>{
+    dialogue=initDialogue({
+      settings:()=>C.getSettings(), toast:showToast, markdown:renderMarkdown, connect:openConnectionSettings,
+      getId:getCurrentWorkspaceId,
+      getThreads:()=>getChats()[currentChatId]?.sideThreads || [],
+      saveThreads(id,thread) {
+        const chats=getChats();
+        const chat=chats.find(c=>c.workspaceId===id);
+        if (!chat) throw Error('原对话已删除');
+        chat.sideThreads=[thread,...(chat.sideThreads || []).filter(t=>t.id!==thread.id)];
+        saveChats(chats);
+      },
+      usage:checkSavedTurn,
+    });
+    // History can open before the sidebar module has finished loading.
+    for (const root of qsa('#chat-history .bot-msg')) {
+      const bar=root.querySelector('.msg-btn-group');
+      const content=root.querySelector('.markdown-content');
+      if (bar && content && !bar.querySelector('.side-trigger')) dialogue.attach(root,bar,content);
+    }
+  });
   byId('qai-work-open').onclick = () => void showWork().catch(e=>showToast(e.message));
   loadSettingsIntoUI();
   ensureDefaultSkills();
@@ -237,17 +269,19 @@ function setupEventListeners() {
   const srcClose = byId('sources-panel-close');
   if (srcClose) srcClose.onclick = () => { byId('sources-panel').hidden = true; };
 
-  // 欢迎页快捷提示
-  qsa('#starter-chips .starter-chip').forEach((chip) => {
-    chip.onclick = () => {
-      const prompt = chip.dataset.prompt || '';
-      const input = byId('user-input');
-      input.value = prompt;
-      input.dispatchEvent(new Event('input'));
-      input.focus();
-    };
-  });
-
+  const history=byId('chat-history');
+  const jump=document.createElement('button');
+  jump.type='button';
+  jump.id='jump-latest';
+  jump.hidden=true;
+  jump.textContent='↓ 回到最新';
+  jump.onclick=jumpToLatest;
+  byId('composer-shell').prepend(jump);
+  history.addEventListener('scroll',()=>{
+    followOutput=history.scrollHeight-history.scrollTop-history.clientHeight<60;
+    jump.hidden=followOutput;
+  },{passive:true});
+  byId('qai-supplement').onclick=()=>steering?.queue();
   // 统一 Studio 弹窗（人格与模板）
   byId('studio-btn').onclick = () => openStudioModal('personas');
   byId('active-persona-badge').onclick = () => openStudioModal('personas');
@@ -351,7 +385,8 @@ function setupEventListeners() {
     if (e.isComposing) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      void sendMessage();
+      if (steering) steering.queue();
+      else void sendMessage();
     } else if (e.key === 'Tab') {
       if (byId('cmd-autocomplete').style.display !== 'none') {
         e.preventDefault();
@@ -1168,7 +1203,7 @@ async function sendMessage() {
   botMsgDiv.className = 'bot-msg';
   botMsgDiv.innerHTML = `<div class="bubble"><div class="qai-agent-status"><span class="qai-spinner" aria-hidden="true"></span><span class="qai-agent-status-text">正在思考…</span><span class="qai-agent-status-meta">0.0s</span></div><div class="qai-tool-timeline" style="display:none"></div><div class="reasoning-box" style="display:none"></div><div class="markdown-content"></div><div class="search-sources-bar" style="display:none"></div></div>`;
   historyBox.appendChild(botMsgDiv);
-  historyBox.scrollTop = historyBox.scrollHeight;
+  jumpToLatest();
 
   const statusBox = botMsgDiv.querySelector('.qai-agent-status');
   const sourcesBar = botMsgDiv.querySelector('.search-sources-bar');
@@ -1193,6 +1228,7 @@ async function sendMessage() {
       loadHistoryList();
     }
     beginRun();
+    steering=createSteering(inputEl,botMsgDiv.previousElementSibling);
     const mountedFileNotes = [];
     const workspace = await activeWorkspace();
     workspace.state.pending = { prompt:text || attachments.map(a=>a.name).join('、'), at:Date.now() };
@@ -1263,7 +1299,7 @@ async function sendMessage() {
       bubble?.insertBefore(banner, sourcesBar);
     }
 
-    const userDisplayText = text || attachments.map((a) => `[${a.kind === 'image' ? '图片' : '文件'}: ${a.name}]`).join(' ');
+    const userDisplayText = steering.combined(text) || attachments.map((a) => `[${a.kind === 'image' ? '图片' : '文件'}: ${a.name}]`).join(' ');
     checkRunHistory();
     saveToLocalStorage(userDisplayText, rawText, rawReasoning, runSummary(result), storedAttachments, webSources, deliverables);
     if (!result.stopped && !result.truncated) {
@@ -1299,7 +1335,7 @@ async function sendMessage() {
     notice.textContent = state === '已停止' ? '已停止生成' : '错误：'+err.message+'。已保存的文件可从工作区查看。';
     contentBox.append(notice);
     if (state === '请求失败') {
-      inputEl.value ||= text;
+      inputEl.value=[steering?.combined(text) || text,inputEl.value].filter(Boolean).join('\n');
       if (attachments.length) {
         currentAttachments = attachments;
         renderAttachmentStrip();
@@ -1406,6 +1442,73 @@ function renderJsonMode(contentBox, rawText) {
   }
 }
 
+function createSteering(input,userNode) {
+  const bar=byId('qai-steering'), button=byId('qai-supplement');
+  const pending=[],sent=[];
+  const initial=userNode.querySelector('.bubble')?.textContent || '';
+  const combined=text=>[text,...sent.map(s=>'补充要求：'+s)].filter(Boolean).join('\n\n');
+  button.hidden=false;
+  input.placeholder='还想补充什么？按回车加入当前任务';
+  function draw() {
+    bar.replaceChildren();
+    bar.hidden=!pending.length;
+    for(const item of pending) {
+      const row=document.createElement('div');
+      const label=document.createElement('span');
+      label.textContent='待补充 · '+item.text;
+      const undo=document.createElement('button');
+      undo.type='button';
+      undo.textContent='撤回';
+      undo.onclick=()=>{
+        pending.splice(pending.indexOf(item),1);
+        input.value=[item.text,input.value].filter(Boolean).join('\n');
+        input.dispatchEvent(new Event('input'));
+        draw();
+        input.focus();
+      };
+      row.append(label,undo);
+      bar.append(row);
+    }
+  }
+  return {
+    queue() {
+      if(currentAttachments.length) return showToast('运行中只能补充文字，附件请在下一轮发送');
+      if(!input.value.trim()) {input.focus();return;}
+      pending.push({text:input.value.trim()});
+      input.value='';
+      input.dispatchEvent(new Event('input'));
+      draw();
+    },
+    pending:()=>pending.length>0,
+    take() {
+      if (!pending.length) return '';
+      const text=pending.splice(0).map(i=>i.text).join('\n');
+      sent.push(text);
+      let bubble=userNode.querySelector('.bubble');
+      if (!bubble) {
+        bubble=document.createElement('div');
+        bubble.className='bubble';
+        userNode.prepend(bubble);
+      }
+      bubble.textContent=combined(initial);
+      draw();
+      return text;
+    },
+    combined,
+    finish() {
+      if(pending.length) {
+        input.value=[...pending.map(i=>i.text),input.value].filter(Boolean).join('\n');
+        input.dispatchEvent(new Event('input'));
+        showToast('未送出的补充已放回输入框');
+      }
+      bar.hidden=true;
+      bar.replaceChildren();
+      button.hidden=true;
+      input.placeholder=agentMode==='work'?'描述任务，或添加文件…':'写下你的问题…';
+    },
+  };
+}
+
 function beginRun() {
   isGenerating = true;
   currentAbortController = new AbortController();
@@ -1417,6 +1520,8 @@ function beginRun() {
 }
 
 function finishRun(state) {
+  steering?.finish();
+  steering=null;
   byId('qai-run-state').textContent = state === '已完成' ? '' : state;
   currentAbortController = null;
   isGenerating = false;
@@ -1705,6 +1810,7 @@ async function requestTurn(settings, body, reasoningBox, contentBox, historyBox,
       maxToolRounds: agentMode === 'work' ? 64 : 4,
       maxToolCalls: agentMode === 'work' ? 160 : 8,
       autoContinue: agentMode === 'work' && !params.limitOutput ? 4 : 0,
+      steering,
       contextTokens: params.maxModelContext,
       idleMs: 180000,
       signal,
@@ -1713,7 +1819,7 @@ async function requestTurn(settings, body, reasoningBox, contentBox, historyBox,
         if (evt?.state && evt.state !== 'running') toolStepsDone++;
         if (evt?.state === 'running') setStatus(`正在执行 ${evt.label || evt.name}…`);
         if (timelineBox) updateToolTimeline(timelineBox, evt);
-        historyBox.scrollTop = historyBox.scrollHeight;
+        if (followOutput) historyBox.scrollTop = historyBox.scrollHeight;
       },
       onReasoning: (rText) => {
         const sec = ((performance.now() - thinkStart) / 1000).toFixed(1);
@@ -1736,7 +1842,7 @@ async function requestTurn(settings, body, reasoningBox, contentBox, historyBox,
         }
         contentBox.innerHTML = text ? renderMarkdown(text) : '';
         scheduleStreamingEnhance(contentBox);
-        historyBox.scrollTop = historyBox.scrollHeight;
+        if (followOutput) historyBox.scrollTop = historyBox.scrollHeight;
       } : undefined
     });
   } finally {
@@ -1796,7 +1902,7 @@ async function requestDirectTurn(settings, body, reasoningBox, contentBox, histo
         contentBox.innerHTML = renderMarkdown(reply.content);
         scheduleStreamingEnhance(contentBox);
       }
-      historyBox.scrollTop = historyBox.scrollHeight;
+      if (followOutput) historyBox.scrollTop = historyBox.scrollHeight;
     }
   });
   const text = typeof message?.content === 'string' ? message.content : '';
@@ -2064,6 +2170,7 @@ function switchChat(index) {
 }
 
 function renderChat(chat) {
+  dialogue?.reset();
   const historyBox = byId('chat-history');
   historyBox.innerHTML = '';
   byId('chat-title').textContent = chat.title || '新会话';
@@ -2080,7 +2187,7 @@ function renderChat(chat) {
   });
 
   if (currentChatId !== null) addMessageControls();
-  historyBox.scrollTop = historyBox.scrollHeight;
+  jumpToLatest();
 }
 
 async function cleanupWorkspaces(removed, remaining) {
@@ -2105,6 +2212,8 @@ function deleteChat(index, e) {
 
 function createNewChat() {
   if (guardRun()) return;
+  dialogue?.reset();
+  starters?.(agentMode,true);
   draftCheckpoint = '';
   draftTodos = [];
   currentChatId = null;
@@ -2113,6 +2222,7 @@ function createNewChat() {
   lastSessionAttachments = [];
   renderAttachmentStrip();
   byId('chat-history').innerHTML = '';
+  jumpToLatest();
   byId('chat-title').textContent = '新会话';
   setEmptyMode(true);
   loadHistoryList();
@@ -2311,6 +2421,7 @@ function addMessageFooter(parent, text, contentEl) {
     showToast('已记录纠错，下一轮将自动修正');
   };
 
+  dialogue?.attach(parent,bar,contentEl);
   bar.append(copyBtn, dlGroup, speakBtn, branchBtn, starBtn, noteBtn, upBtn, downBtn);
   parent.append(bar);
 }
@@ -2435,6 +2546,7 @@ async function reviseTurn(chatIndex, userIndex, { revisedText, replaceIndex } = 
     }
     const latest = getChats();
     latest[currentChatId].messages = chat.messages;
+    if (isEdit) latest[currentChatId].sideThreads=chat.sideThreads?.filter(t=>t.index<userIndex);
     saveChats(latest);
     if (result.usage) trackTokenUsage(currentChatId, result.usage);
     renderChat(latest[currentChatId]);
@@ -3844,7 +3956,7 @@ async function branchChatFromElement(botMsgDiv) {
   const work = await activeWorkspace();
   await work.fork(workspaceId);
   const forked = {
-    ...src, workspaceId,
+    ...src, workspaceId, sideThreads:src.sideThreads?.filter(t=>t.index<=mi),
     title: `${src.title || '会话'} · 分支`,
     messages: structuredClone(src.messages.slice(0, mi + 1)),
     createdAt: new Date().toISOString(),
@@ -4201,19 +4313,19 @@ function initAgentModeSwitch() {
   const syncUI = () => {
     wrap.querySelectorAll('[data-agent-mode]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.agentMode === agentMode);
+      btn.setAttribute('aria-pressed',String(btn.dataset.agentMode===agentMode));
     });
   };
   syncUI();
   wrap.querySelectorAll('[data-agent-mode]').forEach((btn) => {
     btn.onclick = () => {
+      if (guardRun()) return;
       const next = btn.dataset.agentMode;
       if (!['chat', 'work'].includes(next) || next === agentMode) return;
       agentMode = next;
       localStorage.setItem('qai_agent_mode', agentMode);
       syncUI();
-      showToast(agentMode === 'work'
-        ? '已切换至 Work 模式（代码沙箱 / 增量编辑 / 网页抓取 / 长任务 / 确认门）'
-        : '已切换至 Chat 轻量模式（更低 Token 开销、更快响应）');
+      starters?.(agentMode);
     };
   });
 }
@@ -4429,14 +4541,14 @@ async function startField(mode) {
     const summary=await teach();
     if (summary) {
       const input=byId('user-input');
-      input.value+='\n请根据以下本地分类统计分析，不要猜测未上传的原文：'+JSON.stringify(summary);
+      input.value+='\n请帮我分析这份分类统计：'+JSON.stringify(summary);
       input.dispatchEvent(new Event('input'));
       input.focus();
     }
     return;
   }
   const presets = {
-    blind:['哪个标题更想点开？','把手机变成实验室','用四秒钟，听见两个房间的不同'],
+    blind:['哪一个标题更让你想点开？','周末去杭州，两天怎么玩？','杭州两日游：三条不用早起的路线'],
     sound:['同一部手机，哪个位置相对更安静？','靠窗','房间中心'],
     motion:['同一设备，哪个位置的振动更明显？','桌面','软垫上'],
   };
@@ -4449,7 +4561,7 @@ async function startField(mode) {
   const content=JSON.stringify(result,null,2);
   currentAttachments.push({name,content,kind:'text',mime:'application/json',size:new Blob([content]).size});
   renderAttachmentStrip();
-  input.value += '\n请分析附件 '+name+' 的现场实验，区分观察和推测，指出样本限制并建议下一步。';
+  input.value += '\n请根据 '+name+' 回答“'+result.plan.question+'”。说明数据能支持哪些结论，还有哪些不确定的地方。';
   input.dispatchEvent(new Event('input'));
   input.focus();
   await showWork(result);
