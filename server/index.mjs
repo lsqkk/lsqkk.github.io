@@ -1,5 +1,6 @@
 // Standalone Node.js HTTP adapter for Vercel serverless handlers in ../api
 import http from 'node:http';
+import gateway from './qai-gateway.mjs';
 import admin from '../api/admin.js';
 import auth from '../api/auth.js';
 import db from '../api/db.js';
@@ -22,6 +23,7 @@ const HOST = process.env.HOST || '127.0.0.1';
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 
 const routes = new Map([
+  ['/api/qai-tasks',gateway],
   ['/api/admin', admin],
   ['/api/auth', auth],
   ['/api/db', db],
@@ -79,13 +81,13 @@ function enhanceResponse(res) {
   return res;
 }
 
-function readRawBody(req) {
+function readRawBody(req,limit=MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
+      if (size > limit) {
         reject(Object.assign(new Error('Payload too large'), { status: 413 }));
         req.destroy();
         return;
@@ -135,7 +137,9 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
     try {
-      const raw = await readRawBody(req);
+      const bounded=handler===gateway || (handler===resources && ['qai-field','qai-fetch'].includes(query.resourceRoute));
+      if(bounded && Number(req.headers['content-length'])>18000) return res.status(413).json({error:'请求过大'});
+      const raw = await readRawBody(req,bounded?18000:MAX_BODY_BYTES);
       const text = raw.toString('utf8');
       const contentType = String(req.headers['content-type'] || '').toLowerCase();
       if (!text) {

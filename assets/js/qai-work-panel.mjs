@@ -35,10 +35,12 @@ function diff(parent,before,after) {
   node(parent,'pre',rows.join('\n') || '预览范围内没有文本变化');
 }
 function replay(parent,recipe,vfs,opts) {
-  const card=node(parent,'details');
+  const card=node(parent,'details',null,'work-run');
   node(card,'summary',recipe.language.toUpperCase()+' · '+new Date(recipe.at).toLocaleString()+' · '+recipe.inputs.length+' 份输入');
-  node(card,'p','检查代码后运行。默认使用原版输入，替换文件仅用于本次沙箱，不写回工作区。Python 首次运行需下载依赖。');
-  node(card,'pre',recipe.code);
+  node(card,'p','可以替换输入文件做一次试算。原件会保留，运行前请检查代码。','work-muted');
+  const source=node(card,'details',null,'work-source');
+  node(source,'summary','查看代码');
+  node(source,'pre',recipe.code);
   if(!opts.busy && opts.createSkill) action(card,'存为技能草稿',()=>{
     const trigger='replay-'+recipe.at.toString(36);
     const label='复用分析 '+trigger.slice(-5);
@@ -49,12 +51,18 @@ function replay(parent,recipe,vfs,opts) {
         '\x60\x60\x60'+recipe.language,recipe.code,'\x60\x60\x60','\x60\x60\x60qai-eval',JSON.stringify(spec,null,2),'\x60\x60\x60'].join('\n')});
   });
   const bindings=recipe.inputs.map(f=>{
-    const label=node(card,'label',f.name+' v'+f.version);
+    const label=node(card,'label',null,'work-binding');
+    node(label,'span',f.name+'  ·  v'+f.version);
+    const status=node(label,'span','替换');
     const picker=node(label,'input');
     picker.type='file';
+    picker.setAttribute('aria-label','替换 '+f.name);
+    picker.onchange=()=>{status.textContent=picker.files[0]?.name||'替换';};
     return {f,picker};
   });
-  const stdin=node(card,'textarea');
+  const settings=node(card,'details',null,'work-source');
+  node(settings,'summary','标准输入');
+  const stdin=node(settings,'textarea');
   stdin.value=recipe.stdin;
   stdin.placeholder='可修改标准输入 stdin';
   const result=node(card,'section');
@@ -79,9 +87,11 @@ function replay(parent,recipe,vfs,opts) {
     }
     const out=await executeInBrowserSandbox({...recipe,stdin:stdin.value,files,packages:[...recipe.packages,...(recipe.data_engine==='sqlite'?['sqlite3']:[])]});
     if (!out.ok) throw Error(out.error.message);
-    node(result,'strong','原始 − / 本次 + · 对比前 12000 字符');
+    node(result,'strong','变化对比　− 原始　+ 本次');
     diff(result,recipe.baseline,sandboxSummary(out.data));
-    node(result,'pre',sandboxSummary(out.data));
+    const raw=node(result,'details');
+    node(raw,'summary','本次输出（节选）');
+    node(raw,'pre',sandboxSummary(out.data));
     for (const a of out.data.raw_artifacts) action(result,'下载 '+a.filename,()=>download(a.filename,a.content,a.data_url));
   });
 }
@@ -108,15 +118,13 @@ export function renderWork(root,work,opts) {
   }
   const topActions=node(root,'div',null,'work-top-actions');
   if (!opts.busy && state.pending) action(topActions,'恢复上次中断任务',()=>opts.resume(state.pending.prompt));
-  if (!opts.busy && !opts.experiment) action(topActions,'实验工具',()=>{
-    const drawer=document.getElementById('qai-work-panel');
-    if (drawer) drawer.hidden=true;
-    document.getElementById('lab-list')?.showModal();
-  });
   if (!topActions.children.length) topActions.remove();
 
-  if(!opts.busy) {
-    const clip=node(root,'details',null,'work-card work-clip');
+  const nav=node(root,'div',null,'work-tabs');
+  const panel=node(root,'div',null,'work-body');
+  function clipForm() {
+    if(opts.busy)return;
+    const clip=node(panel,'details',null,'work-card work-clip');
     node(clip,'summary','摘录网页选段');
     node(clip,'p','粘贴你在网页上看到的原文。只保存你选择的内容，分析时模型可读取。','work-muted');
     const url=node(clip,'input');
@@ -133,25 +141,31 @@ export function renderWork(root,work,opts) {
       await work.commit(); refresh();
     });
   }
-  const nav=node(root,'div',null,'work-tabs');
-  const panel=node(root,'div',null,'work-body');
-
   function files() {
+    clipForm();
     const list=vfs.list();
     if (list.length) {
       const input=node(panel,'input',null,'work-search-input');
-      input.placeholder='检索工作区文本内容…';
+      input.placeholder='按文件名或内容查找';
       const hits=node(panel,'div',null,'work-search-hits');
       input.oninput=()=>{
         hits.replaceChildren();
         const q=input.value.trim();
+        const cards=Array.from(panel.querySelectorAll('.work-card:not(.work-clip)'));
+        cards.forEach((card,i)=>{card.hidden=!!q&&!list[i].filename.toLowerCase().includes(q.toLowerCase());});
         if (!q) return;
         const found=searchFiles(vfs,q);
-        if (!found.length) { node(hits,'p','未找到匹配行','work-muted'); return; }
+        if (!found.length && cards.every(c=>c.hidden)) { node(hits,'p','未找到匹配行','work-muted'); return; }
         for(const m of found.slice(0,24)) node(hits,'pre',m.filename+' :'+m.line+'  '+m.text,'work-hit-line');
       };
     } else {
-      node(panel,'p','当前会话暂无工作区文件。上传文档或让助手生成产物后，将在此集中管理版本。','work-empty');
+      const empty=node(panel,'div',null,'work-empty');
+      node(empty,'strong','这个对话还没有文件');
+      node(empty,'p','上传资料或让助手生成文件，就能在这里继续编辑。');
+      if(!opts.busy) action(empty,'选择文件',()=>{
+        document.getElementById('qai-work-panel').hidden=true;
+        document.getElementById('file-input').click();
+      });
       return;
     }
     for (const meta of list) {
@@ -160,6 +174,8 @@ export function renderWork(root,work,opts) {
       const sum=node(card,'summary',null,'work-file-sum');
       node(sum,'span',f.filename,'work-file-name');
       node(sum,'span','v'+f.version+' · '+meta.size_label,'work-file-meta');
+      card.addEventListener('toggle',()=>{
+      if(!card.open||card.querySelector('.work-card-body'))return;
       const body=node(card,'div',null,'work-card-body');
       const row=node(body,'div',null,'work-btn-row');
       action(row,'下载',()=>download(f.filename,f.content,f.dataUrl));
@@ -180,6 +196,7 @@ export function renderWork(root,work,opts) {
           await work.commit(); refresh();
         });
       }
+      });
     }
   }
   function ledger() {
@@ -278,9 +295,14 @@ export function renderWork(root,work,opts) {
     const b=document.createElement('button');
     b.type='button';
     b.className='work-tab-btn';
-    b.innerHTML=`<span>${label}</span><span class="work-tab-count">${count}</span>`;
+    node(b,'span',label);
+    if(count)node(b,'span',String(count),'work-tab-count');
     b.onclick=()=>{
-      for (const child of nav.children) child.classList.toggle('active',child===b);
+      for (const child of nav.children) {
+        child.classList.toggle('active',child===b);
+        child.setAttribute('aria-pressed',String(child===b));
+      }
+      root.scrollTop=0;
       panel.replaceChildren(); draw();
     };
     nav.append(b);

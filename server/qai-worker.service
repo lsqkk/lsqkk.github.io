@@ -1,0 +1,47 @@
+[Unit]
+Description=Q-AI bounded text collaboration queue
+After=network-online.target
+StartLimitBurst=4
+StartLimitIntervalSec=120
+
+[Service]
+DynamicUser=yes
+RuntimeDirectory=qai-worker
+RuntimeDirectoryMode=0700
+StateDirectory=qai-worker
+StateDirectoryMode=0700
+LoadCredential=provider:/etc/qai-worker/provider
+WorkingDirectory=/opt/qai-worker
+ExecStart=/usr/bin/node --max-old-space-size=40 --max-semi-space-size=2 --disable-proto=throw qai-worker.mjs
+UMask=0077
+Restart=on-failure
+RestartSec=5
+MemoryHigh=88M
+MemoryMax=112M
+MemorySwapMax=0
+CPUQuota=15%
+TasksMax=20
+LimitNOFILE=96
+LimitCORE=0
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectProc=invisible
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+InaccessiblePaths=-/srv -/etc/qai-worker
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

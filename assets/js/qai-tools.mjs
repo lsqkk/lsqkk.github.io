@@ -26,6 +26,7 @@ import {
   formatByteSize,
   inferMime,
 } from './qai-vfs.mjs';
+import {quotaHeaders} from './quota-session.mjs';
 import { inventory, review, grepText, projectJson, blockReason } from './qai-review.mjs';
 import { installWorkPlugins, removeBatch, queryApi } from './qai-plugins.mjs';
 import { capabilities, executeInBrowserSandbox } from './qai-sandbox.mjs';
@@ -37,6 +38,7 @@ import { documentText, repairCsv, chunks, normalizedHit, searchFiles, auditQuote
 const API_BASE = '__API_BASE__'.replace(/\/+$/, '');
 const JOBS_STORAGE_KEY = 'qai_agent_jobs_v1';
 const fetchUrlCache = new Map();
+let cacheAccount;
 
 /* ============================================================================
  * 1. 统一返回封装 & 数学/金融/统计/单位/日期引擎
@@ -325,6 +327,7 @@ export function createQaiAgentTools({
   getUserSkills,
   getAttachments,
   getSessionMessages,
+  vision,
   onConfirmRequest,
   onJobUpdated,
   webSearchFn,
@@ -1074,6 +1077,12 @@ export function createQaiAgentTools({
     if (!/^https:\/\/.+/i.test(rawUrl)) {
       return { ok: false, code: 'INVALID_ARGS', error: '仅支持抓取公网 https:// 网址' };
     }
+    const headers=quotaHeaders();
+    if (typeof document!=='undefined'&&!headers.Authorization) return {ok:false,code:'LOGIN_REQUIRED',error:'请通过工作区登录后读取公网网页'};
+    if(cacheAccount!==headers.Authorization){
+      fetchUrlCache.clear();
+      cacheAccount=headers.Authorization;
+    }
     const cacheKey = `${raw}|${rawUrl}|${maxChars}|${grep}|${selector}|${contextLines}`;
     if (cacheTtl > 0 && fetchUrlCache.has(cacheKey)) {
       const hit = fetchUrlCache.get(cacheKey);
@@ -1091,8 +1100,10 @@ export function createQaiAgentTools({
     let lastErr = null;
     for (let i = 0; i < attempts; i++) {
       try {
-        const res = await fetch(endpoint, { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000), credentials: 'omit' });
+        const res = await fetch(endpoint, { headers, signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000), credentials: 'omit' });
+        if (res.status===401||res.status===403) return {ok:false,code:'LOGIN_REQUIRED',error:'请重新登录后读取网页'};
         const data = await res.json().catch(() => ({}));
+        if(headers.Authorization!==quotaHeaders().Authorization)return {ok:false,code:'LOGIN_REQUIRED',error:'登录已变更'};
         if (res.ok && !data.error && typeof (raw ? data.content : data.content_md) === 'string') {
           if (fetchUrlCache.size>=24) fetchUrlCache.delete(fetchUrlCache.keys().next().value);
           if (cacheTtl > 0) fetchUrlCache.set(cacheKey, { data, expiresAt: Date.now() + Math.min(600, cacheTtl) * 1000 });
@@ -1192,6 +1203,7 @@ export function createQaiAgentTools({
             cacheTtl: args.cache_ttl ?? 60,
           });
           if (!out.ok) {
+            if(out.code==='LOGIN_REQUIRED') return errRes(out.code,out.error,'打开工作区登录，或手动摘录');
             if(direct) return errRes(out.code,out.error,'请勿自动重发，尤其是 POST。');
             return errRes(out.code, out.error, '该站点可能限制抓取或非公开网页；请改用 web_search 搜索其他来源，切勿猜测未读取的内容。', { degraded: true });
           }
@@ -2503,7 +2515,7 @@ export function createQaiAgentTools({
       run, mutating,
     });
     const str = { type:'string' };
-    installWorkPlugins({add,vfs,workspace,getUserSkills,onConfirmRequest,okRes,errRes,signal});
+    installWorkPlugins({add,vision,vfs,workspace,getUserSkills,onConfirmRequest,okRes,errRes,signal});
     if (typeof document !== 'undefined') add('teach_local','隐私文本二分类。用户在本机示范、纠错、下载逐行结果，仅返回经确认的类别名和汇总，不要让用户把原文发到聊天。',{labels:{type:'array',items:str,minItems:2,maxItems:2}},['labels'],async args=>{
       const {teach}=await import('./qai-teach.mjs');
       const stats=await teach(args,signal);

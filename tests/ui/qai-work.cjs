@@ -97,8 +97,10 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
       await page.locator('#work-panel .work-body summary').first().click();
       await page.locator('#work-panel input[type=file]').first().setInputFiles({name:'other.txt',mimeType:'text/plain',buffer:Buffer.from('19')});
       await page.getByText('换数据重新计算').click();
+      await page.getByText('本次输出（节选）').click();
       await page.getByText('38',{exact:true}).waitFor();
       assert.equal(n,7);
+      if(process.env.QAI_INSPECT) await page.locator('#qai-work-panel').screenshot({path:path.join(process.env.TEMP,'qai-run.png')});
       await page.getByText('存为技能草稿').click();
       await page.click('#test-skill-btn');
       await page.getByText(/路由检查 100 分/).waitFor();
@@ -107,6 +109,7 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
       await page.locator('.work-tab-btn').filter({hasText:'记录'}).click();
       await page.getByText('保存当前状态',{exact:true}).click();
       await page.getByText('恢复快照',{exact:true}).waitFor({state:'attached'});
+      await page.locator('.work-tab-btn').filter({hasText:'文件'}).click();
       await page.getByText('摘录网页选段').click();
       await page.fill('.work-clip input','https://example.com/path?secret=private');
       await page.fill('.work-clip textarea','Sales: 42');
@@ -210,6 +213,8 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
       assert(!prompt.includes('付款两次'));
       console.log('PASS teach');
       if(process.env.QAI_LIVE) {
+        if(!process.env.QAI_TEST_SESSION) throw Error('Live tests need a test account QAI_TEST_SESSION');
+        await page.evaluate(session=>localStorage.setItem('quark_quota_session',session),process.env.QAI_TEST_SESSION);
         const test=await page.evaluate(async()=>{
           const {createQaiAgentTools}=await import('/assets/js/qai-tools.mjs');
           const tools=createQaiAgentTools({workspaceId:'test'});
@@ -227,6 +232,9 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
           const url=await page.locator('.field-dialog a').getAttribute('href');
           const guest=await browser.newPage({viewport:{width:390,height:840}});
           await serveDist(guest);
+          await guest.addInitScript(({session,origin})=>{
+            if(location.origin===origin)localStorage.setItem('quark_quota_session',session);
+          },{session:process.env.QAI_TEST_SESSION,origin:base});
           await guest.goto(url,{waitUntil:'domcontentloaded'});
           if(mode==='blind'){
             await guest.getByText('开始盲测').click();

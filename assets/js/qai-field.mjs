@@ -1,6 +1,9 @@
+import {quotaHeaders} from './quota-session.mjs';
 const endpoint = '__API_BASE__' + '/api/resources?resourceRoute=qai-field';
 async function relay(op, body) {
-  const res = await fetch(endpoint,{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},
+  const headers=quotaHeaders();
+  if(!headers.Authorization) throw Error('请登录后使用现场实验');
+  const res = await fetch(endpoint,{method:'POST',credentials:'omit',headers:{...headers,'Content-Type':'application/json'},
     body:JSON.stringify({...body,op}),signal:AbortSignal.timeout(10000)});
   const data = await res.json();
   if (!res.ok) throw Error(data.error || '连接失败');
@@ -130,6 +133,15 @@ function validateAnswer(plan,a) {
 }
 
 export async function joinField(root) {
+  if(!quotaHeaders().Authorization){
+    root.replaceChildren();
+    el(root,'h2','登录后参加实验');
+    el(root,'p','在新标签页登录后，回到这里继续。');
+    const link=el(root,'a','登录博客账号');
+    link.href='/login/';link.target='_blank';link.rel='noopener noreferrer';
+    el(root,'button','已登录，继续').onclick=()=>location.reload();
+    return;
+  }
   const [id,secret] = location.hash.slice(1).split('.');
   const box=await codec(secret);
   const plan=protocol(await box.open((await relay('join',{id})).payload));
@@ -178,6 +190,7 @@ export async function joinField(root) {
 }
 
 export async function hostField(args,signal) {
+  if(!quotaHeaders().Authorization)throw Error('请登录后发起实验，参与人也需要登录');
   const modal=el(document.body,'dialog',null,'field-dialog');
   let resolve;
   const promise=new Promise(r=>{resolve=r;});
@@ -213,7 +226,7 @@ export async function hostField(args,signal) {
     input.value=args.options?.[i] || '';
     return input;
   });
-  el(modal,'p','链接有效 15 分钟，最多接收 32 份结果。拿到链接的人都能看到上面三项，请勿填写隐私。','field-fine');
+  el(modal,'p','链接有效 15 分钟，最多接收 32 份结果。参与者需要登录，链接持有人登录后能看到上面三项，请勿填写隐私。','field-fine');
   const controls=el(modal,'footer');
   const create=button(controls,'生成二维码和链接',async()=>{
     if (!window.qaiQr) throw Error('二维码组件未加载，请刷新后重试');
