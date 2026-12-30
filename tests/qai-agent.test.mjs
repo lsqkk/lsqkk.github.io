@@ -6,6 +6,7 @@ import {
   BUILTIN_AGENT_SKILLS,
   buildSkillsIndexPrompt,
   findSkillByName,
+  matchRelevantSkills,
   parseSkillMarkdown,
   formatSkillMarkdown,
   resolveSkillImportUrls,
@@ -595,4 +596,61 @@ test('Harness: a revision between two writes keeps only the completed operation'
   assert.equal(result.text,'updated');
   assert.equal(vfs.get('first.txt').content,'done');
   assert.equal(vfs.get('second.txt'),null);
+});
+
+test('Harness v2.2: 预算仪表盘 _harness、技能路由提示与模糊记忆去重', async () => {
+  globalThis.window.QuarkLLMConfig ||= {};
+  const memories = [];
+  const tools = createQaiAgentTools({
+    mode: 'work',
+    workspaceId: 'test_budget_ws',
+    getMemoriesList: () => memories,
+    saveMemoriesList: (next) => { memories.length = 0; memories.push(...next); },
+  });
+  const saveMem = tools.find((t) => t.definition.function.name === 'save_memory');
+  const r1 = await saveMem.run({ fact: '我主要使用 TypeScript 和 Astro 开发个人博客。', scope: 'user' });
+  assert.equal(r1.result.ok, true);
+  assert.equal(memories.length, 1);
+  // 标点/空格不同的相近记忆应自动去重
+  const r2 = await saveMem.run({ fact: '我主要使用TypeScript和Astro开发个人博客', scope: 'user' });
+  assert.equal(r2.result.data.deduplicated, true);
+  assert.equal(memories.length, 1);
+
+  // 技能路由提示
+  const routed = matchRelevantSkills('帮我用 Python pandas 分析这份表格并画一个交互可视化组件', { mode: 'work' });
+  const ids = routed.map((s) => s.id);
+  assert.ok(ids.includes('data-sandbox'));
+  assert.ok(ids.includes('dsui-visuals'));
+
+  // Harness 预算仪表盘注入与统计返回
+  let round = 0;
+  let seenTelemetry = null;
+  const hRes = await runHarness({
+    settings: {},
+    extraTools: tools,
+    contextTokens: 128000,
+    maxToolRounds: 10,
+    maxToolCalls: 20,
+    body: { messages: [{ role: 'user', content: '查记忆' }] },
+    requestChat: async (_, req) => {
+      if (++round === 1) {
+        return Response.json({
+          usage: { prompt_tokens: 500, completion_tokens: 40, total_tokens: 540 },
+          choices: [{ finish_reason: 'tool_calls', message: { tool_calls: [{ id: 'c1', type: 'function', function: { name: 'memory_list', arguments: '{}' } }] } }],
+        });
+      }
+      const toolMsg = req.messages.find((m) => m.role === 'tool');
+      seenTelemetry = JSON.parse(toolMsg.content)._harness;
+      return Response.json({
+        usage: { prompt_tokens: 600, completion_tokens: 50, total_tokens: 650 },
+        choices: [{ finish_reason: 'stop', message: { content: '已完成' } }],
+      });
+    },
+  });
+  assert.ok(seenTelemetry);
+  assert.equal(seenTelemetry.round, '1/10');
+  assert.equal(seenTelemetry.calls_left, 19);
+  assert.equal(seenTelemetry.tool_ok, '1/1');
+  assert.equal(hRes.harnessStats.total, 1);
+  assert.equal(hRes.harnessStats.ok, 1);
 });

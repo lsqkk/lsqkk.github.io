@@ -1160,6 +1160,7 @@ export function createQaiAgentTools({
                 save_to_workspace:{type:'boolean',description:'保存全文供沙箱直接读取，仅返回预览、分块和文件 ID'},
                 filename:{type:'string'}, chunk:{type:'boolean'},
                 max_chars: { type: 'number', description: '最大正文字符数（默认 12000，上限 32000）' },
+                offset: { type: 'number', description: '可选字符起始偏移量（用于分段续读被截断的长网页，默认 0）' },
                 grep: { type: 'string', description: '可选字面关键词，仅返回命中片段 ±context_lines 行，大幅省 token' },
                 selector: { type: 'string', description: '可选简单 CSS 选择器（如 main、#pricing、.article）' },
                 context_lines: { type: 'number', description: 'grep 上下文行数，默认 2' },
@@ -1174,10 +1175,12 @@ export function createQaiAgentTools({
         activity: '正在抓取网页正文…',
         async run(args) {
           const raw = ['raw','json'].includes(args.mode);
+          const reqOffset = Math.max(0, Math.floor(Number(args.offset) || 0));
+          const reqMaxChars = Math.max(1000, Math.min(32000, Number(args.max_chars) || 12000));
           const out = await doFetchSingleUrl({
             raw,
             rawUrl: String(args.url || '').trim(),
-            maxChars: args.save_to_workspace ? 300000 : Math.max(1000, Math.min(32000, Number(args.max_chars) || 12000)),
+            maxChars: args.save_to_workspace ? 300000 : Math.min(300000, reqOffset + reqMaxChars),
             grep: args.save_to_workspace ? '' : String(args.grep || '').trim(),
             selector: String(args.selector || '').trim(),
             contextLines: Number(args.context_lines) || 2,
@@ -1189,6 +1192,15 @@ export function createQaiAgentTools({
           }
           const data = {...out.data};
           let text = raw ? data.content : data.content_md;
+          if (!args.save_to_workspace && reqOffset > 0 && typeof text === 'string') {
+            const fullLen = Number(data.total_chars) || text.length;
+            text = text.slice(reqOffset, reqOffset + reqMaxChars);
+            data.offset = reqOffset;
+            data.returned_chars = text.length;
+            data.total_chars = fullLen;
+            data.truncated = reqOffset + text.length < fullLen;
+            if (!raw) data.content_md = text;
+          }
           if (args.mode === 'json') {
             try { text = JSON.stringify(JSON.parse(text), null, 2); }
             catch { return errRes('INVALID_JSON',data.truncated ? '响应超出代理上限，未保存残缺 JSON' : '响应不是合法 JSON'); }
@@ -1211,13 +1223,30 @@ export function createQaiAgentTools({
             delete data.tables;
             data.content_md = text.slice(0,600);
             data.preview_only = text.length > 600;
+            data.returned_chars = data.content_md.length;
+            data.total_chars = Number(data.total_chars) || text.length;
+            if (data.preview_only) {
+              data.truncation_notice = `[预览截断：全文共 ${text.length} 字符已保存至工作区文件 ${summary.filename} (file_id=${summary.file_id})，此处仅展示前 ${data.content_md.length} 字符预览。切勿引用未读取部分的数据；请使用 workspace_search 或 read_file(file_id="${summary.file_id}", offset=...) 分段读取。]`;
+            }
             if (args.grep) data.matches = searchFiles(vfs,args.grep,summary.file_id);
             if (data.truncated) data.warning = '源文件被代理截断，不能作为完整数据集';
-          } else if (raw) data.content = text;
-          else if (args.mode === 'tables') delete data.content_md;
+          } else if (raw) {
+            data.content = text;
+            data.returned_chars = (text || '').length;
+          } else if (args.mode === 'tables') {
+            delete data.content_md;
+          } else {
+            data.returned_chars = (data.content_md || '').length;
+          }
+          if (!args.save_to_workspace && data.truncated) {
+            const total = Number(data.total_chars) || data.returned_chars || 0;
+            const nextOffset = reqOffset + (data.returned_chars || 0);
+            data.next_offset = nextOffset < total ? nextOffset : null;
+            data.truncation_notice = `[内容已截断：当前返回 ${reqOffset}~${nextOffset} 字符（共约 ${total} 字符）。严禁引用或猜测未展示部分的数字与事实！如需继续阅读，请传 offset=${nextOffset}、grep="关键词" 或 save_to_workspace:true 后在工作区检索。]`;
+          }
           if (args.chunk || args.save_to_workspace) data.chunks = chunks(text);
           record({type:'fetch',url:args.url,title:data.title,file_id:data.file_id,version:data.version,truncated:data.truncated});
-          return okRes(data, `${data.title?.slice(0, 22) || '已抓取'}${data.matches?.length ? ` · ${data.matches.length}处命中` : ''}`, {
+          return okRes(data, `${data.title?.slice(0, 22) || '已抓取'}${data.truncated || data.preview_only ? ' · 已截断' : ''}${data.matches?.length ? ` · ${data.matches.length}处命中` : ''}`, {
             estimated_tokens: args.save_to_workspace ? Math.ceil(JSON.stringify(data).length/3) : data.estimated_tokens,
             cost_hint: (data.estimated_tokens || 0) > 4000 ? 'high' : 'medium',
           });
@@ -1257,7 +1286,14 @@ export function createQaiAgentTools({
               const r = await doFetchSingleUrl({ rawUrl: urls[i], maxChars, grep, retry: 1, cacheTtl: 60 });
               if (r.ok) record({type:'fetch',url:urls[i],title:r.data.title,truncated:r.data.truncated});
               results[i] = r.ok
-                ? { url: urls[i], ok: true, title: r.data.title, date: r.data.published_date || '', content_md: r.data.content_md, matches: r.data.matches || [], tables: r.data.tables || [] }
+                ? {
+                  url: urls[i], ok: true, title: r.data.title, date: r.data.published_date || '',
+                  content_md: r.data.content_md, matches: r.data.matches || [], tables: r.data.tables || [],
+                  truncated: Boolean(r.data.truncated),
+                  returned_chars: (r.data.content_md || '').length,
+                  total_chars: Number(r.data.total_chars) || (r.data.content_md || '').length,
+                  ...(r.data.truncated ? { truncation_notice: `[已截断：仅返回前 ${(r.data.content_md || '').length}/${r.data.total_chars || '?'} 字符，切勿引用未展示部分；需精读请单独调用 fetch_url]` } : {}),
+                }
                 : { url: urls[i], ok: false, error: r.error };
             }
           };
@@ -1327,12 +1363,12 @@ export function createQaiAgentTools({
         type: 'function',
         function: {
           name: 'save_memory',
-          description: '保存一条长期记忆（带去重检测和 scope 标记），返回 memory_id。',
+          description: '保存一条跨会话长期记忆（带模糊去重检测和 scope 标记）。当用户主动提及或在对话中自然透露稳定的长期身份、技术栈、偏好习惯、持续项目目标时可主动调用；切勿保存一次性临时任务或闲聊。',
           parameters: {
             type: 'object',
             properties: {
-              fact: { type: 'string', description: '简洁的一句话记忆' },
-              scope: { type: 'string', enum: ['user', 'workspace', 'session'], description: '作用域，默认 user' },
+              fact: { type: 'string', description: '简洁的一句话长期事实或偏好（第三人称或第一人称均可，不超过 120 字）' },
+              scope: { type: 'string', enum: ['user', 'workspace', 'session'], description: '作用域：跨会话通用偏好用 user（默认），当前项目专用用 workspace' },
             },
             required: ['fact'],
             additionalProperties: false,
@@ -1345,9 +1381,14 @@ export function createQaiAgentTools({
         if (!fact) return errRes('INVALID_ARGS', '记忆内容不能为空');
         const scope = ['user', 'workspace', 'session'].includes(args.scope) ? args.scope : 'user';
         const list = [...(getMemoriesList?.() || [])];
-        const dup = list.find((m) => m.text.trim().toLowerCase() === fact.toLowerCase());
+        const norm = (s) => String(s || '').toLowerCase().replace(/[\s，。、,.!！?？:：;；"'""''()（）\-_]/g, '');
+        const nf = norm(fact);
+        const dup = list.find((m) => {
+          const nm = norm(m.text);
+          return nm === nf || (nf.length >= 8 && (nm.includes(nf) || nf.includes(nm)));
+        });
         if (dup) {
-          return okRes({ memory_id: dup.id, saved: dup.text, scope: dup.scope || 'user', deduplicated: true }, '已存在相同记忆');
+          return okRes({ memory_id: dup.id, saved: dup.text, scope: dup.scope || 'user', deduplicated: true }, '已存在相近记忆');
         }
         const entry = {
           id: 'mem_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
@@ -2089,15 +2130,18 @@ export function createQaiAgentTools({
               title: file.title, format: file.format, version: file.version, content: file.content, createdAt: file.updatedAt,
             });
           }
+          const isTruncated = bodyText.length > limit;
           return okRes({
             title,
             path: targetPath,
             headings,
+            returned_chars: content.length,
             total_chars: bodyText.length,
-            truncated: bodyText.length > limit,
+            truncated: isTruncated,
+            ...(isTruncated ? { truncation_notice: `[内容已截断：仅返回前 ${content.length}/${bodyText.length} 字符。如需分析全文请设 save_to_workspace:true 后在工作区用 read_file/workspace_search 分段读取。]` } : {}),
             content,
             ...(workspaceFile ? { workspace_file: workspaceFile } : {}),
-          }, `${title.slice(0, 22)}${workspaceFile ? ' · 已入工作区' : ''}`);
+          }, `${title.slice(0, 22)}${isTruncated ? ' · 已截断' : ''}${workspaceFile ? ' · 已入工作区' : ''}`);
         } catch (err) {
           return errRes('FETCH_FAILED', `读取文章失败：${err.message}`, '请确认文章路径存在，或先用 search_site 检索。');
         }

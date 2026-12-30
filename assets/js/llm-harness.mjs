@@ -59,19 +59,28 @@ const MAX_TOOL_MESSAGE_CHARS = 28_000;
 const MAX_FINAL_RESULTS_CHARS = 22_000;
 const PER_ROUND_TIMEOUT_MS = 180_000;
 
-function serializeToolResultForModel(result, limit = MAX_TOOL_MESSAGE_CHARS) {
+function serializeToolResultForModel(result, limit = MAX_TOOL_MESSAGE_CHARS, harnessTelemetry = null) {
+    let payload = result;
+    if (harnessTelemetry && result && typeof result === 'object' && !Array.isArray(result)) {
+        payload = { ...result, _harness: harnessTelemetry };
+    }
     let text = '';
     try {
-        text = typeof result === 'string' ? result : JSON.stringify(result);
+        text = typeof payload === 'string' ? payload : JSON.stringify(payload);
     } catch {
-        text = String(result ?? '');
+        text = String(payload ?? '');
     }
     if (text.length <= limit) return text;
+    const previewLen = Math.max(1000, limit - 420);
     return JSON.stringify({
         ok: Boolean(result?.ok ?? true),
+        truncated: true,
         truncated_for_context: true,
+        returned_chars: previewLen,
         original_chars: text.length,
-        preview: text.slice(0, limit - 240) + '\n...[工具返回过长，已为保护上下文自动截断]',
+        truncation_notice: `[已截断：工具输出共 ${text.length} 字符，为保护上下文仅保留前 ${previewLen} 字符。切勿引用或编造未展示部分的数字/细节；如需查看其余内容，请使用 offset/start_line/grep 分段读取或先保存到工作区再用 workspace_search。]`,
+        preview: text.slice(0, previewLen),
+        ...(harnessTelemetry ? { _harness: harnessTelemetry } : {}),
     });
 }
 
@@ -134,12 +143,37 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
     let lastFinishReason = '';
     let lastIncompleteStream = false;
     let lastReasoning = '';
+    let roundsUsed = 0;
+    const toolStats = { total: 0, ok: 0, error: 0, degraded: 0, cached: 0 };
 
     let continuation = '', lastBatch = '', repeats = 0;
     const accumulatedText = (text = '') => [...passages, continuation + text].filter(Boolean).join('\n\n');
+    const estimateContextPct = () => {
+        if (!contextTokens) return null;
+        try {
+            const chars = JSON.stringify(messages).length + JSON.stringify(definitions).length;
+            return Math.min(100, Math.round((Math.ceil(chars / 3) / contextTokens) * 100));
+        } catch {
+            return null;
+        }
+    };
+    const buildHarnessTelemetry = (round) => {
+        const contextPct = estimateContextPct();
+        const tight = callsLeft <= 4 || round + 2 >= maxToolRounds || (contextPct !== null && contextPct >= 80);
+        return {
+            round: `${round + 1}/${maxToolRounds}`,
+            calls_left: callsLeft,
+            ...(contextPct !== null ? { context_pct: contextPct } : {}),
+            ...(totalUsage?.total_tokens ? { tokens_used: totalUsage.total_tokens } : {}),
+            tool_ok: `${toolStats.ok}/${toolStats.total}`,
+            ...(toolStats.error ? { tool_errors: toolStats.error } : {}),
+            ...(tight ? { warning: '预算偏紧，请尽快收尾并输出最终回答。' } : {}),
+        };
+    };
     const finish = (text, reasoning = '', stopped = false, extra = {}) => ({
         text: accumulatedText(text), reasoning: reasoning || lastReasoning, usage: totalUsage,
         sources: [...sources.values()], trace, elapsed: Math.round(performance.now() - started), stopped,
+        harnessStats: { rounds: roundsUsed, ...toolStats, contextPct: estimateContextPct() },
         ...extra,
     });
     const tools = new Map(extraTools.map((tool) => [tool.definition.function.name, tool]));
@@ -175,6 +209,9 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
         const dedupeKey = `${name}:${JSON.stringify(args)}`;
         if (!mutating && cachedToolCalls.has(dedupeKey)) {
             const cached = cachedToolCalls.get(dedupeKey);
+            toolStats.total++;
+            toolStats.ok++;
+            toolStats.cached++;
             onToolEvent?.({
                 id, name, label, state: 'done', detail: '复用缓存',
                 args, resultPreview: summarizeResult(cached), durationMs: 0, cached: true,
@@ -191,6 +228,10 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
             const failed = Boolean(result && typeof result === 'object' && (result.ok === false || (result.error && !result.meta?.degraded)));
             const degraded = Boolean(result?.meta?.degraded);
             const state = failed ? 'error' : degraded ? 'degraded' : 'done';
+            toolStats.total++;
+            if (failed) toolStats.error++;
+            else if (degraded) { toolStats.degraded++; toolStats.ok++; }
+            else toolStats.ok++;
             const errMsg = typeof result?.error === 'string' ? result.error : result?.error?.message;
             const summary = detail || (failed ? (errMsg || '执行未通过') : (name === 'search_site' && Array.isArray(result?.results) ? `${result.results.length} 条结果` : '已完成'));
             if (!mutating && !failed) cachedToolCalls.set(dedupeKey, result);
@@ -210,6 +251,8 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
         } catch (err) {
             if (signal?.aborted) throw signal.reason;
             const durationMs = Math.round(performance.now() - t0);
+            toolStats.total++;
+            toolStats.error++;
             const msg = err?.message ? String(err.message).slice(0, 220) : (name === 'search_site' ? '站点索引暂时无法加载。' : '工具执行出现异常。');
             trace.push({ name, label, detail: msg, durationMs, state: 'error' });
             onToolEvent?.({ id, name, label, state: 'error', detail: msg, args, durationMs });
@@ -305,6 +348,7 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
 
     try {
         for (let round = 0; round <= maxToolRounds + 2; round++) {
+            roundsUsed = round + 1;
             signal?.throwIfAborted();
             applyRevision();
             const canUseTools = definitions.length > 0 && !retryFinal && round < maxToolRounds && callsLeft > 0;
@@ -428,10 +472,12 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
             messages.push({ role: 'assistant', content: message.content ?? null, tool_calls: accepted,
                 ...(message.reasoning_content ? { reasoning_content: message.reasoning_content } : {}) });
             const batch = await executeBatch(accepted);
-            for (const { call, result } of batch) {
+            for (let idx = 0; idx < batch.length; idx++) {
+                const { call, result } = batch[idx];
                 callsLeft--;
                 toolResults.push({ tool: call.function?.name, result });
-                messages.push({ role: 'tool', tool_call_id: call.id, content: serializeToolResultForModel(result) });
+                const telemetry = idx === batch.length - 1 ? buildHarnessTelemetry(round) : null;
+                messages.push({ role: 'tool', tool_call_id: call.id, content: serializeToolResultForModel(result, MAX_TOOL_MESSAGE_CHARS, telemetry) });
             }
             if (accepted.length < calls.length) retryFinal = true;
         }

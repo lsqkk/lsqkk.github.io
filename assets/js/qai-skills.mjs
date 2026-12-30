@@ -112,6 +112,40 @@ export const BUILTIN_AGENT_SKILLS = Object.freeze([
 ]);
 
 /**
+ * 轻量级技能路由提示（零额外模型开销）：
+ * 根据用户当前问题与附件类型，匹配最相关的 1~2 项技能，降低模型遗漏重文档/可视化/沙箱技能的摩擦。
+ */
+export function matchRelevantSkills(userPrompt = '', { userSkills = [], attachments = [], mode = 'work' } = {}) {
+  const text = String(userPrompt || '').toLowerCase();
+  const matched = [];
+  const pushIf = (id) => {
+    if (matched.some((s) => s.id === id)) return;
+    const hit = BUILTIN_AGENT_SKILLS.find((s) => s.id === id);
+    if (hit) matched.push({ id: hit.id, name: hit.name });
+  };
+  const hasImage = attachments.some((a) => String(a?.type || '').startsWith('image/'));
+  const hasDoc = attachments.some((a) => /\.(pdf|docx?|xlsx?|pptx?|csv|json|zip)$/i.test(a?.name || ''));
+
+  if (hasImage && /(还原|原型|界面|截图|表格|转成|提取|ocr|ui|html)/i.test(text)) pushIf('ui-from-image');
+  if (hasDoc || /(生成.{0,6}(报告|文档|报价|csv|excel|word|pdf|ppt|zip)|打包|修改文件|patch|表格编辑)/i.test(text)) pushIf('doc-workflow');
+  if (mode === 'work' && /(python|pandas|matplotlib|回归|统计|数据分析|绘图|画图|复算|沙箱|run_code|脚本)/i.test(text)) pushIf('data-sandbox');
+  if (/(交互|可视化|计算器|模拟器|动画|dsui|天气卡|配图|仪表盘|组件)/i.test(text)) pushIf('dsui-visuals');
+  if (mode === 'work' && /(https?:\/\/|抓取|网页|调研|竞品|查一下最新|核验|引用)/i.test(text)) pushIf('web-research');
+  if (/(奇夸克|本站|博客文章|更新日志|拾页|阅读台|站内)/i.test(text)) pushIf('site-workbench');
+  if (mode === 'work' && /(分批|多步骤|长任务|检查点|dag|批处理)/i.test(text)) pushIf('batch-jobs');
+  if (mode === 'work' && /(盲测|盲选|扫码|现场实验|本机分类|隐私文本)/i.test(text)) pushIf('field-work');
+
+  for (const s of (userSkills || [])) {
+    if (matched.length >= 2) break;
+    const kw = String(s.trigger || s.name || '').toLowerCase().trim();
+    if (kw && kw.length >= 2 && text.includes(kw)) {
+      matched.push({ id: s.id || s.name, name: s.name });
+    }
+  }
+  return matched.slice(0, 2);
+}
+
+/**
  * 解析标准 SKILL.md（支持 YAML Frontmatter、JSON 或纯 Markdown）
  */
 export function parseSkillMarkdown(rawText, fallbackName = '', sourceUrl = '') {

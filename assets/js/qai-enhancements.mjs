@@ -58,22 +58,13 @@ export function saveEnhanceSettings(next) {
  */
 export function buildEnhancementSystemPrompt(settings = loadEnhanceSettings()) {
   if (!settings || !settings.enabled) return '';
-  const enabledTags = [];
-  if (settings.visualWidget) enabledTags.push('```dsui 交互微应用（支持 window.dsui.sendPayload 结构化回传）');
-  if (settings.inlineImages) enabledTags.push('```dsui-image 维基配图');
-  if (settings.referenceCards) enabledTags.push('```dsui-reference 推荐卡片');
-  if (settings.weatherCards) enabledTags.push('```dsui-weather 实时天气卡');
-  if (settings.calloutsAndAcademic) enabledTags.push('GitHub Alert (> [!NOTE]) 与 ::: theorem 学术块');
-
   const parts = [];
-  if (enabledTags.length) {
-    const prefHint = settings.visualPreference === 'explicit'
-      ? '仅在用户明确要求时使用可视化组件'
-      : settings.visualPreference === 'frequent'
-        ? '积极使用交互组件增强理解'
-        : '按需使用交互组件';
-    parts.push(`【富呈现能力已启用（${prefHint}）】支持：${enabledTags.join('、')}。首次使用或需精确语法时，先调用 load_skill("dsui-visuals") 读取协议。`);
-  }
+  const prefHint = settings.visualPreference === 'explicit'
+    ? '仅在用户明确要求时使用可视化组件'
+    : settings.visualPreference === 'frequent'
+      ? '积极使用交互组件增强理解'
+      : '按需使用交互组件';
+  parts.push(`【富呈现能力已启用（${prefHint}）】支持：\`\`\`dsui 交互微应用（支持 window.dsui.sendPayload 结构化回传）、\`\`\`dsui-image 维基配图、\`\`\`dsui-reference 推荐卡片、\`\`\`dsui-weather 实时天气卡、GitHub Alert (> [!NOTE]) 与 ::: theorem 学术块。首次使用或需精确语法时，先调用 load_skill("dsui-visuals") 读取协议。`);
   if (settings.customProtocol && settings.customProtocol.trim()) {
     parts.push(`【附加呈现偏好】\n${settings.customProtocol.trim()}`);
   }
@@ -147,7 +138,7 @@ function ensureWidgetRouter() {
   });
 }
 
-function buildWidgetSrcDoc(code, token, isDark) {
+export function buildWidgetSrcDoc(code, token, isDark) {
   const theme = isDark ? 'dark' : 'light';
   const bridge = `<script>(function(){
     var T=${JSON.stringify(token)};
@@ -268,8 +259,9 @@ function mountDsuiWidget(pre, code, isDark) {
 
   const iframe = document.createElement('iframe');
   iframe.className = 'qai-widget-frame';
-  iframe.setAttribute('sandbox', 'allow-scripts');
+  iframe.setAttribute('sandbox', 'allow-scripts allow-forms');
   iframe.setAttribute('title', initialTitle);
+  iframe.dataset.dsuiToken = token;
   iframe.srcdoc = buildWidgetSrcDoc(code, token, isDark);
 
   const sourceWrap = document.createElement('pre');
@@ -800,9 +792,10 @@ function enhanceTables(container) {
  * 总增强入口（在 marked + highlight + KaTeX 之前调用）
  * ============================================================================ */
 
-export function enhanceRichBlocks(container, { isDark = false } = {}) {
+export function enhanceRichBlocks(container, { isDark = false, forceAll = false } = {}) {
   if (!container) return;
   const settings = loadEnhanceSettings();
+  if (!forceAll && settings.enabled === false) return;
 
   container.querySelectorAll('pre > code').forEach((codeEl) => {
     const pre = codeEl.parentElement;
@@ -812,19 +805,19 @@ export function enhanceRichBlocks(container, { isDark = false } = {}) {
     const lang = langMatch ? langMatch[1].toLowerCase() : '';
 
     // 精确匹配语言名，避免 \blanguage-dsui\b 误命中 dsui-image / dsui-reference / dsui-weather！
-    if (lang === 'dsui-image' && settings.inlineImages) {
+    if (lang === 'dsui-image') {
       pre.dataset.qaiEnhDone = '1';
       if (!mountImageBlock(pre, raw)) pre.dataset.qaiEnhDone = '';
-    } else if (lang === 'dsui-reference' && settings.referenceCards) {
+    } else if (lang === 'dsui-reference') {
       pre.dataset.qaiEnhDone = '1';
       if (!mountReferenceBlock(pre, raw)) pre.dataset.qaiEnhDone = '';
-    } else if (lang === 'dsui-weather' && settings.weatherCards) {
+    } else if (lang === 'dsui-weather') {
       pre.dataset.qaiEnhDone = '1';
       if (!mountWeatherBlock(pre, raw)) pre.dataset.qaiEnhDone = '';
-    } else if (lang === 'dsui' && settings.visualWidget) {
+    } else if (lang === 'dsui') {
       pre.dataset.qaiEnhDone = '1';
       mountDsuiWidget(pre, raw, isDark);
-    } else if (lang === 'dsui-map' && settings.referenceCards) {
+    } else if (lang === 'dsui-map') {
       pre.dataset.qaiEnhDone = '1';
       mountMapCard(pre, raw);
     } else if (lang === 'plantuml') {
@@ -833,13 +826,9 @@ export function enhanceRichBlocks(container, { isDark = false } = {}) {
     }
   });
 
-  if (settings.calloutsAndAcademic) {
-    enhanceCallouts(container);
-    enhanceAcademicBlocks(container);
-  }
-  if (settings.tableTools) {
-    enhanceTables(container);
-  }
+  enhanceCallouts(container);
+  enhanceAcademicBlocks(container);
+  enhanceTables(container);
 }
 
 function mountMapCard(pre, raw) {

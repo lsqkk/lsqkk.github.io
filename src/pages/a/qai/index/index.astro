@@ -8,14 +8,13 @@ const settingsTabs: TabGroup = {
   id: "settings-tabs",
   label: "Q-AI 设置",
   tabs: [
-    { id: "connection", label: "连接" },
-    { id: "general", label: "常规与外观" },
+    { id: "account", label: "账号与同步" },
+    { id: "connection", label: "模型与连接" },
+    { id: "general", label: "通用与外观" },
     { id: "params", label: "模型参数" },
     { id: "enhance", label: "智能增强" },
     { id: "memory", label: "长期记忆" },
-    { id: "shares", label: "分享与同步" },
-    { id: "profiles", label: "预设" },
-    { id: "features", label: "功能与导入" },
+    { id: "usage", label: "用量与数据" },
     { id: "about", label: "关于" },
   ],
 };
@@ -423,11 +422,68 @@ const settingsTabs: TabGroup = {
 
         <div class="settings-main-col">
           <div class="settings-main-head">
-            <h3 id="settings-panel-heading">连接</h3>
+            <h3 id="settings-panel-heading">账号与同步</h3>
             <button class="modal-close icon-btn" id="close-settings" type="button" aria-label="关闭设置">✕</button>
           </div>
 
-          <!-- Tab 1: 连接 -->
+          <!-- Tab 0: 账号与同步（深度接入博客账号体系） -->
+          <TabPanel group={settingsTabs} tab="account" class="tab-content">
+            <div id="qai-account-card" class="qai-account-card">
+              <div class="qai-account-card-head">
+                <span class="qai-account-lg-avatar" id="settings-account-avatar">Q</span>
+                <div class="qai-account-card-info">
+                  <div class="qai-account-card-name-row">
+                    <strong id="settings-account-name">未登录博客账号</strong>
+                    <span class="qai-account-badge" id="settings-account-badge">访客模式</span>
+                  </div>
+                  <p class="setting-desc" id="settings-account-sub">登录奇夸克博客账号后，可启用云端配置同步、跨设备管理分享链接（30条/日 · 256KB）以及 AI 身份联动。</p>
+                </div>
+              </div>
+              <div class="btn-row" id="settings-account-actions" style="margin-top:12px">
+                <a id="settings-account-login-btn" class="primary-btn" href="/a/account/?redirect=/a/qai/">登录 / 注册博客账号</a>
+                <a id="settings-account-manage-btn" class="secondary-btn" href="/a/account/" target="_blank" rel="noopener noreferrer" hidden>管理博客账号</a>
+              </div>
+            </div>
+
+            <div class="settings-divider"></div>
+            <div class="settings-section-label">账号联动与云端同步（不含 API Key）</div>
+            <div class="setting-list">
+              <div class="setting-row">
+                <div>
+                  <strong>向 AI 提供账号昵称与身份</strong>
+                  <p class="setting-desc">开启后，新对话将自动注入你的博客昵称，让 AI 更自然地称呼你</p>
+                </div>
+                <label class="toggle-label">
+                  <input type="checkbox" id="account-ai-identity-toggle" checked>
+                  <span class="toggle-track"><span class="toggle-knob"></span></span>
+                </label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <strong>自动云同步配置与记忆</strong>
+                  <p class="setting-desc">保存设置或新增长期记忆时，自动同步到当前博客账号云端（严格排除 API Key）</p>
+                </div>
+                <label class="toggle-label">
+                  <input type="checkbox" id="account-auto-sync-toggle">
+                  <span class="toggle-track"><span class="toggle-knob"></span></span>
+                </label>
+              </div>
+            </div>
+            <p class="help-text" style="margin:10px 0" id="sync-account-status">登录博客账号后，可将非敏感设置、人格、模板、技能、项目、记忆与用量统计同步到云端。</p>
+            <div class="btn-row" style="margin-bottom:16px">
+              <button id="sync-upload-btn" class="primary-btn" type="button">立即上传到云端</button>
+              <button id="sync-download-btn" class="secondary-btn" type="button">从云端拉取</button>
+            </div>
+
+            <div class="settings-divider"></div>
+            <div class="settings-section-label">我生成的分享链接</div>
+            <p class="help-text" style="margin-bottom:10px">管理你已发布到服务器的公开对话链接。删除后链接立即失效。</p>
+            <div id="my-shares-list" class="memory-list">
+              <p class="empty-hint">暂无分享记录</p>
+            </div>
+          </TabPanel>
+
+          <!-- Tab 1: 模型与连接（合并快速连接预设） -->
           <TabPanel group={settingsTabs} tab="connection" class="tab-content">
             <div class="input-group">
               <label>服务商</label>
@@ -474,11 +530,21 @@ const settingsTabs: TabGroup = {
               <button id="test-connection-btn" class="secondary-btn" type="button">测试连接</button>
               <span id="connection-status" class="status-text"></span>
             </div>
+
+            <div class="settings-divider"></div>
+            <div class="settings-section-label">连接配置预设（快速切换服务商/模型组合）</div>
+            <div class="profiles-toolbar" style="margin-bottom:10px">
+              <button id="save-profile-btn" class="secondary-btn" type="button">保存当前配置为预设</button>
+              <button id="load-defaults-btn" class="secondary-btn" type="button">恢复默认</button>
+            </div>
+            <div id="profiles-list" class="profiles-list">
+              <p class="empty-hint">暂无保存的连接预设。可将常用的不同服务商与模型组合保存为预设，并在顶部模型菜单中一键切换。</p>
+            </div>
             <div class="settings-divider"></div>
             <p class="help-text">浏览器直连模型服务，API Key 仅保存在本机并只发往你选择的服务商。<a href="/settings/#ai">管理共享连接</a></p>
           </TabPanel>
 
-          <!-- Tab 2: 常规与外观（参考 DeepSeek 设置截图） -->
+          <!-- Tab 2: 通用与外观 -->
           <TabPanel group={settingsTabs} tab="general" class="tab-content">
             <div class="settings-section-label">主题</div>
             <div class="theme-card-grid" id="settings-theme-cards">
@@ -497,22 +563,79 @@ const settingsTabs: TabGroup = {
             </div>
 
             <div class="settings-divider"></div>
-            <div class="setting-row">
-              <div>
-                <strong>消息气泡模式</strong>
-                <p class="setting-desc">用户消息右对齐圆角气泡，AI 回复铺展在画布上</p>
+            <div class="settings-section-label">排版与交互习惯</div>
+            <div class="form-row-2">
+              <div class="input-group">
+                <label>正文字号</label>
+                <select id="ui-font-size-select">
+                  <option value="compact">紧凑 (14px)</option>
+                  <option value="normal">标准 (15px)</option>
+                  <option value="large">舒适大号 (16.5px)</option>
+                </select>
               </div>
-              <label class="toggle-label">
-                <input type="checkbox" id="bubble-mode-toggle" checked>
-                <span class="toggle-track"><span class="toggle-knob"></span></span>
-              </label>
+              <div class="input-group">
+                <label>对话栏宽度</label>
+                <select id="ui-content-width-select">
+                  <option value="normal">标准阅读 (820px)</option>
+                  <option value="wide">宽屏画布 (1040px)</option>
+                </select>
+              </div>
             </div>
-            <div class="setting-row">
-              <div>
-                <strong>界面字体</strong>
-                <p class="setting-desc">独立使用微软雅黑系统无衬线字体，不跟随站点文楷</p>
+            <div class="form-row-2">
+              <div class="input-group">
+                <label>发送快捷键</label>
+                <select id="send-shortcut-select">
+                  <option value="enter">Enter 发送 / Shift+Enter 换行</option>
+                  <option value="ctrl-enter">Ctrl+Enter 发送 / Enter 换行</option>
+                </select>
               </div>
-              <span class="pill-static">微软雅黑</span>
+              <div class="input-group">
+                <label>新会话默认模式</label>
+                <select id="default-agent-mode-select">
+                  <option value="work">Work 智能体模式（完整工具链）</option>
+                  <option value="chat">Chat 轻量模式（更快响应）</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="setting-list">
+              <div class="setting-row">
+                <div>
+                  <strong>消息气泡模式</strong>
+                  <p class="setting-desc">用户消息右对齐圆角气泡，AI 回复铺展在画布上</p>
+                </div>
+                <label class="toggle-label">
+                  <input type="checkbox" id="bubble-mode-toggle" checked>
+                  <span class="toggle-track"><span class="toggle-knob"></span></span>
+                </label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <strong>流式输出自动跟随滚动</strong>
+                  <p class="setting-desc">生成回复时自动滚动到最新内容（向上滚动会临时暂停）</p>
+                </div>
+                <label class="toggle-label">
+                  <input type="checkbox" id="auto-scroll-toggle" checked>
+                  <span class="toggle-track"><span class="toggle-knob"></span></span>
+                </label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <strong>默认折叠深度思考过程</strong>
+                  <p class="setting-desc">历史消息与生成完成后自动收起推理过程，点击可随时展开</p>
+                </div>
+                <label class="toggle-label">
+                  <input type="checkbox" id="collapse-reasoning-toggle" checked>
+                  <span class="toggle-track"><span class="toggle-knob"></span></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="settings-divider"></div>
+            <div class="settings-section-label">全局自定义指令（Custom Instructions）</div>
+            <div class="input-group">
+              <label>希望 AI 在所有对话中始终遵守的风格或约束（可选）</label>
+              <textarea id="global-custom-instruction" rows="3" placeholder="例如：默认使用中文回答，结论先行，代码优先使用 TypeScript 并附带简短注释…"></textarea>
             </div>
           </TabPanel>
 
@@ -561,25 +684,47 @@ const settingsTabs: TabGroup = {
               <label>停止序列（逗号分隔）</label>
               <input type="text" id="stop-input" placeholder="stop1,stop2,...">
             </div>
-            <div class="setting-row">
-              <div>
-                <strong>流式输出 (Stream)</strong>
-                <p class="setting-desc">实时逐字显示模型回复</p>
+            <div class="setting-list">
+              <div class="setting-row">
+                <div>
+                  <strong>流式输出 (Stream)</strong>
+                  <p class="setting-desc">实时逐字显示模型回复</p>
+                </div>
+                <label class="toggle-label">
+                  <input type="checkbox" id="stream-toggle" checked>
+                  <span class="toggle-track"><span class="toggle-knob"></span></span>
+                </label>
               </div>
-              <label class="toggle-label">
-                <input type="checkbox" id="stream-toggle" checked>
-                <span class="toggle-track"><span class="toggle-knob"></span></span>
-              </label>
-            </div>
-            <div class="setting-row">
-              <div>
-                <strong>无限上下文模式</strong>
-                <p class="setting-desc">发送全部历史消息（受模型上限约束）</p>
+              <div class="setting-row">
+                <div>
+                  <strong>无限上下文模式</strong>
+                  <p class="setting-desc">发送全部历史消息（受模型上限约束）</p>
+                </div>
+                <label class="toggle-label">
+                  <input type="checkbox" id="infinite-context-toggle">
+                  <span class="toggle-track"><span class="toggle-knob"></span></span>
+                </label>
               </div>
-              <label class="toggle-label">
-                <input type="checkbox" id="infinite-context-toggle">
-                <span class="toggle-track"><span class="toggle-knob"></span></span>
-              </label>
+              <div class="setting-row">
+                <div>
+                  <strong>JSON 输出模式</strong>
+                  <p class="setting-desc">强制模型输出合法 JSON 并进行格式校验</p>
+                </div>
+                <label class="toggle-label">
+                  <input type="checkbox" id="json-mode-toggle">
+                  <span class="toggle-track"><span class="toggle-knob"></span></span>
+                </label>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <strong>原始请求查看（调试）</strong>
+                  <p class="setting-desc">在每条回复下方展示发送给 API 的完整 JSON</p>
+                </div>
+                <label class="toggle-label">
+                  <input type="checkbox" id="raw-request-toggle">
+                  <span class="toggle-track"><span class="toggle-knob"></span></span>
+                </label>
+              </div>
             </div>
             <div class="input-group" style="margin-top:12px">
               <label>模型最大上下文 (tokens)</label>
@@ -587,44 +732,17 @@ const settingsTabs: TabGroup = {
             </div>
           </TabPanel>
 
-          <!-- Tab 4: 智能增强 -->
+          <!-- Tab 4: 智能增强（精简：保留总开关 + 触发频率 + 回传方式 + 联网搜索） -->
           <TabPanel group={settingsTabs} tab="enhance" class="tab-content">
             <div class="setting-row setting-row-master">
               <div>
-                <strong>启用智能增强总开关</strong>
-                <p class="setting-desc">自动注入轻量呈现协议，渲染可视化组件、维基配图、天气与推荐卡片</p>
+                <strong>启用智能增强</strong>
+                <p class="setting-desc">自动支持 <code>dsui</code> 交互微应用、维基配图、天气/推荐卡片、学术块与表格 CSV 导出</p>
               </div>
               <label class="toggle-label">
                 <input type="checkbox" id="enh-enabled-toggle" checked>
                 <span class="toggle-track"><span class="toggle-knob"></span></span>
               </label>
-            </div>
-
-            <div class="setting-list">
-              <div class="setting-row">
-                <div><strong>智能可视化 UI 交互组件</strong><p class="setting-desc">渲染 <code>dsui</code> 沙箱微应用，支持分屏 Artifact 预览与深色同步</p></div>
-                <label class="toggle-label"><input type="checkbox" id="enh-widget-toggle" checked><span class="toggle-track"><span class="toggle-knob"></span></span></label>
-              </div>
-              <div class="setting-row">
-                <div><strong>维基配图增强</strong><p class="setting-desc">自动检索 Wikimedia Commons 展示人物、地标与科普配图</p></div>
-                <label class="toggle-label"><input type="checkbox" id="enh-images-toggle" checked><span class="toggle-track"><span class="toggle-knob"></span></span></label>
-              </div>
-              <div class="setting-row">
-                <div><strong>推荐与引用卡片</strong><p class="setting-desc">渲染书籍、百科、网站等结构化外链卡片</p></div>
-                <label class="toggle-label"><input type="checkbox" id="enh-refs-toggle" checked><span class="toggle-track"><span class="toggle-knob"></span></span></label>
-              </div>
-              <div class="setting-row">
-                <div><strong>实时天气卡片</strong><p class="setting-desc">通过 Open-Meteo（免 Key）展示城市实况与多日预报</p></div>
-                <label class="toggle-label"><input type="checkbox" id="enh-weather-toggle" checked><span class="toggle-track"><span class="toggle-knob"></span></span></label>
-              </div>
-              <div class="setting-row">
-                <div><strong>学术环境与提示块</strong><p class="setting-desc">美化 <code>&gt; [!NOTE]</code> 与 <code>::: theorem</code> 定理块</p></div>
-                <label class="toggle-label"><input type="checkbox" id="enh-academic-toggle" checked><span class="toggle-track"><span class="toggle-knob"></span></span></label>
-              </div>
-              <div class="setting-row">
-                <div><strong>表格排序与 CSV 导出</strong><p class="setting-desc">点击表头排序，一键导出表格为 CSV</p></div>
-                <label class="toggle-label"><input type="checkbox" id="enh-table-toggle" checked><span class="toggle-track"><span class="toggle-knob"></span></span></label>
-              </div>
             </div>
 
             <div class="form-row-2" style="margin-top:14px">
@@ -672,7 +790,7 @@ const settingsTabs: TabGroup = {
             </div>
           </TabPanel>
 
-          <!-- Tab 5: 长期记忆 (2026 Agent Memory) -->
+          <!-- Tab 5: 长期记忆 -->
           <TabPanel group={settingsTabs} tab="memory" class="tab-content">
             <div class="setting-row setting-row-master">
               <div>
@@ -684,70 +802,90 @@ const settingsTabs: TabGroup = {
                 <span class="toggle-track"><span class="toggle-knob"></span></span>
               </label>
             </div>
+            <div class="setting-row" style="margin-top:8px">
+              <div>
+                <strong>自动识别并记住重要背景信息</strong>
+                <p class="setting-desc">AI 在对话中发现你的长期身份、技术栈、持续项目或明确偏好时静默保存；一次性闲聊与临时任务不会记录</p>
+              </div>
+              <label class="toggle-label">
+                <input type="checkbox" id="memory-auto-toggle" checked>
+                <span class="toggle-track"><span class="toggle-knob"></span></span>
+              </label>
+            </div>
             <div class="input-with-btn" style="margin:14px 0">
-              <input type="text" id="memory-add-input" placeholder="添加一条记忆，例如：我主要使用 Python 和 TypeScript 开发">
+              <input type="text" id="memory-add-input" placeholder="手动添加一条记忆，例如：我主要使用 Python 和 TypeScript 开发">
               <button id="memory-add-btn" class="primary-btn" type="button">添加</button>
+            </div>
+            <div class="memory-toolbar">
+              <span class="help-text" id="memory-summary-hint">共 0 条记忆</span>
+              <button id="memory-clear-all-btn" class="danger-btn-sm" type="button" hidden>清空全部</button>
             </div>
             <div id="memory-list" class="memory-list"></div>
           </TabPanel>
 
-          <!-- Tab 5.5: 分享与账号同步 -->
-          <TabPanel group={settingsTabs} tab="shares" class="tab-content">
-            <div class="settings-section-label">账号云同步（不含 API Key）</div>
-            <p class="help-text" style="margin-bottom:10px" id="sync-account-status">登录博客账号后，可将非敏感设置、人格、模板、技能、项目与记忆同步到云端。</p>
-            <div class="btn-row" style="margin-bottom:16px">
-              <button id="sync-upload-btn" class="primary-btn" type="button">上传设置到云端</button>
-              <button id="sync-download-btn" class="secondary-btn" type="button">从云端拉取</button>
+          <!-- Tab 6: 用量与数据（独立详细统计面板 + 数据管理） -->
+          <TabPanel group={settingsTabs} tab="usage" class="tab-content">
+            <div class="settings-section-label">Token 与 Agent 运行总览</div>
+            <div class="usage-kpi-grid" id="usage-kpi-grid">
+              <div class="usage-kpi-card">
+                <span class="usage-kpi-label">总消耗 Tokens</span>
+                <strong class="usage-kpi-value" id="usage-kpi-total">0</strong>
+                <span class="usage-kpi-sub" id="usage-kpi-ratio">输入 0 · 输出 0</span>
+              </div>
+              <div class="usage-kpi-card">
+                <span class="usage-kpi-label">累计对话轮次</span>
+                <strong class="usage-kpi-value" id="usage-kpi-turns">0</strong>
+                <span class="usage-kpi-sub" id="usage-kpi-avg">平均 0 tok/轮</span>
+              </div>
+              <div class="usage-kpi-card">
+                <span class="usage-kpi-label">工具调用与通过率</span>
+                <strong class="usage-kpi-value" id="usage-kpi-tools">0</strong>
+                <span class="usage-kpi-sub" id="usage-kpi-tool-rate">暂无工具记录</span>
+              </div>
+              <div class="usage-kpi-card">
+                <span class="usage-kpi-label">当前会话消耗</span>
+                <strong class="usage-kpi-value" id="usage-kpi-current">0</strong>
+                <span class="usage-kpi-sub" id="usage-kpi-chats">共 0 个本地会话</span>
+              </div>
             </div>
+
+            <div class="settings-section-label" style="margin-top:16px">近 7 日消耗趋势</div>
+            <div class="usage-chart-box" id="usage-daily-chart"></div>
+
+            <div class="settings-section-label" style="margin-top:16px">按模型分布</div>
+            <div class="usage-model-list" id="usage-model-list">
+              <p class="empty-hint">暂无按模型细分记录（新的对话轮次将自动统计）</p>
+            </div>
+
             <div class="settings-divider"></div>
-            <div class="settings-section-label">我生成的分享链接</div>
-            <p class="help-text" style="margin-bottom:10px">管理你已发布到服务器的公开对话链接。删除后链接立即失效。</p>
-            <div id="my-shares-list" class="memory-list">
-              <p class="empty-hint">暂无分享记录</p>
+            <div class="settings-section-label">数据管理与导入</div>
+            <div class="btn-row" style="margin-bottom:12px">
+              <button id="usage-export-all-btn" class="secondary-btn" type="button">导出全部对话 (JSON)</button>
+              <button id="usage-open-import-btn" class="secondary-btn" type="button">导入对话</button>
+              <button id="usage-reset-stats-btn" class="danger-btn-sm" type="button">重置用量统计</button>
             </div>
-          </TabPanel>
-
-          <!-- Tab 6: 预设 -->
-          <TabPanel group={settingsTabs} tab="profiles" class="tab-content">
-            <div class="profiles-toolbar">
-              <button id="save-profile-btn" class="primary-btn" type="button">保存当前为预设</button>
-              <button id="load-defaults-btn" class="secondary-btn" type="button">恢复默认</button>
-            </div>
-            <div id="profiles-list" class="profiles-list">
-              <p class="empty-hint">暂无保存的预设</p>
-            </div>
-          </TabPanel>
-
-          <!-- Tab 7: 功能与导入 -->
-          <TabPanel group={settingsTabs} tab="features" class="tab-content">
-            <div class="setting-list">
-              <div class="setting-row">
-                <div><strong>JSON 输出模式</strong><p class="setting-desc">强制模型输出合法 JSON 并进行格式校验</p></div>
-                <label class="toggle-label"><input type="checkbox" id="json-mode-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></label>
-              </div>
-              <div class="setting-row">
-                <div><strong>原始请求查看（调试）</strong><p class="setting-desc">在每条回复下方展示发送给 API 的完整 JSON</p></div>
-                <label class="toggle-label"><input type="checkbox" id="raw-request-toggle"><span class="toggle-track"><span class="toggle-knob"></span></span></label>
-              </div>
-            </div>
-            <div class="input-group" style="margin-top:14px">
+            <div class="input-group">
               <label>分享链接导入代理前缀（可选）</label>
               <input type="url" id="share-proxy-url" placeholder="https://your-cors-proxy/?url=">
             </div>
           </TabPanel>
 
-          <!-- Tab 8: 关于 -->
+          <!-- Tab 7: 关于 -->
           <TabPanel group={settingsTabs} tab="about" class="tab-content">
             <div class="about-section">
               <h4>Q-AI WebUI</h4>
               <p>面向 2026 的多模态、可扩展 AI Agent 对话工作台</p>
-              <p>与 <a href="/a/terminal" target="_blank">Quark Terminal</a> 共享 API 配置</p>
+              <p>与 <a href="/a/terminal" target="_blank">Quark Terminal</a> 共享 API 配置，与奇夸克博客账号深度打通。</p>
               <div class="settings-divider"></div>
-              <p><strong>本地存储：</strong>对话、人格、模板、技能、项目与记忆全部保存在本机浏览器。</p>
+              <p><strong>本地存储：</strong>对话、人格、模板、技能、项目与记忆默认保存在本机浏览器，登录博客账号后可同步非敏感配置。</p>
               <p><strong>增强灵感：</strong><code>lsqkk/intelligent-deepseek</code></p>
               <div class="settings-divider"></div>
-              <h4>Token 消耗统计</h4>
-              <p id="global-token-stats">加载中…</p>
+              <h4>常用快捷键</h4>
+              <div class="shortcut-grid">
+                <div><kbd>Ctrl</kbd> + <kbd>K</kbd><span>打开命令面板</span></div>
+                <div><kbd>/</kbd><span>在输入框触发斜杠命令</span></div>
+                <div><kbd>Esc</kbd><span>关闭弹窗或停止生成</span></div>
+              </div>
             </div>
           </TabPanel>
 
@@ -1036,6 +1174,8 @@ const settingsTabs: TabGroup = {
         <div id="share-modal-status" class="help-text" style="margin-top:8px"></div>
       </div>
       <div class="modal-actions">
+        <button type="button" id="export-share-html-btn" class="secondary-btn" title="无需上传服务器，直接导出包含完整交互组件的独立 HTML 文件">导出离线 HTML</button>
+        <div style="flex:1"></div>
         <button type="button" id="cancel-share-btn" class="secondary-btn">取消</button>
         <button type="button" id="confirm-share-btn" class="primary-btn" disabled>生成分享链接</button>
       </div>

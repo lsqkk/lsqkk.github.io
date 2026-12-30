@@ -2201,3 +2201,210 @@ body.qai-body:not(.bubble-mode) .user-msg .bubble { max-width: none; padding: 0;
   color: var(--qai-text-2);
   font-size: 12.5px;
 }
+
+/* 账号卡片（设置 -> 账号与同步） */
+.qai-account-card {
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--qai-border);
+  background: var(--qai-surface-2);
+}
+.qai-account-card-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.qai-account-lg-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--qai-accent);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.qai-account-lg-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.qai-account-card-info { min-width: 0; flex: 1; }
+.qai-account-card-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.qai-account-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--qai-surface);
+  border: 1px solid var(--qai-border-strong);
+  color: var(--qai-text-2);
+}
+.qai-account-badge.is-logged-in {
+  background: color-mix(in srgb, var(--qai-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--qai-accent) 36%, transparent);
+  color: var(--qai-accent);
+}
+
+/* 用量统计面板（设置 -> 用量与数据） */
+.usage-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.usage-kpi-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--qai-border);
+  background: var(--qai-surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.usage-kpi-label {
+  font-size: 11.5px;
+  color: var(--qai-text-3);
+}
+.usage-kpi-value {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--qai-text);
+  font-variant-numeric: tabular-nums;
+}
+.usage-kpi-sub {
+  font-size: 11.5px;
+  color: var(--qai-text-2);
+}
+.usage-chart-box {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  height: 124px;
+  padding: 14px 12px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--qai-border);
+  background: var(--qai-surface-2);
+}
+.usage-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  justify-content: flex-end;
+}
+.usage-bar-val {
+  font-size: 10px;
+  color: var(--qai-text-3);
+  font-variant-numeric: tabular-nums;
+}
+.usage-bar-track {
+  width: 100%;
+  max-width: 28px;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  background: color-mix(in srgb, var(--qai-border) 50%, transparent);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.usage-bar-fill {
+  width: 100%;
+  background: var(--qai-accent);
+  border-radius: 6px 6px 0 0;
+  min-height: 2px;
+  transition: height 0.25s ease;
+}
+.usage-bar-day {
+  font-size: 10.5px;
+  color: var(--qai-text-3);
+}
+.usage-model-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.usage-model-row {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--qai-border);
+  background: var(--qai-surface-2);
+}
+.usage-model-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  margin-bottom: 6px;
+}
+.usage-model-name {
+  font-weight: 600;
+  color: var(--qai-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.usage-model-meta {
+  font-size: 11.5px;
+  color: var(--qai-text-3);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.usage-model-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--qai-border);
+  overflow: hidden;
+}
+.usage-model-bar-fill {
+  height: 100%;
+  background: var(--qai-accent);
+  border-radius: 999px;
+}
+
+/* 记忆工具条 & 快捷键表 */
+.memory-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--qai-text-2);
+}
+.shortcut-grid kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--qai-border-strong);
+  background: var(--qai-surface-2);
+  font-size: 11px;
+  margin-right: 4px;
+}
+
+/* 字号与内容宽度偏好 */
+body.qai-font-compact .markdown-content,
+body.qai-font-compact .user-msg .bubble { font-size: 14px; }
+body.qai-font-large .markdown-content,
+body.qai-font-large .user-msg .bubble { font-size: 16.5px; line-height: 1.85; }
+body.qai-width-wide #chat-history > *,
+body.qai-width-wide #composer-shell,
+body.qai-width-wide #empty-greeting { max-width: 1040px; }
+#token-display { cursor: pointer; }
