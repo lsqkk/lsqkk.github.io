@@ -541,7 +541,19 @@ export function validateFileContent(file, { checks = 'format', sourceFile = null
       );
       const srcNums = extractNums(sourceFile.content);
       const docNums = extractNums(content);
-      const missingInSource = [...docNums].filter((n) => !srcNums.has(n)).slice(0, 8);
+      const absent = [...docNums].filter(n=>!srcNums.has(n));
+      const prior = new Set((sourceFile.versions || []).flatMap(v=>[...extractNums(v.content)]));
+      // Historical numbers are informational only when every mention is explicitly a comparison.
+      const historical = new Set(absent.filter(n=>prior.has(n)));
+      if (historical.size) for (const line of lines) {
+        if (/历史|旧值|原值|此前|原为|原先|之前|变更前|修订前|调整前|previously|formerly|→|->/i.test(line)) continue;
+        for (const n of extractNums(line)) historical.delete(n);
+      }
+      if (historical.size) issues.push({
+        severity:'info', rule:'source_number_history', line:0,
+        message:'这些数值仅见于历史版本和报告中的对比描述，请确认时间口径：'+[...historical].slice(0,8).join(', '),
+      });
+      const missingInSource = absent.filter(n=>!historical.has(n)).slice(0,8);
       if (srcNums.size > 0 && missingInSource.length > 0) {
         issues.push({
           severity: 'warn',

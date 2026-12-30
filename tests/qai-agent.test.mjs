@@ -549,3 +549,20 @@ test('On-device learning abstains on unrelated samples; field stats preserve opt
   assert.deepEqual(stats.votes,[0,2]);
   assert.equal(stats.first_position_votes,1);
 });
+
+test('Evidence: numeric boundaries, informational history and actual stale values', async()=>{
+  const {vfs,run}=workTools();
+  vfs.upsert({filename:'a.csv',content:'city,n\nA,10'});
+  vfs.upsert({filename:'r.md',content:'# A\n历史值 10 → 100'});
+  await run('cite_evidence',{file_id:'a.csv',report_id:'r.md',quote:'A,10',claim:'A=10'});
+  vfs.upsert({filename:'a.csv',content:'city,n\nA,100'});
+  const args={file_id:'r.md',checks:'all',source_file_id:'a.csv'};
+  const old=(await run('validate_artifact',args)).data;
+  assert.equal(old.ok,false);
+  assert.equal(old.quotes[0].found,false);
+  assert(old.issues.some(i=>i.rule==='source_number_history' && i.severity==='info'));
+  await run('cite_evidence',{file_id:'a.csv',report_id:'r.md',quote:'A,100',claim:'A=100',replace_quote:'A,10'});
+  assert.equal((await run('validate_artifact',args)).data.score,100);
+  vfs.upsert({filename:'r.md',content:'# A\n现在为 10'});
+  assert.equal((await run('validate_artifact',args)).data.score,90);
+});

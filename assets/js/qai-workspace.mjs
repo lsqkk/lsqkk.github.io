@@ -137,7 +137,16 @@ export function chunks(text) {
 
 export function auditQuote(vfs, item) {
   const f = vfs.get(item.file_id);
-  const at = f?.content?.indexOf(item.quote) ?? -1;
+  const text=f?.content || '';
+  let at=item.quote ? text.indexOf(item.quote) : -1;
+  // A,10 is not evidence for A,100 or A,10.5.
+  while (at>=0) {
+    const end=at+item.quote.length;
+    const left=/^\d/.test(item.quote) && /(?:\d|\d\.)$/.test(text.slice(Math.max(0,at-2),at));
+    const right=/\d$/.test(item.quote) && /^(?:\d|\.\d)/.test(text.slice(end,end+2));
+    if (!left && !right) break;
+    at=text.indexOf(item.quote,at+1);
+  }
   const original_line=item.original_line || item.line || null;
   const changed=at<0 ? f?.content?.split(/\r?\n/)[original_line-1]?.slice(0,300) : undefined;
   const report=at<0 ? vfs.get(item.report) : null;

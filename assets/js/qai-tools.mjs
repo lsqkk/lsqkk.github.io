@@ -650,6 +650,7 @@ export function createQaiAgentTools({
           res.data.quotes = (workspace?.state.ledger || []).filter(x => x.quote && x.report === file.id).map(x => auditQuote(vfs,x));
           if (res.data.quotes.some(x => !x.found)) {
             res.data.valid = false;
+            res.data.ok = false;
             res.data.score = Math.min(res.data.score, 60);
             res.data.issues.push({severity:'error',message:'部分证据原文已缺失，请重新核对引用'});
           }
