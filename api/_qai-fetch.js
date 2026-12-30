@@ -169,14 +169,12 @@ function findBySelector(root, selector) {
 
 function grepMarkdownLines(md, pattern, contextLines = 2) {
   if (!pattern) return [];
-  let regex;
-  try { regex = new RegExp(pattern, 'i'); }
-  catch { regex = new RegExp(pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'); }
+  const needle = String(pattern).slice(0,256).toLowerCase();
   const lines = String(md || '').split(/\r?\n/);
   const ctx = Math.max(0, Math.min(8, Number(contextLines) || 2));
   const matches = [];
   for (let i = 0; i < lines.length; i++) {
-    if (regex.test(lines[i])) {
+    if (lines[i].toLowerCase().includes(needle)) {
       const start = Math.max(0, i - ctx);
       const end = Math.min(lines.length, i + ctx + 1);
       matches.push({
@@ -200,7 +198,7 @@ export function extractWebpageContent(htmlBuffer, finalUrl, contentType = '', ma
 
   const isPlain = /^(?:text\/plain|text\/markdown|application\/json|text\/csv)/i.test(contentType);
   if (isPlain) {
-    const limit = Math.max(1000, Math.min(32000, Number(maxChars) || 16000));
+    const limit = Math.max(1000, Math.min(300000, Number(maxChars) || 16000));
     const truncated = decoded.length > limit;
     const content_md = truncated ? decoded.slice(0, limit) : decoded;
     return {
@@ -252,7 +250,7 @@ export function extractWebpageContent(htmlBuffer, finalUrl, contentType = '', ma
     .trim();
 
   const matches = grep ? grepMarkdownLines(rawMd, grep, contextLines) : [];
-  const limit = Math.max(1000, Math.min(32000, Number(maxChars) || 16000));
+  const limit = Math.max(1000, Math.min(300000, Number(maxChars) || 16000));
   const truncated = rawMd.length > limit;
   const content_md = grep && matches.length
     ? matches.map((m) => `[L${m.line}] ${m.context}`).join('\n---\n').slice(0, limit)
@@ -293,12 +291,12 @@ export default publicResourceEndpoint(async ({ url, max_chars, selector, grep, c
       throw new RelayError(`该资源不是文本/Markdown 格式 (${contentType})`, 415);
     }
     const text = new TextDecoder('utf-8').decode(body);
-    const limit = Math.max(1000, Math.min(64000, Number(max_chars) || 64000));
+    const limit = Math.max(1000, Math.min(300000, Number(max_chars) || 64000));
     return res.status(200).json({
       url: finalUrl.href,
       content_type: contentType,
       content: text.slice(0, limit),
-      truncated: text.length > limit,
+      truncated: text.length > limit || body.length >= 512 * 1024,
       total_chars: text.length,
     });
   }
@@ -310,5 +308,6 @@ export default publicResourceEndpoint(async ({ url, max_chars, selector, grep, c
     grep: String(grep || '').trim(),
     contextLines: Number(context_lines) || 2,
   });
+  if (body.length >= 512 * 1024) extracted.truncated = true;
   return res.status(200).json(extracted);
 });

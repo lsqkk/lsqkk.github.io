@@ -30,6 +30,11 @@ const settingsTabs: TabGroup = {
   <link rel="stylesheet" href="/assets/css/basic.css">
   <link rel="stylesheet" href="/assets/css/cursor.css">
   <link rel="stylesheet" href="/assets/css/qai.css">
+  <link rel="stylesheet" href="/assets/css/qai-field.css">
+  <script>
+    import qrcode from 'qrcode-generator';
+    Object.assign(window,{qaiQr:qrcode});
+  </script>
   <link rel="stylesheet" href="/assets/css/glass-controls.css">
   <script is:inline type="module" src="/assets/js/glass-select.mjs"></script>
   <script is:inline src="/assets/js/marked.min.js"></script>
@@ -192,6 +197,7 @@ const settingsTabs: TabGroup = {
           <button id="artifact-toggle-btn" class="icon-btn" type="button" title="预览工作区 (Artifact)" aria-label="打开预览工作区" style="display:none">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></svg>
           </button>
+          <button id="qai-work-open" type="button" class="qai-file-fmt-btn" title="文件、证据与本地复算">工作区</button>
           <button id="qai-checkpoint-open" class="icon-btn" type="button" title="会话任务备注" aria-label="会话任务备注">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           </button>
@@ -227,8 +233,21 @@ const settingsTabs: TabGroup = {
           <div class="greeting-badge">
             <img src={SITE_LOGO_URL} width="28" height="28" alt="" />
           </div>
-          <h2>嗨！今天想聊些什么？</h2>
-          <p class="greeting-sub">支持多模态图文音频、交互式组件预览、深度思考与联网检索</p>
+          <h2>今天想弄清什么？</h2>
+          <p class="greeting-sub">让手机替你测量，让朋友帮你盲选。扫码回传后，带着真实数据开聊。</p>
+          <div class="field-launch">
+            {[
+              ['blind','多人盲测','随机展示两个方案','M3 6h7v12H3z M14 6h7v12h-7z M5 12l1.5 1.5L9 10'],
+              ['sound','声音对照','比较两处声音强弱','M3 10v4m4-8v12M11 3v18m4-14v10m4-8v6m3-4v2'],
+              ['motion','振动对照','用手机记录振动','M2 12h4l3-8 5 16 3-8h5'],
+              ['teach','教我分两类','原文留在本机','M3 4h8v6H3z M13 14h8v6h-8z M16 4h5m-2.5-2.5v5M3 17h5']
+            ].map(([mode,label,desc,path])=>(
+              <button data-lab={mode} type="button">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={path}/></svg>
+                <strong>{label}</strong><small>{desc}</small>
+              </button>
+            ))}
+          </div>
         </div>
 
         <div id="composer-shell" class="composer-shell">
@@ -356,6 +375,10 @@ const settingsTabs: TabGroup = {
   </div>
 
   <!-- ===== 会话任务弹窗 ===== -->
+  <dialog id="qai-work" aria-labelledby="work-heading">
+    <header><h2 id="work-heading">会话工作区</h2><form method="dialog"><button class="qai-file-fmt-btn">关闭</button></form></header>
+    <div id="work-panel"></div>
+  </dialog>
   <dialog id="qai-checkpoint" aria-labelledby="qai-checkpoint-title">
     <form method="dialog">
       <h2 id="qai-checkpoint-title">会话任务与待办</h2>
@@ -447,8 +470,8 @@ const settingsTabs: TabGroup = {
                 <input type="number" id="context-window-input" min="1" max="100" value="15">
               </div>
               <div class="input-group">
-                <label>最大输出 Token</label>
-                <input type="number" id="max-tokens-input" min="1" max="131072" value="4096">
+                <label>单次输出 Token（留空跟随模型）</label>
+                <input type="number" id="max-tokens-input" min="1" placeholder="自动 · Work 可续写">
               </div>
             </div>
             <div class="btn-row">

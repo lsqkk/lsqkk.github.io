@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex"/><meta name="referrer" content="no-referrer"/>
+<title>参与现场实验 · Q-AI</title>
+<link rel="stylesheet" href="/assets/css/qai-field.css"/>
+</head><body class="field-page"><main id="field" class="field-dialog">正在连接工作区…</main>
+<script is:inline type="module">
+import {joinField} from '/assets/js/qai-field.mjs';
+const root=document.querySelector('#field');
+joinField(root).catch(e=>root.textContent='无法参加 · '+e.message);
+</script></body></html>

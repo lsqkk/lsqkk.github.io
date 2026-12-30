@@ -454,3 +454,98 @@ test('LLM Stream & Harness: 静默断流检测、缺失 tool_call id 补全、�
   assert.equal(customRan, true);
   assert.equal(resDsml.text, '结果是 42');
 });
+
+import {documentText, normalizedHit, chunks} from '../assets/js/qai-workspace.mjs';
+import {train} from '../assets/js/qai-teach.mjs';
+import {summarize} from '../assets/js/qai-field.mjs';
+
+test('Workspace: preserve escapes in code and intentional literals, decode long prose, preserve complete chunks',()=>{
+  const s='first\\nsecond\\nthird';
+  assert.equal(documentText('a.md',s),'first\nsecond\nthird');
+  assert.equal(documentText('a.md',s,'literal'),s);
+  assert.equal(documentText('a.js',s),s);
+  const data='a'.repeat(18000)+'\nb';
+  assert.equal(chunks(data).map(c=>data.slice(c.start,c.end)).join(''),data);
+  assert.equal(normalizedHit({url:'https://docs.example.org/a?utm_source=ref#2'},['example.org']).url,'https://docs.example.org/a');
+});
+
+function workTools(){
+  const vfs=createWorkspaceVfs();
+  const workspace={vfs,state:{ledger:[]},record(k,v){this.state[k].unshift(v);}};
+  const tools=createQaiAgentTools({workspace});
+  const run=async(name,args)=>(await tools.find(t=>t.definition.function.name===name).run(args)).result;
+  return {workspace,tools,run,vfs};
+}
+
+test('Work: repair, audit, no-op detection, invalidate stale evidence on edit',async()=>{
+  const {run,vfs}=workTools();
+  await run('generate_document',{filename:'data.csv',content:'city,n\nA,10\nB'});
+  const fix=await run('validate_artifact',{file_id:'data.csv',autofix:true});
+  assert.deepEqual(fix.data.applied_fixes,[3]);
+  assert.equal(vfs.get('data.csv').content,'city,n\nA,10\nB,');
+  await run('generate_document',{filename:'report.md',content:'# Report\n'});
+  await run('generate_document',{filename:'report.md',append:true,content:'A=10'});
+  assert.equal(vfs.get('report.md').content,'# Report\nA=10');
+  assert((await run('cite_evidence',{file_id:'data.csv',report_id:'report.md',quote:'A,10',claim:'A=10'})).ok);
+  const edit=op=>run('edit_table',{file_id:'data.csv',ops:[{op,row:1,col:'n',value:15}]});
+  assert.equal((await edit('unexpected')).ok,false);
+  assert.equal((await edit('set_cell')).data.invalidated_quotes.length,1);
+  assert.equal((await edit('set_cell')).error.code,'NO_CHANGE');
+  assert.equal(vfs.get('data.csv').version,3);
+  assert.equal((await run('validate_artifact',{file_id:'report.md'})).data.valid,false);
+  assert.equal((await run('workspace_search',{query:'A,15'})).data.matches[0].line,2);
+  assert.equal((await run('version_diff',{file_id:'data.csv'})).data.changes[0].before,'A,10');
+  assert.equal((await run('evidence_list',{})).data.entries[0].report_candidates[0].line,2);
+  await run('patch_file',{file_id:'report.md',old_text:'A=10',new_text:'A=15'});
+  await run('cite_evidence',{file_id:'data.csv',report_id:'report.md',quote:'A,15',replace_quote:'A,10',claim:'A=15'});
+  assert.equal((await run('validate_artifact',{file_id:'report.md'})).data.valid,true);
+});
+
+test('Work: raw fetch stores full data while returning a short preview and offsets',async t=>{
+  const {run,vfs}=workTools();
+  const content='abcdef'.repeat(8000);
+  t.mock.method(globalThis,'fetch',async url=>{
+    assert.match(url,/raw=1/);
+    return Response.json({content,truncated:false});
+  });
+  const r=await run('fetch_url',{url:'https://example.com/a',mode:'raw',filename:'source.txt',save_to_workspace:true});
+  assert(r.ok);
+  assert.equal(r.data.content_md.length,600);
+  assert.equal(vfs.get(r.data.file_id).content,content);
+  assert.equal((await run('read_file',{file_id:r.data.file_id,offset:8000})).data.raw_content,content.slice(8000,16000));
+});
+
+test('Harness: long work, ordered writes, cache barriers, continuation and interrupted writes',async()=>{
+  globalThis.window ||= {};
+  window.QuarkLLMConfig ||= {};
+  const {tools,vfs}=workTools();
+  let round=0;
+  const result=await runHarness({settings:{},extraTools:tools,body:{messages:[{role:'user',content:'go'}]},
+    contextTokens:12000,maxToolRounds:64,maxToolCalls:160,autoContinue:2,
+    requestChat:async(_,request)=>{
+      round++;
+      assert(!('max_tokens' in request));
+      const msg=(message,finish_reason)=>Response.json({choices:[{message,finish_reason}]});
+      const call=(name,args,i)=>({id:String(round)+'-'+i,type:'function',function:{name,arguments:JSON.stringify(args)}});
+      if (round===1) return msg({tool_calls:[call('generate_document',{filename:'bad.md',content:'no'},1)]},'length');
+      if (round>2 && round<=15) assert.match(request.messages.at(-1).content,new RegExp('value-'+(round-1)));
+      if (round<15) return msg({tool_calls:[
+        call('generate_document',{filename:'a.txt',content:'value-'+round},1),
+        call('read_file',{file_id:'a.txt'},2)
+      ]},'tool_calls');
+      if (round===15) return msg({content:'head\n'},'length');
+      return msg({content:'tail'},'stop');
+    }});
+  assert.equal(vfs.get('bad.md'),null);
+  assert.equal(result.text,'head\ntail');
+  assert.equal(vfs.get('a.txt').version,13);
+});
+
+test('On-device learning abstains on unrelated samples; field stats preserve option order',()=>{
+  const predict=train(['订单重复扣款','页面报错','订单重复扣款了','白屏报错','XYZ']);
+  const r=predict(new Map([[0,0],[1,1]]));
+  assert.deepEqual(r.map(x=>x.pick),[0,1,0,1,null]);
+  const stats=summarize({mode:'blind',options:['A','B']},[{pick:1,first:0,ms:45},{pick:1,first:1,ms:20}]);
+  assert.deepEqual(stats.votes,[0,2]);
+  assert.equal(stats.first_position_votes,1);
+});

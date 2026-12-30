@@ -55,7 +55,7 @@ function splitToolMarkup(source, final) {
     return { content, leaked, recoveredCalls };
 }
 
-export async function readChatCompletion(response, { apiKey, signal, onUpdate = () => {} } = {}) {
+export async function readChatCompletion(response, { apiKey, signal, onChunk, onUpdate = () => {} } = {}) {
     if (!(response.headers.get('content-type') || '').includes('text/event-stream')) {
         const data = await response.json();
         const message = data?.choices?.[0]?.message;
@@ -112,6 +112,7 @@ export async function readChatCompletion(response, { apiKey, signal, onUpdate = 
     try {
         while (!complete) {
             const { done, value } = await reader.read();
+            onChunk?.();
             const previousRaw = rawContent;
             const text = message.content;
             const reasoning = message.reasoning_content;
@@ -130,8 +131,8 @@ export async function readChatCompletion(response, { apiKey, signal, onUpdate = 
             if (done) break;
         }
     } catch (error) {
-        if (!signal?.aborted || signal.reason?.name !== 'AbortError' || !message.content) throw error;
-        stopped = true;
+        if (!message.content || !(error instanceof TypeError || signal?.aborted)) throw error;
+        stopped = signal?.reason?.name === 'AbortError';
     } finally {
         void reader.cancel().catch(() => {});
         reader.releaseLock();

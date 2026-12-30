@@ -272,6 +272,8 @@ function buildJsWorkerSource() {
         writeFile: (name, content, opts) => writeVfsEntry(name, content, typeof opts === 'string' ? opts : opts?.mime),
       };
 
+      fs.readFileSync = fs.readFile;
+      fs.writeFileSync = fs.writeFile;
       const outputFile = (name, data, mime = '') => writeVfsEntry(name, data, mime);
       const outputChart = (spec) => {
         const svg = __buildSvgChart(spec);
@@ -341,6 +343,7 @@ function buildPythonWorkerSource() {
     const __CJK_FONT_URLS = ${JSON.stringify(CJK_FONT_URLS)};
 
     const __PYODIDE_BUILTIN_MAP = {
+      sqlite3: 'sqlite3',
       numpy: 'numpy',
       pandas: 'pandas',
       scipy: 'scipy',

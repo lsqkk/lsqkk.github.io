@@ -5,10 +5,10 @@
  */
 
 const VFS_STORAGE_KEY = 'qai_vfs_workspaces_v1';
-const MAX_STORED_FILE_CHARS = 300_000;
+const MAX_STORED_FILE_CHARS = 4_000_000;
 const MAX_VERSIONS_PER_FILE = 8;
 
-function shortHash(text) {
+export function shortHash(text) {
   let h = 0x811c9dc5;
   const s = String(text || '');
   for (let i = 0; i < s.length; i++) {
@@ -318,7 +318,7 @@ export function findClosestAnchor(content, needle) {
 /**
  * 简易 CSV 行解析（支持双引号转义）
  */
-function parseCsvRow(line) {
+export function parseCsvRow(line) {
   const cells = [];
   let cur = '';
   let inQuotes = false;
@@ -588,22 +588,12 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
   }
 
   function writeAllWorkspaces(all) {
-    try {
-      store.setItem(VFS_STORAGE_KEY, JSON.stringify(all));
-    } catch {
-      // 超出 localStorage 配额时裁剪最旧工作区历史版本
-      for (const ws of Object.values(all)) {
-        if (!ws || typeof ws !== 'object') continue;
-        for (const f of Object.values(ws)) {
-          if (f?.versions?.length > 1) f.versions = f.versions.slice(-1);
-        }
-      }
-      try { store.setItem(VFS_STORAGE_KEY, JSON.stringify(all)); } catch {}
-    }
+    if (store.saveBucket) store.saveBucket(all[workspaceId]);
+    else store.setItem(VFS_STORAGE_KEY, JSON.stringify(all));
   }
 
   function getBucket() {
-    const all = readAllWorkspaces();
+    const all = store.loadBucket ? { [workspaceId]: store.loadBucket() } : readAllWorkspaces();
     const key = String(workspaceId || 'default');
     if (!all[key] || typeof all[key] !== 'object') all[key] = {};
     return { all, bucket: all[key], key };
@@ -641,7 +631,7 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
 
     get(fileId) {
       const { bucket } = getBucket();
-      if (bucket[fileId]) return bucket[fileId];
+      if (Object.hasOwn(bucket, fileId)) return bucket[fileId];
       // 允许按文件名回退匹配
       const lower = String(fileId || '').trim().toLowerCase();
       return Object.values(bucket).find((f) => f.filename.toLowerCase() === lower) || null;
@@ -668,18 +658,19 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
         || (finalDataUrl && fmt !== 'svg' && (isBinaryExt(normName) || ['binary', 'zip', 'pdf', 'docx', 'xlsx', 'pptx', 'image'].includes(fmt)))
       );
       const resolvedKind = kind || (fmt === 'image' ? 'image' : (isBinary ? 'binary' : 'text'));
-      const text = isBinary ? '' : String(content ?? '').slice(0, MAX_STORED_FILE_CHARS);
+      const text = isBinary ? '' : String(content ?? '');
+      if (text.length > MAX_STORED_FILE_CHARS) throw new Error('文件超过 400 万字符，请拆分保存，原文件未更改');
       if (!byteLength && !isBinary) byteLength = new TextEncoder().encode(text).length;
-      const hash = shortHash(finalDataUrl ? `${text}::${finalDataUrl.slice(0, 64)}::${finalDataUrl.length}` : text);
+      const hash = shortHash(finalDataUrl ? `${text}::${finalDataUrl}` : text);
       const now = Date.now();
 
-      const existing = (fileIdOverride && bucket[fileIdOverride])
+      const existing = (fileIdOverride && Object.hasOwn(bucket, fileIdOverride) && bucket[fileIdOverride])
         || Object.values(bucket).find((f) => f.filename.toLowerCase() === normName.toLowerCase());
       if (existing) {
-        const unchanged = existing.sha256_short === hash && existing.format === fmt;
+        const unchanged = existing.content === text && (existing.dataUrl || '') === finalDataUrl && existing.format === fmt;
         if (!unchanged) {
           existing.versions = Array.isArray(existing.versions) ? existing.versions : [];
-          existing.versions.push({ version: existing.version, content: existing.content, updatedAt: existing.updatedAt });
+          existing.versions.push({ version: existing.version, content: existing.content, dataUrl: existing.dataUrl, kind: existing.kind, mime: existing.mime, updatedAt: existing.updatedAt });
           if (existing.versions.length > MAX_VERSIONS_PER_FILE) {
             existing.versions = existing.versions.slice(-MAX_VERSIONS_PER_FILE);
           }
@@ -692,13 +683,14 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
         if (fmt) existing.format = fmt;
         if (resolvedMime) existing.mime = resolvedMime;
         if (finalDataUrl) existing.dataUrl = finalDataUrl;
+        else delete existing.dataUrl;
         existing.byteLength = byteLength;
         existing.kind = resolvedKind;
         writeAllWorkspaces(all);
         return { file: existing, summary: summarizeFile(existing), reused: true, unchanged };
       }
 
-      const id = 'file_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      const id = (fileIdOverride && /^file_[\w-]+$/.test(fileIdOverride) ? fileIdOverride : '') || 'file_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
       const baseName = normName.replace(/\.[^.]+$/, '');
       const record = {
         id,
@@ -757,7 +749,7 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
       const totalLines = allLines.length;
       const start = Math.max(1, Number(startLine) || 1);
       const capEnd = Math.min(totalLines, start + Math.max(1, Math.min(400, Number(maxLines) || 250)) - 1);
-      const end = endLine ? Math.min(totalLines, Math.max(start, Number(endLine))) : capEnd;
+      const end = endLine ? Math.min(capEnd, Math.max(start, Number(endLine))) : capEnd;
       const sliced = allLines.slice(start - 1, end);
       const numbered = sliced.map((line, i) => `${start + i}: ${line}`).join('\n');
       return {
@@ -776,7 +768,7 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
 
     patch(fileId, { oldText, newText, replaceAll = false, startLine = null, endLine = null }) {
       const { all, bucket } = getBucket();
-      const file = bucket[fileId] || Object.values(bucket).find((f) => f.filename.toLowerCase() === String(fileId || '').toLowerCase());
+      const file = (Object.hasOwn(bucket,fileId) && bucket[fileId]) || Object.values(bucket).find((f) => f.filename.toLowerCase() === String(fileId || '').toLowerCase());
       if (!file) {
         return {
           ok: false,
@@ -814,7 +806,8 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
         const nextContent = nextLines.join('\n');
         file.content = nextContent;
         file.version = (file.version || 1) + 1;
-        file.sha256_short = shortHash(nextContent);
+        file.byteLength = new TextEncoder().encode(nextContent).length;
+        file.sha256_short = shortHash(file.content);
         file.updatedAt = Date.now();
         writeAllWorkspaces(all);
         return {
@@ -869,10 +862,11 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
       file.versions.push({ version: file.version, content: file.content, updatedAt: file.updatedAt });
       if (file.versions.length > MAX_VERSIONS_PER_FILE) file.versions = file.versions.slice(-MAX_VERSIONS_PER_FILE);
 
-      const nextContent = replaceAll ? content.split(target).join(replacement) : content.replace(target, replacement);
+      const nextContent = replaceAll ? content.split(target).join(replacement) : content.replace(target, () => replacement);
       file.content = nextContent;
       file.version = (file.version || 1) + 1;
-      file.sha256_short = shortHash(nextContent);
+      file.byteLength = new TextEncoder().encode(nextContent).length;
+      file.sha256_short = shortHash(file.content);
       file.updatedAt = Date.now();
       writeAllWorkspaces(all);
 
@@ -889,7 +883,7 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
 
     remove(fileId) {
       const { all, bucket } = getBucket();
-      const file = bucket[fileId] || Object.values(bucket).find((f) => f.filename.toLowerCase() === String(fileId || '').toLowerCase());
+      const file = (Object.hasOwn(bucket,fileId) && bucket[fileId]) || Object.values(bucket).find((f) => f.filename.toLowerCase() === String(fileId || '').toLowerCase());
       if (!file) {
         return {
           ok: false,
@@ -907,7 +901,7 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
 
     editTable(fileId, { ops = [], dryRun = false } = {}) {
       const { all, bucket } = getBucket();
-      const file = bucket[fileId] || Object.values(bucket).find((f) => f.filename.toLowerCase() === String(fileId || '').toLowerCase());
+      const file = (Object.hasOwn(bucket,fileId) && bucket[fileId]) || Object.values(bucket).find((f) => f.filename.toLowerCase() === String(fileId || '').toLowerCase());
       if (!file) {
         return { ok: false, error: { code: 'NOT_FOUND', message: `未找到文件 ${fileId}`, suggestion: '请先调用 list_files 核对 file_id。' } };
       }
@@ -921,10 +915,14 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
         const lines = String(file.content || '').split(/\r?\n/).filter((l) => l.trim() !== '');
         if (!lines.length) return { ok: false, error: { code: 'INVALID_ARGS', message: 'CSV 文件为空' } };
         headers = parseCsvRow(lines[0]).cells.map((h) => h.trim());
+        if (new Set(headers).size !== headers.length || lines.some(l=>{
+          const p=parseCsvRow(l);
+          return p.unclosedQuotes || p.cells.length!==headers.length;
+        })) return {ok:false,error:{code:'INVALID_CSV',message:'存在重复表头、多行字段或列数不一致，请先校验或用 Python csv 处理'}};
         rows = lines.slice(1).map((l) => {
           const cells = parseCsvRow(l).cells;
-          const obj = {};
-          headers.forEach((h, i) => { obj[h] = coerceCell(cells[i] ?? ''); });
+          const obj = Object.create(null);
+          headers.forEach((h, i) => { obj[h] = cells[i] ?? ''; });
           return obj;
         });
       } else {
@@ -956,6 +954,9 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
           jsExpr = jsExpr.replace(new RegExp(`(?<![\\w\\u4e00-\\u9fa5])${escaped}(?![\\w\\u4e00-\\u9fa5])`, 'g'), varName);
           vals.push(env[k]);
         });
+        const tokens = jsExpr.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '0')
+          .replace(/\b(?:__c\d+|round|abs|min|max|floor|ceil|true|false|null)\b/g,'0');
+        if (!/^[\d\s()+*/%.,<>=!&|?-]+$/.test(tokens)) throw new Error('不支持的表格表达式');
         const fn = new Function(
           ...keys.map((_, i) => `__c${i}`), 'round', 'abs', 'min', 'max', 'floor', 'ceil',
           `"use strict"; return (${jsExpr});`
@@ -965,7 +966,14 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
 
       for (const opObj of Array.isArray(ops) ? ops : []) {
         const op = opObj?.op;
-        if (op === 'set_col' || op === 'add_col') {
+        if (op === 'set_cell') {
+          const {row, col, value} = opObj;
+          if (!Number.isInteger(row) || !rows[row-1] || !headers.includes(col) || value === undefined)
+            return {ok:false,error:{code:'INVALID_CELL',message:'row 从 1 开始，不含表头，col 必须是已有列名，value 必填'}};
+          const before = rows[row-1][col];
+          rows[row-1][col] = value;
+          if (before !== value) preview.push({row,col,before,after:value});
+        } else if (op === 'set_col' || op === 'add_col') {
           const col = String(opObj.col || '').trim();
           if (!col) continue;
           if (!headers.includes(col)) headers.push(col);
@@ -1009,11 +1017,11 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
           if (col) {
             rows.sort((a, b) => {
               const av = a[col], bv = b[col];
-              if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * dir;
+              if (typeof coerceCell(av) === 'number' && typeof coerceCell(bv) === 'number') return (av - bv) * dir;
               return String(av ?? '').localeCompare(String(bv ?? ''), 'zh-CN') * dir;
             });
           }
-        }
+        } else return {ok:false,error:{code:'UNKNOWN_OPERATION',message:'不支持的操作 '+op}};
       }
 
       const serializeCsvCell = (v) => {
@@ -1024,6 +1032,7 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
         ? [headers.map(serializeCsvCell).join(','), ...rows.map((r) => headers.map((h) => serializeCsvCell(r[h])).join(','))].join('\n')
         : JSON.stringify(rows, null, 2);
 
+      if (!dryRun && nextContent === file.content) return {ok:false,error:{code:'NO_CHANGE',message:'内容没有变化，未升版。请核对行号和列名。'}};
       if (dryRun) {
         return {
           ok: true,
@@ -1046,7 +1055,8 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
       if (file.versions.length > MAX_VERSIONS_PER_FILE) file.versions = file.versions.slice(-MAX_VERSIONS_PER_FILE);
       file.content = nextContent;
       file.version = (file.version || 1) + 1;
-      file.sha256_short = shortHash(nextContent);
+      file.byteLength = new TextEncoder().encode(nextContent).length;
+      file.sha256_short = shortHash(file.content);
       file.updatedAt = Date.now();
       writeAllWorkspaces(all);
 

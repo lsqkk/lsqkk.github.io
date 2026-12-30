@@ -30,6 +30,8 @@ import { executeInBrowserSandbox } from './qai-sandbox.mjs';
 import { getAllAvailableSkills, findSkillByName } from './qai-skills.mjs';
 import { extractDocumentFromFile } from './qai-extract.mjs';
 
+import { documentText, repairCsv, chunks, normalizedHit, searchFiles, auditQuote } from './qai-workspace.mjs';
+
 const API_BASE = '__API_BASE__'.replace(/\/+$/, '');
 const JOBS_STORAGE_KEY = 'qai_agent_jobs_v1';
 const fetchUrlCache = new Map();
@@ -300,9 +302,15 @@ export function saveJobs(jobs, storage = null) {
  * 3. 主工具集工厂
  * ============================================================================ */
 
+export function sandboxSummary(data) {
+  return [data.stdout, ...(data.tables || []).map(t=>JSON.stringify(t)),
+    ...(data.raw_artifacts || []).map(a=>a.filename+'\n'+(a.content || '[二进制]'))].filter(Boolean).join('\n').slice(0,12000);
+}
+
 export function createQaiAgentTools({
   mode = 'work', // 'chat' | 'work'
   workspaceId = 'default',
+  workspace,
   onArtifactGenerated,
   onFileChanged,
   onTableOutput,
@@ -320,7 +328,8 @@ export function createQaiAgentTools({
   webSearchFn,
   signal,
 } = {}) {
-  const vfs = createWorkspaceVfs({ workspaceId });
+  const vfs = workspace?.vfs || createWorkspaceVfs({ workspaceId });
+  const record = item => workspace?.record('ledger', { ...item, at:Date.now() });
 
   const tools = [];
 
@@ -382,7 +391,9 @@ export function createQaiAgentTools({
               filename: { type: 'string', description: '带真实扩展名的文件名，如 quotation.md、sales.csv、fibonacci.js' },
               format: { type: 'string', enum: ['md', 'word', 'html', 'csv', 'json', 'txt', 'code', 'svg'], description: '可选交付格式（代码脚本会自动按后缀识别为 code）' },
               title: { type: 'string', description: '文档或脚本标题' },
-              content: { type: 'string', description: '完整文件内容' },
+              content: { type: 'string', description: '文件内容，长文分段使用 append 追加' },
+              append: { type:'boolean', description:'追加到同名文本末尾，自带所需换行' },
+              newline: { type:'string', enum:['auto','literal','decode'], description:'纯文本换行策略，保留反斜杠选 literal' },
             },
             required: ['filename', 'content'],
             additionalProperties: false,
@@ -391,9 +402,12 @@ export function createQaiAgentTools({
       },
       activity: '正在生成交付文件…',
       async run(args) {
+        const prior = args.append && vfs.get(args.filename);
+        if (prior?.dataUrl) return errRes('INVALID_ARGS','只能追加文本');
+        const body = documentText(args.filename,args.content,args.newline,args.format);
         const { file, summary, reused, unchanged } = vfs.upsert({
           filename: args.filename,
-          content: args.content,
+          content: (prior?.content || '') + body,
           format: args.format,
           title: args.title,
           source: 'agent',
@@ -413,7 +427,7 @@ export function createQaiAgentTools({
         onFileChanged?.(summary);
         return okRes({
           ...summary,
-          reused,
+          reused, normalized_newlines: body !== args.content,
           unchanged,
           message: reused
             ? `已幂等更新 ${file.filename} 至 v${file.version}（file_id: ${file.id}），后续局部修改请使用 patch_file。`
@@ -446,6 +460,7 @@ export function createQaiAgentTools({
             type: 'object',
             properties: {
               file_id: { type: 'string', description: '文件 ID 或文件名' },
+              offset: {type:'integer', description:'按字符偏移读取8000字符，可传 chunks.start 读取超长单行'},
               start_line: { type: 'number', description: '起始行号（从 1 开始，默认 1）' },
               end_line: { type: 'number', description: '结束行号（可选，单次最多返回 400 行）' },
               encoding: { type: 'string', enum: ['utf8', 'base64'], description: '可选，读取二进制文件时传 base64 获取编码内容' },
@@ -457,6 +472,11 @@ export function createQaiAgentTools({
       },
       activity: '正在读取工作区文件…',
       async run(args) {
+        if (Number.isInteger(args.offset) && args.offset >= 0) {
+          const f = vfs.get(args.file_id);
+          if (f && !f.dataUrl) return okRes({file_id:f.id,version:f.version,offset:args.offset,
+            raw_content:f.content.slice(args.offset,args.offset+8000),truncated:args.offset+8000<f.content.length});
+        }
         const res = vfs.read(args.file_id, { startLine: args.start_line, endLine: args.end_line, encoding: args.encoding || 'utf8' });
         if (!res.ok) return { result: res, detail: '读取失败' };
         const d = res.data;
@@ -559,7 +579,7 @@ export function createQaiAgentTools({
           type: 'function',
           function: {
             name: 'edit_table',
-            description: '对 CSV / JSON 表格做结构化原地编辑（set_col/add_col/drop_col/rename_col/drop_rows/filter/sort），支持 dry_run 返回前 20 条 before/after 变更预览，避免整表重写。',
+            description: '对 CSV / JSON 表格做结构化原地编辑（set_cell 行号 row 从1开始不含表头，col 列名，value 新值；set_col/add_col/drop_col/rename_col/drop_rows/filter/sort），支持 dry_run 返回前 20 条 before/after 变更预览，避免整表重写。',
             parameters: {
               type: 'object',
               properties: {
@@ -592,6 +612,7 @@ export function createQaiAgentTools({
         },
       },
       {
+        mutating: true,
         definition: {
           type: 'function',
           function: {
@@ -601,6 +622,7 @@ export function createQaiAgentTools({
               type: 'object',
               properties: {
                 file_id: { type: 'string', description: '要校验的 file_id 或文件名' },
+                autofix: {type:'boolean', description:'仅对 CSV 短行补尾部空列，保留历史版本，不删行'},
                 checks: { type: 'string', enum: ['format', 'content', 'all'], description: '默认 format' },
                 source_file_id: { type: 'string', description: '可选源数据文件 ID，用于核对关键数字一致性' },
                 date_range: { type: 'array', items: { type: 'string' }, description: '可选日期区间 ["YYYY-MM-DD", "YYYY-MM-DD"]' },
@@ -612,12 +634,25 @@ export function createQaiAgentTools({
         },
         activity: '正在校验产物质量…',
         async run(args) {
+          const file = vfs.get(args.file_id);
+          const fix = args.autofix && file?.format === 'csv' && repairCsv(file);
+          if (fix) {
+            const saved = vfs.upsert({filename:file.filename, content:fix.content, format:'csv'});
+            onArtifactGenerated?.({...saved.summary, content:fix.content, id:file.id});
+          }
           const res = vfs.validate(args.file_id, {
             checks: args.checks || 'format',
             sourceFileId: args.source_file_id || '',
             dateRange: Array.isArray(args.date_range) ? args.date_range : null,
           });
           if (!res.ok) return { result: res, detail: '校验失败' };
+          res.data.applied_fixes = fix?.fixed || [];
+          res.data.quotes = (workspace?.state.ledger || []).filter(x => x.quote && x.report === file.id).map(x => auditQuote(vfs,x));
+          if (res.data.quotes.some(x => !x.found)) {
+            res.data.valid = false;
+            res.data.score = Math.min(res.data.score, 60);
+            res.data.issues.push({severity:'error',message:'部分证据原文已缺失，请重新核对引用'});
+          }
           return okRes(res.data, res.data.valid ? `通过 (${res.data.score}分)` : `${res.data.issues.length} 个问题`);
         },
       },
@@ -773,6 +808,7 @@ export function createQaiAgentTools({
                     required: ['file_id', 'path'],
                   },
                 },
+                data_engine: { type:'string', enum:['sqlite'], description:'Python 加载 sqlite3，可用内存数据库' },
                 packages: { type: 'array', items: { type: 'string' }, description: 'Python 模式下预加载的科学包或白名单文档库（如 numpy, pandas, matplotlib, scikit-learn, openpyxl, python-docx, pypdf, reportlab）' },
                 timeout_ms: { type: 'number', description: '代码执行超时毫秒（默认 js 15000 / python 30000，上限 45000；Pyodide 与包加载单独计时）' },
                 on_sandbox_unavailable: { type: 'string', enum: ['error', 'fallback_js', 'fallback_math'], description: '沙箱不可用时的降级提示偏好' },
@@ -813,7 +849,7 @@ export function createQaiAgentTools({
             code: args.code,
             stdin: args.stdin || '',
             files: mounted,
-            packages: args.packages || [],
+            packages: [...(args.packages || []), ...(args.data_engine === 'sqlite' ? ['sqlite3'] : [])],
             timeoutMs: args.timeout_ms,
             signal,
           });
@@ -826,6 +862,10 @@ export function createQaiAgentTools({
             return { result: execRes, detail: execRes.error?.code || '运行失败' };
           }
 
+          const inputs = Object.keys(mounted).map(name => {
+            const f = vfs.get(name);
+            return {name,id:f.id,version:f.version};
+          });
           const wbMap = new Map();
           for (const wb of Array.isArray(args.write_back) ? args.write_back : []) {
             if (wb?.path && wb?.file_id) wbMap.set(String(wb.path).replace(/^\/+/, ''), wb);
@@ -885,7 +925,14 @@ export function createQaiAgentTools({
 
           if (execRes.data.tables?.length) onTableOutput?.(execRes.data.tables);
 
+          const baseline = sandboxSummary(execRes.data);
+          workspace?.record('recipes', { language:args.language, code:args.code, stdin:args.stdin || '',
+            packages:args.packages || [], data_engine:args.data_engine, inputs, baseline, at:Date.now() });
           const cleanData = {
+            runtime: { network:'offline; use fetch_url(save_to_workspace:true)', cwd:'/work',
+              fs_api:['list','stat','exists','readFile','readFileSync','readBytes','writeFile','writeFileSync'],
+              python:'import sqlite3; pandas/numpy/matplotlib 按 import 加载',
+              ...(execRes.data.cjk_font_loaded === false && args.code.includes('matplotlib') ? { hint:'中文字体加载失败，建议 render_chart 或英文轴标签' } : {}) },
             language: execRes.data.language,
             exit_code: execRes.data.exit_code,
             stdout: execRes.data.stdout,
@@ -974,7 +1021,8 @@ export function createQaiAgentTools({
           parameters: {
             type: 'object',
             properties: {
-              query: { type: 'string', description: '简洁精准的搜索关键词' },
+              prefer_official: {type:'array', items:{type:'string'}, description:'优先域名列表，包括子域名'},
+            query: { type: 'string', description: '简洁精准的搜索关键词' },
               freshness: { type: 'string', enum: ['day', 'week', 'month', 'year'], description: '可选，时效性过滤' },
               domains: { type: 'array', items: { type: 'string' }, description: '可选，限定检索域名列表' },
               k: { type: 'number', description: '返回条数（1~10，默认 6）' },
@@ -996,6 +1044,7 @@ export function createQaiAgentTools({
           domains: Array.isArray(args.domains) ? args.domains : [],
           k: Math.max(1, Math.min(10, Number(args.k) || 6)),
         });
+        hits = hits.map(h=>normalizedHit(h,args.prefer_official || [])).filter(Boolean);
         if (args.dedupe !== false) {
           const seen = new Set();
           hits = hits.filter((h) => {
@@ -1017,16 +1066,18 @@ export function createQaiAgentTools({
           };
           hits = [...hits].sort((a, b) => authScore(b.url) - authScore(a.url));
         }
+        hits.sort((a,b)=>Number(b.preferred)-Number(a.preferred));
+        for (const h of hits) record({ type:'search',url:h.url,title:h.title,date:h.date });
         return okRes({ query: q, count: hits.length, results: hits }, `${hits.length} 条结果`);
       },
     });
   }
 
-  async function doFetchSingleUrl({ rawUrl, maxChars = 12000, grep = '', selector = '', contextLines = 2, retry = 1, cacheTtl = 0 }) {
+  async function doFetchSingleUrl({ rawUrl, raw = false, maxChars = 12000, grep = '', selector = '', contextLines = 2, retry = 1, cacheTtl = 0 }) {
     if (!/^https:\/\/.+/i.test(rawUrl)) {
       return { ok: false, code: 'INVALID_ARGS', error: '仅支持抓取公网 https:// 网址' };
     }
-    const cacheKey = `${rawUrl}|${maxChars}|${grep}|${selector}|${contextLines}`;
+    const cacheKey = `${raw}|${rawUrl}|${maxChars}|${grep}|${selector}|${contextLines}`;
     if (cacheTtl > 0 && fetchUrlCache.has(cacheKey)) {
       const hit = fetchUrlCache.get(cacheKey);
       if (Date.now() < hit.expiresAt) return { ok: true, data: { ...hit.data, from_cache: true } };
@@ -1034,6 +1085,7 @@ export function createQaiAgentTools({
     }
     const base = API_BASE.startsWith('http') ? API_BASE : '';
     const qs = new URLSearchParams({ resourceRoute: 'qai-fetch', url: rawUrl, max_chars: String(maxChars) });
+    if (raw) qs.set('raw','1');
     if (grep) qs.set('grep', grep);
     if (selector) qs.set('selector', selector);
     if (contextLines !== 2) qs.set('context_lines', String(contextLines));
@@ -1042,9 +1094,9 @@ export function createQaiAgentTools({
     let lastErr = null;
     for (let i = 0; i < attempts; i++) {
       try {
-        const res = await fetch(endpoint, { signal: signal || AbortSignal.timeout(15000), credentials: 'omit' });
+        const res = await fetch(endpoint, { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000), credentials: 'omit' });
         const data = await res.json().catch(() => ({}));
-        if (res.ok && !data.error) {
+        if (res.ok && !data.error && typeof (raw ? data.content : data.content_md) === 'string') {
           if (cacheTtl > 0) fetchUrlCache.set(cacheKey, { data, expiresAt: Date.now() + Math.min(600, cacheTtl) * 1000 });
           return { ok: true, data };
         }
@@ -1055,12 +1107,13 @@ export function createQaiAgentTools({
       }
       if (i + 1 < attempts) await new Promise((r) => setTimeout(r, 400));
     }
+    if (raw || signal?.aborted || ['QUOTA_EXCEEDED','INVALID_ARGS'].includes(lastErr?.code)) return { ok:false, ...lastErr };
     // 兜底：若主代理网络不可达或临时异常，尝试 Jina Reader 公开正文抽取
     try {
       const jinaRes = await fetch(`https://r.jina.ai/${rawUrl}`, {
         headers: { Accept: 'text/plain' },
         credentials: 'omit',
-        signal: signal || AbortSignal.timeout(12000),
+        signal: signal ? AbortSignal.any([signal,AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000),
       });
       if (jinaRes.ok) {
         const rawText = await jinaRes.text();
@@ -1092,6 +1145,7 @@ export function createQaiAgentTools({
   if (mode === 'work') {
     tools.push(
       {
+        mutating:true,
         definition: {
           type: 'function',
           function: {
@@ -1101,8 +1155,11 @@ export function createQaiAgentTools({
               type: 'object',
               properties: {
                 url: { type: 'string', description: '公网 https:// 网址' },
+                mode: {type:'string',enum:['article','raw','json','tables']},
+                save_to_workspace:{type:'boolean',description:'保存全文供沙箱直接读取，仅返回预览、分块和文件 ID'},
+                filename:{type:'string'}, chunk:{type:'boolean'},
                 max_chars: { type: 'number', description: '最大正文字符数（默认 12000，上限 32000）' },
-                grep: { type: 'string', description: '可选正则或关键词，仅返回命中片段 ±context_lines 行，大幅省 token' },
+                grep: { type: 'string', description: '可选字面关键词，仅返回命中片段 ±context_lines 行，大幅省 token' },
                 selector: { type: 'string', description: '可选简单 CSS 选择器（如 main、#pricing、.article）' },
                 context_lines: { type: 'number', description: 'grep 上下文行数，默认 2' },
                 retry: { type: 'number', description: '失败重试次数（0~2，默认 1）' },
@@ -1115,10 +1172,12 @@ export function createQaiAgentTools({
         },
         activity: '正在抓取网页正文…',
         async run(args) {
+          const raw = ['raw','json'].includes(args.mode);
           const out = await doFetchSingleUrl({
+            raw,
             rawUrl: String(args.url || '').trim(),
-            maxChars: Math.max(1000, Math.min(32000, Number(args.max_chars) || 12000)),
-            grep: String(args.grep || '').trim(),
+            maxChars: args.save_to_workspace ? 300000 : Math.max(1000, Math.min(32000, Number(args.max_chars) || 12000)),
+            grep: args.save_to_workspace ? '' : String(args.grep || '').trim(),
             selector: String(args.selector || '').trim(),
             contextLines: Number(args.context_lines) || 2,
             retry: args.retry ?? 1,
@@ -1127,9 +1186,38 @@ export function createQaiAgentTools({
           if (!out.ok) {
             return errRes(out.code, out.error, '该站点可能限制抓取或非公开网页；请改用 web_search 搜索其他来源，切勿猜测未读取的内容。', { degraded: true });
           }
-          const data = out.data;
+          const data = {...out.data};
+          let text = raw ? data.content : data.content_md;
+          if (args.mode === 'json') {
+            try { text = JSON.stringify(JSON.parse(text), null, 2); }
+            catch { return errRes('INVALID_JSON',data.truncated ? '响应超出代理上限，未保存残缺 JSON' : '响应不是合法 JSON'); }
+          }
+          if (args.mode === 'tables') {
+            if (!data.tables?.length) return errRes('NO_TABLES','未提取到静态表格');
+            text = JSON.stringify(data.tables,null,2);
+            data.table_limits = '提取预览，每表至多60行、单元格160字符。完整数据请用 raw。';
+          }
+          if (args.save_to_workspace) {
+            const ext = ['tables','json'].includes(args.mode) ? 'json' : raw ? 'txt' : 'md';
+            const filename = args.filename && args.filename !== 'auto' ? args.filename : 'source-'+Date.now()+'.'+ext;
+            if (!/^[^./\\:*?"<>|][^/\\:*?"<>|]{0,119}$/.test(filename) || filename.trim()!==filename)
+              return errRes('INVALID_ARGS','请输入不含路径的文件名，最多120字');
+            const prior = vfs.get(filename);
+            if (prior && prior.source !== 'web') return errRes('NAME_CONFLICT','目标不是网页快照，请另选文件名');
+            const {summary} = vfs.upsert({filename,content:text,source:'web'});
+            Object.assign(data,summary);
+            delete data.content;
+            delete data.tables;
+            data.content_md = text.slice(0,600);
+            data.preview_only = text.length > 600;
+            if (args.grep) data.matches = searchFiles(vfs,args.grep,summary.file_id);
+            if (data.truncated) data.warning = '源文件被代理截断，不能作为完整数据集';
+          } else if (raw) data.content = text;
+          else if (args.mode === 'tables') delete data.content_md;
+          if (args.chunk || args.save_to_workspace) data.chunks = chunks(text);
+          record({type:'fetch',url:args.url,title:data.title,file_id:data.file_id,version:data.version,truncated:data.truncated});
           return okRes(data, `${data.title?.slice(0, 22) || '已抓取'}${data.matches?.length ? ` · ${data.matches.length}处命中` : ''}`, {
-            estimated_tokens: data.estimated_tokens,
+            estimated_tokens: args.save_to_workspace ? Math.ceil(JSON.stringify(data).length/3) : data.estimated_tokens,
             cost_hint: (data.estimated_tokens || 0) > 4000 ? 'high' : 'medium',
           });
         },
@@ -1146,7 +1234,7 @@ export function createQaiAgentTools({
                 urls: { type: 'array', items: { type: 'string' }, description: '要抓取的 URL 列表（上限 20）' },
                 max_chars: { type: 'number', description: '单页最大字符数，默认 6000' },
                 concurrency: { type: 'number', description: '并发数（1~5，默认 3）' },
-                grep: { type: 'string', description: '可选正则，对每页只抽取命中片段' },
+                grep: { type: 'string', description: '可选关键词，对每页只抽取命中片段' },
               },
               required: ['urls'],
               additionalProperties: false,
@@ -1166,6 +1254,7 @@ export function createQaiAgentTools({
             while (cursor < urls.length) {
               const i = cursor++;
               const r = await doFetchSingleUrl({ rawUrl: urls[i], maxChars, grep, retry: 1, cacheTtl: 60 });
+              if (r.ok) record({type:'fetch',url:urls[i],title:r.data.title,truncated:r.data.truncated});
               results[i] = r.ok
                 ? { url: urls[i], ok: true, title: r.data.title, date: r.data.published_date || '', content_md: r.data.content_md, matches: r.data.matches || [], tables: r.data.tables || [] }
                 : { url: urls[i], ok: false, error: r.error };
@@ -2333,6 +2422,81 @@ export function createQaiAgentTools({
     );
   }
 
+  if (mode === 'work') {
+    const add = (name, description, properties, required, run, mutating = false) => tools.push({
+      definition:{type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}},
+      run, mutating,
+    });
+    const str = { type:'string' };
+    if (typeof document !== 'undefined') add('teach_local','隐私文本二分类。用户在本机示范、纠错、下载逐行结果，仅返回经确认的类别名和汇总，不要让用户把原文发到聊天。',{labels:{type:'array',items:str,minItems:2,maxItems:2}},['labels'],async args=>{
+      const {teach}=await import('./qai-teach.mjs');
+      const stats=await teach(args,signal);
+      return stats ? okRes(stats,stats.total+' 行 · '+stats.unresolved+' 待判断') : errRes('CANCELLED','用户未分享汇总，请勿自动重试');
+    },true);
+    if (typeof document !== 'undefined') add('field_experiment','用户需要真人盲选或实测两种环境时，发起手机扫码现场实验。仅提交问题与两个候选文本/场景，需用户审核。等待真人回传，结果保存为 JSON。不可用作专业测量。',{
+      mode:{type:'string',enum:['blind','sound','motion']},question:str,options:{type:'array',items:str,minItems:2,maxItems:2}
+    },['mode','question','options'],async args=>{
+      const {hostField}=await import('./qai-field.mjs');
+      const result=await hostField(args,signal);
+      if (!result) return errRes('CANCELLED','用户取消采样，请勿再次自动发起');
+      const {summary,file}=vfs.upsert({filename:'field-'+Date.now()+'.json',content:JSON.stringify(result,null,2),source:'field'});
+      onArtifactGenerated?.({...summary,id:file.id,content:file.content});
+      return okRes({...summary,plan:result.plan,summary:result.summary,count:result.answers.length},result.answers.length+' 份实测');
+    },true);
+    add('workspace_search','跨工作区内所有文本做字面检索，返回版本、行号和上下文。',{query:str,file_id:str},['query'],async args => {
+      const matches = searchFiles(vfs,args.query,args.file_id);
+      return okRes({matches}, matches.length+' 处命中');
+    });
+    add('version_diff','比较历史版本和当前文本，返回前40处逐行差异。',{file_id:str,version:{type:'integer'}},['file_id'],async args=>{
+      const f=vfs.get(args.file_id);
+      const old=f?.versions.find(v=>v.version===(args.version || f.version-1));
+      if (!old || f.dataUrl || old.dataUrl) return errRes('NO_VERSION','没有可比较的历史文本');
+      const a=old.content.split('\n'),b=f.content.split('\n'),changes=[];
+      for(let i=0;i<Math.max(a.length,b.length)&&changes.length<40;i++) {
+        if(a[i]!==b[i]) changes.push({line:i+1,before:a[i]?.slice(0,220),after:b[i]?.slice(0,220)});
+      }
+      return okRes({from:old.version,to:f.version,changes},f.filename+' · '+changes.length+' 行差异');
+    });
+    add('cite_evidence','把报告依据绑定到源文件中的精确引文。报告校验会检查引文是否仍然存在，不能代替事实判断。',{file_id:str,quote:str,claim:str,report_id:str,replace_quote:{type:'string',description:'修订报告后，指定同一源文件、同一报告中的已失效旧引文以替换绑定'}},['file_id','quote','claim','report_id'],async args => {
+      const source = vfs.get(args.file_id), report = vfs.get(args.report_id);
+      if (!source || !report || source.id === report.id || !args.quote?.trim()) return errRes('INVALID_ARGS','需两个不同文件和非空原文');
+      const item = auditQuote(vfs,{type:'quote',file_id:source.id,version:source.version,report:report.id,quote:args.quote,claim:args.claim});
+      if (!item.found) return errRes('QUOTE_NOT_FOUND','未找到逐字引文，请先 workspace_search');
+      if (workspace) {
+        const ledger=workspace.state.ledger;
+        const index=ledger.findIndex(x=>x.report===item.report && x.file_id===source.id &&
+          ((x.quote===item.quote && x.claim===item.claim) || (args.replace_quote && x.quote===args.replace_quote && !auditQuote(vfs,x).found)));
+        if (args.replace_quote && index<0) return errRes('QUOTE_NOT_FOUND','找不到对应的失效引用');
+        if (index>=0) ledger.splice(index,1);
+      }
+      record(item);
+      return okRes(item,source.filename+' L'+item.line);
+    },true);
+    add('evidence_list','检查当前会话搜索、抓取和精确引文记录。',{},[],async () => okRes({
+      entries:(workspace?.state.ledger || []).slice(0,40).map(item=>item.quote ? auditQuote(vfs,item) : item),
+    }));
+  }
+  for (const tool of tools) {
+    if (['read_past_chat','site_read_post','web_search','fetch_urls'].includes(tool.definition.function.name)) tool.mutating=true;
+  }
+  if (workspace) for (const tool of tools) {
+    if (!tool.mutating) continue;
+    const run = tool.run;
+    tool.run = async args => {
+      const out = await run(args);
+      const data = out.result?.data;
+      const changed = data?.file_id || data?.deleted_file_id;
+      if (changed && !data.dry_run) {
+        const affected = workspace.state.ledger.filter(x=>x.quote && x.file_id === changed)
+          .map(x=>auditQuote(vfs,x)).filter(x=>!x.found);
+        if (affected.length) {
+          data.invalidated_quotes = affected;
+          out.detail += ' · '+affected.length+' 处引用失效';
+        }
+      }
+      return out;
+    };
+  }
   return tools;
 }
 
