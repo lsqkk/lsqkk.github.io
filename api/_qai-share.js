@@ -3,6 +3,7 @@ import { getDatabase } from './_firebase-admin.js';
 import { ShareError } from './_share-error.js';
 import { reserveDailyQuota } from './_daily-quota.js';
 import { quotaAccount } from './_quota-session.js';
+import { getAuthUser } from './auth.js';
 
 const MAX_GUEST_BYTES = 64 * 1024;
 const MAX_ACCOUNT_BYTES = 256 * 1024;
@@ -57,7 +58,11 @@ function stripSecrets(obj) {
 
 export async function handleQaiAction(req, body) {
   const action = String(body.action || '');
-  const account = quotaAccount(req);
+  const qAccount = quotaAccount(req);
+  const localAuth = qAccount ? null : getAuthUser(req);
+  const accountKey = qAccount ? qAccount.subject : (localAuth ? `local_${localAuth.username}` : '');
+  const accountLabel = qAccount?.login || localAuth?.username || '';
+  const isLoggedIn = Boolean(accountKey);
   const db = getDatabase();
 
   if (action === 'qai-share-create') {
@@ -66,15 +71,15 @@ export async function handleQaiAction(req, body) {
     }
     const messages = sanitizeMessages(body.messages);
     const title = String(body.title || '分享的对话').trim().slice(0, 80) || '分享的对话';
-    const author = String(body.author || (account ? account : '匿名访客')).trim().slice(0, 40);
-    const ownerUid = String(account || body.ownerUid || '').trim().slice(0, 80);
+    const author = String(body.author || accountLabel || '匿名访客').trim().slice(0, 40);
+    const ownerUid = String(accountKey || body.ownerUid || '').trim().slice(0, 80);
     const ownerToken = String(body.ownerToken || '').trim().slice(0, 128);
     if (!ownerToken) throw new ShareError(400, '缺少分享管理凭据。');
 
     const payloadBytes = Buffer.byteLength(JSON.stringify({ title, messages }), 'utf8');
-    const maxBytes = account ? MAX_ACCOUNT_BYTES : MAX_GUEST_BYTES;
+    const maxBytes = isLoggedIn ? MAX_ACCOUNT_BYTES : MAX_GUEST_BYTES;
     if (payloadBytes > maxBytes) {
-      throw new ShareError(413, account
+      throw new ShareError(413, isLoggedIn
         ? '分享内容超过 256 KB 上限，请勾选部分轮次分享。'
         : '未登录访客单次分享上限为 64 KB，登录后可提升至 256 KB。');
     }
@@ -97,7 +102,7 @@ export async function handleQaiAction(req, body) {
       messageCount: messages.length,
       ownerUid: ownerUid || null,
       ownerTokenHash: hashSecret(ownerToken),
-      isGuest: !account,
+      isGuest: !isLoggedIn,
       createdAt: new Date().toISOString(),
     };
     await db.ref(`qai_shares/${id}`).set(record);
@@ -131,11 +136,11 @@ export async function handleQaiAction(req, body) {
   if (action === 'qai-share-list') {
     const ownerToken = String(body.ownerToken || '').trim();
     const ownerHash = ownerToken ? hashSecret(ownerToken) : '';
-    if (!account && !ownerHash) return { ok: true, items: [] };
+    if (!isLoggedIn && !ownerHash) return { ok: true, items: [] };
     const snap = await db.ref('qai_shares').once('value');
     const all = snap.val() || {};
     const items = Object.values(all)
-      .filter((item) => item && ((account && item.ownerUid === account) || (ownerHash && item.ownerTokenHash === ownerHash)))
+      .filter((item) => item && ((isLoggedIn && item.ownerUid === accountKey) || (ownerHash && item.ownerTokenHash === ownerHash)))
       .map(({ id, title, messageCount, createdAt, isGuest }) => ({ id, title, messageCount, createdAt, isGuest }))
       .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     return { ok: true, items };
@@ -150,28 +155,28 @@ export async function handleQaiAction(req, body) {
     const snap = await ref.once('value');
     const data = snap.val();
     if (!data) throw new ShareError(404, '分享链接不存在。');
-    const allowed = (account && data.ownerUid === account) || (ownerHash && data.ownerTokenHash === ownerHash);
+    const allowed = (isLoggedIn && data.ownerUid === accountKey) || (ownerHash && data.ownerTokenHash === ownerHash);
     if (!allowed) throw new ShareError(403, '无权删除该分享链接。');
     await ref.remove();
     return { ok: true, id };
   }
 
   if (action === 'qai-sync-save') {
-    if (!account) throw new ShareError(401, '请先登录博客账号后再启用云端设置同步。');
+    if (!isLoggedIn) throw new ShareError(401, '请先登录博客账号后再启用云端设置同步。');
     const clean = stripSecrets(body.settings || {});
     const raw = JSON.stringify(clean);
     if (Buffer.byteLength(raw, 'utf8') > MAX_SYNC_BYTES) {
       throw new ShareError(413, '同步配置体积超出 128 KB 上限。');
     }
-    const safeKey = account.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const safeKey = accountKey.replace(/[^a-zA-Z0-9_-]/g, '_');
     const record = { settings: clean, updatedAt: new Date().toISOString() };
     await db.ref(`qai_user_settings/${safeKey}`).set(record);
     return { ok: true, updatedAt: record.updatedAt };
   }
 
   if (action === 'qai-sync-load') {
-    if (!account) throw new ShareError(401, '请先登录博客账号。');
-    const safeKey = account.replace(/[^a-zA-Z0-9_-]/g, '_');
+    if (!isLoggedIn) throw new ShareError(401, '请先登录博客账号。');
+    const safeKey = accountKey.replace(/[^a-zA-Z0-9_-]/g, '_');
     const snap = await db.ref(`qai_user_settings/${safeKey}`).once('value');
     const data = snap.val();
     return { ok: true, settings: data?.settings || null, updatedAt: data?.updatedAt || null };

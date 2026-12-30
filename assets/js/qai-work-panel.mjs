@@ -81,88 +81,124 @@ export function renderWork(root,work,opts) {
   root.replaceChildren();
   const refresh=()=>renderWork(root,work,opts);
   if (opts.experiment) {
-    node(root,'strong','已作为附件加入输入框，发送前可查看或移除');
+    const expBox=node(root,'div',null,'work-card work-exp-card');
+    node(expBox,'div','已作为附件加入输入框','work-card-badge');
     const {summary,plan,answers}=opts.experiment;
-    node(root,'h3',plan.question);
-    node(root,'p',answers.length+' 份结果');
+    node(expBox,'h4',plan.question,'work-card-title');
+    node(expBox,'p',answers.length+' 份回传样本','work-muted');
     if (summary.votes) {
-      plan.options.forEach((option,i)=>node(root,'article',option+' · '+summary.votes[i]+' 票'));
-      node(root,'p','有 '+summary.first_position_votes+' 次选了排在前面的选项，选择用时中位数为 '+(summary.median_ms/1000).toFixed(1)+' 秒。');
+      plan.options.forEach((option,i)=>node(expBox,'div',option+' · '+summary.votes[i]+' 票','work-stat-row'));
+      node(expBox,'p','首项选择 '+summary.first_position_votes+' 次 · 用时中位数 '+(summary.median_ms/1000).toFixed(1)+'s','work-muted');
     } else {
-      node(root,'p',summary.unit);
-      summary.paired_means.forEach(pair=>node(root,'article',plan.options.map((name,i)=>name+' '+pair[i]).join('　/　')));
+      node(expBox,'p',summary.unit,'work-muted');
+      summary.paired_means.forEach(pair=>node(expBox,'div',plan.options.map((name,i)=>name+' '+pair[i]).join(' / '),'work-stat-row'));
     }
-    node(root,'p',summary.note);
-    action(root,'下载现场数据',()=>download('field.json',JSON.stringify(opts.experiment,null,2)));
+    if (summary.note) node(expBox,'p',summary.note,'work-muted');
+    action(expBox,'下载数据 JSON',()=>download('field.json',JSON.stringify(opts.experiment,null,2)));
   }
-  if (!opts.busy && state.pending) action(root,'恢复上次中断的任务',()=>opts.resume(state.pending.prompt));
-  if (!opts.busy && !opts.experiment) action(root,'更多工具',()=>{document.getElementById('qai-work').close();document.getElementById('lab-list').showModal();});
-  const nav=node(root,'nav');
-  const panel=node(root,'section');
+  const topActions=node(root,'div',null,'work-top-actions');
+  if (!opts.busy && state.pending) action(topActions,'恢复上次中断任务',()=>opts.resume(state.pending.prompt));
+  if (!opts.busy && !opts.experiment) action(topActions,'实验工具',()=>{
+    const drawer=document.getElementById('qai-work-panel');
+    if (drawer) drawer.hidden=true;
+    document.getElementById('lab-list')?.showModal();
+  });
+  if (!topActions.children.length) topActions.remove();
+
+  const nav=node(root,'div',null,'work-tabs');
+  const panel=node(root,'div',null,'work-body');
+
   function files() {
-    const input=node(panel,'input');
-    input.placeholder='检索所有文本文件';
-    const hits=node(panel,'div');
-    input.oninput=()=>{
-      hits.replaceChildren();
-      for(const m of searchFiles(vfs,input.value)) node(hits,'pre',m.filename+' L'+m.line+' · '+m.text);
-    };
-    if (!vfs.list().length) node(panel,'p','上传附件或让 Agent 创建文件后，即可检索、比较和恢复版本。');
-    for (const meta of vfs.list()) {
+    const list=vfs.list();
+    if (list.length) {
+      const input=node(panel,'input',null,'work-search-input');
+      input.placeholder='检索工作区文本内容…';
+      const hits=node(panel,'div',null,'work-search-hits');
+      input.oninput=()=>{
+        hits.replaceChildren();
+        const q=input.value.trim();
+        if (!q) return;
+        const found=searchFiles(vfs,q);
+        if (!found.length) { node(hits,'p','未找到匹配行','work-muted'); return; }
+        for(const m of found.slice(0,24)) node(hits,'pre',m.filename+' :'+m.line+'  '+m.text,'work-hit-line');
+      };
+    } else {
+      node(panel,'p','当前会话暂无工作区文件。上传文档或让助手生成产物后，将在此集中管理版本。','work-empty');
+      return;
+    }
+    for (const meta of list) {
       const f=vfs.get(meta.file_id);
-      const card=node(panel,'details');
-      node(card,'summary',f.filename+' · v'+f.version+' · '+meta.size_label+' · '+f.source);
-      action(card,'下载当前版本',()=>download(f.filename,f.content,f.dataUrl));
-      if (f.content) node(card,'pre',f.content.slice(0,4000));
+      const card=node(panel,'details',null,'work-card');
+      const sum=node(card,'summary',null,'work-file-sum');
+      node(sum,'span',f.filename,'work-file-name');
+      node(sum,'span','v'+f.version+' · '+meta.size_label,'work-file-meta');
+      const body=node(card,'div',null,'work-card-body');
+      const row=node(body,'div',null,'work-btn-row');
+      action(row,'下载',()=>download(f.filename,f.content,f.dataUrl));
+      if (!opts.busy) {
+        const delBtn=action(row,'删除',async()=>{
+          if (!confirm('删除 '+f.filename+' 及历史版本？')) return;
+          vfs.remove(f.id); await work.commit(); refresh();
+        });
+        delBtn.classList.add('work-btn-danger');
+      }
+      if (f.content) node(body,'pre',f.content.slice(0,4000),'work-code-preview');
       for (const old of [...f.versions].reverse()) {
-        const d=node(card,'details');
-        node(d,'summary','v'+old.version+' → v'+f.version);
+        const d=node(body,'details',null,'work-ver-diff');
+        node(d,'summary','版本对比 v'+old.version+' → v'+f.version);
         if (!old.dataUrl) diff(d,old.content,f.content);
-        if (!opts.busy && (old.content || old.dataUrl)) action(d,'恢复为新版本',async()=>{
+        if (!opts.busy && (old.content || old.dataUrl)) action(d,'恢复此版本',async()=>{
           vfs.upsert({filename:f.filename,format:f.format,content:old.content,dataUrl:old.dataUrl,kind:old.kind,mime:old.mime});
           await work.commit(); refresh();
         });
       }
-      if (!opts.busy) action(card,'删除文件',async()=>{
-        if (!confirm('删除 '+f.filename+' 和历史版本？相关复算可能需要重新提供输入。')) return;
-        vfs.remove(f.id); await work.commit(); refresh();
-      });
     }
   }
   function ledger() {
-    node(panel,'p','核对原文是否仍存在。逐字命中不代表论断成立。');
+    if (!state.ledger.length) {
+      node(panel,'p','暂无引文绑定与网页来源记录。','work-empty');
+      return;
+    }
     for(const item of state.ledger) {
-      const card=node(panel,'article');
+      const card=node(panel,'article',null,'work-card');
       if (item.quote) {
         const q=auditQuote(vfs,item);
         const f=vfs.get(item.file_id);
-        node(card,'strong',(q.found?'✓ L'+q.line:'引用已失效')+' · '+(f?.filename || '源文件已删除')+' → '+(vfs.get(item.report)?.filename || '报告已删除'),q.found?'':'field-error');
-        node(card,'p',item.claim);
-        node(card,'pre',item.quote);
+        node(card,'div',(q.found?'L'+q.line+' 已定位':'引文已变更')+' · '+(f?.filename || '源文件已移除')+' → '+(vfs.get(item.report)?.filename || '报告已移除'),q.found?'work-status-ok':'work-status-err');
+        node(card,'p',item.claim,'work-claim');
+        node(card,'pre',item.quote,'work-quote');
         if(!q.found && f) {
-          node(card,'pre','原行当前位置：'+(q.current_text_at_old_line || '已删除'));
-          for(const hit of q.report_candidates) node(card,'p','报告可能受影响 · L'+hit.line+' '+hit.text);
-          if (!opts.busy) action(card,'拟定修订任务',()=>opts.resume('检查报告 '+item.report+' 和来源 '+item.file_id+'，用 version_diff 对比 v'+item.version+'，核实失效引文。只修订有依据的结论，使用 cite_evidence 的 replace_quote 更新绑定，再 validate_artifact 并说明差异。'));
+          node(card,'pre','当前内容：'+(q.current_text_at_old_line || '已删除'),'work-quote');
+          for(const hit of q.report_candidates) node(card,'p','关联行 L'+hit.line+'：'+hit.text,'work-muted');
+          if (!opts.busy) action(card,'发起修订',()=>opts.resume('检查报告 '+item.report+' 和来源 '+item.file_id+'，用 version_diff 对比 v'+item.version+'，核实失效引文并更新绑定，再 validate_artifact。'));
         }
       } else {
-        node(card,'small',item.type==='search'?'搜索线索':('网页快照 '+(vfs.get(item.file_id)?.filename || '')+(item.truncated?' · 有截断':'')));
+        node(card,'div',item.type==='search'?'搜索来源':('网页快照 '+(vfs.get(item.file_id)?.filename || '')+(item.truncated?' · 已截断':'')),'work-card-badge');
         if (/^https?:\/\//i.test(item.url)) {
-          const a=node(card,'a',item.title || item.url);
+          const a=node(card,'a',item.title || item.url,'work-link');
           a.href=item.url; a.target='_blank'; a.rel='noreferrer';
         }
       }
     }
   }
   function recipes() {
-    node(panel,'p','最近 6 次成功计算。让 Agent 用 run_code 读取数据并输出结果，之后就能换数据重跑。');
+    if (!state.recipes.length) {
+      node(panel,'p','暂无可复算记录。通过代码沙箱分析文件后，可在此替换数据重新运行。','work-empty');
+      return;
+    }
     for(const recipe of state.recipes) replay(panel,recipe,vfs);
   }
-  const tabs=[['文件',files,vfs.list().length],['证据',ledger,state.ledger.length],['换数据复算',recipes,state.recipes.length]];
+  const tabs=[['文件',files,vfs.list().length],['证据',ledger,state.ledger.length],['复算',recipes,state.recipes.length]];
   tabs.forEach(([label,draw,count],i)=>{
-    const b=action(nav,label+' '+count,()=>{
-      for (const child of nav.children) child.ariaPressed=String(child===b);
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='work-tab-btn';
+    b.innerHTML=`<span>${label}</span><span class="work-tab-count">${count}</span>`;
+    b.onclick=()=>{
+      for (const child of nav.children) child.classList.toggle('active',child===b);
       panel.replaceChildren(); draw();
-    });
+    };
+    nav.append(b);
     if (!i) b.click();
   });
 }

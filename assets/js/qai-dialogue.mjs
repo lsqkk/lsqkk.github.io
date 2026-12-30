@@ -112,14 +112,18 @@ export function initDialogue({getThreads,saveThreads,getId,settings,usage,toast,
     open(previous || {index,id:crypto.randomUUID(),quote:quote.slice(0,8000),messages:[]});
     if (!previous && quote.length>8000) toast('引用了前 8000 字，可选中一小段再问');
   }
+  const SIDE_ICON='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
   function badge(root,b=root.querySelector('.side-trigger')) {
     const index=Number(root.dataset.msgIndex);
     const count=getThreads().filter(t=>t.index===index).length;
-    if (b) b.textContent=count?'旁问 '+count:'旁问';
+    if (b) {
+      b.innerHTML=count?`${SIDE_ICON}<span class="msg-icon-count">${count}</span>`:SIDE_ICON;
+      b.setAttribute('aria-label',count?`旁问 (${count})`:'旁问');
+    }
   }
   function attach(root,bar,content) {
-    const b=action(bar,'旁问',()=>ask(root,quoteText(content.cloneNode(true))),'msg-btn side-trigger');
-    b.title='单独追问，不打断主对话。也可以选中一段话再问。';
+    const b=action(bar,'',()=>ask(root,quoteText(content.cloneNode(true))),'msg-icon-btn side-trigger');
+    b.title='旁问（单独追问，不打断主对话）';
     badge(root,b);
   }
   byId('side-close').onclick=close;

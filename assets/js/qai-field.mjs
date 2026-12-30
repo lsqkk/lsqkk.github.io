@@ -115,7 +115,7 @@ export function summarize(plan,answers) {
     const votes=plan.options.map((_,i)=>answers.filter(a=>a.pick===i).length);
     const first=answers.filter(a=>a.first===a.pick).length;
     return {votes,first_position_votes:first,median_ms:answers.map(a=>a.ms).sort((a,b)=>a-b)[Math.floor(answers.length/2)],
-      note:'无身份校验，允许不同浏览器重复参加。时长为页面展示至选择，不代表信心。'};
+      note:'无身份校验，允许不同浏览器重复参加，时长按页面展示至点击选择计算。'};
   }
   return {unit:plan.mode==='sound'?'数字振幅 RMS（非声压分贝）':'线性加速度峰值 m/s²，每约100ms取一次',
     paired_means:answers.map(a=>a.series.map(v=>+mean(v).toPrecision(5))),

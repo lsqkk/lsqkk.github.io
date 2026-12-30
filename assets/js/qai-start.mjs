@@ -89,7 +89,14 @@ export function initStarters(launch) {
     mode=next;
     if (advance) positions[mode]=(positions[mode]+4)%decks[mode].length;
     const work=mode==='work';
-    get('greeting-title').textContent=work?'今天要做什么？':'想聊点什么？';
+    const profile=window.QuarkUserProfile?.getProfile?.();
+    if (profile?.login) {
+      const h=new Date().getHours();
+      const period=h<6?'夜深了':h<12?'早上好':h<14?'中午好':h<18?'下午好':'晚上好';
+      get('greeting-title').textContent=`${period}，${profile.nickname || profile.login}`;
+    } else {
+      get('greeting-title').textContent=work?'今天要做什么？':'想聊点什么？';
+    }
     get('starter-label').textContent=work?'常用任务':'从这里聊起';
     get('open-labs').hidden=!work;
     input.placeholder=work?'描述任务，或添加文件…':'写下你的问题…';

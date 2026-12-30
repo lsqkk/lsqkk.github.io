@@ -74,8 +74,8 @@ export const BUILTIN_AGENT_SKILLS = Object.freeze([
   },
   {
     id: 'dsui-visuals',
-    name: '交互组件 dsui、配图与天气卡片协议',
-    summary: '编写自包含 dsui 微应用、使用 sendPayload 结构化回传参数，以及 dsui-image / dsui-weather / 学术块语法',
+    name: '交互组件、配图与天气卡片',
+    summary: '编写自包含交互微应用、结构化回传参数，以及维基配图、天气卡片与学术块',
     content: `# 技能：交互组件与富卡片呈现协议 (dsui-visuals)
 
 1. **交互微应用 (\`\`\`dsui)**：
@@ -102,7 +102,7 @@ export const BUILTIN_AGENT_SKILLS = Object.freeze([
   {
     id: 'ui-from-image',
     name: '截图还原页面与图片表格抽取',
-    summary: '分析用户上传的界面截图或表格图片，抽取结构化数据或生成可交互的 dsui / HTML 原型',
+    summary: '分析用户上传的界面截图或表格图片，抽取结构化数据或生成可交互原型',
     content: `# 技能：截图还原与图片抽取 (ui-from-image)
 
 1. **先盘点**：调用 \`list_files\` 或 \`inspect_image\` 确认当前会话中用户上传的图片元数据（分辨率、主色调、宽高比）。

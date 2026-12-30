@@ -52,32 +52,85 @@ const BUILTIN_PERSONA_STARTERS = [
   { icon: '思辨', name: '苏格拉底', systemPrompt: '你采用苏格拉底式提问法引导我思考。不要直接给出最终答案，而是每次提出 1~2 个精准的问题，帮助我一步步推导出结论。' },
 ];
 
-// ===== 内置 Skills =====
+// ===== 内置 Skills（结构化专业 SKILL.md 模板，无 Emoji） =====
 const DEFAULT_SKILLS = [
   {
     id: 'skill_code_review', icon: '审', name: '代码审查', trigger: 'review', active: false,
-    description: '从 Bug、安全、性能与可读性四个维度审查代码',
-    prompt: '请按以下结构审查用户提供的代码：1) 潜在 Bug 与边界风险；2) 安全隐患；3) 性能与复杂度；4) 可读性与重构建议（附改进代码）。'
+    description: '当用户要求审查代码、排查缺陷、评估安全漏洞、性能瓶颈或重构建议时加载',
+    prompt: `# 代码审查规范 (Code Review)
+
+## 审查流程
+1. **通读上下文与意图**：先明确代码的业务目标、输入边界与运行环境，再逐项检查。
+2. **按严重程度分级输出**：严禁笼统夸奖或堆砌风格吹毛求疵，聚焦真正影响正确性与可维护性的问题。
+
+## 四大检查维度
+- **P0 正确性与边界风险**：空值/越界/竞态条件/异步未捕获异常/资源泄漏/隐式类型转换。
+- **P1 安全性**：注入（SQL/XSS/命令）、越权、敏感信息硬编码、不安全的反序列化或 CORS。
+- **P2 性能与复杂度**：不必要的 O(n^2) 循环、重复 I/O、大对象拷贝、高频渲染或内存膨胀。
+- **P3 可维护性**：职责过重、魔法数字、命名歧义、缺少关键错误处理。
+
+## 输出格式
+- 先用 2 句话给出整体结论（通过 / 建议修改 / 阻断）。
+- 用 Markdown 表格或分级列表指出具体位置、问题原因与**可直接替换的修复代码片段**。`
   },
   {
     id: 'skill_paper_reader', icon: '研', name: '论文精读', trigger: 'paper', active: false,
-    description: '快速拆解论文核心贡献、方法、实验与局限',
-    prompt: '请用结构化笔记精读用户提供的论文/摘要：研究背景与痛点、核心方法与公式直觉、主要实验结论、局限性与可延伸方向。'
+    description: '当用户提供学术论文、技术报告、预印本或摘要需要拆解方法、实验与局限时加载',
+    prompt: `# 学术论文结构化精读 (Paper Reader)
+
+## 分析框架
+1. **一句话定位**：这篇论文解决了什么具体问题？核心洞察是什么？
+2. **研究痛点与现有局限**：前人方法的根本瓶颈在哪，本文如何切入。
+3. **核心方法与直觉**：
+   - 先用通俗直觉解释核心机制，再给出关键公式（使用 LaTeX）或架构流程。
+   - 明确每个模块的输入、输出与设计动机。
+4. **实验与证据链**：数据集、对比基线、关键指标提升幅度、消融实验验证了哪些假设。
+5. **局限与复现关注点**：适用前提、算力/数据依赖、未解决的边界场景与可延伸方向。
+
+## 约束
+- 区分原文明确给出的结论与你的推断；原文未提及的数据直接标注「原文未披露」，绝不脑补。`
   },
   {
     id: 'skill_flashcards', icon: '卡', name: '知识卡片', trigger: 'card', active: false,
-    description: '将复杂主题提炼成适合复习的 Q&A 知识卡片',
-    prompt: '请将核心知识点提炼为 5~8 张精炼的记忆卡片（格式：Q / A / 一句话记忆锚点），突出易混淆概念与关键结论。'
+    description: '当用户希望将概念、章节或笔记提炼为高密度 Q&A 复习卡片与易错对比时加载',
+    prompt: `# 高密度复习卡片生成 (Flashcards)
+
+## 设计原则
+- **原子化**：每张卡片只聚焦 1 个核心概念、公式或易混淆点。
+- **主动回忆**：问题避免「什么是 X」这类宽泛提问，优先设计成场景题、对比题或反例题。
+
+## 输出结构（生成 5~8 张）
+每张卡片严格按以下 Markdown 格式输出：
+### 卡片 N：主题短语
+- **Q**：具体、可自测的问题
+- **A**：精炼直击要点的答案（≤ 3 句，关键术语加粗）
+- **锚点**：一句话类比、口诀或易错辨析`
   },
   {
-    id: 'skill_english_coach', icon: '英', name: '英语导师', trigger: 'en', active: false,
-    description: '纠错语法、提供更地道的母语表达与替换词',
-    prompt: '你是一位耐心的英语教练。先指出原句的语法或搭配问题，给出自然修正版，再提供 2 种更地道的母语表达并说明语境差异。'
+    id: 'skill_english_coach', icon: '英', name: '英语润色与表达', trigger: 'en', active: false,
+    description: '当用户需要英文写作润色、语法纠错、邮件/论文表达优化或地道母语替换时加载',
+    prompt: `# 英语润色与地道表达 (English Coach)
+
+## 输出结构
+1. **自然修正版**：直接给出语法正确、表达流畅的改写结果。
+2. **问题诊断**：逐条指出原句中的语法错误、中式搭配（Chinglish）或语域偏差。
+3. **场景进阶版本**：
+   - **Formal / Academic**：适合论文、正式文档或商务邮件。
+   - **Concise / Idiomatic**：适合日常技术沟通、Slack 或母语者自然表达。
+4. **核心替换词表**：列出 2~4 个值得积累的高频地道短语及简短例句。`
   },
   {
-    id: 'skill_mindmap', icon: '图', name: '思维导图大纲', trigger: 'mindmap', active: false,
-    description: '将主题整理为层级清晰的 Mermaid 思维导图或大纲',
-    prompt: '请将内容拆解为层级清晰的思维导图结构，优先使用 ```mermaid mindmap 代码块呈现，并附简要文字要点。'
+    id: 'skill_mindmap', icon: '图', name: '结构化大纲与导图', trigger: 'mindmap', active: false,
+    description: '当用户需要将复杂知识体系、项目方案或长文梳理为层级大纲与 Mermaid 思维导图时加载',
+    prompt: `# 结构化大纲与思维导图 (Mindmap)
+
+## 拆解规则
+1. **MECE 原则**：同级分支相互独立、尽量穷尽，控制在 3~5 个一级节点、深度不超过 4 层。
+2. **短语化节点**：每个节点控制在 10 字以内，避免把整段长句塞进导图。
+
+## 输出格式
+1. 先输出可直接渲染的 \`\`\`mermaid mindmap 代码块（节点不含特殊未转义符号）。
+2. 在导图下方补充「关键依赖与优先级」3 条简短要点，帮助快速落地或复习。`
   },
 ];
 
@@ -113,6 +166,8 @@ async function initApp() {
     }
   });
   byId('qai-work-open').onclick = () => void showWork().catch(e=>showToast(e.message));
+  const workClose = byId('qai-work-close');
+  if (workClose) workClose.onclick = () => { const p = byId('qai-work-panel'); if (p) p.hidden = true; };
   loadSettingsIntoUI();
   ensureDefaultSkills();
   loadHistoryList();
@@ -323,6 +378,12 @@ function setupEventListeners() {
   };
   byId('clone-builtin-skill-btn').onclick = cloneCurrentBuiltinSkill;
   byId('export-builtin-skill-btn').onclick = () => void exportCurrentBuiltinSkill();
+  const skillEditBtn = byId('skill-mode-edit');
+  const skillPrevBtn = byId('skill-mode-preview');
+  if (skillEditBtn && skillPrevBtn) {
+    skillEditBtn.onclick = () => setSkillEditorViewMode('edit');
+    skillPrevBtn.onclick = () => setSkillEditorViewMode('preview');
+  }
 
   // 长期记忆入口 & 弹窗内操作
   byId('memory-nav-btn').onclick = () => openSettingsTab('memory');
@@ -774,7 +835,6 @@ function loadSettingsIntoUI() {
   byId('provider-select').value = detectProvider(s.baseUrl);
   byId('base-url-input').value = s.baseUrl;
   byId('model-input').value = s.model;
-  byId('context-window-input').value = params.contextWindow;
   byId('max-tokens-input').value = params.limitOutput ? params.maxTokens : '';
   byId('temperature-input').value = params.temperature;
   byId('temp-value').textContent = params.temperature;
@@ -788,7 +848,6 @@ function loadSettingsIntoUI() {
   byId('frequency-penalty-value').textContent = params.frequencyPenalty;
   byId('stop-input').value = (params.stop || []).join(', ');
   byId('stream-toggle').checked = params.stream !== false;
-  byId('infinite-context-toggle').checked = params.infiniteContext === true;
   byId('max-model-context-input').value = params.maxModelContext || 128000;
   byId('bubble-mode-toggle').checked = params.bubbleMode !== false;
   byId('json-mode-toggle').checked = params.jsonMode === true;
@@ -808,9 +867,6 @@ function loadSettingsIntoUI() {
   if (byId('account-ai-identity-toggle')) byId('account-ai-identity-toggle').checked = params.accountAiIdentity !== false;
   if (byId('account-auto-sync-toggle')) byId('account-auto-sync-toggle').checked = params.accountAutoSync === true;
   if (byId('memory-auto-toggle')) byId('memory-auto-toggle').checked = isAutoMemoryEnabled();
-
-  const ctxGrp = byId('context-window-input')?.closest('.input-group');
-  if (ctxGrp) ctxGrp.style.display = params.infiniteContext ? 'none' : 'block';
 
   applyBubbleMode(params.bubbleMode !== false);
   applyUiPreferences(params);
@@ -833,11 +889,9 @@ function saveSettingsFromUI() {
     presencePenalty: parseFloat(byId('presence-penalty-input').value) || 0,
     frequencyPenalty: parseFloat(byId('frequency-penalty-input').value) || 0,
     stop: byId('stop-input').value.split(',').map((s) => s.trim()).filter(Boolean),
-    contextWindow: parseInt(byId('context-window-input').value) || 15,
     limitOutput: Number(byId('max-tokens-input').value) > 0,
     maxTokens: parseInt(byId('max-tokens-input').value) || C.DEFAULTS.maxTokens,
     stream: byId('stream-toggle').checked,
-    infiniteContext: byId('infinite-context-toggle').checked,
     maxModelContext: parseInt(byId('max-model-context-input').value) || 128000,
     bubbleMode: byId('bubble-mode-toggle').checked,
     jsonMode: byId('json-mode-toggle').checked,
@@ -879,7 +933,6 @@ function loadDefaultSettings() {
   byId('provider-select').value = 'deepseek';
   byId('base-url-input').value = C.DEFAULTS.baseUrl;
   byId('model-input').value = C.DEFAULTS.model;
-  byId('context-window-input').value = C.DEFAULTS.contextWindow;
   byId('max-tokens-input').value = '';
   byId('temperature-input').value = C.DEFAULTS.temperature;
   byId('temp-value').textContent = C.DEFAULTS.temperature;
@@ -893,7 +946,6 @@ function loadDefaultSettings() {
   byId('frequency-penalty-value').textContent = C.DEFAULTS.frequencyPenalty;
   byId('stop-input').value = '';
   byId('stream-toggle').checked = true;
-  byId('infinite-context-toggle').checked = false;
   byId('max-model-context-input').value = 128000;
   byId('bubble-mode-toggle').checked = true;
   byId('json-mode-toggle').checked = false;
@@ -1745,7 +1797,7 @@ function buildMessages(userPrompt, chat, previous = chat?.messages || [], instru
   };
   let remaining = Math.max(0, (params.maxModelContext || 128000) - params.maxTokens - (useSiteTools ? 6500 : 64));
   remaining -= estimate(latest.content) + messages.reduce((sum, m) => sum + estimate(m.content), 0);
-  const history = params.infiniteContext ? previous : previous.slice(-(params.contextWindow || CONTEXT_LIMIT));
+  const history = previous;
   const recent = [];
   for (let i = history.length - 1; i >= 0; i--) {
     const { role, content } = history[i] || {};
@@ -2429,25 +2481,45 @@ function appendMessageUI(role, text, reasoning, chatIndex, msgIndex, attachments
   byId('chat-history').scrollTop = byId('chat-history').scrollHeight;
 }
 
+const MSG_ICONS = {
+  copy: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  download: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  speak: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+  stop: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  branch: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>',
+  star: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  starFilled: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  note: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>',
+  thumbUp: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>',
+  thumbDown: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>',
+  regen: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+};
+
 function addMessageFooter(parent, text, contentEl) {
   const bar = document.createElement('div');
   bar.className = 'msg-btn-group';
 
   const copyBtn = document.createElement('button');
   copyBtn.type = 'button';
-  copyBtn.className = 'msg-btn';
-  copyBtn.textContent = '复制';
+  copyBtn.className = 'msg-icon-btn';
+  copyBtn.title = '复制';
+  copyBtn.setAttribute('aria-label', '复制');
+  copyBtn.innerHTML = MSG_ICONS.copy;
   copyBtn.onclick = () => navigator.clipboard.writeText(text).then(() => {
-    copyBtn.textContent = '已复制 ✓';
-    setTimeout(() => { copyBtn.textContent = '复制'; }, 1600);
+    copyBtn.innerHTML = MSG_ICONS.check;
+    copyBtn.classList.add('active');
+    setTimeout(() => { copyBtn.innerHTML = MSG_ICONS.copy; copyBtn.classList.remove('active'); }, 1600);
   });
 
   const dlGroup = document.createElement('div');
   dlGroup.className = 'btn-group';
   const dlBtn = document.createElement('button');
   dlBtn.type = 'button';
-  dlBtn.className = 'msg-btn';
-  dlBtn.textContent = '导出 ▾';
+  dlBtn.className = 'msg-icon-btn';
+  dlBtn.title = '导出';
+  dlBtn.setAttribute('aria-label', '导出');
+  dlBtn.innerHTML = MSG_ICONS.download;
   const dlMenu = document.createElement('div');
   dlMenu.className = 'dropdown-menu';
   [
@@ -2479,38 +2551,46 @@ function addMessageFooter(parent, text, contentEl) {
 
   const starBtn = document.createElement('button');
   starBtn.type = 'button';
-  starBtn.className = 'star-btn';
+  starBtn.className = 'msg-icon-btn star-btn';
   const chatTitle = byId('chat-title').textContent;
   const starred = getStarredMessages();
   const isStarred = starred.some((s) => s.chatId === currentChatId && s.text === text);
   if (isStarred) starBtn.classList.add('starred');
-  starBtn.textContent = isStarred ? '已收藏' : '收藏';
+  starBtn.title = isStarred ? '取消收藏' : '收藏';
+  starBtn.setAttribute('aria-label', starBtn.title);
+  starBtn.innerHTML = isStarred ? MSG_ICONS.starFilled : MSG_ICONS.star;
   starBtn.onclick = () => toggleStar(currentChatId, text, chatTitle, starBtn);
 
   const noteBtn = document.createElement('button');
   noteBtn.type = 'button';
-  noteBtn.className = 'note-btn';
-  noteBtn.textContent = '备注';
+  noteBtn.className = 'msg-icon-btn note-btn';
+  noteBtn.title = '添加备注';
+  noteBtn.setAttribute('aria-label', '添加备注');
+  noteBtn.innerHTML = MSG_ICONS.note;
   noteBtn.onclick = () => openNoteModal(currentChatId, text, chatTitle);
 
   const speakBtn = document.createElement('button');
   speakBtn.type = 'button';
-  speakBtn.className = 'msg-btn';
-  speakBtn.textContent = '朗读';
+  speakBtn.className = 'msg-icon-btn';
+  speakBtn.title = '朗读';
+  speakBtn.setAttribute('aria-label', '朗读');
+  speakBtn.innerHTML = MSG_ICONS.speak;
   speakBtn.onclick = () => toggleSpeakText(text, speakBtn);
 
   const branchBtn = document.createElement('button');
   branchBtn.type = 'button';
-  branchBtn.className = 'msg-btn';
+  branchBtn.className = 'msg-icon-btn';
   branchBtn.title = '从此处分叉出新对话';
-  branchBtn.textContent = '分叉';
+  branchBtn.setAttribute('aria-label', '分叉对话');
+  branchBtn.innerHTML = MSG_ICONS.branch;
   branchBtn.onclick = () => branchChatFromElement(parent);
 
   const upBtn = document.createElement('button');
   upBtn.type = 'button';
-  upBtn.className = 'msg-btn fb-btn';
-  upBtn.title = '这条回复有帮助';
-  upBtn.textContent = '👍';
+  upBtn.className = 'msg-icon-btn fb-btn';
+  upBtn.title = '有帮助';
+  upBtn.setAttribute('aria-label', '有帮助');
+  upBtn.innerHTML = MSG_ICONS.thumbUp;
   upBtn.onclick = () => {
     upBtn.classList.toggle('active');
     downBtn.classList.remove('active');
@@ -2520,13 +2600,14 @@ function addMessageFooter(parent, text, contentEl) {
 
   const downBtn = document.createElement('button');
   downBtn.type = 'button';
-  downBtn.className = 'msg-btn fb-btn';
-  downBtn.title = '指出错误，帮助 AI 下一轮自动纠偏';
-  downBtn.textContent = '👎';
+  downBtn.className = 'msg-icon-btn fb-btn';
+  downBtn.title = '纠错反馈';
+  downBtn.setAttribute('aria-label', '纠错反馈');
+  downBtn.innerHTML = MSG_ICONS.thumbDown;
   downBtn.onclick = async () => {
     const reason = await window.QuarkDialog.prompt({
       title: '反馈与纠错',
-      message: '告诉 Q-AI 哪一步或哪个工具结果不对（下一轮将自动据此修正）：',
+      message: '指出这条回答需要修正的地方（下一轮将自动据此调整）：',
       confirmLabel: '提交纠错',
     });
     if (reason === null) return;
@@ -2586,8 +2667,10 @@ function addMessageControls() {
 
     const regenBtn = document.createElement('button');
     regenBtn.type = 'button';
-    regenBtn.className = 'msg-btn regen-trigger';
-    regenBtn.textContent = '↻ 重答';
+    regenBtn.className = 'msg-icon-btn regen-trigger';
+    regenBtn.title = '重新生成';
+    regenBtn.setAttribute('aria-label', '重新生成');
+    regenBtn.innerHTML = MSG_ICONS.regen;
     regenBtn.onclick = () => void reviseTurn(ci, mi - 1, { replaceIndex: mi });
     bar.append(regenBtn);
   });
@@ -3137,9 +3220,36 @@ async function deleteTemplate() {
 // ===== Skills 技能管理（现代 Agent 渐进式披露 + SKILL.md 导入/URL 导入） =====
 
 function ensureDefaultSkills() {
-  if (!localStorage.getItem('quark_llm_skills')) {
+  const raw = localStorage.getItem('quark_llm_skills');
+  if (!raw) {
     localStorage.setItem('quark_llm_skills', JSON.stringify(DEFAULT_SKILLS));
+    return;
   }
+  // 将旧版单行默认技能及 Emoji 图标平滑升级为专业 Markdown 模板与纯字符代号
+  try {
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return;
+    let changed = false;
+    const defById = new Map(DEFAULT_SKILLS.map((d) => [d.id, d]));
+    const emojiRe = /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u;
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      const def = defById.get(s.id);
+      if (def) {
+        if (emojiRe.test(s.icon || '') || !s.icon) { s.icon = def.icon; changed = true; }
+        if (!s.prompt || (!s.prompt.includes('\n') && s.prompt.length < 120)) {
+          s.name = def.name;
+          s.description = def.description;
+          s.prompt = def.prompt;
+          changed = true;
+        }
+      } else if (emojiRe.test(s.icon || '')) {
+        s.icon = (s.name || '技').slice(0, 1);
+        changed = true;
+      }
+    }
+    if (changed) localStorage.setItem('quark_llm_skills', JSON.stringify(list));
+  } catch {}
 }
 function getSkills() {
   try { return JSON.parse(localStorage.getItem('quark_llm_skills')) || []; }
@@ -3192,9 +3302,10 @@ async function renderSkillsList() {
   } catch {}
 
   const userHtml = `<div class="skill-section-label">我的技能 (${list.length})</div>` + (list.length
-    ? list.map((s) =>
-      `<div class="skill-list-item ${curId === s.id ? 'active' : ''}" data-id="${escHtml(s.id)}" data-source="user" title="${escHtml(s.name)}"><span class="skill-item-label">${escHtml(s.icon || '⚡')} ${escHtml(s.name)}</span><span class="skill-tag-pill">/${escHtml(s.trigger || 'auto')}</span></div>`
-    ).join('')
+    ? list.map((s) => {
+      const badge = String(s.icon || s.name || '技').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').trim().slice(0, 1) || '技';
+      return `<div class="skill-list-item ${curId === s.id ? 'active' : ''}" data-id="${escHtml(s.id)}" data-source="user" title="${escHtml(s.name)}"><span class="skill-item-label"><span class="skill-badge-char">${escHtml(badge)}</span><span class="skill-item-name">${escHtml(s.name)}</span></span><span class="skill-tag-pill">/${escHtml(s.trigger || 'auto')}</span></div>`;
+    }).join('')
     : '<div class="skill-empty-hint">点击右上角 + 或底部按钮导入</div>');
 
   const builtinHtml = builtins.length
@@ -3216,13 +3327,27 @@ async function renderSkillsList() {
     };
   });
 }
+function setSkillEditorViewMode(mode = 'edit') {
+  const isPreview = mode === 'preview';
+  const ta = byId('skill-prompt-input');
+  const prev = byId('skill-prompt-preview');
+  byId('skill-mode-edit')?.classList.toggle('active', !isPreview);
+  byId('skill-mode-preview')?.classList.toggle('active', isPreview);
+  if (ta) ta.hidden = isPreview;
+  if (prev) {
+    prev.hidden = !isPreview;
+    if (isPreview) prev.innerHTML = renderMarkdown(ta?.value || '*暂无内容*');
+  }
+}
+
 function loadBuiltinSkillPreview(b) {
   selectedBuiltinSkill = b;
   byId('skill-name-input').dataset.skillId = 'builtin:' + b.id;
   byId('skill-builtin-id').textContent = b.id || '';
   byId('skill-builtin-name').textContent = b.name || '';
   byId('skill-builtin-desc').textContent = b.summary || '';
-  byId('skill-builtin-content').textContent = b.content || '';
+  const bodyEl = byId('skill-builtin-content');
+  if (bodyEl) bodyEl.innerHTML = renderMarkdown(b.content || '');
   setSkillsPaneMode('builtin');
 }
 function cloneCurrentBuiltinSkill() {
@@ -3230,7 +3355,7 @@ function cloneCurrentBuiltinSkill() {
   const b = selectedBuiltinSkill;
   loadSkillIntoEditor({
     id: '',
-    icon: '⚡',
+    icon: (b.name || '技').slice(0, 1),
     name: `${b.name}（自定义）`,
     trigger: `${b.id}-custom`,
     description: b.summary || '',
@@ -3255,13 +3380,15 @@ async function exportCurrentBuiltinSkill() {
 function loadSkillIntoEditor(s) {
   selectedBuiltinSkill = null;
   setSkillsPaneMode('editor');
-  byId('skill-icon-input').value = s.icon || '⚡';
+  const cleanIcon = String(s.icon || s.name || '技').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').trim().slice(0, 2) || '技';
+  byId('skill-icon-input').value = cleanIcon;
   byId('skill-name-input').value = s.name || '';
   byId('skill-trigger-input').value = s.trigger || '';
   byId('skill-desc-input').value = s.description || '';
   byId('skill-prompt-input').value = s.prompt || '';
   byId('skill-name-input').dataset.skillId = s.id || '';
   byId('skill-name-input').dataset.sourceUrl = s.sourceUrl || '';
+  setSkillEditorViewMode('edit');
   const metaEl = byId('skill-source-meta');
   if (metaEl) {
     if (s.sourceUrl) {
@@ -3278,13 +3405,14 @@ function loadSkillIntoEditor(s) {
 function createNewSkill() {
   selectedBuiltinSkill = null;
   setSkillsPaneMode('editor');
-  byId('skill-icon-input').value = '⚡';
+  byId('skill-icon-input').value = '技';
   byId('skill-name-input').value = '';
   byId('skill-trigger-input').value = '';
   byId('skill-desc-input').value = '';
   byId('skill-prompt-input').value = '';
   byId('skill-name-input').dataset.skillId = '';
   byId('skill-name-input').dataset.sourceUrl = '';
+  setSkillEditorViewMode('edit');
   const metaEl = byId('skill-source-meta');
   if (metaEl) { metaEl.hidden = true; metaEl.innerHTML = ''; }
   void renderSkillsList();
@@ -3293,7 +3421,7 @@ function createNewSkill() {
 function saveCurrentSkill() {
   const existingId = byId('skill-name-input').dataset.skillId;
   if (existingId?.startsWith('builtin:')) { showToast('系统内置技能不可修改'); return; }
-  const icon = byId('skill-icon-input').value.trim() || '⚡';
+  const icon = byId('skill-icon-input').value.trim().slice(0, 2) || '技';
   const name = byId('skill-name-input').value.trim();
   const trigger = byId('skill-trigger-input').value.trim().replace(/^\/+/, '');
   const description = byId('skill-desc-input').value.trim();
@@ -3597,12 +3725,16 @@ function toggleStar(chatId, text, chatTitle, btn) {
   if (idx >= 0) {
     list.splice(idx, 1);
     btn.classList.remove('starred');
-    btn.textContent = '收藏';
+    btn.title = '收藏';
+    btn.setAttribute('aria-label', '收藏');
+    btn.innerHTML = MSG_ICONS.star;
     showToast('已取消收藏');
   } else {
     list.push({ chatId, text, chatTitle: chatTitle || '对话', timestamp: new Date().toISOString(), note: '' });
     btn.classList.add('starred');
-    btn.textContent = '已收藏';
+    btn.title = '取消收藏';
+    btn.setAttribute('aria-label', '取消收藏');
+    btn.innerHTML = MSG_ICONS.starFilled;
     showToast('已添加到收藏');
   }
   saveStarredMessages(list);
@@ -4207,15 +4339,20 @@ function toggleSpeakText(text, btn) {
   if (!('speechSynthesis' in window)) { showToast('当前浏览器不支持语音朗读'); return; }
   if (speechSynthesis.speaking) {
     speechSynthesis.cancel();
-    btn.textContent = '朗读';
+    btn.innerHTML = MSG_ICONS.speak;
+    btn.title = '朗读';
+    btn.classList.remove('active');
     return;
   }
   const clean = String(text || '').replace(/```[\s\S]*?```/g, '代码块略').replace(/[#*`>_~]/g, '');
   const u = new SpeechSynthesisUtterance(clean);
   u.lang = 'zh-CN';
-  btn.textContent = '停止';
-  u.onend = () => { btn.textContent = '朗读'; };
-  u.onerror = () => { btn.textContent = '朗读'; };
+  btn.innerHTML = MSG_ICONS.stop;
+  btn.title = '停止朗读';
+  btn.classList.add('active');
+  const reset = () => { btn.innerHTML = MSG_ICONS.speak; btn.title = '朗读'; btn.classList.remove('active'); };
+  u.onend = reset;
+  u.onerror = reset;
   speechSynthesis.speak(u);
 }
 
@@ -4250,7 +4387,7 @@ function prepareExportCloneHtml(contentEl, rawText) {
   if (!contentEl) return renderMarkdown(rawText || '');
   const clone = contentEl.cloneNode(true);
   const origFrames = [...contentEl.querySelectorAll('iframe.qai-widget-frame')];
-  clone.querySelectorAll('.qai-widget-actions, .code-header, .qai-table-tools, .qai-widget-source').forEach((n) => n.remove());
+  clone.querySelectorAll('.qai-widget-toolbar, .qai-widget-actions, .code-header, .qai-table-tools, .qai-widget-source').forEach((n) => n.remove());
   clone.querySelectorAll('iframe.qai-widget-frame').forEach((frame, idx) => {
     const orig = origFrames[idx];
     const h = orig?.getBoundingClientRect?.().height;
@@ -4262,7 +4399,7 @@ function prepareExportCloneHtml(contentEl, rawText) {
       frame.dataset.dsuiToken = orig.dataset.dsuiToken;
     }
   });
-  // 若存在尚未挂载为 iframe 的原始 dsui 代码块，直接现场转换为沙箱 iframe
+  // 若存在尚未挂载为 iframe 的原始交互组件代码块，直接现场转换为无痕沙箱 iframe
   if (enhancements?.buildWidgetSrcDoc) {
     clone.querySelectorAll('pre > code').forEach((codeEl) => {
       const lang = ((codeEl.className || '').match(/(?:^|\s)language-([\w-]+)(?:\s|$)/i)?.[1] || '').toLowerCase();
@@ -4273,19 +4410,13 @@ function prepareExportCloneHtml(contentEl, rawText) {
       const widgetTitle = titleMatch ? titleMatch[1].trim().slice(0, 60) : '交互组件';
       const card = document.createElement('div');
       card.className = 'qai-widget-card';
-      const bar = document.createElement('div');
-      bar.className = 'qai-widget-toolbar';
-      const titleSpan = document.createElement('span');
-      titleSpan.className = 'qai-widget-title';
-      titleSpan.textContent = widgetTitle;
-      bar.append(titleSpan);
       const iframe = document.createElement('iframe');
       iframe.className = 'qai-widget-frame';
       iframe.setAttribute('sandbox', 'allow-scripts allow-forms');
       iframe.setAttribute('title', widgetTitle);
       iframe.dataset.dsuiToken = token;
       iframe.setAttribute('srcdoc', enhancements.buildWidgetSrcDoc(code, token, isDarkMode()));
-      card.append(bar, iframe);
+      card.append(iframe);
       codeEl.parentElement?.replaceWith(card);
     });
   }
@@ -4332,9 +4463,9 @@ function wrapStandaloneExportHtml(bodyHtml, title = 'Q-AI 导出内容', subtitl
   .qai-image-card{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--soft);text-decoration:none}
   .qai-image-card img{margin:0;border-radius:0;width:100%;height:180px;object-fit:cover}
   .qai-image-caption{display:block;padding:6px 10px;font-size:11.5px;color:var(--muted)}
-  .qai-widget-card{margin:16px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--soft)}
-  .qai-widget-toolbar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);font-weight:600}
-  iframe.qai-widget-frame{width:100%;min-height:180px;border:0;display:block;background:transparent}
+  .qai-widget-card{margin:12px 0;border:0;border-radius:0;overflow:visible;background:transparent;padding:0}
+  .qai-widget-toolbar{display:none}
+  iframe.qai-widget-frame{width:100%;min-height:160px;border:0;display:block;background:transparent}
   .exp-turn-user{display:flex;justify-content:flex-end;margin:18px 0 12px}
   .exp-turn-user .exp-bubble{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:10px 16px;max-width:82%;white-space:pre-wrap}
   .exp-turn-bot{margin:14px 0 24px}
@@ -4534,16 +4665,35 @@ function getShareOwnerToken() {
   return tok;
 }
 
+function getAccountAuthHeaders() {
+  try {
+    const qs = JSON.parse(localStorage.getItem('quark_quota_session') || 'null');
+    if (qs?.token && Number(qs.expiresAt) > Date.now()) {
+      return { Authorization: `Bearer ${qs.token}` };
+    }
+  } catch {}
+  try {
+    const localTok = localStorage.getItem('quark_auth_token') || '';
+    if (localTok) return { Authorization: `Bearer ${localTok}` };
+  } catch {}
+  return {};
+}
+
 async function callQaiShareApi(payload) {
   const base = API_BASE.startsWith('http') ? API_BASE : '';
   const res = await fetch(`${base}/api/share`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...getAccountAuthHeaders() },
     credentials: 'include',
     body: JSON.stringify(payload),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.error) throw new Error(data.error || `请求失败 (${res.status})`);
+  if (!res.ok || data.error) {
+    if (res.status === 401 && window.QuarkUserProfile?.getProfile?.()?.login) {
+      throw new Error('登录凭据已过期，请前往「管理博客账号」重新登录以同步云端。');
+    }
+    throw new Error(data.error || `请求失败 (${res.status})`);
+  }
   return data;
 }
 
@@ -5048,19 +5198,28 @@ async function startField(mode) {
 }
 
 async function showWork(experiment) {
-  const dialog=byId('qai-work');
-  const {renderWork}=await import('/assets/js/qai-work-panel.mjs');
-  const work=await activeWorkspace();
-  renderWork(byId('work-panel'),work,{
-    experiment, busy:isGenerating,
-    resume:prompt=>{
-      dialog.close();
-      const input=byId('user-input');
-      input.value='请检查原工作区已有文件与进度，接着完成以下任务，不要重复已完成的操作。\n'+prompt;
+  const panel = byId('qai-work-panel');
+  if (!panel) return;
+  if (!experiment && !panel.hidden) {
+    panel.hidden = true;
+    return;
+  }
+  const artifactPanel = byId('artifact-panel');
+  if (artifactPanel) artifactPanel.hidden = true;
+  const sourcesPanel = byId('sources-panel');
+  if (sourcesPanel) sourcesPanel.hidden = true;
+  const {renderWork} = await import('/assets/js/qai-work-panel.mjs');
+  const work = await activeWorkspace();
+  renderWork(byId('work-panel'), work, {
+    experiment, busy: isGenerating,
+    resume: prompt => {
+      panel.hidden = true;
+      const input = byId('user-input');
+      input.value = '请检查原工作区已有文件与进度，接着完成以下任务，不要重复已完成的操作。\n' + prompt;
       input.dispatchEvent(new Event('input'));
       input.focus();
     },
-    launch:mode=>{dialog.close();return startField(mode);},
+    launch: mode => { panel.hidden = true; return startField(mode); },
   });
-  if (!dialog.open) dialog.showModal();
+  panel.hidden = false;
 }

@@ -351,6 +351,20 @@ const settingsTabs: TabGroup = {
         <pre id="artifact-code-view" hidden><code></code></pre>
       </div>
     </aside>
+
+    <!-- ===== 右侧工作区边栏 ===== -->
+    <aside id="qai-work-panel" class="artifact-panel work-drawer-panel" hidden aria-label="会话工作区">
+      <div class="artifact-header">
+        <div class="artifact-title-wrap">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>工作区</span>
+        </div>
+        <div class="artifact-actions">
+          <button type="button" class="icon-btn icon-btn-xs" id="qai-work-close" title="关闭工作区" aria-label="关闭工作区">✕</button>
+        </div>
+      </div>
+      <div id="work-panel" class="work-drawer-body"></div>
+    </aside>
   </div>
 
   <!-- ===== 命令面板 (Ctrl+K) ===== -->
@@ -369,10 +383,6 @@ const settingsTabs: TabGroup = {
   <dialog id="lab-list" class="field-dialog" aria-labelledby="lab-heading">
     <header><h2 id="lab-heading">更多工具</h2><form method="dialog"><button type="submit" aria-label="关闭工具列表">✕</button></form></header>
     <div id="lab-items"></div>
-  </dialog>
-  <dialog id="qai-work" aria-labelledby="work-heading">
-    <header><h2 id="work-heading">会话工作区</h2><form method="dialog"><button class="qai-file-fmt-btn">关闭</button></form></header>
-    <div id="work-panel"></div>
   </dialog>
   <dialog id="qai-checkpoint" aria-labelledby="qai-checkpoint-title">
     <form method="dialog">
@@ -516,15 +526,9 @@ const settingsTabs: TabGroup = {
                 <button id="fetch-models-btn" class="icon-btn" type="button" title="获取模型列表">↻</button>
               </div>
             </div>
-            <div class="form-row-2">
-              <div class="input-group">
-                <label>上下文消息数</label>
-                <input type="number" id="context-window-input" min="1" max="100" value="15">
-              </div>
-              <div class="input-group">
-                <label>单次输出 Token（留空跟随模型）</label>
-                <input type="number" id="max-tokens-input" min="1" placeholder="自动 · Work 可续写">
-              </div>
+            <div class="input-group">
+              <label>单次输出 Token（留空跟随模型）</label>
+              <input type="number" id="max-tokens-input" min="1" placeholder="自动 · Work 可续写">
             </div>
             <div class="btn-row">
               <button id="test-connection-btn" class="secondary-btn" type="button">测试连接</button>
@@ -697,16 +701,6 @@ const settingsTabs: TabGroup = {
               </div>
               <div class="setting-row">
                 <div>
-                  <strong>无限上下文模式</strong>
-                  <p class="setting-desc">发送全部历史消息（受模型上限约束）</p>
-                </div>
-                <label class="toggle-label">
-                  <input type="checkbox" id="infinite-context-toggle">
-                  <span class="toggle-track"><span class="toggle-knob"></span></span>
-                </label>
-              </div>
-              <div class="setting-row">
-                <div>
                   <strong>JSON 输出模式</strong>
                   <p class="setting-desc">强制模型输出合法 JSON 并进行格式校验</p>
                 </div>
@@ -737,7 +731,7 @@ const settingsTabs: TabGroup = {
             <div class="setting-row setting-row-master">
               <div>
                 <strong>启用智能增强</strong>
-                <p class="setting-desc">自动支持 <code>dsui</code> 交互微应用、维基配图、天气/推荐卡片、学术块与表格 CSV 导出</p>
+                <p class="setting-desc">自动支持交互微应用、维基配图、天气/推荐卡片、学术块与表格 CSV 导出</p>
               </div>
               <label class="toggle-label">
                 <input type="checkbox" id="enh-enabled-toggle" checked>
@@ -873,17 +867,13 @@ const settingsTabs: TabGroup = {
           <!-- Tab 7: 关于 -->
           <TabPanel group={settingsTabs} tab="about" class="tab-content">
             <div class="about-section">
-              <h4>Q-AI WebUI</h4>
-              <p>面向 2026 的多模态、可扩展 AI Agent 对话工作台</p>
-              <p>与 <a href="/a/terminal" target="_blank">Quark Terminal</a> 共享 API 配置，与奇夸克博客账号深度打通。</p>
+              <h4>Q-AI</h4>
+              <p>纯前端对话工作台，与 <a href="/a/terminal" target="_blank">Quark Terminal</a> 共享接口配置。</p>
               <div class="settings-divider"></div>
-              <p><strong>本地存储：</strong>对话、人格、模板、技能、项目与记忆默认保存在本机浏览器，登录博客账号后可同步非敏感配置。</p>
-              <p><strong>增强灵感：</strong><code>lsqkk/intelligent-deepseek</code></p>
-              <div class="settings-divider"></div>
-              <h4>常用快捷键</h4>
+              <h4>快捷键</h4>
               <div class="shortcut-grid">
-                <div><kbd>Ctrl</kbd> + <kbd>K</kbd><span>打开命令面板</span></div>
-                <div><kbd>/</kbd><span>在输入框触发斜杠命令</span></div>
+                <div><kbd>Ctrl</kbd> + <kbd>K</kbd><span>命令面板</span></div>
+                <div><kbd>/</kbd><span>斜杠命令</span></div>
                 <div><kbd>Esc</kbd><span>关闭弹窗或停止生成</span></div>
               </div>
             </div>
@@ -1010,7 +1000,7 @@ const settingsTabs: TabGroup = {
             </div>
             <div class="skill-builtin-body-wrap">
               <div class="skill-builtin-body-label">内置规范说明（只读）</div>
-              <pre id="skill-builtin-content" class="skill-builtin-content"></pre>
+              <div id="skill-builtin-content" class="skill-builtin-content markdown-content"></div>
             </div>
             <div class="templates-editor-actions">
               <button id="clone-builtin-skill-btn" class="secondary-btn" type="button">复制为自定义技能</button>
@@ -1022,12 +1012,22 @@ const settingsTabs: TabGroup = {
           <div id="skill-editor-view" class="skill-editor-view">
             <div id="skill-source-meta" class="skill-source-meta" hidden></div>
             <div class="form-row-icon">
-              <div class="input-group" style="width:68px"><label>图标</label><input type="text" id="skill-icon-input" maxlength="4" placeholder="⚡" style="text-align:center"></div>
+              <div class="input-group" style="width:64px"><label>代号</label><input type="text" id="skill-icon-input" maxlength="2" placeholder="技" style="text-align:center"></div>
               <div class="input-group" style="flex:1"><label>技能名称</label><input type="text" id="skill-name-input" placeholder="例如：代码审查"></div>
               <div class="input-group" style="width:136px"><label>命令触发词</label><input type="text" id="skill-trigger-input" placeholder="review"></div>
             </div>
-            <div class="input-group"><label>触发描述（模型据此自动判断是否加载此技能）</label><input type="text" id="skill-desc-input" placeholder="例如：当用户要求审查代码、排查 Bug、评估安全与性能时使用"></div>
-            <div class="input-group"><label>技能指令（标准 SKILL.md 正文，也可用 /触发词 显式唤起）</label><textarea id="skill-prompt-input" rows="8" placeholder="输入行为准则、工作流与输出格式…"></textarea></div>
+            <div class="input-group"><label>触发描述（模型据此自动判断是否加载）</label><input type="text" id="skill-desc-input" placeholder="例如：当用户要求审查代码、排查 Bug、评估安全与性能时使用"></div>
+            <div class="input-group skill-prompt-group">
+              <div class="skill-prompt-head">
+                <label>技能指令（Markdown 正文，支持 /触发词 唤起）</label>
+                <div class="segmented-switch segmented-sm" role="tablist" aria-label="编辑与预览切换">
+                  <button type="button" class="seg-btn active" id="skill-mode-edit">编辑</button>
+                  <button type="button" class="seg-btn" id="skill-mode-preview">预览</button>
+                </div>
+              </div>
+              <textarea id="skill-prompt-input" rows="10" placeholder="输入行为准则、工作流与输出格式（支持 Markdown）…"></textarea>
+              <div id="skill-prompt-preview" class="skill-prompt-preview markdown-content" hidden></div>
+            </div>
             <div class="templates-editor-actions">
               <button id="save-skill-btn" class="primary-btn" type="button">保存技能</button>
               <button id="export-skill-btn" class="secondary-btn" type="button">导出 SKILL.md</button>
