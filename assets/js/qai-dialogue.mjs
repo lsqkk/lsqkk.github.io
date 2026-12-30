@@ -18,6 +18,12 @@ function action(parent,label,fn,cls) {
 // Keep cell and paragraph boundaries without copying controls injected by the renderer.
 function quoteText(fragment) {
   fragment.querySelectorAll('button,.qai-widget-toolbar,.code-header,.qai-table-tools,.qai-widget-source,iframe,script,style').forEach(el=>el.remove());
+  // Markdown renderers often insert line breaks between adjacent HTML cells.
+  for (const el of fragment.querySelectorAll('table,thead,tbody,tfoot,tr')) {
+    for (const child of [...el.childNodes]) {
+      if (child.nodeType===3 && !child.textContent.trim()) child.remove();
+    }
+  }
   fragment.querySelectorAll('td,th').forEach(el=>el.after('\t'));
   fragment.querySelectorAll('p,li,br,pre,tr,h1,h2,h3,h4,h5,h6').forEach(el=>el.after('\n'));
   return fragment.textContent.replace(/\t\n/g,'\n').trim();

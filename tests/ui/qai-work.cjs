@@ -30,6 +30,7 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
         assert(!body.tools);
         assert(body.messages[1].content.includes('success-7'));
         assert(!body.messages[1].content.includes('导出 CSV'));
+        assert(body.messages[1].content.includes('alpha\\tbeta'));
         sideCalls++;
         return route.fulfill({json:{choices:[{message:{role:'assistant',content:'side-answer-'+sideCalls},finish_reason:'stop'}]}});
       }
@@ -124,7 +125,9 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
         const range=document.createRange();
         const control=document.createElement('button');
         control.textContent='导出 CSV';
-        el.prepend(control);
+        const table=document.createElement('table');
+        table.innerHTML='<tr>\n<td>alpha</td>\n<td>beta</td>\n</tr>';
+        el.prepend(control,table);
         range.selectNodeContents(el);
         window.getSelection().removeAllRanges();
         window.getSelection().addRange(range);
