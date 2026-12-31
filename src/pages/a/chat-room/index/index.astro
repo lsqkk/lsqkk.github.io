@@ -9,123 +9,707 @@ import { SITE_TITLE } from "@siteConfig";
   pageStyles={["/assets/pages/a/chat-room/chat.css"]}
   tailScripts={["/assets/js/user-profile.js", "/assets/js/firebase-ready.js", "/assets/pages/a/chat-room/chat.js"]}
 >
-  <div class="qc-layout">
-    <aside class="qc-rail" id="chatRail" data-glass-surface="positioned">
-      <nav class="qc-nav" aria-label="站点"><a href="/a/">实验室</a><a href="/blog/lyb/">留言板</a><button id="closeChatRail" class="qc-rail-close" type="button" aria-label="关闭房间列表">×</button></nav>
-      <div class="qc-brand"><span aria-hidden="true" class="qc-mark"><i class="fas fa-comments"></i></span><h1>夸克聊天室</h1></div>
-      <form id="roomForm" class="qc-room-form">
-        <label for="roomInput">输入房间号</label>
-        <div><input id="roomInput" required maxlength="64" autocomplete="off" placeholder="房间号或旧公开房间名" /><button class="qc-primary">加入</button></div>
-        <button id="createRoom" class="qc-create" type="button"><span aria-hidden="true">＋</span> 创建房间</button>
+  <div class="qc-shell" id="chatShell" data-density="comfortable" data-bubble="modern" data-fontsize="md">
+    <!-- Left Rail: Rooms & Account -->
+    <aside class="qc-rail" id="chatRail" data-glass-surface="positioned" aria-label="房间导航">
+      <div class="qc-rail-top">
+        <div class="qc-brand">
+          <span class="qc-brand-logo" aria-hidden="true"><i class="fas fa-comments"></i></span>
+          <div class="qc-brand-text">
+            <h1>夸克聊天室</h1>
+            <span class="qc-brand-sub">加密协作 · 实时畅聊</span>
+          </div>
+        </div>
+        <div class="qc-rail-top-actions">
+          <a class="qc-icon-link" href="/a/" title="返回实验室" aria-label="返回实验室"><i class="fas fa-flask"></i></a>
+          <a class="qc-icon-link" href="/blog/lyb/" title="留言板" aria-label="留言板"><i class="fas fa-comment-dots"></i></a>
+          <button id="closeChatRail" class="qc-icon-btn qc-mobile-only" type="button" aria-label="关闭侧边栏"><i class="fas fa-times"></i></button>
+        </div>
+      </div>
+
+      <form id="roomForm" class="qc-join-box">
+        <div class="qc-join-input-wrap">
+          <i class="fas fa-hashtag qc-join-icon" aria-hidden="true"></i>
+          <input id="roomInput" required maxlength="64" autocomplete="off" placeholder="输入房间号或公开房名…" aria-label="房间号或公开房名" />
+          <button class="qc-join-submit" type="submit" title="加入房间">加入</button>
+        </div>
+        <button id="createRoom" class="qc-create-btn" type="button">
+          <i class="fas fa-plus" aria-hidden="true"></i>
+          <span>新建加密房间</span>
+        </button>
       </form>
-      <div class="qc-rooms"><h2>最近访问</h2><div id="roomList"></div></div>
+
+      <div class="qc-rail-scroll">
+        <section class="qc-room-section" id="cloudRoomsSection" hidden>
+          <div class="qc-section-head">
+            <h2><i class="fas fa-cloud" aria-hidden="true"></i> 我的云端房间</h2>
+            <span class="qc-section-badge" id="cloudRoomsCount">0</span>
+          </div>
+          <div class="qc-room-list" id="cloudRoomList"></div>
+        </section>
+
+        <section class="qc-room-section">
+          <div class="qc-section-head">
+            <h2><i class="fas fa-history" aria-hidden="true"></i> 最近访问</h2>
+            <button type="button" class="qc-text-btn" id="clearRecentRooms" title="清空最近访问">清空</button>
+          </div>
+          <div class="qc-room-list" id="roomList"></div>
+        </section>
+
+        <section class="qc-room-section">
+          <div class="qc-section-head">
+            <h2><i class="fas fa-compass" aria-hidden="true"></i> 快捷公共大厅</h2>
+          </div>
+          <div class="qc-preset-rooms" id="presetRooms">
+            <button type="button" class="qc-preset-chip" data-join-room="夸克广场"><i class="fas fa-globe"></i> 夸克广场</button>
+            <button type="button" class="qc-preset-chip" data-join-room="技术交流"><i class="fas fa-code"></i> 技术交流</button>
+            <button type="button" class="qc-preset-chip" data-join-room="摸鱼茶水间"><i class="fas fa-mug-hot"></i> 摸鱼茶水间</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Account / Identity Card -->
       <div class="qc-rail-foot">
-        <button id="profileButton" type="button">设置昵称</button>
+        <button id="profileButton" class="qc-account-card" type="button" title="管理聊天身份与博客账号">
+          <span class="qc-account-avatar" id="railAvatar"></span>
+          <span class="qc-account-meta">
+            <strong id="railName">设置昵称</strong>
+            <small id="railStatus">访客模式 · 点击设置</small>
+          </span>
+        </button>
+        <button id="openSettingsBtn" class="qc-icon-btn" type="button" title="聊天室设置" aria-label="聊天室设置">
+          <i class="fas fa-cog" aria-hidden="true"></i>
+        </button>
         <span data-quark-bot-slot></span>
       </div>
     </aside>
+
+    <!-- Mobile Backdrop -->
+    <div class="qc-rail-backdrop" id="railBackdrop" hidden></div>
+
+    <!-- Center Pane: Active Chat -->
     <main class="qc-main">
-      <header class="qc-head">
-        <button class="qc-mobile" type="button" id="mobileMenuBtn" aria-controls="chatRail" aria-expanded="true">房间</button>
-        <div class="qc-heading"><h2 id="currentRoomTitle">聊天</h2><p id="connection" role="status">请选择房间</p></div>
+      <header class="qc-head glass-bar">
+        <div class="qc-head-left">
+          <button class="qc-icon-btn qc-mobile-only" type="button" id="mobileMenuBtn" aria-controls="chatRail" aria-expanded="false" aria-label="打开房间列表">
+            <i class="fas fa-bars" aria-hidden="true"></i>
+          </button>
+          <div class="qc-room-avatar" id="roomTypeIcon" aria-hidden="true">
+            <i class="fas fa-comments"></i>
+          </div>
+          <div class="qc-heading">
+            <div class="qc-title-row">
+              <h2 id="currentRoomTitle">夸克聊天室</h2>
+              <button type="button" class="qc-security-pill" id="securityPill" hidden title="查看房间安全与加密信息">
+                <i class="fas fa-shield-alt" aria-hidden="true"></i>
+                <span id="securityPillText">加密</span>
+              </button>
+            </div>
+            <p id="connection" role="status">选择一个房间或新建加密房间开始对话</p>
+          </div>
+        </div>
+
         <div class="qc-head-actions" id="roomActions" hidden>
-          <button type="button" id="searchChat">搜索</button>
-          <button type="button" id="roomTasks">待办</button>
-          <button type="button" id="copyRoomCode">复制房号</button>
-          <button type="button" id="shareRoom">分享链接</button>
-          <button type="button" id="notifications" aria-label="开启桌面通知"><i class="far fa-bell" aria-hidden="true"></i></button>
+          <div class="qc-avatar-stack" id="headerAvatarStack" title="当前在线成员"></div>
+          <button type="button" class="qc-icon-btn" id="searchChat" title="搜索消息 (Ctrl+K)" aria-label="搜索消息">
+            <i class="fas fa-search" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="qc-icon-btn" id="roomTasks" title="房间待办清单" aria-label="房间待办清单">
+            <i class="fas fa-list-check" aria-hidden="true"></i>
+            <span class="qc-btn-badge" id="pendingTaskBadge" hidden>0</span>
+          </button>
+          <button type="button" class="qc-icon-btn" id="shareRoom" title="邀请与分享房间" aria-label="邀请与分享房间">
+            <i class="fas fa-share-alt" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="qc-icon-btn" id="notifications" aria-label="开启桌面通知" title="桌面通知">
+            <i class="far fa-bell" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="qc-icon-btn" id="toggleInspectorBtn" aria-label="房间详情与成员" title="房间详情与成员" aria-pressed="false">
+            <i class="fas fa-info-circle" aria-hidden="true"></i>
+          </button>
         </div>
       </header>
+
+      <!-- Pinned Message / Announcement Sticky Glass Banner -->
+      <div class="qc-pinned-banner glass-popover" id="pinnedBanner" data-glass-surface hidden>
+        <i class="fas fa-thumbtack qc-pinned-icon" aria-hidden="true"></i>
+        <button type="button" class="qc-pinned-content" id="pinnedBannerBtn">
+          <span class="qc-pinned-label" id="pinnedBannerLabel">置顶消息</span>
+          <span class="qc-pinned-text" id="pinnedBannerText"></span>
+        </button>
+        <button type="button" class="qc-icon-btn qc-icon-btn-sm" id="dismissPinnedBanner" aria-label="隐藏置顶条" title="收起">
+          <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <!-- Message Stream -->
       <section class="qc-stream" id="messagesContainer" aria-label="聊天记录" tabindex="0">
+        <!-- Welcome Empty State -->
         <div class="qc-empty" id="chatEmpty">
-          <span aria-hidden="true" class="qc-mark"><i class="fas fa-comment-dots"></i></span>
-          <h2>开始一场聊天</h2><p>创建限时房间，或使用朋友分享的房间号加入。</p>
-          <p>旧房间名仍可用于进入公开聊天。</p>
+          <div class="qc-empty-hero">
+            <div class="qc-empty-orb" aria-hidden="true"><i class="fas fa-comments"></i></div>
+            <h2>随时开启安全、零负担的对话</h2>
+            <p class="qc-empty-desc">支持 AES-256-GCM 静态加密限时房间、阅后即焚私密气泡、行内待办、实时投票与博客账号身份验签。</p>
+            <div class="qc-empty-cta">
+              <button type="button" class="qc-btn-primary" id="emptyCreateBtn"><i class="fas fa-plus"></i> 新建加密房间</button>
+              <button type="button" class="qc-btn-secondary" data-join-room="夸克广场"><i class="fas fa-globe"></i> 进入夸克广场</button>
+            </div>
+          </div>
+          <div class="qc-feature-grid">
+            <div class="qc-feature-card">
+              <i class="fas fa-shield-alt"></i>
+              <strong>独立密钥加密</strong>
+              <span>受控房间消息按房间独立加密，到期物理粉碎，支持房主一键销毁。</span>
+            </div>
+            <div class="qc-feature-card">
+              <i class="fas fa-fire"></i>
+              <strong>阅后即焚 &amp; 撤回</strong>
+              <span>敏感口令点击查看后自动倒计时销毁；支持消息撤回与重新编辑。</span>
+            </div>
+            <div class="qc-feature-card">
+              <i class="fas fa-list-check"></i>
+              <strong>轻协作原语</strong>
+              <span>内置多人待办勾选、实时投票卡片、表情回应与 Markdown 代码块。</span>
+            </div>
+            <div class="qc-feature-card">
+              <i class="fas fa-user-check"></i>
+              <strong>博客账号深度集成</strong>
+              <span>登录即享认证蓝标、30 天长效房间、云端房间同步与 5 分钟撤回特权。</span>
+            </div>
+          </div>
         </div>
-        <button class="qc-history" type="button" id="moreHistory" hidden>加载更早消息</button>
+
+        <button class="qc-history-btn" type="button" id="moreHistory" hidden>
+          <i class="fas fa-chevron-up" aria-hidden="true"></i> 加载更早消息
+        </button>
         <ol class="qc-list" id="messagesList"></ol>
       </section>
-      <div class="qc-jump" id="jumpBar" hidden>
-        <button type="button" id="jumpUnread">回到上次阅读处</button>
-        <button type="button" id="jumpLatest">回到最新消息</button>
-      </div>
-      <form class="qc-compose" id="messageForm" hidden>
-        <div class="qc-context" id="replyContext" hidden><span id="replyText"></span><button type="button" id="clearReply" aria-label="取消引用">×</button></div>
-        <div class="qc-context" id="imageContext" hidden><img id="imagePreview" alt="待发送的图片" /><span id="imageLabel"></span><button type="button" id="clearImage" aria-label="移除图片">×</button></div>
-        <label for="messageInput" class="qc-sr">输入消息</label>
-        <textarea id="messageInput" rows="2" maxlength="2400" placeholder="写消息…"></textarea>
-        <div class="qc-compose-foot">
-          <div class="qc-tools">
-            <button type="button" id="attachImage"><span aria-hidden="true">▧</span> 图片</button>
-            <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden />
-            <button type="button" id="addTask"><span aria-hidden="true">☑</span> 待办</button>
-          </div>
-          <span class="qc-keyhint">Enter 发送 · Shift + Enter 换行</span>
-          <button id="sendMessage" type="submit" class="qc-primary">发送</button>
+
+      <!-- Privacy Blur Shield (when tab is blurred in privacy mode) -->
+      <div class="qc-privacy-shield" id="privacyShield" hidden>
+        <div class="qc-privacy-card glass-popover" data-glass-surface>
+          <i class="fas fa-eye-slash"></i>
+          <strong>防窥保护已开启</strong>
+          <span>返回页面或点击此处恢复显示</span>
         </div>
-      </form>
-      <p id="chatFeedback" class="qc-feedback" data-glass-surface role="status" hidden></p>
+      </div>
+
+      <!-- Typing Indicator & Floating Jump Pill -->
+      <div class="qc-stream-overlays">
+        <div class="qc-typing-bar" id="typingIndicator" hidden>
+          <span class="qc-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span id="typingText"></span>
+        </div>
+        <div class="qc-jump" id="jumpBar" hidden>
+          <button type="button" class="qc-jump-pill glass-popover" data-glass-surface id="jumpUnread" hidden>
+            <i class="fas fa-arrow-up"></i> <span>回到上次阅读</span>
+          </button>
+          <button type="button" class="qc-jump-pill glass-popover" data-glass-surface id="jumpLatest">
+            <i class="fas fa-arrow-down"></i> <span id="jumpLatestText">回到最新消息</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Omni-Composer -->
+      <div class="qc-compose-wrap" id="composeWrap" hidden>
+        <!-- Slash Command / @Mention Autocomplete Popover -->
+        <div class="qc-suggest-pop glass-popover" id="suggestPopover" data-glass-surface hidden role="listbox"></div>
+
+        <!-- Emoji Picker Popover -->
+        <div class="qc-emoji-pop glass-popover" id="emojiPopover" data-glass-surface hidden>
+          <div class="qc-emoji-tabs" id="emojiTabs"></div>
+          <div class="qc-emoji-grid" id="emojiGrid"></div>
+        </div>
+
+        <form class="qc-compose" id="messageForm">
+          <div class="qc-compose-contexts">
+            <div class="qc-context-chip" id="replyContext" hidden>
+              <i class="fas fa-reply" aria-hidden="true"></i>
+              <span id="replyText"></span>
+              <button type="button" id="clearReply" class="qc-chip-close" aria-label="取消引用"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="qc-context-chip" id="imageContext" hidden>
+              <img id="imagePreview" alt="待发送的图片" />
+              <span id="imageLabel"></span>
+              <button type="button" id="clearImage" class="qc-chip-close" aria-label="移除附件"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="qc-context-chip qc-context-burn" id="burnContext" hidden>
+              <i class="fas fa-fire" aria-hidden="true"></i>
+              <span>阅后即焚已开启：对方查看后 15 秒自动销毁</span>
+              <button type="button" id="clearBurn" class="qc-chip-close" aria-label="关闭阅后即焚"><i class="fas fa-times"></i></button>
+            </div>
+          </div>
+
+          <div class="qc-compose-editor">
+            <label for="messageInput" class="qc-sr">输入消息</label>
+            <textarea id="messageInput" rows="1" maxlength="3200" placeholder="输入消息… 支持 Markdown、@成员、/命令 或粘贴图片"></textarea>
+          </div>
+
+          <div class="qc-compose-foot">
+            <div class="qc-tools">
+              <button type="button" class="qc-tool-btn" id="emojiBtn" title="表情" aria-label="插入表情"><i class="far fa-face-smile"></i></button>
+              <button type="button" class="qc-tool-btn" id="attachImage" title="发送图片（支持拖拽与粘贴）" aria-label="发送图片"><i class="far fa-image"></i></button>
+              <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden />
+              <button type="button" class="qc-tool-btn" id="addTask" title="发起协作待办 (/todo)" aria-label="发起待办"><i class="fas fa-list-check"></i></button>
+              <button type="button" class="qc-tool-btn" id="addPoll" title="发起投票 (/poll)" aria-label="发起投票"><i class="fas fa-chart-bar"></i></button>
+              <button type="button" class="qc-tool-btn" id="toggleBurnBtn" title="阅后即焚模式 (/burn)" aria-label="阅后即焚" aria-pressed="false"><i class="fas fa-fire"></i></button>
+            </div>
+            <div class="qc-compose-right">
+              <span class="qc-keyhint" id="sendKeyHint">Enter 发送 · Shift+Enter 换行</span>
+              <button id="sendMessage" type="submit" class="qc-send-btn" aria-label="发送消息">
+                <span>发送</span>
+                <i class="fas fa-paper-plane" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Guest Need Nickname Banner -->
+      <div class="qc-guest-bar" id="guestJoinBar" hidden>
+        <span>设置一个昵称即可在当前房间发言，或登录博客账号获得认证徽章。</span>
+        <div class="qc-guest-bar-actions">
+          <button type="button" class="qc-btn-secondary" id="quickSetNicknameBtn">设置临时昵称</button>
+          <a class="qc-btn-primary" id="quickLoginLink" href="/login/">登录博客账号</a>
+        </div>
+      </div>
+
+      <!-- Floating Glass Toast Feedback -->
+      <p id="chatFeedback" class="qc-feedback glass-popover" data-glass-surface role="status" hidden></p>
     </main>
+
+    <!-- Right Inspector Panel: Room Info, Security, Members, Media -->
+    <aside class="qc-inspector" id="roomInspector" hidden aria-label="房间详情">
+      <div class="qc-inspector-head">
+        <div class="qc-inspector-tabs" role="tablist">
+          <button type="button" role="tab" class="qc-itab" data-itab="info" aria-selected="true">详情</button>
+          <button type="button" role="tab" class="qc-itab" data-itab="members" aria-selected="false">成员 <span id="inspectorMemberCount">0</span></button>
+          <button type="button" role="tab" class="qc-itab" data-itab="media" aria-selected="false">相册</button>
+        </div>
+        <button type="button" class="qc-icon-btn qc-icon-btn-sm" id="closeInspectorBtn" aria-label="关闭详情面板">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="qc-inspector-body">
+        <!-- Tab: Info & Security -->
+        <div class="qc-ipanel" data-ipanel="info">
+          <div class="qc-info-block">
+            <span class="qc-info-label">房间名称</span>
+            <strong class="qc-info-value" id="infoRoomTitle">-</strong>
+          </div>
+          <div class="qc-info-block">
+            <span class="qc-info-label">房间号</span>
+            <div class="qc-code-row">
+              <code id="infoRoomCode">-</code>
+              <button type="button" class="qc-icon-btn qc-icon-btn-sm" id="copyRoomCode" title="复制房间号"><i class="far fa-copy"></i></button>
+            </div>
+          </div>
+
+          <div class="qc-info-block">
+            <div class="qc-info-label-row">
+              <span class="qc-info-label">房间公告</span>
+              <button type="button" class="qc-text-btn" id="editAnnouncementBtn" hidden>编辑</button>
+            </div>
+            <p class="qc-announcement-box" id="infoAnnouncement">暂无公告</p>
+          </div>
+
+          <div class="qc-security-card">
+            <div class="qc-security-card-head">
+              <i class="fas fa-shield-alt"></i>
+              <strong id="securityCardTitle">安全与隐私状态</strong>
+            </div>
+            <ul class="qc-security-list" id="securityCardList"></ul>
+            <div class="qc-fingerprint-box" id="securityFingerprintBox" hidden>
+              <span>房间校验指纹</span>
+              <code id="securityFingerprint">----</code>
+            </div>
+          </div>
+
+          <div class="qc-info-actions">
+            <button type="button" class="qc-btn-secondary qc-btn-full" id="exportChatBtn"><i class="fas fa-download"></i> 导出聊天记录 (Markdown)</button>
+            <button type="button" class="qc-btn-danger qc-btn-full" id="destroyRoomBtn" hidden><i class="fas fa-trash-alt"></i> 房主一键销毁房间</button>
+          </div>
+        </div>
+
+        <!-- Tab: Online Members -->
+        <div class="qc-ipanel" data-ipanel="members" hidden>
+          <p class="qc-ipanel-hint">点击成员昵称可快速 @提及。</p>
+          <ul class="qc-member-list" id="inspectorMemberList"></ul>
+        </div>
+
+        <!-- Tab: Media Gallery -->
+        <div class="qc-ipanel" data-ipanel="media" hidden>
+          <div class="qc-media-grid" id="inspectorMediaGrid"></div>
+          <p class="qc-ipanel-empty" id="inspectorMediaEmpty" hidden>当前已加载消息中暂无图片。</p>
+        </div>
+      </div>
+    </aside>
   </div>
+
+  <!-- Context Menu (Right-click on message) -->
+  <div class="qc-context-menu glass-popover" id="msgContextMenu" data-glass-surface hidden role="menu"></div>
+
+  <!-- Dialog: Identity / Profile -->
   <dialog data-dialog-motion class="qc-dialog" id="profileDialog">
     <form id="profileForm">
-      <h2>聊天身份</h2>
-      <label for="nicknameInput">昵称</label>
-      <input id="nicknameInput" required maxlength="32" autocomplete="nickname" />
-      <label for="profileColor">头像颜色</label>
-      <input id="profileColor" type="color" value="#5874dd" />
-      <div class="qc-dialog-actions"><button type="button" data-close="profileDialog">取消</button><a id="accountProfileLink" href="/auth" hidden>管理博客身份</a><button id="profileSave" class="qc-primary" type="submit">保存</button></div>
+      <div class="qc-dialog-head">
+        <h2>聊天身份与账号</h2>
+        <button type="button" class="qc-icon-btn qc-icon-btn-sm" data-close="profileDialog" aria-label="关闭"><i class="fas fa-times"></i></button>
+      </div>
+
+      <div class="qc-identity-banner" id="identityAccountBanner" hidden>
+        <img class="qc-identity-avatar" id="identityBannerAvatar" alt="" />
+        <div>
+          <strong id="identityBannerName"></strong>
+          <span class="qc-verified-tag"><i class="fas fa-check-circle"></i> 博客账号已认证</span>
+        </div>
+      </div>
+
+      <div id="guestProfileFields" class="qc-form-stack">
+        <div class="qc-field">
+          <label for="nicknameInput">临时昵称</label>
+          <input id="nicknameInput" required maxlength="32" autocomplete="nickname" placeholder="输入你在聊天室的显示名称" />
+        </div>
+        <div class="qc-field">
+          <label for="profileColor">头像底色</label>
+          <div class="qc-color-row">
+            <input id="profileColor" type="color" value="#5874dd" />
+            <div class="qc-color-swatches" id="colorSwatches">
+              <button type="button" data-color="#3b82f6" style="background:#3b82f6" aria-label="蓝色"></button>
+              <button type="button" data-color="#0f9d94" style="background:#0f9d94" aria-label="青色"></button>
+              <button type="button" data-color="#8b5cf6" style="background:#8b5cf6" aria-label="紫色"></button>
+              <button type="button" data-color="#ec4899" style="background:#ec4899" aria-label="粉色"></button>
+              <button type="button" data-color="#f59e0b" style="background:#f59e0b" aria-label="琥珀"></button>
+              <button type="button" data-color="#10b981" style="background:#10b981" aria-label="翠绿"></button>
+            </div>
+          </div>
+        </div>
+        <div class="qc-upgrade-callout">
+          <strong><i class="fas fa-crown"></i> 登录博客账号解锁完整体验</strong>
+          <p>获得服务端验签认证徽章、30 天长效加密房间、云端房间同步、5 分钟消息撤回与 R2 高清图直传。</p>
+          <a class="qc-btn-secondary qc-btn-sm" id="dialogLoginLink" href="/login/">前往登录 / 注册</a>
+        </div>
+      </div>
+
+      <div id="accountProfileHint" class="qc-account-perks" hidden>
+        <p>你的聊天昵称与头像已与博客账号自动同步，所有受控房间消息都会自动附带服务端防伪认证徽章。</p>
+      </div>
+
+      <div class="qc-dialog-actions">
+        <button type="button" class="qc-btn-ghost" data-close="profileDialog">取消</button>
+        <a id="accountProfileLink" class="qc-btn-primary" href="/a/account/" hidden>管理博客资料</a>
+        <button id="profileSave" class="qc-btn-primary" type="submit">保存身份</button>
+      </div>
     </form>
   </dialog>
-  <dialog data-dialog-motion class="qc-dialog" id="searchChatDialog" aria-labelledby="searchChatHeading">
-    <form method="dialog">
-      <h2 id="searchChatHeading">搜索消息</h2>
-      <input type="search" id="searchChatInput" placeholder="消息内容、昵称或待办" aria-label="搜索已加载消息" autocomplete="off" />
-      <p id="searchChatStatus" role="status"></p>
-      <ul class="qc-search-list" id="searchChatResults"></ul>
-      <div class="qc-dialog-actions"><button>关闭</button></div>
-    </form>
+
+  <!-- Dialog: Settings Center -->
+  <dialog data-dialog-motion class="qc-dialog qc-dialog-lg" id="settingsDialog" aria-labelledby="settingsHeading">
+    <div class="qc-dialog-head">
+      <h2 id="settingsHeading"><i class="fas fa-cog"></i> 聊天室设置</h2>
+      <button type="button" class="qc-icon-btn qc-icon-btn-sm" data-close="settingsDialog" aria-label="关闭"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="qc-settings-layout">
+      <nav class="qc-settings-nav" role="tablist">
+        <button type="button" role="tab" class="qc-stab" data-stab="appearance" aria-selected="true"><i class="fas fa-palette"></i> 外观与显示</button>
+        <button type="button" role="tab" class="qc-stab" data-stab="interaction" aria-selected="false"><i class="fas fa-keyboard"></i> 发送与交互</button>
+        <button type="button" role="tab" class="qc-stab" data-stab="notify" aria-selected="false"><i class="fas fa-bell"></i> 通知与声音</button>
+        <button type="button" role="tab" class="qc-stab" data-stab="privacy" aria-selected="false"><i class="fas fa-shield-alt"></i> 隐私与安全</button>
+      </nav>
+      <div class="qc-settings-panels">
+        <div class="qc-spanel" data-spanel="appearance">
+          <div class="qc-setting-row">
+            <div><strong>界面主题</strong><span>选择聊天室配色模式</span></div>
+            <select id="setTheme">
+              <option value="auto">跟随全站/系统</option>
+              <option value="light">浅色模式</option>
+              <option value="dark">深色模式</option>
+            </select>
+          </div>
+          <div class="qc-setting-row">
+            <div><strong>消息布局风格</strong><span>经典对话气泡或紧凑流式排版</span></div>
+            <select id="setBubbleStyle">
+              <option value="modern">现代气泡（左右区分）</option>
+              <option value="compact-stream">扁平流式（类 Slack）</option>
+            </select>
+          </div>
+          <div class="qc-setting-row">
+            <div><strong>消息密度</strong><span>调整消息间距与紧凑程度</span></div>
+            <select id="setDensity">
+              <option value="comfortable">舒适</option>
+              <option value="compact">紧凑</option>
+            </select>
+          </div>
+          <div class="qc-setting-row">
+            <div><strong>消息字号</strong><span>调整聊天正文阅读大小</span></div>
+            <select id="setFontSize">
+              <option value="sm">较小 (13.5px)</option>
+              <option value="md">标准 (14.5px)</option>
+              <option value="lg">较大 (16px)</option>
+            </select>
+          </div>
+          <div class="qc-setting-row">
+            <div><strong>连续消息自动合并</strong><span>同人 5 分钟内连续发言折叠重复头像</span></div>
+            <label class="qc-switch"><input type="checkbox" id="setGroupMessages" checked /><span></span></label>
+          </div>
+        </div>
+
+        <div class="qc-spanel" data-spanel="interaction" hidden>
+          <div class="qc-setting-row">
+            <div><strong>发送快捷键</strong><span>自定义键盘发送方式</span></div>
+            <select id="setSendKey">
+              <option value="enter">Enter 发送 / Shift+Enter 换行</option>
+              <option value="ctrl-enter">Ctrl+Enter 发送 / Enter 换行</option>
+            </select>
+          </div>
+          <div class="qc-setting-row">
+            <div><strong>启用 Markdown 渲染</strong><span>支持加粗、行内代码、代码块与自动链接</span></div>
+            <label class="qc-switch"><input type="checkbox" id="setMarkdown" checked /><span></span></label>
+          </div>
+          <div class="qc-setting-row">
+            <div><strong>广播“正在输入”状态</strong><span>关闭后不会向房间发送你的输入状态</span></div>
+            <label class="qc-switch"><input type="checkbox" id="setTypingBroadcast" checked /><span></span></label>
+          </div>
+        </div>
+
+        <div class="qc-spanel" data-spanel="notify" hidden>
+          <div class="qc-setting-row">
+            <div><strong>新消息提示音</strong><span>后台或切出时播放轻柔提示音</span></div>
+            <div class="qc-setting-inline">
+              <button type="button" class="qc-btn-ghost qc-btn-sm" id="testSoundBtn">试听</button>
+              <label class="qc-switch"><input type="checkbox" id="setSoundEnabled" checked /><span></span></label>
+            </div>
+          </div>
+          <div class="qc-setting-row">
+            <div><strong>桌面系统通知</strong><span>页面在后台时弹出系统通知</span></div>
+            <label class="qc-switch"><input type="checkbox" id="setDesktopNotify" /><span></span></label>
+          </div>
+          <div class="qc-setting-row">
+            <div><strong>仅 @提及 时提醒</strong><span>免打扰模式，只对 @你的消息发声和弹窗</span></div>
+            <label class="qc-switch"><input type="checkbox" id="setMentionOnly" /><span></span></label>
+          </div>
+        </div>
+
+        <div class="qc-spanel" data-spanel="privacy" hidden>
+          <div class="qc-setting-row">
+            <div><strong>离开标签页防窥模糊</strong><span>切出窗口时自动模糊消息流，保护屏幕隐私</span></div>
+            <label class="qc-switch"><input type="checkbox" id="setPrivacyBlur" /><span></span></label>
+          </div>
+          <div class="qc-setting-row">
+            <div><strong>隐藏通知正文</strong><span>桌面通知只显示“收到新消息”，不暴露内容</span></div>
+            <label class="qc-switch"><input type="checkbox" id="setHideNotifyPreview" /><span></span></label>
+          </div>
+          <div class="qc-setting-row">
+            <div><strong>清理本机聊天缓存</strong><span>清除本地最近房间、未发送草稿与阅读进度</span></div>
+            <button type="button" class="qc-btn-danger qc-btn-sm" id="clearLocalDataBtn">立即清理</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="qc-dialog-actions">
+      <button type="button" class="qc-btn-primary" data-close="settingsDialog">完成</button>
+    </div>
   </dialog>
-  <dialog data-dialog-motion class="qc-dialog" id="roomTasksDialog" aria-labelledby="roomTasksHeading">
-    <h2 id="roomTasksHeading">未完成待办</h2>
-    <p>显示已加载消息里的待办，点选可跳到对应消息。</p>
-    <ul id="roomTasksList" class="qc-task-list"></ul>
-    <div class="qc-dialog-actions"><button type="button" data-close="roomTasksDialog">关闭</button></div>
-  </dialog>
+
+  <!-- Dialog: Create Room -->
   <dialog data-dialog-motion class="qc-dialog" id="createDialog">
     <form id="createForm">
-      <h2>创建聊天房间</h2>
-      <label for="createTitle">房间名称</label>
-      <input id="createTitle" required maxlength="40" placeholder="例如：周五讨论" />
-      <label for="createPassword">加入口令（可选）</label>
-      <input id="createPassword" type="password" minlength="8" maxlength="80" autocomplete="new-password" placeholder="至少 8 个字符" />
-      <label for="createRetention">房间开放时间</label>
-      <select id="createRetention"><option value="1">1 小时</option><option value="24" selected>24 小时</option><option value="168">7 天</option></select>
-      <p>房间到期后无法再打开聊天记录。邀请链接只含随机房间号，口令请单独分享。</p>
+      <div class="qc-dialog-head">
+        <h2>新建加密聊天房间</h2>
+        <button type="button" class="qc-icon-btn qc-icon-btn-sm" data-close="createDialog" aria-label="关闭"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="qc-form-stack">
+        <div class="qc-field">
+          <label for="createTitle">房间名称</label>
+          <input id="createTitle" required maxlength="40" placeholder="例如：项目评审、周末聚会" />
+        </div>
+        <div class="qc-field">
+          <label for="createPassword">加入口令（可选，留空为链接直接加入）</label>
+          <input id="createPassword" type="password" minlength="6" maxlength="80" autocomplete="new-password" placeholder="至少 6 位字符，口令绝不会出现在分享链接中" />
+        </div>
+        <div class="qc-field">
+          <label for="createRetention">房间存活时间（到期物理销毁）</label>
+          <select id="createRetention">
+            <option value="1">1 小时（极速阅后销毁）</option>
+            <option value="24" selected>24 小时（推荐）</option>
+            <option value="168">7 天（短期协作）</option>
+            <option value="720" id="retention30dOption" disabled>30 天（需登录博客账号解锁）</option>
+          </select>
+        </div>
+        <div class="qc-field">
+          <label for="createAnnouncement">房间公告（可选）</label>
+          <input id="createAnnouncement" maxlength="300" placeholder="欢迎说明或讨论议题…" />
+        </div>
+        <div class="qc-setting-row qc-setting-compact">
+          <div>
+            <strong>仅限博客登录用户进入</strong>
+            <span id="loginOnlyHint">开启后访客无法加入，确保高信任沟通</span>
+          </div>
+          <label class="qc-switch"><input type="checkbox" id="createLoginOnly" /><span></span></label>
+        </div>
+      </div>
       <p id="createError" role="status" class="qc-form-error"></p>
-      <div class="qc-dialog-actions"><button type="button" data-close="createDialog">取消</button><button class="qc-primary" type="submit">创建</button></div>
+      <div class="qc-dialog-actions">
+        <button type="button" class="qc-btn-ghost" data-close="createDialog">取消</button>
+        <button class="qc-btn-primary" type="submit">创建并进入</button>
+      </div>
     </form>
   </dialog>
+
+  <!-- Dialog: Password Access -->
   <dialog data-dialog-motion class="qc-dialog" id="accessDialog">
     <form id="accessForm">
-      <h2>输入房间口令</h2>
+      <div class="qc-dialog-head">
+        <h2><i class="fas fa-lock"></i> 输入房间口令</h2>
+        <button type="button" class="qc-icon-btn qc-icon-btn-sm" data-close="accessDialog" aria-label="关闭"><i class="fas fa-times"></i></button>
+      </div>
       <input id="accessCode" type="hidden" />
-      <label for="accessPassword">房间口令</label>
-      <input id="accessPassword" type="password" maxlength="80" autocomplete="current-password" required />
+      <p class="qc-dialog-desc">该房间已启用口令保护，口令通过 scrypt 安全校验，服务端不存储明文。</p>
+      <div class="qc-field">
+        <label for="accessPassword">房间口令</label>
+        <input id="accessPassword" type="password" maxlength="80" autocomplete="current-password" required placeholder="输入房主分享的口令" />
+      </div>
       <p id="accessError" role="status" class="qc-form-error"></p>
-      <div class="qc-dialog-actions"><button type="button" data-close="accessDialog">取消</button><button class="qc-primary" type="submit">加入</button></div>
+      <div class="qc-dialog-actions">
+        <button type="button" class="qc-btn-ghost" data-close="accessDialog">取消</button>
+        <button class="qc-btn-primary" type="submit">验证并加入</button>
+      </div>
     </form>
   </dialog>
+
+  <!-- Dialog: Share / Invite -->
+  <dialog data-dialog-motion class="qc-dialog" id="shareDialog">
+    <div class="qc-dialog-head">
+      <h2>邀请好友加入房间</h2>
+      <button type="button" class="qc-icon-btn qc-icon-btn-sm" data-close="shareDialog" aria-label="关闭"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="qc-share-body">
+      <div class="qc-share-row">
+        <span class="qc-info-label">房间号</span>
+        <div class="qc-code-row">
+          <code id="shareRoomCode">-</code>
+          <button type="button" class="qc-btn-secondary qc-btn-sm" id="shareCopyCodeBtn">复制房号</button>
+        </div>
+      </div>
+      <div class="qc-share-row">
+        <span class="qc-info-label">直达邀请链接</span>
+        <div class="qc-code-row">
+          <input id="shareRoomUrl" readonly aria-label="房间邀请链接" />
+          <button type="button" class="qc-btn-primary qc-btn-sm" id="shareCopyUrlBtn">复制链接</button>
+        </div>
+      </div>
+      <p class="qc-dialog-desc" id="sharePrivacyNote">提示：邀请链接仅包含房间号，若设置了口令请通过其他渠道单独告知。</p>
+    </div>
+    <div class="qc-dialog-actions">
+      <button type="button" class="qc-btn-ghost" data-close="shareDialog">关闭</button>
+    </div>
+  </dialog>
+
+  <!-- Dialog: Search Messages (Ctrl+K) -->
+  <dialog data-dialog-motion class="qc-dialog" id="searchChatDialog" aria-labelledby="searchChatHeading">
+    <form method="dialog">
+      <div class="qc-dialog-head">
+        <h2 id="searchChatHeading"><i class="fas fa-search"></i> 搜索消息</h2>
+        <button type="button" class="qc-icon-btn qc-icon-btn-sm" data-close="searchChatDialog" aria-label="关闭"><i class="fas fa-times"></i></button>
+      </div>
+      <input type="search" id="searchChatInput" placeholder="输入关键词、成员昵称、待办或投票…" aria-label="搜索已加载消息" autocomplete="off" />
+      <p id="searchChatStatus" class="qc-dialog-desc" role="status"></p>
+      <ul class="qc-search-list" id="searchChatResults"></ul>
+      <div class="qc-dialog-actions"><button class="qc-btn-ghost">关闭</button></div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Pending Tasks -->
+  <dialog data-dialog-motion class="qc-dialog" id="roomTasksDialog" aria-labelledby="roomTasksHeading">
+    <div class="qc-dialog-head">
+      <h2 id="roomTasksHeading"><i class="fas fa-list-check"></i> 房间待办清单</h2>
+      <button type="button" class="qc-icon-btn qc-icon-btn-sm" data-close="roomTasksDialog" aria-label="关闭"><i class="fas fa-times"></i></button>
+    </div>
+    <p class="qc-dialog-desc">展示当前已加载消息中的待办事项，点击可直接定位到对应消息。</p>
+    <ul id="roomTasksList" class="qc-task-list"></ul>
+    <div class="qc-dialog-actions"><button type="button" class="qc-btn-ghost" data-close="roomTasksDialog">关闭</button></div>
+  </dialog>
+
+  <!-- Dialog: Add Task -->
   <dialog data-dialog-motion class="qc-dialog" id="taskDialog">
     <form id="taskForm">
-      <h2>发起待办</h2>
-      <p>房间里的成员可以直接完成或重新打开这项待办。</p>
-      <label for="taskInput">事项</label>
-      <input id="taskInput" required maxlength="160" placeholder="例如：发出会议纪要" />
-      <div class="qc-dialog-actions"><button type="button" data-close="taskDialog">取消</button><button class="qc-primary" type="submit">添加到消息</button></div>
+      <div class="qc-dialog-head">
+        <h2>发起协作待办</h2>
+        <button type="button" class="qc-icon-btn qc-icon-btn-sm" data-close="taskDialog" aria-label="关闭"><i class="fas fa-times"></i></button>
+      </div>
+      <p class="qc-dialog-desc">房间内所有成员均可实时勾选完成状态。</p>
+      <div class="qc-field">
+        <label for="taskInput">待办事项</label>
+        <input id="taskInput" required maxlength="160" placeholder="例如：整理本周上线清单" />
+      </div>
+      <div class="qc-dialog-actions">
+        <button type="button" class="qc-btn-ghost" data-close="taskDialog">取消</button>
+        <button class="qc-btn-primary" type="submit">附加到消息</button>
+      </div>
     </form>
   </dialog>
+
+  <!-- Dialog: Create Poll -->
+  <dialog data-dialog-motion class="qc-dialog" id="pollDialog">
+    <form id="pollForm">
+      <div class="qc-dialog-head">
+        <h2><i class="fas fa-chart-bar"></i> 发起实时投票</h2>
+        <button type="button" class="qc-icon-btn qc-icon-btn-sm" data-close="pollDialog" aria-label="关闭"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="qc-form-stack">
+        <div class="qc-field">
+          <label for="pollQuestion">投票主题</label>
+          <input id="pollQuestion" required maxlength="120" placeholder="例如：今晚聚餐吃什么？" />
+        </div>
+        <div class="qc-field">
+          <label>选项（2–6 项）</label>
+          <div class="qc-poll-inputs" id="pollOptionInputs">
+            <input type="text" required maxlength="60" placeholder="选项 1" />
+            <input type="text" required maxlength="60" placeholder="选项 2" />
+            <input type="text" maxlength="60" placeholder="选项 3（可选）" />
+            <input type="text" maxlength="60" placeholder="选项 4（可选）" />
+          </div>
+        </div>
+        <div class="qc-setting-row qc-setting-compact">
+          <div><strong>允许多选</strong><span>成员可同时选择多个选项</span></div>
+          <label class="qc-switch"><input type="checkbox" id="pollMulti" /><span></span></label>
+        </div>
+      </div>
+      <div class="qc-dialog-actions">
+        <button type="button" class="qc-btn-ghost" data-close="pollDialog">取消</button>
+        <button class="qc-btn-primary" type="submit">发送投票</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Edit Announcement (Owner) -->
+  <dialog data-dialog-motion class="qc-dialog" id="announcementDialog">
+    <form id="announcementForm">
+      <div class="qc-dialog-head">
+        <h2>编辑房间公告</h2>
+        <button type="button" class="qc-icon-btn qc-icon-btn-sm" data-close="announcementDialog" aria-label="关闭"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="qc-field">
+        <label for="announcementInput">公告内容（留空则清除公告）</label>
+        <textarea id="announcementInput" rows="3" maxlength="300" placeholder="输入房间公告…"></textarea>
+      </div>
+      <div class="qc-dialog-actions">
+        <button type="button" class="qc-btn-ghost" data-close="announcementDialog">取消</button>
+        <button class="qc-btn-primary" type="submit">保存公告</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: Image Lightbox -->
   <dialog data-dialog-motion class="qc-dialog qc-image-dialog" id="imageDialog">
-    <button type="button" data-close="imageDialog">关闭</button><img id="expandedImage" alt="聊天图片预览" />
+    <div class="qc-image-dialog-bar">
+      <span id="expandedImageMeta">图片预览</span>
+      <div>
+        <a id="expandedImageDownload" class="qc-btn-ghost qc-btn-sm" download="quark-chat-image.webp"><i class="fas fa-download"></i> 保存</a>
+        <button type="button" class="qc-icon-btn qc-icon-btn-sm" data-close="imageDialog" aria-label="关闭"><i class="fas fa-times"></i></button>
+      </div>
+    </div>
+    <img id="expandedImage" alt="聊天图片预览" />
   </dialog>
 </RealtimeRoomLayout>
