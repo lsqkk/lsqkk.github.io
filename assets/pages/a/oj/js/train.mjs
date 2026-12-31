@@ -172,9 +172,7 @@ function mountReviewPanel(problemId) {
             note: noteInput.value,
         });
         dirtyNote = false;
-        statusEl.textContent = ok
-            ? (account.accountId ? '复盘笔记已同步至博客账号云端。' : '复盘笔记已保存在本地浏览器。')
-            : '保存失败，请检查存储空间。';
+        statusEl.textContent = ok ? '复盘笔记已保存' : '保存失败';
         syncFromAccount();
     };
 
@@ -187,7 +185,7 @@ function mountReviewPanel(problemId) {
             });
             dirtyNote = false;
             const note = account.getNote(problemId);
-            statusEl.textContent = `已安排 ${note?.intervalDays || 1} 天后复习${account.accountId ? '（云端同步）' : ''}。`;
+            statusEl.textContent = `已安排 ${note?.intervalDays || 1} 天后复习`;
             syncFromAccount();
         });
     });
@@ -199,10 +197,10 @@ function mountReviewPanel(problemId) {
         highlightAfterRun(outcome) {
             if (outcome === 'AC') {
                 card.open = true;
-                statusEl.textContent = '通过了！花 5 秒自评掌握度，加入遗忘曲线复习计划。';
+                statusEl.textContent = '已通过，可标记掌握度';
             } else if (['WA', 'TLE', 'MLE', 'RTE'].includes(outcome)) {
                 if (account.autoQueueMistake(problemId, outcome)) {
-                    statusEl.textContent = '已自动加入 1 天后错题复习队列，可补充错因标签。';
+                    statusEl.textContent = '已加入复习队列';
                     syncFromAccount();
                 }
             }

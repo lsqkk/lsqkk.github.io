@@ -5,16 +5,15 @@ import { SITE_TITLE } from "@siteConfig";
 ---
 <OjLayout
   title={`QuarkOJ - ${SITE_TITLE}`}
-  description="刻意练习型在线编程平台：服务端认证评测、博客账号云端工作区、错题复盘与遗忘曲线复习引擎。"
+  description="在线算法练习台，支持专题题单、错题复盘、遗忘曲线复习与账号云同步。"
   extraStyles={["/assets/pages/a/oj/account.css"]}
 >
   <OjSidebar active="home" />
   <main class="oj-shell">
     <div class="oj-home-overview">
       <section class="oj-hero">
-        <span class="oj-hero-kicker">刻意练习 · 服务端认证评测 · 博客账号云端同步</span>
         <h1>算法练习台</h1>
-        <p>不只是刷完即忘的题库——自动追踪错题模式、按遗忘曲线安排复习、云端同步代码草稿与复盘笔记。</p>
+        <p>按专题刷题，沉淀错题与复盘。</p>
         <div class="oj-actions">
           <a class="oj-button is-primary" id="oj-continue" href="/a/oj/train?p=1001">开始练习</a>
           <a class="oj-button" href="/a/oj/problem-list">浏览题库</a>
@@ -37,8 +36,8 @@ import { SITE_TITLE } from "@siteConfig";
         </div>
         <div class="oj-daily-bar">
           <div class="oj-section-head">
-            <span class="oj-muted" id="oj-daily-label">今日练习 0 / 2 次</span>
-            <a href="/a/oj/submission-record" class="oj-muted">全部记录 ↗</a>
+            <span class="oj-muted" id="oj-daily-label">今日 0 / 2 次</span>
+            <a href="/a/oj/submission-record" class="oj-muted">记录 ↗</a>
           </div>
           <progress id="oj-daily-progress" max="2" value="0" aria-label="今日练习目标"></progress>
         </div>
@@ -48,33 +47,46 @@ import { SITE_TITLE } from "@siteConfig";
     <section class="oj-section oj-practice-grid" id="oj-review-section">
       <div class="oj-card oj-panel">
         <div class="oj-section-head">
-          <h2>今日复习队列</h2>
-          <a href="/a/oj/problem-list?state=due">全部待复习 ↗</a>
+          <h2>练习活跃度</h2>
+          <div class="oj-heat-legend" aria-hidden="true">
+            <span class="oj-muted">少</span>
+            <span class="oj-heat-cell" data-level="0"></span>
+            <span class="oj-heat-cell" data-level="1"></span>
+            <span class="oj-heat-cell" data-level="2"></span>
+            <span class="oj-heat-cell" data-level="3"></span>
+            <span class="oj-heat-cell" data-level="4"></span>
+            <span class="oj-muted">多</span>
+          </div>
         </div>
-        <p class="oj-muted" id="oj-review-summary">错题与自评掌握度较低的题目会按遗忘曲线（1/3/7/15天）自动提醒复刷。</p>
-        <div id="oj-review-list" class="oj-feed oj-embedded-feed"></div>
-      </div>
-      <div class="oj-card oj-panel">
-        <div class="oj-section-head">
-          <h2>近 90 天热力图 &amp; 错因诊断</h2>
-          <span class="oj-muted" id="oj-weak-track"></span>
+        <div class="oj-heatmap-scroll">
+          <div id="oj-heatmap" class="oj-heatmap" aria-label="近30周练习热力图"></div>
         </div>
-        <div id="oj-heatmap" class="oj-heatmap" aria-label="近90天练习热力图"></div>
-        <div class="oj-mistake-box">
-          <h3>高频错因分布</h3>
+        <div id="oj-mistakes-wrap" class="oj-mistake-box" hidden>
+          <div class="oj-section-head">
+            <h3>高频错因</h3>
+            <span class="oj-muted" id="oj-weak-track"></span>
+          </div>
           <div id="oj-mistakes" class="oj-mistake-bars"></div>
         </div>
+      </div>
+
+      <div class="oj-card oj-panel">
+        <div class="oj-section-head">
+          <h2>今日复习</h2>
+          <a href="/a/oj/problem-list?state=due">全部 ↗</a>
+        </div>
+        <div id="oj-review-list" class="oj-feed oj-embedded-feed"></div>
       </div>
     </section>
 
     <section class="oj-section oj-community-grid">
-      <div id="oj-home-sync" class="oj-card oj-sync" aria-label="博客账号云同步"></div>
+      <div id="oj-home-sync" class="oj-card oj-sync" aria-label="账号同步"></div>
       <div class="oj-card oj-panel">
         <div class="oj-section-head">
           <h2>站内练习榜</h2>
-          <span class="oj-muted" id="oj-board-meta">实时同步博客账号</span>
+          <span class="oj-muted" id="oj-board-meta"></span>
         </div>
-        <div id="oj-leaderboard" class="oj-leaderboard"><p class="oj-muted">正在加载站内练习榜…</p></div>
+        <div id="oj-leaderboard" class="oj-leaderboard"><p class="oj-muted">加载中…</p></div>
       </div>
     </section>
 

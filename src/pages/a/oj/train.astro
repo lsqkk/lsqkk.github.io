@@ -53,23 +53,22 @@ import { SITE_TITLE } from "@siteConfig";
         </section>
         <details id="oj-review-card" class="oj-card oj-review-card">
           <summary class="oj-section-head">
-            <span><strong>复盘与复习计划</strong></span>
+            <span><strong>复盘与复习</strong></span>
             <span id="oj-review-badge" class="oj-badge">未排期</span>
           </summary>
           <div class="oj-review-body">
-            <p class="oj-muted">按遗忘曲线安排复刷，并标记踩过的坑；登录博客账号后自动同步到云端。</p>
             <div class="oj-review-ratings" id="oj-review-ratings">
-              <button type="button" data-rating="hard">😵 看了题解 · 1天后</button>
-              <button type="button" data-rating="good">🤔 磕绊通过 · 3天后</button>
-              <button type="button" data-rating="easy">⚡ 独立秒杀 · 7天+</button>
+              <button type="button" data-rating="hard">😵 看了题解 · 1天</button>
+              <button type="button" data-rating="good">🤔 磕绊通过 · 3天</button>
+              <button type="button" data-rating="easy">⚡ 独立掌握 · 7天+</button>
             </div>
             <div class="oj-mistake-picker">
-              <span class="oj-muted">错因 / 难点标签</span>
+              <span class="oj-muted">错因标签</span>
               <div id="oj-mistake-tags" class="oj-tag-chips"></div>
             </div>
             <label class="oj-note-field">
-              <span class="oj-muted">复盘笔记（核心思路、边界与复杂度）</span>
-              <textarea id="oj-note-input" rows="3" placeholder="例如：注意 n=0 边界、用前缀和把 O(n²) 降到 O(n)…"></textarea>
+              <span class="oj-muted">笔记</span>
+              <textarea id="oj-note-input" rows="3" placeholder="记录边界条件、核心思路或复杂度…"></textarea>
             </label>
             <div class="oj-actions">
               <button type="button" id="oj-save-note" class="is-primary">保存复盘</button>
@@ -77,7 +76,6 @@ import { SITE_TITLE } from "@siteConfig";
             </div>
           </div>
         </details>
-        <p class="oj-fineprint">正式提交由服务端并行评测并颁发认证标记，草稿与复盘笔记随<a href="/a/oj/submission-record">博客账号云端同步</a>。</p>
       </div>
     </div>
     <section id="oj-solutions" class="oj-card oj-solutions" aria-label="本题题解"></section>

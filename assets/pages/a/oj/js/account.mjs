@@ -372,12 +372,12 @@ export function openOjAccount(guestHistory, saveGuest) {
         message: { get: () => {
             if (!active) return quotaHeaders().Authorization || quotaNeedsVerification()
                 ? '如需账号同步，请使用 GitHub 或邮箱验证码重新登录。'
-                : '游客的提交记录、草稿与复盘笔记保存在当前浏览器。';
+                : '';
             if (active.error) return active.error;
-            if (account.syncing) return '正在同步博客账号云端数据…';
+            if (account.syncing) return '同步中…';
             const localOnly = [...active.pending.values()].filter(entry => !normalizeSubmission(entry)).length;
-            if (localOnly) return `已同步账号记录，${localOnly} 条超出同步限制的记录仅保存在当前浏览器。`;
-            return '已连接博客账号云端同步（提交 · 草稿 · 收藏 · 复习队列）。';
+            if (localOnly) return `${localOnly} 条超出限制的记录仅留在本地。`;
+            return '';
         } },
     });
 
@@ -739,7 +739,7 @@ export function mountOjSync(host, account) {
     });
     const manage = element('a', '账号管理 ↗', 'oj-button');
     manage.href = '/a/account';
-    const login = loginLink('登录博客账号 · 开启云端同步 ↗', 'oj-button is-primary');
+    const login = loginLink('登录同步 ↗', 'oj-button is-primary');
     actions.append(retry, importButton, manage, login);
 
     function render() {
@@ -757,26 +757,26 @@ export function mountOjSync(host, account) {
             const info = element('div', '', 'oj-sync-identity');
             const titleRow = element('div', '', 'oj-sync-name-row');
             titleRow.append(
-                element('strong', identity.nickname || identity.login || '已连接博客账号'),
-                element('span', account.confirmed ? '云端实时同步' : '待验证', `oj-badge ${account.confirmed ? 'is-good' : 'is-warn'}`)
+                element('strong', identity.nickname || identity.login || '博客账号'),
+                element('span', account.confirmed ? '已同步' : '待验证', `oj-badge ${account.confirmed ? 'is-good' : 'is-warn'}`)
             );
-            const sub = identity.login ? `@${identity.login}` : 'GitHub / 邮箱认证账号';
-            info.append(titleRow, element('span', sub, 'oj-muted'));
+            if (identity.login) info.append(titleRow, element('span', `@${identity.login}`, 'oj-muted'));
+            else info.append(titleRow);
             header.append(avatarNode(identity, 'is-md'), info);
         } else {
             const info = element('div', '', 'oj-sync-identity');
             info.append(
-                element('strong', '游客本地模式'),
-                element('span', '登录博客账号后，提交记录、云端草稿、收藏夹与遗忘曲线复习队列将跨设备同步，并参与站内练习榜。', 'oj-muted')
+                element('strong', '游客模式'),
+                element('span', '本地保存 · 登录后跨设备同步', 'oj-muted')
             );
             header.append(avatarNode({ nickname: '游', avatarColor: '#64748b' }, 'is-md'), info);
         }
 
         summary.replaceChildren(
             element('span', `提交 ${entries.length}`),
-            element('span', `服务端认证 AC ${verifiedCount}`),
-            element('span', `云草稿 ${draftCount}`),
-            element('span', `复盘笔记 ${noteCount}`),
+            element('span', `认证 AC ${verifiedCount}`),
+            element('span', `草稿 ${draftCount}`),
+            element('span', `复盘 ${noteCount}`),
             element('span', `收藏 ${favCount}`),
         );
 
@@ -787,7 +787,7 @@ export function mountOjSync(host, account) {
         importButton.disabled = importing || !account.confirmed;
         manage.hidden = !account.confirmed;
         login.hidden = account.confirmed;
-        login.textContent = signedIn ? '重新登录 ↗' : '登录博客账号 · 开启云端同步 ↗';
+        login.textContent = signedIn ? '重新登录 ↗' : '登录同步 ↗';
     }
     host.replaceChildren(header, summary, status, actions, message);
     account.addEventListener('change', render);

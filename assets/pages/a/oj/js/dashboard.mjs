@@ -18,14 +18,15 @@ function renderHeatmap(host, cells) {
     }));
 }
 
-function renderMistakes(host, breakdown) {
-    if (!host) return;
+function renderMistakes(wrap, host, breakdown) {
+    if (!wrap || !host) return;
     if (!breakdown.length) {
-        host.replaceChildren(node('p', '在练习台记录错因标签后，这里会自动汇总你的高频薄弱点。', 'oj-muted'));
+        wrap.hidden = true;
         return;
     }
+    wrap.hidden = false;
     const max = breakdown[0][1] || 1;
-    host.replaceChildren(...breakdown.slice(0, 5).map(([tag, count]) => {
+    host.replaceChildren(...breakdown.slice(0, 4).map(([tag, count]) => {
         const row = node('div', '', 'oj-mistake-row');
         const label = node('span', mistakeTagLabels[tag] || tag, 'oj-mistake-name');
         const barWrap = node('div', '', 'oj-mistake-track');
@@ -42,14 +43,14 @@ function renderLeaderboard(host, metaEl, data) {
     const entries = data?.entries || [];
     if (metaEl) {
         metaEl.textContent = data?.own
-            ? `你的排名 #${data.own.rank} / ${data.totalUsers}`
-            : `共 ${data?.totalUsers || 0} 位站内练习者`;
+            ? `我的排名 #${data.own.rank} / ${data.totalUsers}`
+            : data?.totalUsers ? `${data.totalUsers} 人在练` : '';
     }
     if (!entries.length) {
-        host.replaceChildren(node('p', '完成首次服务端提交后，你将成为第一位上榜的练习者。', 'oj-muted'));
+        host.replaceChildren(node('p', '暂无上榜记录。', 'oj-muted'));
         return;
     }
-    host.replaceChildren(...entries.slice(0, 8).map(item => {
+    host.replaceChildren(...entries.slice(0, 6).map(item => {
         const row = node('div', '', `oj-board-row${data?.own?.author === item.author ? ' is-self' : ''}`);
         const rank = node('span', `#${item.rank}`, 'oj-board-rank');
         let avatar;
@@ -64,11 +65,11 @@ function renderLeaderboard(host, metaEl, data) {
             avatar = node('span', (item.nickname || '?').charAt(0).toUpperCase(), 'oj-avatar oj-avatar-fallback is-sm');
         }
         const info = node('div', '', 'oj-board-info');
-        const nameLine = node('strong', item.nickname);
-        const subLine = node('small', `通过 ${item.solved} 题 · 认证 ${item.verifiedSolved} · 🔥 ${item.streak}天`, 'oj-muted');
-        info.append(nameLine, subLine);
-        const score = node('span', `${item.score} 分`, 'oj-badge is-good');
-        row.append(rank, avatar, info, score);
+        info.append(
+            node('strong', item.nickname),
+            node('small', `${item.solved} 题通过 · 🔥 ${item.streak}天`, 'oj-muted')
+        );
+        row.append(rank, avatar, info, node('span', `${item.score}`, 'oj-badge is-good'));
         return row;
     }));
 }
@@ -101,7 +102,7 @@ function showDashboard(problems) {
     const dailyLabel = $('oj-daily-label');
     const dailyProgress = $('oj-daily-progress');
     if (dailyLabel && dailyProgress) {
-        dailyLabel.textContent = `今日练习 ${streak.todayCount} / ${streak.dailyGoal} 次`;
+        dailyLabel.textContent = `今日 ${streak.todayCount} / ${streak.dailyGoal} 次`;
         dailyProgress.max = streak.dailyGoal;
         dailyProgress.value = Math.min(streak.todayCount, streak.dailyGoal);
     }
@@ -119,54 +120,14 @@ function showDashboard(problems) {
         $('oj-random').disabled = true;
     }
 
-    // Due review queue
-    const reviewList = $('oj-review-list');
-    const reviewSummary = $('oj-review-summary');
-    if (reviewList) {
-        const upcoming = account.upcomingReviews().filter(note => byId.has(note.problemId));
-        if (due.length) {
-            reviewSummary.textContent = `今天有 ${due.length} 道题到达复习节点，重新手写并通过可延长记忆间隔。`;
-            reviewList.replaceChildren(...due.slice(0, 5).map(note => {
-                const prob = byId.get(note.problemId);
-                const row = link(null, problemUrl(prob.id), 'oj-feed-row');
-                const left = node('span');
-                const tags = (note.mistakeTags || []).map(t => mistakeTagLabels[t] || t).join(' · ');
-                left.append(
-                    node('strong', `P${prob.id} · ${titleText(prob.title)}`),
-                    node('small', tags || (note.note ? note.note.slice(0, 48) : '点击进入练习台复刷'))
-                );
-                row.append(left, node('span', relativeDueLabel(note.nextReviewAt), 'oj-badge is-warn'), node('span', '复刷 →', 'oj-muted'));
-                return row;
-            }));
-        } else if (upcoming.length) {
-            reviewSummary.textContent = `今日复习已清零！最近待复习：${relativeDueLabel(upcoming[0].nextReviewAt)}（共 ${upcoming.length} 题在计划中）。`;
-            reviewList.replaceChildren(...upcoming.slice(0, 3).map(note => {
-                const prob = byId.get(note.problemId);
-                const row = link(null, problemUrl(prob.id), 'oj-feed-row');
-                const left = node('span');
-                left.append(node('strong', `P${prob.id} · ${titleText(prob.title)}`), node('small', `已复习 ${note.reviewCount || 0} 次 · 掌握度 ${note.mastery || 1}/5`));
-                row.append(left, node('span', relativeDueLabel(note.nextReviewAt), 'oj-badge is-good'), node('span', '提前复习 ↗', 'oj-muted'));
-                return row;
-            }));
-        } else {
-            reviewSummary.textContent = '错题（WA/TLE）与完成后的掌握度自评会自动加入遗忘曲线复习队列。';
-            reviewList.replaceChildren(node('p', '还没有待复习题目，去做一题并在通过后做个 5 秒复盘吧。', 'oj-empty'));
-        }
-    }
-
-    // Heatmap & mistakes
-    const { cells } = account.heatmapData(91);
-    renderHeatmap($('oj-heatmap'), cells);
-    renderMistakes($('oj-mistakes'), account.mistakeBreakdown());
-
-    // Tracks + Weakest track suggestion
+    // Tracks + Weakest track
     let weakest = null;
     const trackCards = tracks.map(([key, label, description, matches]) => {
         const group = problems.filter(matches);
         const done = group.filter(problem => states.get(problem.id) === 'AC').length;
         const ratio = group.length ? done / group.length : 1;
         if (group.length && ratio < 1 && (!weakest || ratio < weakest.ratio)) {
-            weakest = { label, ratio, key };
+            weakest = { label, ratio, key, nextProblem: group.find(p => states.get(p.id) !== 'AC') };
         }
         const card = link(null, key === 'cs61b' ? '/a/oj/cs61b' : window.buildOjUrl('list', { topic: key }), 'oj-card oj-track');
         const heading = node('div', null, 'oj-section-head');
@@ -179,9 +140,50 @@ function showDashboard(problems) {
         return card;
     });
     $('oj-tracks').replaceChildren(...trackCards);
+
+    // Due review queue (compact, no filler paragraphs)
+    const reviewList = $('oj-review-list');
+    if (reviewList) {
+        const upcoming = account.upcomingReviews().filter(note => byId.has(note.problemId));
+        if (due.length) {
+            reviewList.replaceChildren(...due.slice(0, 4).map(note => {
+                const prob = byId.get(note.problemId);
+                const row = link(null, problemUrl(prob.id), 'oj-feed-row');
+                const left = node('span');
+                const tags = (note.mistakeTags || []).map(t => mistakeTagLabels[t] || t).join(' · ');
+                left.append(
+                    node('strong', `P${prob.id} · ${titleText(prob.title)}`),
+                    node('small', tags || (note.note ? note.note.slice(0, 42) : ''))
+                );
+                row.append(left, node('span', relativeDueLabel(note.nextReviewAt), 'oj-badge is-warn'), node('span', '复刷 →', 'oj-muted'));
+                return row;
+            }));
+        } else if (upcoming.length) {
+            reviewList.replaceChildren(...upcoming.slice(0, 3).map(note => {
+                const prob = byId.get(note.problemId);
+                const row = link(null, problemUrl(prob.id), 'oj-feed-row');
+                const left = node('span');
+                left.append(node('strong', `P${prob.id} · ${titleText(prob.title)}`), node('small', `掌握 ${note.mastery || 1}/5`));
+                row.append(left, node('span', relativeDueLabel(note.nextReviewAt), 'oj-badge is-good'), node('span', '↗', 'oj-muted'));
+                return row;
+            }));
+        } else {
+            const emptyWrap = node('div', '', 'oj-empty-action');
+            emptyWrap.append(node('span', '暂无待复习题目', 'oj-muted'));
+            if (weakest?.nextProblem) {
+                emptyWrap.append(link(`去练 ${weakest.label} ↗`, problemUrl(weakest.nextProblem.id, { topic: weakest.key }), 'oj-quiet'));
+            }
+            reviewList.replaceChildren(emptyWrap);
+        }
+    }
+
+    // Heatmap (30 weeks = 210 days) & mistakes
+    const { cells } = account.heatmapData(210);
+    renderHeatmap($('oj-heatmap'), cells);
+    renderMistakes($('oj-mistakes-wrap'), $('oj-mistakes'), account.mistakeBreakdown());
     const weakEl = $('oj-weak-track');
     if (weakEl && weakest) {
-        weakEl.textContent = `建议加强：${weakest.label} (${Math.round(weakest.ratio * 100)}%)`;
+        weakEl.textContent = `薄弱专题：${weakest.label}`;
     }
 
     const recent = $('oj-recent');
@@ -192,7 +194,7 @@ function showDashboard(problems) {
         const titleWrap = node('span');
         titleWrap.append(
             node('strong', titleText(byId.get(entry.problemId).title)),
-            node('small', `P${entry.problemId}${entry.verified ? ' · ✓ 服务端认证' : ''}`)
+            node('small', `P${entry.problemId}${entry.verified ? ' · ✓ 认证' : ''}`)
         );
         row.append(titleWrap, badge(entry.status), node('time', dateLabel(entry.timestamp)));
         recent.append(row);
@@ -209,5 +211,5 @@ account.leaderboard()
     .then(data => renderLeaderboard($('oj-leaderboard'), $('oj-board-meta'), data))
     .catch(() => {
         const el = $('oj-leaderboard');
-        if (el) el.replaceChildren(node('p', '暂未获取到练习榜数据，请稍后刷新。', 'oj-muted'));
+        if (el) el.replaceChildren(node('p', '暂未获取到练习榜数据。', 'oj-muted'));
     });

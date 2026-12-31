@@ -6,7 +6,8 @@
     padding: 18px;
 }
 
-.oj-sync { margin-bottom: 14px; align-content: start; }
+.oj-sync { margin-bottom: 0; align-content: start; }
+.oj-shell > .oj-sync { margin-bottom: 14px; }
 .oj-sync p:empty,
 .oj-solutions > p:empty,
 .oj-solutions-list:empty { display: none; }

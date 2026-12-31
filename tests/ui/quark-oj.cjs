@@ -148,7 +148,7 @@ async function main() {
         assert.equal(await page.locator('#oj-language').inputValue(), '91');
         await page.goto(base + '/a/oj/', { waitUntil: 'domcontentloaded' });
         if (process.env.OJ_SCREENSHOTS) await page.screenshot({ path: 'test-results/oj-home.png', fullPage: true });
-        await page.getByRole('link', { name: /程序设计基础/ }).click();
+        await page.locator('#oj-tracks').getByRole('link', { name: /程序设计基础/ }).click();
         await page.locator('#oj-problems tr').first().waitFor();
         await page.locator('#oj-search').fill('P1001');
         await page.getByRole('button', { name: '收藏 A + B 求和问题', exact: true }).click();
