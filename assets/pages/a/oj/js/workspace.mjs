@@ -20,6 +20,17 @@ export const verdicts = {
     AC: '通过', WA: '答案错误', TLE: '超时', CE: '编译错误', RTE: '运行错误',
     MLE: '内存超限', SYS_ERR: '评测异常', OK: '运行完成',
 };
+
+export const mistakeTagLabels = {
+    boundary: '边界条件',
+    complexity: '时间复杂度',
+    overflow: '溢出 / 精度',
+    state: '状态转移 / 推导',
+    ds: '数据结构选型',
+    parsing: '输入输出格式',
+    logic: '逻辑 / 题意理解',
+};
+
 export const languages = {
     105: ['C++ · GCC 14', 'cpp', '#include <iostream>\nusing namespace std;\n\nint main() {\n    // 从标准输入读取数据\n    return 0;\n}\n'],
     103: ['C · GCC 14', 'c', '#include <stdio.h>\n\nint main(void) {\n    return 0;\n}\n'],
@@ -126,11 +137,12 @@ export function randomProblem(problems, options) {
     if (problems.length) location.assign(problemUrl(problems[Math.floor(Math.random() * problems.length)].id, options));
 }
 
-export function favoriteButton(problem, onToggle) {
+export function favoriteButton(problem, onToggle, accountRef) {
     const button = node('button', '', 'oj-icon-button');
     button.type = 'button';
+    const isSelected = () => accountRef ? accountRef.favoritesSet().has(problem.id) : favorites().has(problem.id);
     function refresh() {
-        const selected = favorites().has(problem.id);
+        const selected = isSelected();
         const title = `${selected ? '取消收藏' : '收藏'} ${titleText(problem.title)}`;
         button.textContent = selected ? '★' : '☆';
         button.setAttribute('aria-pressed', String(selected));
@@ -138,11 +150,13 @@ export function favoriteButton(problem, onToggle) {
         button.title = title;
     }
     button.addEventListener('click', () => {
-        if (toggleFavorite(problem.id)) {
+        const ok = accountRef ? accountRef.toggleFavorite(problem.id) : toggleFavorite(problem.id);
+        if (ok) {
             refresh();
             onToggle?.();
         } else {
-            $('oj-feedback').textContent = '浏览器存储不可用，收藏未保存。';
+            const fb = $('oj-feedback');
+            if (fb) fb.textContent = '浏览器存储不可用，收藏未保存。';
         }
     });
     refresh();
@@ -153,4 +167,12 @@ export function dateLabel(timestamp) {
     return timestamp ? new Date(timestamp).toLocaleString('zh-CN', {
         month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
     }) : '—';
+}
+
+export function relativeDueLabel(nextReviewAt, now = Date.now()) {
+    if (!nextReviewAt) return '未排期';
+    const diffDays = Math.round((nextReviewAt - now) / 86_400_000);
+    if (diffDays < 0) return `已逾期 ${Math.abs(diffDays)} 天`;
+    if (diffDays === 0) return '今日待复习';
+    return `${diffDays} 天后复习`;
 }

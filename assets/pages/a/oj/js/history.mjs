@@ -1,4 +1,4 @@
-import { $, params, loadProblems, titleText, node, link, badge, dateLabel, problemUrl, verdicts, languages } from './workspace.mjs';
+import { $, params, loadProblems, titleText, node, link, badge, dateLabel, problemUrl, verdicts, languages, mistakeTagLabels } from './workspace.mjs';
 import { account } from './active-account.mjs';
 import { mountOjSync } from './account.mjs';
 
@@ -20,10 +20,20 @@ async function start() {
         $('oj-record-title').textContent = `P${entry.problemId} · ${label(entry)}`;
         const body = $('oj-record-content');
         const meta = node('div', null, 'oj-actions');
-        meta.append(badge(entry.status), node('span', languages[entry.languageId]?.[0] || '语言未知'), node('time', dateLabel(entry.timestamp)));
+        meta.append(badge(entry.status));
+        if (entry.verified) meta.append(node('span', '✓ 服务端认证', 'oj-badge is-good'));
+        meta.append(node('span', languages[entry.languageId]?.[0] || '语言未知'), node('time', dateLabel(entry.timestamp)));
         body.replaceChildren(meta);
         if (entry.time != null || entry.memory != null) {
             body.append(node('p', `耗时 ${entry.time ?? '—'} s · 内存 ${entry.memory ?? '—'} KB`, 'oj-muted'));
+        }
+        const note = account.getNote(entry.problemId);
+        if (note && (note.note || note.mistakeTags?.length)) {
+            const noteBox = node('div', null, 'oj-record-note');
+            const tags = (note.mistakeTags || []).map(t => mistakeTagLabels[t] || t).join(' · ');
+            noteBox.append(node('strong', `复盘记录${tags ? ` · ${tags}` : ''}`));
+            if (note.note) noteBox.append(node('p', note.note, 'oj-muted'));
+            body.append(noteBox);
         }
         if (entry.cases?.length) {
             const list = node('ul', null, 'oj-case-list');
@@ -55,7 +65,10 @@ async function start() {
         const rows = filtered.slice((page - 1) * size, page * size).map(entry => {
             const row = node('button', null, 'oj-feed-row');
             const title = node('span');
-            title.append(node('strong', label(entry)), node('small', `P${entry.problemId} · ${languages[entry.languageId]?.[0] || '语言未知'}`));
+            title.append(
+                node('strong', label(entry)),
+                node('small', `P${entry.problemId} · ${languages[entry.languageId]?.[0] || '语言未知'}${entry.verified ? ' · ✓ 服务端认证' : ''}`)
+            );
             row.append(title, badge(entry.status), node('time', dateLabel(entry.timestamp)));
             row.onclick = () => open(entry);
             return row;

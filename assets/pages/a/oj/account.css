@@ -2,14 +2,44 @@
 .oj-solutions {
     display: grid;
     min-width: 0;
-    gap: 10px;
+    gap: 12px;
     padding: 18px;
 }
 
-.oj-sync { margin-bottom: 14px; }
+.oj-sync { margin-bottom: 14px; align-content: start; }
 .oj-sync p:empty,
 .oj-solutions > p:empty,
 .oj-solutions-list:empty { display: none; }
+
+.oj-sync-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.oj-sync-identity {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+.oj-sync-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.oj-sync-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.oj-sync-stats span {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    border: 1px solid var(--line);
+    color: var(--text-soft);
+}
 
 .oj-solutions-list,
 .oj-solution-form {
@@ -50,6 +80,9 @@
     border-radius: var(--radius-sm);
 }
 .oj-solution-detail > summary { cursor: pointer; }
-.oj-solution-detail > summary > .oj-muted { margin-inline-start: 10px; }
+.oj-solution-detail > summary > .oj-muted,
+.oj-verified-chip { margin-inline-start: 10px; }
 .oj-solution-detail[open] > :not(summary) { margin-top: 7px; }
+.oj-solution-foot { justify-content: space-between; }
+.oj-like-btn { min-height: 30px; padding: 3px 10px; font-size: 12px; }
 .oj-solutions pre { max-height: 24rem; }

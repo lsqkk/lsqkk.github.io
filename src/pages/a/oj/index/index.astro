@@ -3,13 +3,18 @@ import OjLayout from "../../../../layouts/OjLayout.astro";
 import OjSidebar from "../../../../components/OjSidebar.astro";
 import { SITE_TITLE } from "@siteConfig";
 ---
-<OjLayout title={`QuarkOJ - ${SITE_TITLE}`} description="免注册的在线编程练习平台，提供专题题单、在线评测和提交记录。">
+<OjLayout
+  title={`QuarkOJ - ${SITE_TITLE}`}
+  description="刻意练习型在线编程平台：服务端认证评测、博客账号云端工作区、错题复盘与遗忘曲线复习引擎。"
+  extraStyles={["/assets/pages/a/oj/account.css"]}
+>
   <OjSidebar active="home" />
   <main class="oj-shell">
     <div class="oj-home-overview">
       <section class="oj-hero">
+        <span class="oj-hero-kicker">刻意练习 · 服务端认证评测 · 博客账号云端同步</span>
         <h1>算法练习台</h1>
-        <p>按专题练习算法，在线自测与评测。</p>
+        <p>不只是刷完即忘的题库——自动追踪错题模式、按遗忘曲线安排复习、云端同步代码草稿与复盘笔记。</p>
         <div class="oj-actions">
           <a class="oj-button is-primary" id="oj-continue" href="/a/oj/train?p=1001">开始练习</a>
           <a class="oj-button" href="/a/oj/problem-list">浏览题库</a>
@@ -19,7 +24,10 @@ import { SITE_TITLE } from "@siteConfig";
         <span id="oj-continue-note" class="oj-muted"></span>
       </section>
       <section class="oj-card oj-progress-card" aria-labelledby="oj-progress-title">
-        <div class="oj-section-head"><h2 id="oj-progress-title">练习进度</h2><a href="/a/oj/submission-record">记录 ↗</a></div>
+        <div class="oj-section-head">
+          <h2 id="oj-progress-title">练习进度</h2>
+          <span id="oj-streak-badge" class="oj-badge">🔥 连续 0 天</span>
+        </div>
         <div class="oj-count"><strong id="oj-solved">—</strong><span id="oj-total">道题通过</span></div>
         <progress id="oj-progress" max="1" value="0" aria-label="题库通过进度"></progress>
         <div class="oj-metrics">
@@ -27,8 +35,49 @@ import { SITE_TITLE } from "@siteConfig";
           <div><strong id="oj-submitted">—</strong><span>提交次数</span></div>
           <a href="/a/oj/problem-list?state=saved"><strong id="oj-saved">—</strong><span>已收藏 ↗</span></a>
         </div>
+        <div class="oj-daily-bar">
+          <div class="oj-section-head">
+            <span class="oj-muted" id="oj-daily-label">今日练习 0 / 2 次</span>
+            <a href="/a/oj/submission-record" class="oj-muted">全部记录 ↗</a>
+          </div>
+          <progress id="oj-daily-progress" max="2" value="0" aria-label="今日练习目标"></progress>
+        </div>
       </section>
     </div>
+
+    <section class="oj-section oj-practice-grid" id="oj-review-section">
+      <div class="oj-card oj-panel">
+        <div class="oj-section-head">
+          <h2>今日复习队列</h2>
+          <a href="/a/oj/problem-list?state=due">全部待复习 ↗</a>
+        </div>
+        <p class="oj-muted" id="oj-review-summary">错题与自评掌握度较低的题目会按遗忘曲线（1/3/7/15天）自动提醒复刷。</p>
+        <div id="oj-review-list" class="oj-feed oj-embedded-feed"></div>
+      </div>
+      <div class="oj-card oj-panel">
+        <div class="oj-section-head">
+          <h2>近 90 天热力图 &amp; 错因诊断</h2>
+          <span class="oj-muted" id="oj-weak-track"></span>
+        </div>
+        <div id="oj-heatmap" class="oj-heatmap" aria-label="近90天练习热力图"></div>
+        <div class="oj-mistake-box">
+          <h3>高频错因分布</h3>
+          <div id="oj-mistakes" class="oj-mistake-bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="oj-section oj-community-grid">
+      <div id="oj-home-sync" class="oj-card oj-sync" aria-label="博客账号云同步"></div>
+      <div class="oj-card oj-panel">
+        <div class="oj-section-head">
+          <h2>站内练习榜</h2>
+          <span class="oj-muted" id="oj-board-meta">实时同步博客账号</span>
+        </div>
+        <div id="oj-leaderboard" class="oj-leaderboard"><p class="oj-muted">正在加载站内练习榜…</p></div>
+      </div>
+    </section>
+
     <section class="oj-section">
       <div class="oj-section-head"><h2>专题题单</h2><a href="/a/oj/problem-list">全部题目 ↗</a></div>
       <div class="oj-track-grid" id="oj-tracks"><p class="oj-muted">正在加载题单…</p></div>

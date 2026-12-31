@@ -18,6 +18,10 @@ const items = [
     <nav aria-label="QuarkOJ 导航">
       {items.map(([key, href, label]) => <a href={href} aria-current={active === key ? "page" : undefined}>{label}</a>)}
     </nav>
-    <a class="oj-site-link" href="/a">实验室 ↗</a>
+    <div class="oj-header-right">
+      <div id="oj-header-account" class="oj-header-account"></div>
+      <a class="oj-site-link" href="/a">实验室 ↗</a>
+    </div>
   </div>
 </header>
+<script is:inline type="module" src="/assets/pages/a/oj/js/header-account.mjs"></script>

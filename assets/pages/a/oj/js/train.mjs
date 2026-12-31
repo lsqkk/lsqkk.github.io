@@ -1,6 +1,8 @@
-import { $, params, tracks, loadProblems, loadProblem, titleText, node, link, badge, favoriteButton,
-    problemUrl, languages, progress, draftKey, read, write, verdicts } from './workspace.mjs';
-import { evaluate, normalizeSample } from './judge.mjs';
+import {
+    $, params, tracks, loadProblems, loadProblem, titleText, node, link, badge, favoriteButton,
+    problemUrl, languages, progress, draftKey, read, write, verdicts, mistakeTagLabels, relativeDueLabel,
+} from './workspace.mjs';
+import { diffOutputs, evaluate, normalizeSample } from './judge.mjs';
 import { account } from './active-account.mjs';
 import { mountOjSolutions } from './account.mjs';
 import { mountBot } from '../../../../js/quarkbot.mjs';
@@ -11,9 +13,11 @@ const language = $('oj-language');
 const stdin = $('oj-stdin');
 const runStatus = $('oj-run-status');
 const resultBox = $('oj-run-results');
+const telemetryBox = $('oj-telemetry');
 let activeRun;
 let richEditor;
 let programmaticChange = false;
+let lastFailureContext = '';
 
 function source() { return richEditor?.getValue() ?? editor.value; }
 
@@ -72,13 +76,138 @@ function showResult(label, result, test) {
     summary.append(node('strong', label), badge(result.status), node('span',
         [result.time != null ? `${result.time} s` : '', result.memory != null ? `${result.memory} KB` : ''].filter(Boolean).join(' · '), 'oj-muted'));
     item.append(summary);
-    if (test.expected !== undefined && result.status === 'WA') {
-        item.append(node('h3', '预期输出'), node('pre', test.expected || '（空）'));
+    const expected = result.expected !== undefined ? result.expected : test?.expected;
+    if (expected !== undefined && result.status === 'WA') {
+        const diff = diffOutputs(expected, result.stdout || '');
+        if (diff) {
+            const diffBox = node('div', null, 'oj-diff-box');
+            diffBox.append(
+                node('p', `第 ${diff.line} 行第 ${diff.column} 列首次不一致（预期 ${diff.expectedCount} 行，实际 ${diff.actualCount} 行）`, 'oj-diff-head'),
+                node('pre', `- 预期: ${diff.expectedLine}\n+ 实际: ${diff.actualLine}`, 'oj-diff-pre')
+            );
+            item.append(diffBox);
+        }
+        item.append(node('h3', '预期输出'), node('pre', expected || '（空）'));
     }
-    if (result.status !== 'CE') item.append(node('h3', '实际输出'), node('pre', result.stdout || '（空）'));
+    if (result.status !== 'CE' && result.stdout !== undefined) {
+        item.append(node('h3', '实际输出'), node('pre', result.stdout || '（空）'));
+    }
     if (result.diagnostic) item.append(node('h3', '诊断信息'), node('pre', result.diagnostic));
-    item.open = label === '自测' || resultBox.children.length === 0 && result.status !== 'AC';
+    item.open = label === '自测' || (resultBox.children.length === 0 && result.status !== 'AC');
     resultBox.append(item);
+}
+
+function showTelemetry({ verified, percentiles, outcome, time, memory }) {
+    if (!telemetryBox) return;
+    if (!verified && !percentiles) {
+        telemetryBox.hidden = true;
+        telemetryBox.replaceChildren();
+        return;
+    }
+    telemetryBox.replaceChildren();
+    if (verified) {
+        telemetryBox.append(node('span', '✓ 服务端认证评测', 'oj-badge is-good'));
+    }
+    if (percentiles?.acRate != null) {
+        telemetryBox.append(node('span', `全站通过率 ${percentiles.acRate}% (${percentiles.ac}/${percentiles.total})`, 'oj-muted'));
+    }
+    if (outcome === 'AC' && percentiles?.timeBeat != null) {
+        telemetryBox.append(node('span', `耗时击败 ${percentiles.timeBeat}% (${time ?? '—'}s)`, 'oj-badge is-good'));
+    }
+    if (outcome === 'AC' && percentiles?.memoryBeat != null) {
+        telemetryBox.append(node('span', `内存击败 ${percentiles.memoryBeat}% (${memory ?? '—'}KB)`, 'oj-badge'));
+    }
+    if (outcome !== 'AC' && outcome !== 'OK' && outcome !== 'SYS_ERR') {
+        const askBtn = node('button', '带错题诊断问 QuarkBot ↗', 'oj-quiet');
+        askBtn.type = 'button';
+        askBtn.onclick = () => $('oj-quarkbot')?.click();
+        telemetryBox.append(askBtn);
+    }
+    telemetryBox.hidden = false;
+}
+
+function mountReviewPanel(problemId) {
+    const card = $('oj-review-card');
+    const badgeEl = $('oj-review-badge');
+    const tagsHost = $('oj-mistake-tags');
+    const noteInput = $('oj-note-input');
+    const saveBtn = $('oj-save-note');
+    const statusEl = $('oj-note-status');
+    const ratingsHost = $('oj-review-ratings');
+    if (!card || !tagsHost) return { highlightAfterRun() {} };
+
+    let selectedTags = new Set();
+    let dirtyNote = false;
+
+    function renderTags() {
+        tagsHost.replaceChildren(...Object.entries(mistakeTagLabels).map(([key, label]) => {
+            const chip = node('button', label, `oj-tag-chip${selectedTags.has(key) ? ' is-active' : ''}`);
+            chip.type = 'button';
+            chip.setAttribute('aria-pressed', String(selectedTags.has(key)));
+            chip.onclick = () => {
+                if (selectedTags.has(key)) selectedTags.delete(key);
+                else selectedTags.add(key);
+                renderTags();
+            };
+            return chip;
+        }));
+    }
+
+    function syncFromAccount() {
+        const existing = account.getNote(problemId);
+        selectedTags = new Set(existing?.mistakeTags || []);
+        if (!dirtyNote) noteInput.value = existing?.note || '';
+        const dueLabel = relativeDueLabel(existing?.nextReviewAt || 0);
+        badgeEl.textContent = existing?.reviewCount ? `${dueLabel} · 掌握 ${existing.mastery}/5` : dueLabel;
+        const isDue = existing?.nextReviewAt > 0 && existing.nextReviewAt <= Date.now();
+        badgeEl.className = `oj-badge ${isDue ? 'is-warn' : existing?.nextReviewAt ? 'is-good' : ''}`;
+        renderTags();
+    }
+
+    noteInput.addEventListener('input', () => { dirtyNote = true; statusEl.textContent = ''; });
+
+    saveBtn.onclick = () => {
+        const ok = account.saveNote(problemId, {
+            mistakeTags: [...selectedTags],
+            note: noteInput.value,
+        });
+        dirtyNote = false;
+        statusEl.textContent = ok
+            ? (account.accountId ? '复盘笔记已同步至博客账号云端。' : '复盘笔记已保存在本地浏览器。')
+            : '保存失败，请检查存储空间。';
+        syncFromAccount();
+    };
+
+    ratingsHost.querySelectorAll('button[data-rating]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const rating = btn.dataset.rating;
+            account.recordReview(problemId, rating, {
+                mistakeTags: [...selectedTags],
+                note: noteInput.value,
+            });
+            dirtyNote = false;
+            const note = account.getNote(problemId);
+            statusEl.textContent = `已安排 ${note?.intervalDays || 1} 天后复习${account.accountId ? '（云端同步）' : ''}。`;
+            syncFromAccount();
+        });
+    });
+
+    account.addEventListener('change', syncFromAccount);
+    syncFromAccount();
+
+    return {
+        highlightAfterRun(outcome) {
+            if (outcome === 'AC') {
+                card.open = true;
+                statusEl.textContent = '通过了！花 5 秒自评掌握度，加入遗忘曲线复习计划。';
+            } else if (['WA', 'TLE', 'MLE', 'RTE'].includes(outcome)) {
+                if (account.autoQueueMistake(problemId, outcome)) {
+                    statusEl.textContent = '已自动加入 1 天后错题复习队列，可补充错因标签。';
+                    syncFromAccount();
+                }
+            }
+        },
+    };
 }
 
 async function start() {
@@ -108,12 +237,20 @@ async function start() {
 
     document.title = `P${id} ${titleText(data.title)} · QuarkOJ`;
     $('oj-problem-title').textContent = titleText(data.title);
-    $('oj-favorite').append(favoriteButton(problem));
+    $('oj-favorite').append(favoriteButton(problem, undefined, account));
     const meta = $('oj-meta');
     let status = badge(progress(savedEntries).get(id));
+    const acRateChip = node('span', '', 'oj-muted');
     meta.append(node('span', `P${id}`), node('span', problem.difficulty === '未知' ? '未评级' : problem.difficulty),
-        node('span', data.time_limit), node('span', data.memory_limit), status);
+        node('span', data.time_limit), node('span', data.memory_limit), status, acRateChip);
     if (problem.origin) meta.append(node('span', problem.origin));
+
+    account.problemMeta(id).then(info => {
+        if (info?.total > 0) {
+            acRateChip.textContent = `全站通过率 ${info.acRate}% (${info.ac}/${info.total})`;
+        }
+    }).catch(() => {});
+
     markdown('oj-description', data.description);
     markdown('oj-input-format', data.input_format);
     markdown('oj-output-format', data.output_format);
@@ -136,19 +273,33 @@ async function start() {
         language.add(new Option(languages[lang][0], lang));
     }
     language.value = languages[resumeLanguage] ? String(resumeLanguage) : '105';
-    const restore = () => setSource(read(draftStorageKey(), languages[language.value][2]));
+    const restore = () => {
+        const cloudDraft = account.getDraft(id, language.value);
+        const localDraft = read(draftStorageKey(), null);
+        const chosen = localDraft ?? cloudDraft?.code ?? languages[language.value][2];
+        setSource(chosen);
+    };
     let importedCode = Boolean(imported);
     if (imported) setSource(imported.code);
-    else setSource(read(draftStorageKey(), String(recent?.languageId) === language.value && typeof recent.code === 'string'
-        ? recent.code : languages[language.value][2]));
+    else {
+        const cloudDraft = account.getDraft(id, language.value);
+        const localDraft = read(draftStorageKey(), null);
+        const fallback = String(recent?.languageId) === language.value && typeof recent.code === 'string'
+            ? recent.code : languages[language.value][2];
+        setSource(localDraft ?? cloudDraft?.code ?? fallback);
+    }
 
     const draftStatus = $('oj-draft-status');
     draftStatus.textContent = imported ? '已载入记录，编辑后保存' : '';
     function persistDraft() {
         if (programmaticChange) return;
         importedCode = false;
-        const saved = write(draftStorageKey(), source());
-        draftStatus.textContent = saved ? '草稿已保存' : '草稿未能保存';
+        const code = source();
+        const savedLocal = write(draftStorageKey(), code);
+        if (account.accountId) account.saveDraft(id, language.value, code);
+        draftStatus.textContent = savedLocal
+            ? (account.accountId ? '云端草稿已保存' : '草稿已保存')
+            : '草稿未能保存';
     }
 
     function refreshProgress() {
@@ -169,6 +320,7 @@ async function start() {
         refreshProgress();
     });
     mountOjSolutions($('oj-solutions'), { account, problemId: id, languages });
+    const reviewPanel = mountReviewPanel(id);
 
     const aliases = { cpp: ['c++', 'cxx'], python: ['py', 'python3'], javascript: ['js', 'node', 'nodejs'], rust: ['rs'], go: ['golang'] };
     const trigger = $('oj-quarkbot');
@@ -181,6 +333,7 @@ async function start() {
             id, title: titleText(data.title), description: (data.description || '').slice(0, 2400),
             input: (data.input_format || '').slice(0, 1000), output: (data.output_format || '').slice(0, 1000),
             sampleInput: sampleInput.slice(0, 450), sampleOutput: sampleOutput.slice(0, 450),
+            lastFailure: lastFailureContext.slice(0, 600) || undefined,
         }),
         async insertCode(code, name) {
             const selected = languages[language.value][1];
@@ -242,9 +395,61 @@ async function start() {
         activeRun = controller;
         setBusy(true);
         resultBox.replaceChildren();
-        runStatus.textContent = '正在连接评测服务…';
-        const cases = [];
+        showTelemetry({});
+        lastFailureContext = '';
+        runStatus.textContent = submit ? '正在提交至服务端并行评测…' : '正在连接评测服务…';
+
         try {
+            // Try authoritative server-side judge first
+            let serverResult = null;
+            try {
+                const res = await account.judge({
+                    problemId: id,
+                    languageId,
+                    code,
+                    mode: submit ? 'submit' : 'custom',
+                    stdin: submit ? undefined : stdin.value,
+                    expected: submit ? undefined : (stdin.value === sampleInput ? sampleOutput : undefined),
+                    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(70000)]),
+                });
+                if (res && Array.isArray(res.cases) && typeof res.status === 'string') {
+                    serverResult = res;
+                }
+            } catch (err) {
+                if (controller.signal.aborted || err.status === 400 || err.status === 429) throw err;
+                // Graceful fallback to direct Judge0 if backend is unavailable or mocked
+            }
+
+            if (serverResult) {
+                serverResult.cases.forEach((c, idx) => {
+                    const label = submit ? `用例 ${idx + 1}` : '自测';
+                    showResult(label, c, { expected: c.expected });
+                });
+                const outcome = serverResult.status;
+                const message = submit
+                    ? `${verdicts[outcome]} · ${serverResult.passed} / ${serverResult.totalCases} 个用例通过`
+                    : verdicts[outcome];
+                runStatus.textContent = message;
+                showTelemetry({
+                    verified: serverResult.verified,
+                    percentiles: serverResult.percentiles,
+                    outcome,
+                    time: serverResult.time,
+                    memory: serverResult.memory,
+                });
+                if (outcome !== 'AC' && outcome !== 'OK') {
+                    const firstFail = serverResult.cases.find(c => c.status !== 'AC' && c.status !== 'OK');
+                    lastFailureContext = `最近结果: ${verdicts[outcome]} (${outcome})` + (firstFail?.diagnostic ? `\n诊断: ${firstFail.diagnostic.slice(0, 300)}` : '');
+                }
+                if (submit && outcome !== 'SYS_ERR') {
+                    refreshProgress();
+                    reviewPanel.highlightAfterRun(outcome);
+                }
+                return;
+            }
+
+            // Fallback: direct Judge0 execution
+            const cases = [];
             if (!tests.length) throw new Error('这道题暂缺评测用例。');
             for (const [i, test] of tests.entries()) {
                 const label = submit ? `用例 ${i + 1}` : '自测';
@@ -276,7 +481,10 @@ async function start() {
                 if (!saved) runStatus.textContent = submittingAccount !== account.accountId
                     ? `${message}。账号已切换，本次提交未保存。`
                     : `${message}。无法写入本机存储，请检查提交记录的同步状态。`;
-                else refreshProgress();
+                else {
+                    refreshProgress();
+                    reviewPanel.highlightAfterRun(outcome);
+                }
             }
         } catch (error) {
             runStatus.textContent = controller.signal.aborted ? '已停止等待，远端已提交的任务可能仍会运行。' :

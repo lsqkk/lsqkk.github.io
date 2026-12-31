@@ -194,8 +194,11 @@ async function main() {
         assert.match(chatRequests[0].messages[0].content, /A \+ B/);
         assert.doesNotMatch(JSON.stringify(chatRequests[0]), /print\(30\)/);
         assert.equal(await page.locator('#oj-code').inputValue(), 'print(30) # 测试');
-        page.once('dialog', dialog => dialog.dismiss());
         await bot.getByRole('button', { name: '填入练习编辑器' }).click();
+        const sysDialog = page.locator('#quark-system-dialog');
+        await sysDialog.waitFor({ state: 'visible' });
+        await sysDialog.getByRole('button', { name: '取消' }).click();
+        await sysDialog.waitFor({ state: 'hidden' });
         assert.equal(await page.locator('#oj-code').inputValue(), 'print(30) # 测试');
         await bot.getByText(/本次发送编辑器代码/).click();
         await bot.getByRole('button', { name: '帮我检查代码可能出错的地方' }).click();
@@ -203,10 +206,22 @@ async function main() {
         await bot.getByRole('button', { name: '填入练习编辑器' }).nth(1).waitFor();
         assert.match(chatRequests[1].messages.at(-1).content, /print\(30\)/);
         assert.equal(await bot.getByRole('checkbox', { name: /本次发送编辑器代码/ }).isChecked(), false);
-        page.once('dialog', dialog => dialog.accept());
         await bot.getByRole('button', { name: '填入练习编辑器' }).last().click();
+        await sysDialog.waitFor({ state: 'visible' });
+        await sysDialog.getByRole('button', { name: '替换' }).click();
+        await sysDialog.waitFor({ state: 'hidden' });
+        await page.waitForFunction(() => document.getElementById('oj-code')?.value.includes('print(42)'));
         assert.match(await page.locator('#oj-code').inputValue(), /print\(42\)/);
         assert.equal(submissions, 7);
+        // Verify deliberate-practice post-mortem review card works
+        const reviewCard = page.locator('#oj-review-card');
+        if (!await reviewCard.evaluate(el => el.open)) await reviewCard.locator('summary').click();
+        await reviewCard.getByRole('button', { name: '边界条件' }).click();
+        await reviewCard.locator('#oj-note-input').fill('注意负数边界');
+        await reviewCard.getByRole('button', { name: '保存复盘' }).click();
+        await reviewCard.getByText(/复盘笔记已保存/).waitFor();
+        await reviewCard.getByRole('button', { name: /磕绊通过/ }).click();
+        await reviewCard.locator('#oj-review-badge').getByText(/3 天后复习/).waitFor();
         await page.setViewportSize({ width: 375, height: 850 });
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         if (process.env.OJ_SCREENSHOTS) await page.screenshot({ path: 'test-results/oj-mobile.png', fullPage: true });

@@ -1,9 +1,10 @@
-import { $, tracks, loadProblems, progress, favorites, titleText, node, link, badge, problemUrl, randomProblem, favoriteButton, matchesSearch } from './workspace.mjs';
+import { $, tracks, loadProblems, progress, titleText, node, link, badge, problemUrl, randomProblem, favoriteButton, matchesSearch } from './workspace.mjs';
 import { account } from './active-account.mjs';
 
 const filters = { search: $('oj-search'), topic: $('oj-topic'), difficulty: $('oj-difficulty'), state: $('oj-state'), size: $('oj-size') };
 let page = 1;
 let matching = [];
+let globalStats = {};
 const fields = Object.entries(filters);
 
 function readUrl() {
@@ -35,7 +36,8 @@ async function start() {
 
     function render() {
         const states = progress(account.entries());
-        const saved = favorites();
+        const saved = account.favoritesSet();
+        const dueIds = new Set(account.dueReviews().map(note => note.problemId));
         const search = filters.search.value.trim().toLowerCase();
         const topic = tracks.find(([key]) => key === filters.topic.value);
         const state = filters.state.value;
@@ -45,6 +47,7 @@ async function start() {
                 (!topic || topic[3](problem)) &&
                 (!filters.difficulty.value || problem.difficulty === filters.difficulty.value) &&
                 (state !== 'saved' || saved.has(problem.id)) &&
+                (state !== 'due' || dueIds.has(problem.id)) &&
                 (state !== 'solved' || status === 'AC') &&
                 (state !== 'unsolved' || status !== 'AC') &&
                 (state !== 'untouched' || !status);
@@ -62,17 +65,22 @@ async function start() {
             const row = node('tr');
             const title = link(null, problemUrl(problem.id, { topic: topic?.[0] }), 'oj-problem-link');
             title.append(node('small', `P${problem.id}`), node('strong', titleText(problem.title)));
+            if (dueIds.has(problem.id)) title.append(node('span', '待复习', 'oj-badge is-warn'));
             const difficulty = problem.difficulty === '未知' ? '未评级' : problem.difficulty;
             const level = node('span', difficulty, 'oj-badge oj-level');
             level.dataset.level = difficulty;
-            for (const item of [title, level, badge(states.get(problem.id)), favoriteButton(problem, state === 'saved' ? render : undefined)]) {
+            const stat = globalStats[String(problem.id)];
+            const rateText = stat && stat.total > 0 ? `${Math.round((stat.ac / stat.total) * 100)}%` : '—';
+            const rate = node('span', rateText, 'oj-muted');
+            if (stat && stat.total > 0) rate.title = `全站 ${stat.ac} / ${stat.total} 次通过`;
+            for (const item of [title, level, rate, badge(states.get(problem.id)), favoriteButton(problem, state === 'saved' ? render : undefined, account)]) {
                 row.appendChild(node('td')).append(item);
             }
             return row;
         });
         if (!rows.length) {
             const empty = node('td', '没有匹配的题目。', 'oj-empty');
-            empty.colSpan = 4;
+            empty.colSpan = 5;
             rows.push(node('tr'));
             rows[0].append(empty);
         }
@@ -95,6 +103,13 @@ async function start() {
     window.addEventListener('popstate', () => { readUrl(); render(); });
     account.addEventListener('change', render);
     render();
+
+    account.catalogStats().then(res => {
+        if (res?.stats) {
+            globalStats = res.stats;
+            render();
+        }
+    }).catch(() => {});
 }
 
 start().catch(() => { $('oj-feedback').textContent = '题库加载失败，请刷新重试。'; });

@@ -17,8 +17,31 @@ export function normalizeSample(value) {
     return value.replace(/\\r\\n|\\[rn]/g, '\n').replace(/\r\n?/g, '\n');
 }
 
-function normalizeOutput(value) {
-    return value.replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').replace(/\n+$/, '');
+export function normalizeOutput(value) {
+    return String(value ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').replace(/\n+$/, '');
+}
+
+export function diffOutputs(expected, actual) {
+    const expLines = normalizeOutput(expected).split('\n');
+    const actLines = normalizeOutput(actual).split('\n');
+    const maxLen = Math.max(expLines.length, actLines.length);
+    for (let i = 0; i < maxLen; i++) {
+        const exp = expLines[i] ?? '';
+        const act = actLines[i] ?? '';
+        if (exp !== act) {
+            let col = 0;
+            while (col < exp.length && col < act.length && exp[col] === act[col]) col++;
+            return {
+                line: i + 1,
+                column: col + 1,
+                expectedLine: i < expLines.length ? exp : '（缺少此行）',
+                actualLine: i < actLines.length ? act : '（缺少此行）',
+                expectedCount: expLines.length,
+                actualCount: actLines.length,
+            };
+        }
+    }
+    return null;
 }
 
 async function request(url, options) {
