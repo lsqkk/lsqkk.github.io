@@ -188,3 +188,29 @@ export async function hydrateCards(chat) {
   }
   return copy;
 }
+
+function stamp(f) {
+  return f && JSON.stringify([f.version,f.filename,f.updatedAt,f.sha256_short]);
+}
+export function rememberWrites(state,before) {
+  const writes=[];
+  for(const [id,file] of Object.entries(state.files)){
+    if(stamp(file)!==stamp(before[id]))writes.push({id,name:file.filename,expected:stamp(file),prior:before[id]});
+  }
+  if(writes.length)state.lastWrites=writes;
+}
+export async function undoWrites(work) {
+  const {state}=work;
+  const writes=state.lastWrites;
+  if(!writes?.length||writes.some(w=>stamp(state.files[w.id])!==w.expected))
+    throw Error('文件已发生变化，未撤销。请查看各文件版本。');
+  const original=state.files;
+  state.files={...original};
+  for(const {id,prior} of writes){
+    if(prior)state.files[id]=prior;
+    else delete state.files[id];
+  }
+  delete state.lastWrites;
+  work.touch();
+  try{await work.commit()}catch(e){state.files=original;state.lastWrites=writes;throw e}
+}

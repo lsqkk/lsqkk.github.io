@@ -1,3 +1,4 @@
+import './qai-skills.mjs';
 import fs from "node:fs/promises";
 import path from "node:path";
 import { injectApiBase } from "../src/config/api-base.mjs";

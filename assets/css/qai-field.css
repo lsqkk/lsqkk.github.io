@@ -36,3 +36,7 @@
  body.qai-empty #input-area{overflow-y:auto;justify-content:safe center;padding-bottom:4vh}
 }
 @media(max-width:430px){#chat-header #theme-toggle{display:none}}
+.reading-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--qai-border,#ddd)}
+.reading-item input{font:inherit;max-width:9rem;color:inherit;background:transparent;padding:7px;border:1px solid var(--qai-border,#ccc);border-radius:6px}
+.reading-item div{grid-row:2;grid-column:1/-1}
+.reading-item canvas{max-width:100%}

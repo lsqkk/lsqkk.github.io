@@ -6,16 +6,9 @@
  * 3. 支持标准 YAML Frontmatter (--- name / description / trigger / icon ---) 的 SKILL.md 解析、导出与从 URL / GitHub 仓库导入
  */
 
+import manuals from './qai-manuals.mjs';
 export const BUILTIN_AGENT_SKILLS = Object.freeze([
-  {
-    id:'field-work',
-    name:'真人反馈、手机实验与本机示范',
-    summary:'需要实际受众意见、环境对照测量或敏感文本本机二分类时使用，Work 专属',
-    content:`先确认目标。缺少观测时，不要编造实验数据。
-1. field_experiment 接受 question、两个 options 和 mode。blind 给出不暴露作者、长度可比的两版文本，避免诱导。sound 或 motion 给出安全的两个场景，同机、同姿势、固定距离，重复采样。避免让人接近运动机械或危险声源。
-2. 用户审核后才会创建临时二维码。取消则停止。结果落盘 JSON，先报样本数，再报盲选票数与首位偏差，或逐设备配对差。小样本不推断总体，手机麦克风值不是校准分贝。
-3. 隐私文本二分类先用 teach_local(labels)，让用户在本机示范。模型只会收到汇总，区分手工标签、词形推断和待判断。不索要原文。`,
-  },
+  ...manuals,
   {
     id: 'doc-workflow',
     name: '文档生成、增量编辑与打包交付',
@@ -133,7 +126,9 @@ export const BUILTIN_AGENT_SKILLS = Object.freeze([
  */
 // Data only. Custom manuals can include a fenced qai-eval JSON block.
 const playbooks={
-  'field-work':['盲测','现场实验','只需理论分析','field_experiment','说明样本量与局限'],
+  'parallel-work':['比较三个平台的免费额度和官方限制','甲、乙和丙哪个合适？给个对照表','帮我把这段话改得简短些','assign','检查冲突与缺项'],
+  'browse-pages':['这个网站现在长啥样','我想看看首页布局','解释一下什么是域名','browser','依据页面实测判断'],
+  'field-work':['想用手机测三处噪声','帮我记录温度计读数','声压级的定义是什么','collect_readings','说明样本量与局限'],
   'doc-workflow':['生成报告','修改文件','只需口头解释','list_files → generate_document → validate_artifact','校验通过并核对关键数字'],
   'data-sandbox':['统计','绘图','只需解释术语','list_files → run_code','先用 artifacts:none 探索，核对输出再 explicit 导出'],
   'web-research':['调研','核验','只需润色','fetch_url → cite_evidence → validate_artifact','有原文再绑定，检查未覆盖数字'],
@@ -168,7 +163,7 @@ export function checkSkill(skill,userSkills=[]) {
   return {score:Math.max(0,100-20*issues.length),passed:!issues.length,fix_hint:issues,tests};
 }
 
-export function matchRelevantSkills(userPrompt = '', { userSkills = [], attachments = [], mode = 'work' } = {}) {
+export function matchRelevantSkills(userPrompt = '', { userSkills = [], attachments = [], mode = 'work',canDelegate=true } = {}) {
   const text = String(userPrompt || '').toLowerCase();
   const matched = [];
   const pushIf = (id) => {
@@ -179,6 +174,10 @@ export function matchRelevantSkills(userPrompt = '', { userSkills = [], attachme
   const hasImage = attachments.some((a) => String(a?.type || '').startsWith('image/'));
   const hasDoc = attachments.some((a) => /\.(pdf|docx?|xlsx?|pptx?|csv|json|zip)$/i.test(a?.name || ''));
 
+  const multipleSources=/(?:分别|各自|各家|每家|每个|两[家个款所座]|三[家个款所座]|[、,，].{1,60}(?:[、,，]|与|和))/i.test(text)
+    && /官方|官网|升级指南|定价|兼容矩阵|开放时间|预约规则|政策|发行说明|最新费率|支持周期/.test(text);
+  if(mode==='work'&&canDelegate&&(multipleSources||attachments.length>1||/并行|分工|协作|子代理|交叉核对|独立验算|多方对比|分别.{1,20}(查|对照|分析)|比较.{1,30}(与|和|、|三|两|几)|多家|多份|多源|[、，和与].{0,80}(对照表|哪个合适|各自.{0,8}限制|哪家更|官网.{0,5}对比)/.test(text)))pushIf('parallel-work');
+  if(mode==='work'&&/官网|网站|网页|页面|首页|官方|升级指南|链接|最新|查找|查一下|查一查|浏览|试用|点击|html|https?:|报名入口|价格表|筛选|下拉|切换到|排序|站内搜索|截图/i.test(text))pushIf('browse-pages');
   if (hasImage && /(还原|原型|界面|截图|表格|转成|提取|ocr|ui|html)/i.test(text)) pushIf('ui-from-image');
   if (hasDoc || /(生成.{0,6}(报告|文档|报价|csv|excel|word|pdf|ppt|zip)|打包|修改文件|patch|表格编辑)/i.test(text)) pushIf('doc-workflow');
   if (mode === 'work' && /(python|pandas|matplotlib|回归|统计|数据分析|绘图|画图|复算|沙箱|run_code|脚本)/i.test(text)) pushIf('data-sandbox');
@@ -186,7 +185,7 @@ export function matchRelevantSkills(userPrompt = '', { userSkills = [], attachme
   if (mode === 'work' && /(https?:\/\/|抓取|网页|调研|竞品|查一下最新|核验|引用)/i.test(text)) pushIf('web-research');
   if (/(奇夸克|本站|博客文章|更新日志|拾页|阅读台|站内)/i.test(text)) pushIf('site-workbench');
   if (mode === 'work' && /(分批|多步骤|长任务|检查点|dag|批处理)/i.test(text)) pushIf('batch-jobs');
-  if (mode === 'work' && /(盲测|盲选|扫码|现场实验|本机分类|隐私文本)/i.test(text)) pushIf('field-work');
+  if (mode === 'work' && /(盲测|盲选|扫码|现场实验|本机分类|隐私文本|手机.{0,12}(测|计时|记录)|采集|仪表读数|记录.{0,10}(温度|读数|耗时)|实测.{0,12}(噪声|振动))/i.test(text)) pushIf('field-work');
 
   for (const s of getAllAvailableSkills(userSkills).filter(x=>x.source==='user')) {
     const kw=String(s.id||'').toLowerCase();
@@ -389,7 +388,7 @@ export function getAllAvailableSkills(userSkills = []) {
     name: s.name,
     summary: s.summary,
     source: 'builtin',
-    content: s.content+'\n工作流与验收 '+JSON.stringify(contract({...s,source:'builtin'})),
+    content: s.content,
   }));
   const custom = (Array.isArray(userSkills) ? userSkills : [])
     .filter((s) => s && s.name && s.prompt)
@@ -408,8 +407,8 @@ export function getAllAvailableSkills(userSkills = []) {
 /**
  * 构建现代 Agent 风格的技能目录索引（自动按 description 触发 load_skill，不直接全量注入正文）
  */
-export function buildSkillsIndexPrompt(userSkills = []) {
-  const all = getAllAvailableSkills(userSkills);
+export function buildSkillsIndexPrompt(userSkills = [],{canDelegate=true}={}) {
+  const all = getAllAvailableSkills(userSkills).filter(s=>canDelegate||s.id!=='parallel-work');
   return all.map((s) => `- \`${s.id}\` (${s.name}${s.source === 'user' ? ' · 自定义' : ''}): ${s.summary}`).join('\n');
 }
 

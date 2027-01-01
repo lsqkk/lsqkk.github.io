@@ -1,5 +1,5 @@
 import {checkpoint,restore,review,manifest} from './qai-review.mjs';
-import {auditQuote,searchFiles} from './qai-workspace.mjs';
+import {auditQuote,searchFiles,undoWrites} from './qai-workspace.mjs';
 import {executeInBrowserSandbox} from './qai-sandbox.mjs';
 import {sandboxSummary} from './qai-tools.mjs';
 
@@ -142,6 +142,11 @@ export function renderWork(root,work,opts) {
     });
   }
   function files() {
+    if(!opts.busy&&state.lastWrites?.length)action(panel,'撤销上次写入 · '+state.lastWrites.length+' 份文件',async()=>{
+      if(!confirm('仅撤销下列工作区文件的写入，已下载的副本不受影响。\n'+state.lastWrites.map(w=>(w.prior?'恢复 ':'移除 ')+w.name).join('\n')))return;
+      await undoWrites(work);
+      refresh();
+    });
     clipForm();
     const list=vfs.list();
     if (list.length) {
@@ -185,6 +190,9 @@ export function renderWork(root,work,opts) {
           vfs.remove(f.id); await work.commit(); refresh();
         });
         delBtn.classList.add('work-btn-danger');
+      }
+      if(f.dataUrl&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(f.dataUrl)){
+        const image=node(body,'img');image.src=f.dataUrl;image.alt=f.filename;image.style.width='100%';
       }
       if (f.content) node(body,'pre',f.content.slice(0,4000),'work-code-preview');
       for (const old of [...f.versions].reverse()) {

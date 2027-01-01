@@ -17,7 +17,7 @@ export const capabilities = Object.freeze({
   network:'offline', cwd:'/work', text_file_limit:MAX_TEXT_ARTIFACT_BYTES,
   binary_bytes:MAX_BINARY_ARTIFACT_BYTES, python_file_bytes:MAX_BINARY_ARTIFACT_BYTES,
   mount_bytes:16*1024*1024, artifacts:['auto','none','explicit'],
-  fs_api:['list','stat','exists','readFile','readFileSync','readBytes','writeFile','writeFileSync','appendFileSync','readdirSync','rm','unlink'],
+  fs_api:['list','stat','statSync','exists','existsSync','readFile','readFileSync','readBytes','writeFile','writeFileSync','appendFileSync','readdirSync','rm','unlink'],
   python:'Pyodide 0.26.4，按 import 或 packages 加载', dom:'html_parse',
 });
 const PYODIDE_CDN = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
@@ -281,6 +281,8 @@ function buildJsWorkerSource() {
         writeFile: (name, content, opts) => writeVfsEntry(name, content, typeof opts === 'string' ? opts : opts?.mime),
       };
 
+      fs.existsSync=fs.exists;
+      fs.statSync=fs.stat;
       fs.readFileSync = fs.readFile;
       fs.writeFileSync = fs.writeFile;
       const explicit = new Set();
@@ -299,6 +301,12 @@ function buildJsWorkerSource() {
         return writeVfsEntry(name,(vfs[name]?.text || '')+String(text));
       };
       const outputFile = (name,data,mime='') => {
+        if(data===undefined){
+          const key=String(name);
+          if(!writtenFiles.has(key))throw Error('只能按路径导出本次已写入的文件，请先 fs.writeFileSync 或直接 outputFile(name,data)');
+          explicit.add(key);
+          return fs.stat(key);
+        }
         const out=writeVfsEntry(name,data,mime);
         explicit.add(out.filename);
         return out;
@@ -567,9 +575,20 @@ _exit_code = 0
 _tables = []
 _explicit_outputs = {}
 
-def output_file(name, data, mime=None):
-    safe = str(name).lstrip('/').replace('/', '_')
+_missing = object()
+def output_file(name, data=_missing, mime=None):
+    raw = str(name)
+    safe = raw.removeprefix('/work/').lstrip('/').replace('/', '_')
+    if safe in ('', '.', '..', '.capabilities.json'):
+        raise ValueError('请输入工作区输出文件名')
     path = '/work/' + safe
+    # Accept both output_file(path) and an existing /work/name with its
+    # own basename as second argument. Never dereference arbitrary paths.
+    if data is _missing or (raw == path and isinstance(data,str) and data == safe and os.path.isfile(path)):
+        if raw not in (safe,path) or not os.path.isfile(path) or os.path.islink(path):
+            raise ValueError('按路径导出仅支持 /work 下的普通文件')
+        _explicit_outputs[safe] = {'is_binary': False, 'mime': mime or ''}
+        return path
     if isinstance(data, (bytes, bytearray, memoryview)):
         with open(path, 'wb') as _f:
             _f.write(bytes(data))

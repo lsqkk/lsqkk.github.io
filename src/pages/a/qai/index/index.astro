@@ -252,8 +252,10 @@ const settingsTabs: TabGroup = {
               <button id="file-btn" class="composer-icon-btn" type="button" title="上传图片、PDF、Word、Excel、PPT、音频或代码文件">
                 <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
               </button>
-              <button type="button" id="qai-browser" title="操作公开网页或选取画面"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="15" rx="2"/><path d="M3 9h18M6 6.5h2M13 13l3 8 1-4 4-1z"/></svg>看网页</button>
-              <button type="button" id="qai-team" title="关页后继续处理"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12h4c4 0 3-7 7-7h5m-4-3 4 3-4 3M8 12c4 0 3 7 7 7h5m-4-3 4 3-4 3"/></svg>分头做</button>
+              <select id="qai-policy" aria-label="执行权限" title="自动仍需确认删除、后台委派等敏感操作。逐项审批可按工具放行本轮。">
+                <option value="auto">自动</option><option value="review">逐项审批</option><option value="plan">先看计划</option>
+              </select>
+              <button id="qai-pause" type="button" hidden>暂停</button>
               <input type="file" id="file-input" accept="image/*,audio/*,.pdf,.docx,.xlsx,.pptx,.txt,.md,.markdown,.py,.js,.mjs,.ts,.tsx,.jsx,.html,.css,.scss,.json,.csv,.tsv,.yaml,.yml,.xml,.sql,.sh,.bat,.c,.cpp,.h,.hpp,.java,.go,.rs,.rb,.php,.log,.ini,.toml,.svg" style="display:none" multiple>
             </div>
 
@@ -363,6 +365,7 @@ const settingsTabs: TabGroup = {
           <span>工作区</span>
         </div>
         <div class="artifact-actions">
+          <button type="button" id="qai-team" title="查看关页后仍会运行的任务">后台任务</button>
           <button type="button" class="icon-btn icon-btn-xs" id="qai-work-close" title="关闭工作区" aria-label="关闭工作区">✕</button>
         </div>
       </div>
@@ -731,6 +734,23 @@ const settingsTabs: TabGroup = {
 
           <!-- Tab 4: 智能增强（精简：保留总开关 + 触发频率 + 回传方式 + 联网搜索） -->
           <TabPanel group={settingsTabs} tab="enhance" class="tab-content">
+            <div class="setting-row">
+              <div>
+                <strong>每轮模型请求上限</strong>
+                <p class="setting-desc">主代理、子代理和重试共用。达到上限后停止发起模型请求。</p>
+              </div>
+              <select id="request-limit" aria-label="每轮模型请求上限"><option value="0">默认</option><option value="5">5 次</option><option value="10">10 次</option><option value="25">25 次</option><option value="50">50 次</option></select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <strong>多子代理</strong>
+                <p class="setting-desc">Work 可按任务分工。最多同时运行两个子代理，使用当前模型，会增加用量。下次发送时生效。</p>
+              </div>
+              <label class="toggle-label">
+                <input type="checkbox" aria-label="多子代理" id="crew-toggle" checked>
+                <span class="toggle-track"><span class="toggle-knob"></span></span>
+              </label>
+            </div>
             <div class="setting-row setting-row-master">
               <div>
                 <strong>启用智能增强</strong>

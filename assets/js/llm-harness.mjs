@@ -108,7 +108,7 @@ function normalizeRecoveredCalls(recoveredCalls, tools, callsLeft) {
 }
 
 export async function runHarness({ settings, body, useSearch, extraTools = [], signal, onProgress = () => {}, onText,
-    onReasoning, onToolEvent, steering,
+    onReasoning, onToolEvent, steering, control, copyLimit=0, researchStart=false,
     maxToolRounds = 4, maxToolCalls = 8, autoContinue = 0, contextTokens = 0, idleMs = 0,
     requestChat = window.QuarkLLMConfig.requestChat, retryRequests = true }) {
     const config = window.QuarkLLMConfig;
@@ -225,6 +225,8 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
         onProgress(tool.activity || `正在执行 ${name}…`);
         onToolEvent?.({ id, name, label, state: 'running', args });
         try {
+            await control?.beforeTool(name,args,signal);
+            signal?.throwIfAborted();
             const { result, detail, receipt } = await tool.run(args);
             const durationMs = Math.round(performance.now() - t0);
             const cost=costs.get(name)||{name,ms:0,result_tokens:0};
@@ -320,6 +322,7 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
     async function requestModel(request) {
         for (let attempt = 0; ; attempt++) {
             signal?.throwIfAborted();
+            await control?.beforeRequest(signal);
             const controller = new AbortController();
             let timer;
             const reset = () => {
@@ -368,12 +371,16 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
                 ? Math.max(Number(body.max_tokens) || 4096, 8192)
                 : body.max_tokens;
             onProgress(retryFinal ? '正在根据已有结果生成回答…' : round ? `正在整合第 ${round} 轮工具结果…` : '正在请求模型…');
+            // For multi-source research expose planning, local context and direct
+            // page reads first. Workers and subsequent rounds retain full tools.
+            const firstResearch = researchStart && !round && tools.has('assign');
+            const available=firstResearch?definitions.filter(t=>['assign','ask_user','load_skill','get_now','list_files','read_file','browser'].includes(t.function.name)):definitions;
             const { message, usage, finishReason, stopped, incompleteStream, leaked, recoveredCalls } = await requestModel({
                 ...body,
                 ...(roundMaxTokens ? { max_tokens: roundMaxTokens } : {}),
                 messages: finalMessages,
                 stream: Boolean(onText),
-                ...(canUseTools ? { tools: definitions } : {}),
+                ...(canUseTools ? { tools: available } : {}),
             });
             lastFinishReason = finishReason || '';
             lastIncompleteStream = Boolean(incompleteStream);
@@ -456,6 +463,18 @@ export async function runHarness({ settings, body, useSearch, extraTools = [], s
                     messages.push({role:'assistant', content:message.content, ...(message.reasoning_content ? {reasoning_content:message.reasoning_content} : {})},
                         {role:'user', content:'响应被截断。从断点直接续写，不重复已输出内容或已完成的工具操作。'});
                     continue;
+                }
+                if(copyLimit&&!truncated&&!revisions.length&&!continuation){
+                    passages.length=0;
+                    const length=Array.from(content).length;
+                    if(length>copyLimit&&round<maxToolRounds&&!retryFinal){
+                        const instruction='上一稿有 '+length+' 字。重写为可复制的正文，含标点不超过 '+copyLimit+' 字，只保留关键信息，省略解释和验算。';
+                        messages.push({role:'assistant',content,...(message.reasoning_content?{reasoning_content:message.reasoning_content}:{})},
+                          {role:'user',content:instruction});
+                        callsLeft=0;
+                        copyLimit=0;
+                        continue;
+                    }
                 }
                 return finish(continuation ? message.content : content, message.reasoning_content, stopped, {
                     finishReason: finishReason || '',

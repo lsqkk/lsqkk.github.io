@@ -1,8 +1,7 @@
 import {quotaHeaders,quotaLoginUrl} from './quota-session.mjs';
 
 const base='__API_BASE__';
-const modes={decide:'比较方案',write:'两稿合写',learn:'从纠正中学习'};
-const labels={queued:'已排队',working:'分头处理',merging:'正在合稿',done:'已完成',failed:'未完成',cancelled:'已取消'};
+const labels={queued:'已排队',working:'处理中',merging:'准备交付',done:'已完成',failed:'未完成',cancelled:'已取消'};
 const pending=t=>['queued','working','merging'].includes(t.state);
 const time=ts=>new Date(ts).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
 function identity(){
@@ -15,6 +14,8 @@ function identity(){
 }
 
 export async function taskRequest(body,signal) {
+  if(body.op==='start'&&JSON.parse(localStorage.getItem('quark_llm_params')||'{}')?.multiAgent===false)
+    body={...body,mode:body.mode==='learn'?'solo-learn':'solo'};
   const headers=quotaHeaders();
   if(!headers.Authorization) throw Error('请登录后使用后台协作');
   const res=await fetch(base+'/api/qai-tasks',{method:'POST',credentials:'omit',redirect:'error',
@@ -88,27 +89,25 @@ function dropdown(parent,choices,label) {
 }
 
 export function openTeam(seed={}) {
-  const {d,main}=dialog('分头做');
+  const {d,main}=dialog('后台任务');
   const user=identity();
   if(!user){login(main);return;}
   const check=()=>{if(identity()!==user||!d.open) throw Error('请重新打开协作');};
   const editor=el(main,'div');
   const choices=el(editor,'div',null,'studio-line');
-  const mode=dropdown(choices,modes,'协作方式');
+  const mode=dropdown(choices,{write:'处理文字',learn:'记住一次纠正'},'任务类型');
   const delay=dropdown(choices,{0:'立即开始',10:'10 分钟后',60:'1 小时后',360:'6 小时后'},'开始时间');
-  const hint=el(editor,'p');
+  el(editor,'small','只处理文字，关页后继续。需要查网页、使用文件或分工时，直接在对话里发任务。');
   const goal=el(editor,'textarea');
   goal.maxLength=4000;goal.rows=5;goal.setAttribute('aria-label','任务内容');
   mode.onchange=()=>{
-    hint.textContent={decide:'一人出主意，一人找漏洞，最后给出取舍。',write:'两个作者各写一稿，编辑取长补短。你也可以直接选一稿。',learn:'给出一次纠正，让两位助手分别归纳做法和例外。你确认后才会记住。'}[mode.value];
-    goal.placeholder={decide:'要做什么选择？有什么限制？',write:'写给谁？要表达什么？贴上素材或初稿。',learn:'比如，写周报时我删掉了所有过程描述，只保留进展、风险和需要谁决定。'}[mode.value];
+    goal.placeholder=mode.value==='learn'?'例如，周报只保留进展、风险和需要谁决定。':'任务和所需文字材料';
   };
   function draft(kind,text){
-    mode.value=kind;mode.onchange();goal.value=text;goal.focus();d.scrollTop=0;
+    mode.value=['learn','solo-learn'].includes(kind)?'learn':'write';mode.onchange();goal.value=text;d.scrollTop=0;
   }
-  draft(seed.mode||'decide',seed.goal||'');
+  draft(seed.mode,seed.goal||document.getElementById('user-input').value);
   const actions=el(editor,'div',null,'studio-line');
-  button(actions,'取输入框文字',()=>{goal.value=document.getElementById('user-input').value;});
   const start=button(actions,'交给后台',async()=>{
     check();
     if(!goal.value.trim()||goal.value.length>4000) throw Error('请输入 1–4000 字');
@@ -119,7 +118,7 @@ export function openTeam(seed={}) {
     noteTask(job);
     await refresh();
   },'studio-primary');
-  el(editor,'small','仅将上框文字交给站点与 DeepSeek。关页后继续运行，结果保留至提交后 24 小时，每账号 24 小时内最多 3 次。请勿填入敏感信息。');
+  el(editor,'small','上框文字发给站点与 DeepSeek，结果保留至提交后 24 小时，每账号 24 小时内最多 3 次。请勿填入敏感信息。');
   const toolbar=el(main,'div',null,'studio-line');
   const title=el(toolbar,'h3','最近任务');
   const feed=el(main,'div');
@@ -159,14 +158,21 @@ export function openTeam(seed={}) {
     el(summary,'small',time(task.due)+' · '+labels[task.state]);
     if(task.goal.length>44)el(row,'p',task.goal);
     if(task.result) {
-      if(task.mode==='learn')adopt(row,task);
+      if(['learn','solo-learn'].includes(task.mode))adopt(row,task);
       else {
         el(row,'div',task.result,'studio-result');
         button(row,'带回对话',()=>{check();d.close();fillInput(task.result);});
         button(row,'告诉它哪里要改',()=>draft('learn','我希望改掉的地方：\n\n原稿：\n'+task.result));
       }
     }
-    for(const key of ['a','b'])if(task[key]){
+    let notes;
+    if(task.a&&!task.b)try{notes=JSON.parse(task.a);}catch{}
+    if(Array.isArray(notes))for(const note of notes){
+      const alt=el(row,'details');
+      el(alt,'summary',note.name+' · '+note.goal);
+      el(alt,'div',note.report,'studio-result');
+    }
+    else for(const key of ['a','b'])if(task[key]){
       const alt=el(row,'details');
       el(alt,'summary',({decide:['提案','反方'],write:['初稿 A','初稿 B'],learn:['做法','例外']})[task.mode][key==='a'?0:1]);
       el(alt,'div',task[key],'studio-result');
@@ -233,7 +239,7 @@ export function watchTask(){
   taskRequest({op:'get',id}).then(({task})=>{
     if(identity()!==owner)return;
     badge.dataset.alert=pending(task)?'busy':'done';
-    badge.title='分头做 · '+labels[task.state];
+    badge.title='后台任务 · '+labels[task.state];
     if(pending(task))watcher=setTimeout(watchTask,Math.max(10000,task.due-Date.now()));
     else localStorage.removeItem('qai-latest:'+owner);
   }).catch(()=>{badge.title='打开查看后台任务';});

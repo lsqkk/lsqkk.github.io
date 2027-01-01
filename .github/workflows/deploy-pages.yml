@@ -34,12 +34,15 @@ jobs:
       - name: Install deps
         run: npm ci
 
+      - name: Install Q-AI browser transport
+        run: npm ci --prefix server/qai-live --ignore-scripts --no-audit --no-fund
+
       - name: Check source and documentation
         run: |
           npm run check:syntax
           npm run check:docs
           npm run test:oj
-          node --test tests/qai-agent.test.mjs tests/qai-workbench.test.mjs tests/qai-queue.test.mjs
+          node --test tests/qai*.test.mjs
 
       - name: Build
         run: npm run build

@@ -34,7 +34,16 @@ function exercise() {
         steps.push({ok:true,text:target.innerText.slice(0,140)});
       }catch(e){steps.push({ok:false,error:String(e.message).slice(0,140)});break;}
     }
-    parent.postMessage({type:'trial-result',steps,initial,final:observe(),errors},'*');
+    const final=observe();
+    const copy=document.documentElement.cloneNode(true);
+    copy.querySelectorAll('script,iframe,object,embed,base,meta,link').forEach(n=>n.remove());
+    const inputs=document.querySelectorAll('input');
+    copy.querySelectorAll('input').forEach((node,i)=>{
+      node.removeAttribute('value');
+      if(['text','number','search','range'].includes(inputs[i].type))node.setAttribute('value',inputs[i].value.slice(0,240));
+    });
+    const html=copy.outerHTML;
+    parent.postMessage({type:'trial-result',steps,initial,final,errors,html:html.length<=120000?html:''},'*');
   },{once:true});
 }
 
@@ -60,7 +69,7 @@ export async function trial(code,steps,width,signal){
       finish();
       try{
         const value=JSON.stringify(event.data);
-        if(value.length>16000)throw Error();
+        if(value.length>160000||typeof event.data.html!=='string'||!Array.isArray(event.data.steps)||!Array.isArray(event.data.errors))throw Error();
         resolve(JSON.parse(value));
       }catch{reject(Error('无效的试用结果'));}
     }

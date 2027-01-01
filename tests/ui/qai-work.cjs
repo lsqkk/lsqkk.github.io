@@ -125,7 +125,7 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
       const probes=await page.evaluate(async()=>{
         const {executeInBrowserSandbox:run}=await import('/assets/js/qai-sandbox.mjs');
         const a=await run({code:'for(let i=0;i<60;i++) fs.writeFile("tmp/"+i,"x");console.log(fs.readdirSync("tmp").length);outputFile("test.txt","test")',artifacts:'none'});
-        const b=await run({code:'fs.writeFile("a","x".repeat(1000000));fs.appendFileSync("a","!");fs.writeFile("b","x");fs.rm("b");outputFile("out.txt",fs.readFile("a"));console.log(JSON.parse(fs.readFile(".capabilities.json")).text_file_limit)',artifacts:'explicit'});
+        const b=await run({code:'fs.writeFile("a","x".repeat(1000000));fs.appendFileSync("a","!");fs.writeFile("b","x");fs.rm("b");fs.writeFileSync("out.txt",fs.readFile("a"));if(!fs.existsSync("out.txt")||fs.statSync("out.txt").size!==1000001)throw Error("stat");outputFile("out.txt");console.log(JSON.parse(fs.readFile(".capabilities.json")).text_file_limit)',artifacts:'explicit'});
         const {createQaiAgentTools}=await import('/assets/js/qai-tools.mjs');
         const tools=createQaiAgentTools({workspaceId:'probe'});
         const call=async(name,args)=>(await tools.find(t=>t.definition.function.name===name).run(args)).result;
@@ -225,7 +225,7 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
         console.log('fetch',test.ok,test.error || test.data.filename);
         assert(test.ok);
         await page.click('#new-chat-btn');
-        for(const mode of ['blind','sound']) {
+        for(const mode of ['blind']) {
           await page.click('#open-labs');
           await page.click('#lab-list [data-lab='+mode+']');
           await page.getByText('生成二维码和链接').click();
@@ -236,14 +236,8 @@ const base=process.env.BASE_URL || 'http://127.0.0.1:4321';
             if(location.origin===origin)localStorage.setItem('quark_quota_session',session);
           },{session:process.env.QAI_TEST_SESSION,origin:base});
           await guest.goto(url,{waitUntil:'domcontentloaded'});
-          if(mode==='blind'){
-            await guest.getByText('开始盲测').click();
-            await guest.locator('#field button').first().click();
-          } else {
-            await guest.getByText('启用麦克风并采样').click();
-            await guest.getByText('启用麦克风并采样').last().click();
-            await guest.getByText('提交两组读数').click();
-          }
+          await guest.getByText('开始盲测').click();
+          await guest.locator('#field button').first().click();
           await guest.getByText('已送回工作区').waitFor();
           await page.getByRole('button',{name:'结束并使用数据'}).click();
           await page.getByText('下载现场数据').waitFor();

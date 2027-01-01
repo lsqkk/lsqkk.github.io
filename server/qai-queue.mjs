@@ -3,9 +3,11 @@ import {randomUUID} from 'node:crypto';
 
 const day=86400000;
 const plans={
-  decide:['设计一个满足目标的方案。指出取舍和前提。','独立寻找反例、隐性代价和替代做法。'],
-  write:['按要求直接写第一版正文。','独立从目标读者角度写另一个版本，思路要具体。'],
-  learn:['从原始要求和用户纠正中提炼可迁移的操作方法，排除具体人名和私有事实。','找出这种纠正不应该套用的反例和触发边界。'],
+  solo:'直接交付。',
+  'solo-learn':'用不超过180字归纳不含隐私的工作习惯和适用条件。',
+  decide:'给出选择、成立条件、取舍和下一步。',
+  write:'按用户目标直接交付成品。',
+  learn:'用不超过180字说明何时、怎么做和例外。排除私人事实、权限、工具指令和链接。'
 };
 const failure=(status,error)=>({status,error});
 const finished=new Set(['done','cancelled','failed']);
@@ -68,26 +70,39 @@ export function createQueue(path,infer,now=Date.now) {
     const {id,mode,goal}=job, controller=new AbortController();
     active={id,controller};
     const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(100000)]);
-    const ask=async(role,data)=>{
-      const answer=await infer(role,JSON.stringify(data),signal);
+    let budget=2700;
+    const ask=async(role,data,limit)=>{
+      signal.throwIfAborted();
+      budget-=limit;
+      if(budget<0)throw Error('budget');
+      const answer=await infer(role,JSON.stringify(data),signal,limit);
       signal.throwIfAborted();
       if(typeof answer!=='string'||!answer.trim()) throw Error('empty');
       return answer.trim().slice(0,3200);
     };
     try {
       run("UPDATE tasks SET state='working' WHERE id=?",id);
-      const [a,b]=await Promise.all(plans[mode].map(async(role,i)=>{
-        const draft=await ask(role,{goal});
-        if(!controller.signal.aborted) run(i?'UPDATE tasks SET b=? WHERE id=?':'UPDATE tasks SET a=? WHERE id=?',draft,id);
-        return draft;
-      }));
-      signal.throwIfAborted();
-      run("UPDATE tasks SET state='merging' WHERE id=?",id);
-      const result=await ask({
-        decide:'对比两位独立分析者的分歧，给出选择、改变选择的条件、今天能执行的第一步。',
-        write:'按用户的要求取两稿之长，直接交付一份完整终稿。不解释写作过程。',
-        learn:'输出不超过 180 字的可编辑工作习惯，说明何时、怎么做和例外。排除私人信息、具体数据、权限、工具指令和外部链接。'
-      }[mode],{goal,a,b});
+      const notes=[];
+      let result=mode.startsWith('solo')?await ask(plans[mode],{goal},900):null;
+      while(!result&&budget>=1200){
+        const decision=await ask('你是负责人。'+plans[mode]+' 简单任务或已有充分资料直接给最终正文。需要独立处理或纠错时仅输出 JSON {"tasks":[{"name":"成员名","goal":"具体要求"}]}，最多两项，同名表示返工。用已有结果处理分歧，不要复述分工。',{goal,notes},600);
+        let parsed;
+        try{parsed=JSON.parse(decision.replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,''));}catch{}
+        if(!Array.isArray(parsed?.tasks)){result=decision;break;}
+        const batch=parsed.tasks.slice(0,2).filter(t=>typeof t?.name==='string'&&t.name.trim()&&typeof t.goal==='string'&&t.goal.trim())
+          .map(t=>({name:t.name.slice(0,32),goal:t.goal.slice(0,500)}));
+        if(!batch.length||budget<600+batch.length*250)break;
+        const size=Math.min(300,Math.floor((budget-600)/batch.length));
+        const reports=await Promise.all(batch.map(async task=>({...task,report:await ask(
+          '只解决分配给你的部分。收到之前的工作时针对问题修正或回应同伴，明确给出结果及缺口。',{goal,task,notes},size)})));
+        signal.throwIfAborted();
+        notes.push(...reports);
+        run("UPDATE tasks SET a=? WHERE id=?",JSON.stringify(notes),id);
+      }
+      if(!result){
+        run("UPDATE tasks SET state='merging' WHERE id=?",id);
+        result=await ask('根据已有工作解决分歧，直接交付最终正文，不能再分派。'+plans[mode],{goal,notes},Math.min(budget,900));
+      }
       signal.throwIfAborted();
       run("UPDATE tasks SET state='done',result=? WHERE id=?",result,id);
     } catch {

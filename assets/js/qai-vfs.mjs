@@ -659,6 +659,7 @@ export function createWorkspaceVfs({ workspaceId = 'default', storage = null } =
     upsert({ filename, content, format = '', title = '', source = 'agent', mime = '', dataUrl = '', bytes = null, kind = '', fileIdOverride = '' }) {
       const { all, bucket } = getBucket();
       const fmt = inferFormat(filename, format);
+      if(fmt==='csv'&&typeof content==='string')content=content.replace(/^\uFEFF+/,'');
       const normName = normalizeFilename(filename, fmt);
       const resolvedMime = inferMime(normName, mime);
       let finalDataUrl = dataUrl || '';

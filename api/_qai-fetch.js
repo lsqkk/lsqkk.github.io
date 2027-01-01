@@ -1,3 +1,4 @@
+import {readVisual} from './_qai-visual.js';
 import { parse } from 'parse5';
 import { publicResource, publicResourceEndpoint, RelayError } from './_public-resource.js';
 
@@ -273,7 +274,8 @@ export function extractWebpageContent(htmlBuffer, finalUrl, contentType = '', ma
   };
 }
 
-export default publicResourceEndpoint(async ({ url, max_chars, selector, grep, context_lines, raw }, res) => {
+export default publicResourceEndpoint(async ({ url, max_chars, selector, grep, context_lines, raw, visual }, res) => {
+  if(visual)return res.status(200).json(await readVisual(url,visual));
   const isRaw = raw === '1' || raw === 'true';
   const { body, status, headers, url: finalUrl } = await publicResource(url, {
     limit: 512 * 1024,

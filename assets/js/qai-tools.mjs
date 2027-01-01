@@ -327,7 +327,7 @@ export function createQaiAgentTools({
   getUserSkills,
   getAttachments,
   getSessionMessages,
-  vision,
+  browserSession,
   onConfirmRequest,
   onJobUpdated,
   webSearchFn,
@@ -781,7 +781,7 @@ export function createQaiAgentTools({
           type: 'function',
           function: {
             name: 'run_code',
-            description: '在浏览器隔离 Web Worker 沙箱中执行 JS 或 Python(Pyodide) 代码。离线，默认挂载最近24份，files优先，共16MiB。文本400万字符，二进制4MiB。探索用 artifacts:none；交付用 explicit。能力见 .capabilities.json。文件挂载到 JS fs 与 Python /work；支持 JS outputFile/outputChart(render_chart) 与 Python output_file、micropip 白名单文档库 (openpyxl/python-docx/pypdf/reportlab/scikit-learn 等)、matplotlib 中文字体及 write_back 原地回写。',
+            description: '在浏览器隔离 Web Worker 沙箱中执行 JS 或 Python(Pyodide) 代码。离线，默认挂载最近24份，files优先，共16MiB。文本400万字符，二进制4MiB。探索用 artifacts:none；交付用 explicit。能力见 .capabilities.json。文件挂载到 JS fs 与 Python /work；JS 内置 fs（无需 require），文件名不加 /work/。用 outputFile(name,data) 或已写入的 outputFile(name)；Python 用 output_file(name,data) 或 output_file("/work/name")。支持 outputChart(render_chart)、micropip 白名单文档库 (openpyxl/python-docx/pypdf/reportlab/scikit-learn 等)、matplotlib 中文字体及 write_back 原地回写。',
             parameters: {
               type: 'object',
               properties: {
@@ -2515,13 +2515,24 @@ export function createQaiAgentTools({
       run, mutating,
     });
     const str = { type:'string' };
-    installWorkPlugins({add,vision,vfs,workspace,getUserSkills,onConfirmRequest,okRes,errRes,signal});
+    installWorkPlugins({add,browserSession,vfs,workspace,getUserSkills,onConfirmRequest,okRes,errRes,signal});
     if (typeof document !== 'undefined') add('teach_local','隐私文本二分类。用户在本机示范、纠错、下载逐行结果，仅返回经确认的类别名和汇总，不要让用户把原文发到聊天。',{labels:{type:'array',items:str,minItems:2,maxItems:2}},['labels'],async args=>{
       const {teach}=await import('./qai-teach.mjs');
       const stats=await teach(args,signal);
       return stats ? okRes(stats,stats.total+' 行 · '+stats.unresolved+' 待判断') : errRes('CANCELLED','用户未分享汇总，请勿自动重试');
     },true);
-    if (typeof document !== 'undefined') add('field_experiment','用户需要真人盲选或实测两种环境时，发起手机扫码现场实验。仅提交问题与两个候选文本/场景，需用户审核。等待真人回传，结果保存为 JSON。不可用作专业测量。',{
+    if(typeof document!=='undefined')add('collect_readings','用户要实际采集一组或多组数据时，按任务组织读数表。number 手填数值，timer 人工计时，sound 相对振幅，motion 振动。已有照片或读数时直接分析，不为单次读数要求重新测量。',{
+      channel:{type:'string',enum:['number','timer','motion','sound']},question:str,labels:{type:'array',items:str,minItems:1,maxItems:6},
+      unit:str,seconds:{type:'integer',minimum:2,maximum:8}
+    },['channel','question','labels'],async args=>{
+      const {hostField,readingPlan}=await import('./qai-field.mjs');
+      const result=await hostField(readingPlan(args),signal);
+      if(!result)return errRes('CANCELLED','用户已停止，不自动重新采集');
+      const {summary,file}=vfs.upsert({filename:'readings-'+Date.now()+'.json',content:JSON.stringify(result,null,2),source:'field'});
+      onArtifactGenerated?.({...summary,id:file.id,content:file.content});
+      return okRes({...summary,summary:result.summary,count:result.answers.length},result.plan.options.length+' 项读数');
+    },true);
+    if (typeof document !== 'undefined') add('field_experiment','仅在需要多人随机盲选时发起扫码实验。采集数据优先 collect_readings。仅提交问题与两个候选文本/场景，需用户审核。等待真人回传，结果保存为 JSON。不可用作专业测量。',{
       mode:{type:'string',enum:['blind','sound','motion']},question:str,options:{type:'array',items:str,minItems:2,maxItems:2}
     },['mode','question','options'],async args=>{
       const {hostField}=await import('./qai-field.mjs');
@@ -2768,7 +2779,7 @@ function downloadArtifact(artifact) {
     return;
   }
   if (artifact.format === 'csv' || ext === 'csv' || ext === 'tsv') {
-    downloadBlob('\uFEFF' + (artifact.content || ''), rawFilename, 'text/csv;charset=utf-8');
+    downloadBlob('\uFEFF' + String(artifact.content || '').replace(/^\uFEFF+/,''), rawFilename, 'text/csv;charset=utf-8');
     return;
   }
   downloadBlob(artifact.content || '', rawFilename, artifact.mime || inferMime(rawFilename));

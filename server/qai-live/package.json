@@ -1,0 +1,7 @@
+{
+  "name": "qai-live",
+  "private": true,
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}
