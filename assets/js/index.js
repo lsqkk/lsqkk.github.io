@@ -959,6 +959,21 @@ function initLiveHomeHydration() {
                 .sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0))
                 .slice(0, 3);
             const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const formatHomeMention = (s, fallback) => {
+                const map = new Map();
+                String(fallback || '').replace(/@\{uin:(\d+),nick:([^,}]+)(?:,who:\d+)?\}/g, (_m, u, n) => {
+                    if (!map.has(u)) map.set(u, n.trim());
+                    return '';
+                });
+                return esc(String(s || ''))
+                    .replace(/@\{uin:(\d+),nick:([^,}]+)(?:,who:\d+)?\}/g, (_m, u, n) =>
+                        `<a class="dynamic-mention" href="https://user.qzone.qq.com/${encodeURIComponent(u)}" target="_blank" rel="noopener noreferrer"><span class="dynamic-mention-at">@</span>${n.trim()}</a>`)
+                    .replace(/@\{uin:(\d+),nick:([^}]*?)(?:\.\.\.|…)?$/g, (_m, u, partial) => {
+                        const full = map.get(u);
+                        const label = full || `${String(partial || '').replace(/(?:\.\.\.|…)+$/, '').trim()}…`;
+                        return label ? `<a class="dynamic-mention" href="https://user.qzone.qq.com/${encodeURIComponent(u)}" target="_blank" rel="noopener noreferrer"><span class="dynamic-mention-at">@</span>${label}</a>` : '';
+                    });
+            };
             const fresh = [];
             for (const item of items) {
                 const body = String(item.content || '').trim();
@@ -967,15 +982,16 @@ function initLiveHomeHydration() {
                 if (body && Array.from(existingTexts).some((t) => t.includes(body.slice(0, 20)))) continue;
                 if (title && Array.from(existingTexts).some((t) => t.includes(title.slice(0, 16)))) continue;
                 if (!sig) continue;
+                const liveHref = `/blog/dt/?id=${encodeURIComponent(item.id)}`;
                 const imgs = Array.isArray(item.images)
                     ? item.images.slice(0, 4).map((u) => `<img src="${esc(u)}" alt="" loading="lazy" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;" />`).join('')
                     : '';
-                fresh.push(`<article class="dynamic-entry" data-live-dynamic="${esc(item.id)}" style="margin-bottom:12px;padding:12px;border-radius:12px;background:rgba(255,255,255,0.65);border:1px solid rgba(0,0,0,0.08);">
-                    <div style="display:flex;justify-content:space-between;font-size:12px;opacity:.7;margin-bottom:4px;">
-                        <strong>${esc(title || '最新动态')}</strong>
+                fresh.push(`<article class="dynamic-entry dynamic-card" data-live-dynamic="${esc(item.id)}" data-dynamic-id="${esc(item.id)}" data-dynamic-link="${liveHref}" style="margin-bottom:12px;padding:12px;border-radius:8px;background:var(--surface);border:1px solid var(--line);">
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--text-subtle);margin-bottom:4px;">
+                        <strong style="color:var(--text-main);font-size:14px;"><a href="${liveHref}" style="color:inherit;text-decoration:none;">${formatHomeMention(title || '最新动态', body)}</a></strong>
                         <span>${esc(item.date || '')}</span>
                     </div>
-                    ${body ? `<div class="dynamic-content" style="font-size:14px;line-height:1.6;white-space:pre-wrap;">${esc(body)}</div>` : ''}
+                    ${body ? `<div class="dynamic-content" style="font-size:14px;line-height:1.6;white-space:pre-wrap;">${formatHomeMention(body, body)}</div>` : ''}
                     ${imgs ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-top:8px;">${imgs}</div>` : ''}
                 </article>`);
             }

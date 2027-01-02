@@ -36,7 +36,11 @@ function toShanghaiDate(tsMs) {
 }
 
 function extractTitle(content, dateStr) {
-  const firstLine = String(content || '').split(/\r?\n/)[0].trim();
+  const firstLine = String(content || '')
+    .split(/\r?\n/)[0]
+    .replace(/@\{uin:\d+,nick:([^,}]+)(?:,who:\d+)?\}/g, '@$1')
+    .replace(/\[em\]e\d+\[\/em\]/g, '')
+    .trim();
   if (!firstLine) return `动态 ${dateStr}`;
   return firstLine.length > 28 ? `${firstLine.slice(0, 28)}…` : firstLine;
 }

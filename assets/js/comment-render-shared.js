@@ -29,12 +29,15 @@
     if (!marked) {
       return escapeHtml(raw).replace(/\n/g, '<br>');
     }
-    // 解析 QQ @提及: @{uin:12345,nick:某人,who:1} → Markdown 链接语法
+    // 解析 QQ @提及: @{uin:12345,nick:某人,who:1} → 胶囊链接
+    const tokens = [];
     const mentionParsed = raw.replace(/@\{uin:(\d+),nick:([^,}]+)(?:,who:\d+)?\}/g, (_m, uin, nick) => {
-      const safeNick = nick.replace(/\[/g, '\\[').replace(/\]/g, '\\]');
-      return `[@${safeNick}](https://user.qzone.qq.com/${uin})`;
+      const key = `QUARKMENTIONTOKEN${tokens.length}END`;
+      const safeNick = escapeHtml(String(nick).trim());
+      tokens.push(`<a class="dynamic-mention" href="https://user.qzone.qq.com/${encodeURIComponent(uin)}" target="_blank" rel="noopener noreferrer"><span class="dynamic-mention-at" aria-hidden="true">@</span>${safeNick}</a>`);
+      return key;
     });
-    return marked.parse(mentionParsed);
+    return marked.parse(mentionParsed).replace(/QUARKMENTIONTOKEN(\d+)END/g, (_m, idx) => tokens[Number(idx)] || '');
   }
 
   function formatTime(timestamp) {

@@ -1,5 +1,6 @@
 ---
 import LuxuryBackground from "../../../../components/LuxuryBackground.astro";
+import InterfaceIcon from "../../../../components/InterfaceIcon.astro";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -19,6 +20,7 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>动态 - {SITE_TITLE}</title>
     <link rel="stylesheet" href="/assets/css/dt.css" />
+    <link rel="stylesheet" href="/assets/css/dt-detail.css" />
     <link rel="stylesheet" href="/assets/css/dynamic-gallery.css" />
     <link rel="stylesheet" href="/assets/css/fa-local.css" />
     <link rel="icon" href={SITE_LOGO_URL} type="image/png" />
@@ -30,24 +32,63 @@ import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
     </script>
     <script is:inline src="/assets/js/cursor-trail.js"></script>
     <script is:inline src="/assets/js/qq-emotion-parser.min.js"></script>
+    <script is:inline src="/assets/js/dynamic-format.js"></script>
     <script is:inline src="/assets/js/nav.js"></script>
-      <link rel="stylesheet" href="/assets/css/app-pagination.css" />
-</head>
+    <link rel="stylesheet" href="/assets/css/app-pagination.css" />
+  </head>
   <body class="luxury-body dynamic-page">
     <LuxuryBackground />
     <div class="dynamic-container">
       <header class="dynamic-header">
-        <a class="dynamic-parent" href="/blog/">‹ 博客</a>
-        <h1>动态</h1>
+        <div class="dynamic-header-main">
+          <a class="dynamic-parent" href="/blog/">‹ 博客</a>
+          <h1>动态</h1>
+        </div>
+        <div class="dynamic-header-controls" id="dynamic-header-controls">
+          <div class="dynamic-view-switch" role="tablist" aria-label="浏览视图">
+            <button type="button" class="dynamic-view-btn is-active" role="tab" aria-selected="true" data-dynamic-view="feed">
+              <InterfaceIcon name="list" />动态流
+            </button>
+            <button type="button" class="dynamic-view-btn" role="tab" aria-selected="false" data-dynamic-view="photos">
+              <InterfaceIcon name="image" />光影墙
+            </button>
+          </div>
+          <button type="button" class="dynamic-random-btn" id="dynamic-random-btn" title="随机漫步到一条历史动态">
+            <InterfaceIcon name="refresh" />漫步一条
+          </button>
+        </div>
       </header>
-      <div class="dynamic-layout">
 
+      <div class="dynamic-layout">
         <main class="dynamic-main">
-          <header class="dynamic-feed-bar">
-            <h2 id="dynamic-feed-title" tabindex="-1">全部动态</h2>
-            <label for="dynamic-month">按月查看</label>
-            <select id="dynamic-month"><option value="">全部月份</option></select>
-          </header>
+          <section id="dynamic-memory-bar" class="dynamic-memory-bar" aria-label="那年今日" hidden></section>
+
+          <div class="dynamic-controls-wrap" id="dynamic-controls-wrap">
+            <header class="dynamic-feed-bar">
+              <h2 id="dynamic-feed-title" tabindex="-1">全部动态</h2>
+              <div class="dynamic-search-box">
+                <InterfaceIcon name="search" />
+                <input
+                  id="dynamic-search"
+                  type="search"
+                  placeholder="搜索动态、地点或 @提及…"
+                  autocomplete="off"
+                  aria-label="搜索动态"
+                />
+              </div>
+              <label for="dynamic-month">按月查看</label>
+              <select id="dynamic-month"><option value="">全部月份</option></select>
+            </header>
+
+            <div class="dynamic-filter-chips" id="dynamic-filter-chips" role="group" aria-label="动态类型筛选">
+              <button type="button" class="dynamic-chip is-active" data-dynamic-filter="all" aria-pressed="true">全部</button>
+              <button type="button" class="dynamic-chip" data-dynamic-filter="photos" aria-pressed="false">有图瞬间</button>
+              <button type="button" class="dynamic-chip" data-dynamic-filter="text" aria-pressed="false">长文碎念</button>
+              <button type="button" class="dynamic-chip" data-dynamic-filter="mentions" aria-pressed="false">@互动</button>
+              <button type="button" class="dynamic-chip" data-dynamic-filter="saved" aria-pressed="false">已收藏 <span data-saved-count>0</span></button>
+            </div>
+          </div>
+
           <p id="dynamic-status" class="dynamic-status" role="status">正在加载动态…</p>
           <div id="dynamic-content"></div>
           <nav id="pagination-container" class="app-pagination" aria-label="列表分页" hidden></nav>

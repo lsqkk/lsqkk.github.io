@@ -16,6 +16,7 @@ import {
   buildDynamicGallery,
   renderPlainLines,
 } from "../utils/home-utils";
+import { formatDynamicTitleHtml } from "../utils/dynamic-format";
 
 const PROJECT_ROOT = process.cwd();
 
@@ -284,7 +285,7 @@ const interactiveHomeConfig = {
                     <article class:list={["dynamic-card", { "home-dispatch-lead": index === 0 }]} data-dynamic-id={dynamicId} data-dynamic-link={href}>
                       <header class="home-dispatch-head">
                         {entry.date && <time class="dynamic-date" datetime={entry.date}>{entry.date}</time>}
-                        <h3 class="dynamic-title"><a href={href}>{entry.title}</a></h3>
+                        <h3 class="dynamic-title"><a href={href} set:html={formatDynamicTitleHtml(entry.title, rawContent, false)}></a></h3>
                       </header>
                       <div
                         class="dynamic-content"

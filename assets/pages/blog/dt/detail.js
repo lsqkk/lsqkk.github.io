@@ -4,36 +4,64 @@
     document.addEventListener('DOMContentLoaded', () => {
         const detail = window.__DT_DETAIL__;
         const container = document.getElementById('dynamic-detail-content');
+        const titleEl = document.getElementById('dynamic-detail-title');
         if (!container || !detail) return;
 
         const content = detail.content || '';
         const images = Array.isArray(detail.images) ? detail.images : [];
-        // 解析 QQ @提及: @{uin:12345,nick:某人,who:1} → Markdown 链接语法
-        const mentionParsed = content.replace(/@\{uin:(\d+),nick:([^,}]+)(?:,who:\d+)?\}/g, (_m, uin, nick) => {
-            const safeNick = nick.replace(/\[/g, '\\[').replace(/\]/g, '\\]');
-            return `[@${safeNick}](https://user.qzone.qq.com/${uin})`;
-        });
-        const emotionParser = new QQEmotionParser();
-        const parsedText = emotionParser.parse(mentionParsed);
-        const htmlContent = marked.parse(parsedText, { breaks: true, gfm: true });
+        const emotionParser = typeof QQEmotionParser === 'function' ? new QQEmotionParser() : null;
+        const fmt = window.DynamicFormat;
+
+        if (titleEl && fmt && typeof fmt.formatTitleHtml === 'function') {
+            titleEl.innerHTML = fmt.formatTitleHtml(detail.title || '', content, {
+                interactive: true,
+                emotionParser
+            });
+            fmt.bindMentionLinks(titleEl);
+        }
+
+        let htmlContent = '';
+        if (fmt && typeof fmt.formatContentHtml === 'function') {
+            htmlContent = fmt.formatContentHtml(content, { emotionParser });
+        } else {
+            const parsedText = emotionParser ? emotionParser.parse(content) : content;
+            htmlContent = window.marked ? window.marked.parse(parsedText, { breaks: true, gfm: true }) : parsedText;
+        }
+
         const galleryHtml = images.length > 0 && window.DynamicGallery
             ? window.DynamicGallery.createGalleryHtml(images)
             : '';
 
         container.innerHTML = `${htmlContent}${galleryHtml}`;
 
-        // 让 @mention 链接在新窗口打开，阻止冒泡到父卡片
-        container.querySelectorAll('a[href*="user.qzone.qq.com"]').forEach(function (link) {
-            link.addEventListener('click', function (e) {
-                e.stopPropagation();
-                e.preventDefault();
-                window.open(this.href, '_blank', 'noopener');
-            });
-        });
+        if (fmt && typeof fmt.bindMentionLinks === 'function') {
+            fmt.bindMentionLinks(container);
+        }
 
-        // Initialize skeleton loading for gallery images
         if (window.DynamicGallery && typeof window.DynamicGallery.initSkeletonImages === 'function') {
             window.DynamicGallery.initSkeletonImages(container);
         }
+
+        // Keyboard left/right navigation between adjacent dynamics
+        document.addEventListener('keydown', (event) => {
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const active = document.activeElement;
+            if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) {
+                return;
+            }
+            if (document.querySelector('dialog[open]')) return;
+
+            if (event.key === 'ArrowLeft') {
+                const prevLink = document.querySelector('[data-pager-prev]');
+                if (prevLink instanceof HTMLAnchorElement && prevLink.href) {
+                    window.location.href = prevLink.href;
+                }
+            } else if (event.key === 'ArrowRight') {
+                const nextLink = document.querySelector('[data-pager-next]');
+                if (nextLink instanceof HTMLAnchorElement && nextLink.href) {
+                    window.location.href = nextLink.href;
+                }
+            }
+        });
     });
 })();

@@ -49,8 +49,11 @@ interface Window {
   CommentShared?: Record<string, any>;
   CommentRenderShared?: Record<string, any>;
 
-  /* Dynamic gallery */
+  /* Dynamic gallery & formatting */
   DynamicGallery?: any;
+  DynamicFormat?: any;
+  QuarkDynamicInteractions?: any;
+  QuarkPagination?: any;
 
   /* User system */
   QuarkUserPreferences?: any;
@@ -58,7 +61,7 @@ interface Window {
 
   /* Firebase ready promise with methods */
   QuarkFirebaseReady?: Promise<any> & {
-    ensureDatabase?: () => any;
+    ensureDatabase?: (options?: any) => any;
     loadConfigScript?: () => any;
     getConfig?: () => any;
     waitForConfig?: () => any;

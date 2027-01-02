@@ -5,6 +5,7 @@ import path from "node:path";
 import { SITE_TITLE, SITE_LOGO_URL } from "@siteConfig";
 import DynamicCommentPanel from "../../../components/DynamicCommentPanel.astro";
 import InterfaceIcon from "../../../components/InterfaceIcon.astro";
+import { formatDynamicTitlePlain, formatDynamicTitleHtml } from "../../../utils/dynamic-format";
 
 const PROJECT_ROOT = process.cwd();
 const navConfigPath = path.join(PROJECT_ROOT, "src", "config", "json", "nav.json");
@@ -13,13 +14,32 @@ const navConfig = JSON.parse(await fs.readFile(navConfigPath, "utf8"));
 export async function getStaticPaths() {
   const dtDataPath = path.join(process.cwd(), "assets", "data", "dt.json");
   const dtData = JSON.parse(await fs.readFile(dtDataPath, "utf8"));
-  return dtData.map((entry: any) => ({
-    params: { id: entry.id },
-    props: { entry },
-  }));
+  return dtData.map((entry: any, index: number) => {
+    const prev = index > 0 ? dtData[index - 1] : null;
+    const next = index < dtData.length - 1 ? dtData[index + 1] : null;
+    return {
+      params: { id: entry.id },
+      props: {
+        entry,
+        prevEntry: prev
+          ? { id: prev.id, title: prev.title, date: prev.date || "", content: prev.content || "" }
+          : null,
+        nextEntry: next
+          ? { id: next.id, title: next.title, date: next.date || "", content: next.content || "" }
+          : null,
+      },
+    };
+  });
 }
 
-const { entry } = Astro.props as {
+interface AdjacentEntry {
+  id: string;
+  title: string;
+  date: string;
+  content: string;
+}
+
+const { entry, prevEntry, nextEntry } = Astro.props as {
   entry: {
     id: string;
     title: string;
@@ -27,7 +47,13 @@ const { entry } = Astro.props as {
     content: string;
     images?: string[];
   };
+  prevEntry: AdjacentEntry | null;
+  nextEntry: AdjacentEntry | null;
 };
+
+const plainTitle = formatDynamicTitlePlain(entry.title, entry.content);
+const renderedTitleHtml = formatDynamicTitleHtml(entry.title, entry.content, true);
+const imageCount = Array.isArray(entry.images) ? entry.images.length : 0;
 ---
 
 <!DOCTYPE html>
@@ -36,7 +62,7 @@ const { entry } = Astro.props as {
     <link rel="stylesheet" href="/assets/css/basic.css" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{entry.title} - 动态 - {SITE_TITLE}</title>
+    <title>{plainTitle} - 动态 - {SITE_TITLE}</title>
     <link rel="stylesheet" href="/assets/css/dt.css" />
     <link rel="stylesheet" href="/assets/css/fa-local.css" />
     <link rel="stylesheet" href="/assets/css/dt-detail.css" />
@@ -50,6 +76,7 @@ const { entry } = Astro.props as {
     </script>
     <script is:inline src="/assets/js/cursor-trail.js"></script>
     <script is:inline src="/assets/js/qq-emotion-parser.min.js"></script>
+    <script is:inline src="/assets/js/dynamic-format.js"></script>
     <script is:inline src="/assets/js/nav.js"></script>
   </head>
   <body class="luxury-body dynamic-page">
@@ -58,21 +85,55 @@ const { entry } = Astro.props as {
     <main class="dynamic-container dynamic-detail-container">
       <nav class="dynamic-detail-breadcrumb" aria-label="返回动态"><a href="/blog/dt/">返回动态</a></nav>
       <article class="dynamic-card dynamic-detail-card" data-dynamic-id={entry.id}>
-        <h1 class="dynamic-title">{entry.title}</h1>
-        {entry.date && <div class="dynamic-date"><i class="fa-regular fa-calendar"></i>{entry.date}</div>}
+        <h1 class="dynamic-title" id="dynamic-detail-title" set:html={renderedTitleHtml}></h1>
+        <div class="dynamic-detail-meta">
+          {entry.date && <span class="dynamic-date"><i class="fa-regular fa-calendar"></i>{entry.date}</span>}
+          {imageCount > 0 && <span>{imageCount} 张图片</span>}
+          <span>评论 <span data-dynamic-comment-count>0</span></span>
+        </div>
         <div class="dynamic-content" id="dynamic-detail-content"></div>
-        <div class="dynamic-entry-footer">
-          <button class="dynamic-action-btn" type="button" data-dynamic-like-btn aria-pressed="false">
-            <InterfaceIcon name="like" />点赞 <span data-dynamic-like-count>0</span>
-          </button>
-          <div class="dynamic-entry-stats">
-            <span>评论 <span data-dynamic-comment-count>0</span></span>
+        <div class="dynamic-detail-actions-bar">
+          <div class="dynamic-detail-primary-actions">
+            <button class="dynamic-action-btn" type="button" data-dynamic-like-btn aria-pressed="false">
+              <InterfaceIcon name="like" />点赞 <span data-dynamic-like-count>0</span>
+            </button>
+            <div class="dynamic-reactions" data-dynamic-reactions aria-label="快捷情绪回应"></div>
+          </div>
+          <div class="dynamic-detail-secondary-actions">
+            <button class="dynamic-action-btn" type="button" data-dynamic-bookmark-btn aria-pressed="false">
+              <InterfaceIcon name="bookmark" /><span data-bookmark-label>收藏</span>
+            </button>
+            <button class="dynamic-action-btn" type="button" data-dynamic-share-btn>
+              <InterfaceIcon name="share" /><span data-share-label>分享</span>
+            </button>
           </div>
         </div>
       </article>
 
-      <DynamicCommentPanel />
+      {(prevEntry || nextEntry) && (
+        <nav class="dynamic-detail-pager" aria-label="相邻动态">
+          {prevEntry ? (
+            <a class="dynamic-pager-link dynamic-pager-link--prev" data-pager-prev href={`/blog/dt/${encodeURIComponent(prevEntry.id)}`}>
+              <span class="dynamic-pager-dir">← 较新一条</span>
+              <span class="dynamic-pager-title">{formatDynamicTitlePlain(prevEntry.title, prevEntry.content)}</span>
+              {prevEntry.date && <span class="dynamic-pager-date">{prevEntry.date}</span>}
+            </a>
+          ) : (
+            <span class="dynamic-pager-placeholder" aria-hidden="true"></span>
+          )}
+          {nextEntry ? (
+            <a class="dynamic-pager-link dynamic-pager-link--next" data-pager-next href={`/blog/dt/${encodeURIComponent(nextEntry.id)}`}>
+              <span class="dynamic-pager-dir">较早一条 →</span>
+              <span class="dynamic-pager-title">{formatDynamicTitlePlain(nextEntry.title, nextEntry.content)}</span>
+              {nextEntry.date && <span class="dynamic-pager-date">{nextEntry.date}</span>}
+            </a>
+          ) : (
+            <span class="dynamic-pager-placeholder" aria-hidden="true"></span>
+          )}
+        </nav>
+      )}
 
+      <DynamicCommentPanel />
     </main>
 
     <script is:inline src="/assets/js/marked.min.js"></script>

@@ -1,58 +1,271 @@
+/* ============================================================
+   动态详情页样式（扁平表面体系，无框套框）
+   ============================================================ */
+
 .dynamic-detail-container {
+    width: 100%;
     max-width: 760px;
+    box-sizing: border-box;
 }
 
-.dynamic-detail-card.dynamic-card {
-    margin-bottom: 1rem;
-    background: var(--surface);
-
-    box-shadow: none;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    padding: 1.5rem;
-}
-
-.dynamic-entry-footer {
-    margin-top: 1rem;
-    display: flex;
-    justify-content: space-between;
+.dynamic-detail-breadcrumb a {
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--text-subtle);
+    font: 550 0.85rem/1.4 var(--interface-font);
+    text-decoration: none;
 }
 
-.dynamic-entry-stats {
-    color: var(--text-soft);
-    font-size: 0.92rem;
+.dynamic-detail-breadcrumb a::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 0 1.5px 1.5px;
+    transform: rotate(45deg);
 }
 
-.dynamic-action-btn,
-.dynamic-submit-btn {
-    border: 1px solid var(--accent-soft);
-    background: var(--accent-soft);
-    color: var(--accent);
-    border-radius: var(--radius-md);
-    padding: 8px 12px;
-    cursor: pointer;
-    font-size: 0.92rem;
+.dynamic-detail-breadcrumb a:hover {
+    color: var(--text-main);
 }
 
-.dynamic-action-btn:hover,
-.dynamic-submit-btn:hover {
-    background: var(--surface-tint);
-}
-
-.dynamic-comments-panel {
+/* 详情主卡：单层清晰表面 */
+.dynamic-detail-card.dynamic-card {
+    margin: 0 0 20px;
+    padding: clamp(20px, 3.5vw, 30px);
     background: var(--surface);
-
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
     box-shadow: none;
+}
+
+.dynamic-detail-card .dynamic-title {
+    margin: 0 0 10px;
+    color: var(--text-main);
+    font: 660 clamp(22px, 3.8vw, 32px)/1.32 var(--interface-font);
+    overflow-wrap: anywhere;
+}
+
+.dynamic-detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    color: var(--text-subtle);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.dynamic-detail-meta .dynamic-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.dynamic-detail-card .dynamic-content {
+    margin-top: 16px;
+    font-size: 0.98rem;
+    line-height: 1.82;
+}
+
+/* 互动与情绪回应条 */
+.dynamic-detail-actions-bar {
+    margin-top: 22px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line-soft);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 12px;
+}
+
+.dynamic-detail-primary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.dynamic-detail-secondary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.dynamic-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
-    padding: 1rem;
+    background: var(--surface-soft);
+    color: var(--text-subtle);
+    font: 550 0.82rem/1 var(--interface-font);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease;
+}
+
+.dynamic-action-btn:hover {
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+    color: var(--accent);
+}
+
+.dynamic-action-btn[aria-pressed="true"],
+.dynamic-action-btn.is-copied {
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
+    color: var(--accent);
+}
+
+.dynamic-action-btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+}
+
+/* 情绪回应组 */
+.dynamic-reactions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+}
+
+.dynamic-reaction-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--text-subtle);
+    font: 500 0.78rem/1 var(--interface-font);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease;
+}
+
+.dynamic-reaction-btn:hover {
+    background: var(--surface-soft);
+    border-color: var(--line-strong);
+    color: var(--text-main);
+}
+
+.dynamic-reaction-btn.is-active {
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+    color: var(--accent);
+}
+
+.dynamic-reaction-emoji {
+    font-size: 0.92rem;
+    line-height: 1;
+}
+
+.dynamic-reaction-label {
+    font-size: 0.74rem;
+}
+
+/* 上一条 / 下一条动态切换 */
+.dynamic-detail-pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 20px;
+}
+
+.dynamic-pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--text-main);
+    text-decoration: none;
+    transition: border-color var(--duration-fast) ease, background-color var(--duration-fast) ease;
+    min-width: 0;
+}
+
+.dynamic-pager-link:hover {
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+    background: var(--surface-soft);
+}
+
+.dynamic-pager-link--next {
+    text-align: right;
+    align-items: flex-end;
+}
+
+.dynamic-pager-dir {
+    font-size: 0.76rem;
+    color: var(--text-subtle);
+    font-family: var(--interface-font);
+}
+
+.dynamic-pager-title {
+    font-size: 0.9rem;
+    font-weight: 560;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+.dynamic-pager-link:hover .dynamic-pager-title {
+    color: var(--accent);
+}
+
+.dynamic-pager-date {
+    font-size: 0.74rem;
+    color: var(--text-soft);
+    font-variant-numeric: tabular-nums;
+}
+
+.dynamic-pager-placeholder {
+    display: block;
+}
+
+/* 评论区面板（单层实色表面，内部用细分隔线） */
+.dynamic-comments-panel {
+    padding: clamp(18px, 3vw, 24px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    box-shadow: none;
+}
+
+.dynamic-comments-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
 }
 
 .dynamic-comments-panel h3 {
-    margin: 0 0 0.8rem;
+    margin: 0;
     color: var(--text-main);
+    font-size: 1.05rem;
+    font-weight: 640;
+}
+
+.dynamic-comments-total {
+    color: var(--text-subtle);
+    font-size: 0.88rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
 }
 
 .dynamic-comment-form {
@@ -61,115 +274,224 @@
     gap: 10px;
 }
 
-.dynamic-comment-form input,
-.dynamic-comment-form textarea {
-    border: 1px solid var(--line);
+/* 评论区身份条：已登录融合展示 vs 访客紧凑输入 */
+.dynamic-comment-identity {
+    min-width: 0;
+}
+
+.dynamic-logged-identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding: 10px 12px;
     border-radius: var(--radius-md);
-    padding: 10px;
-    background: var(--surface);
-    color: var(--text-main);
-    font-size: 0.92rem;
+    background: var(--surface-soft);
 }
 
-.dynamic-comment-form textarea {
-    min-height: 90px;
-    resize: vertical;
+.dynamic-logged-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
 }
 
-.dynamic-comment-list {
-    margin-top: 14px;
+.dynamic-logged-meta {
     display: flex;
     flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.dynamic-logged-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.dynamic-logged-tip {
+    font-size: 0.74rem;
+    color: var(--text-subtle);
+}
+
+.dynamic-logged-links {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.dynamic-identity-link,
+.dynamic-login-hint {
+    font-size: 0.8rem;
+    font-family: var(--interface-font);
+    color: var(--accent);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.dynamic-identity-link:hover,
+.dynamic-login-hint:hover {
+    text-decoration: underline;
+}
+
+.dynamic-guest-identity {
+    display: flex;
+    align-items: center;
     gap: 10px;
 }
 
-.dynamic-comment-item {
+.dynamic-nickname-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 38px;
+    padding: 6px 12px;
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
-    padding: 10px;
+    background: var(--surface-soft);
+    color: var(--text-main);
+    font-size: 0.9rem;
+}
+
+.dynamic-nickname-input:focus {
+    border-color: var(--accent);
     background: var(--surface);
 }
 
-.dynamic-comment-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 8px;
+.dynamic-comment-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 92px;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-soft);
+    color: var(--text-main);
+    font-size: 0.93rem;
+    line-height: 1.65;
+    resize: vertical;
+    transition: border-color var(--duration-fast) ease, background-color var(--duration-fast) ease;
 }
 
-.dynamic-comment-btn {
-    border: 1px solid var(--accent-soft);
-    background: var(--accent-soft);
-    color: var(--accent);
+.dynamic-comment-form textarea:focus {
+    border-color: var(--accent);
+    background: var(--surface);
+}
+
+/* 评论框底部工具栏 */
+.dynamic-comment-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+
+.dynamic-emoji-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.dynamic-emoji-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
     border-radius: var(--radius-sm);
-    padding: 3px 10px;
+    background: transparent;
+    font-size: 0.96rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color var(--duration-fast) ease;
+}
+
+.dynamic-emoji-btn:hover {
+    background: var(--surface-soft);
+}
+
+.dynamic-comment-submit-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.dynamic-char-count {
+    font-size: 0.76rem;
+    color: var(--text-subtle);
+    font-variant-numeric: tabular-nums;
+}
+
+.dynamic-char-count.is-near-limit {
+    color: var(--danger);
+}
+
+.dynamic-submit-btn {
+    min-height: 36px;
+    padding: 0 16px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-md);
+    background: var(--accent);
+    color: var(--text-inverse);
+    font: 560 0.85rem/1 var(--interface-font);
+    cursor: pointer;
+    transition: opacity var(--duration-fast) ease;
+}
+
+.dynamic-submit-btn:hover {
+    opacity: 0.9;
+}
+
+.dynamic-reply-state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    font-size: 0.82rem;
+    color: var(--text-main);
+}
+
+.dynamic-reply-state[hidden] {
+    display: none;
+}
+
+.dynamic-reply-state button {
+    margin-left: auto;
+    border: none;
+    background: transparent;
+    color: var(--accent);
     font-size: 0.8rem;
     cursor: pointer;
 }
 
-.dynamic-comment-btn:hover {
-    background: var(--surface-tint);
-}
-
-.dynamic-reply-list {
-    margin-top: 10px;
-    border: 1px solid var(--line);
-    padding-left: 10px;
+/* 评论列表 */
+.dynamic-comment-list {
+    margin-top: 18px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
 }
 
-.dynamic-reply-item {
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    padding: 8px 10px;
-    background: var(--surface);
+.dynamic-comment-item {
+    padding: 14px 0;
+    border-top: 1px solid var(--line-soft);
 }
 
-.dynamic-reply-state {
-    min-height: 20px;
-    font-size: 0.84rem;
-    color: var(--text-soft);
-}
-
-.dynamic-reply-state button {
-    margin-left: 8px;
-    border: none;
-    background: transparent;
-    color: var(--accent);
-    cursor: pointer;
-}
-
-.dynamic-comment-pagination {
-    margin-top: 12px;
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.dynamic-page-btn {
-    border: 1px solid var(--accent-soft);
-    background: var(--accent-soft);
-    color: var(--accent);
-    border-radius: var(--radius-lg);
-    padding: 5px 10px;
-    font-size: 0.84rem;
-    cursor: pointer;
-}
-
-.dynamic-page-btn[disabled] {
-    opacity: 0.5;
-    cursor: not-allowed;
+.dynamic-comment-item:last-child {
+    padding-bottom: 4px;
 }
 
 .dynamic-comment-head {
     display: flex;
-    justify-content: flex-start;
     align-items: center;
+    justify-content: space-between;
     gap: 12px;
-    font-size: 0.86rem;
-    color: var(--text-soft);
     margin-bottom: 6px;
 }
 
@@ -177,94 +499,173 @@
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
 }
 
 .dynamic-comment-avatar {
-    width: 30px;
-    height: 30px;
-    border-radius: var(--radius-lg);
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: var(--radius-full);
     background: var(--accent-soft);
     display: grid;
     place-items: center;
-    font-weight: 700;
-    color: var(--accent);
+    font-size: 0.85rem;
+    font-weight: 650;
+    color: var(--text-inverse);
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
+}
+
+.dynamic-comment-avatar.has-image {
+    color: transparent;
+    border: 1px solid var(--line);
 }
 
 .dynamic-comment-meta {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
+}
+
+.dynamic-comment-meta strong {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.9rem;
+    color: var(--text-main);
 }
 
 .dynamic-comment-time {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     color: var(--text-subtle);
+    font-variant-numeric: tabular-nums;
 }
 
 .dynamic-comment-text {
+    margin-left: 44px;
     color: var(--text-main);
+    font-size: 0.92rem;
     white-space: pre-wrap;
-    line-height: 1.6;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.dynamic-comment-actions {
+    margin-left: 44px;
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.dynamic-comment-btn {
+    border: 0;
+    background: transparent;
+    color: var(--text-subtle);
+    border-radius: var(--radius-sm);
+    padding: 4px 8px;
+    margin-left: -8px;
+    font-size: 0.78rem;
+    font-family: var(--interface-font);
+    cursor: pointer;
+    transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease;
+}
+
+.dynamic-comment-btn + .dynamic-comment-btn {
+    margin-left: 0;
+}
+
+.dynamic-comment-btn:hover,
+.dynamic-comment-btn.is-liked {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.dynamic-comment-btn--danger:hover {
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+.dynamic-reply-list {
+    margin-top: 10px;
+    margin-left: 44px;
+    padding-left: 12px;
+    border-left: 2px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.dynamic-reply-item {
+    padding: 6px 0;
+}
+
+.dynamic-reply-item .dynamic-comment-avatar {
+    width: 26px;
+    height: 26px;
+    font-size: 0.74rem;
+}
+
+.dynamic-reply-item .dynamic-comment-text,
+.dynamic-reply-item .dynamic-comment-actions {
+    margin-left: 36px;
+}
+
+.dynamic-comment-pagination {
+    margin-top: 14px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.dynamic-page-btn {
+    border: 1px solid var(--line);
+    background: var(--surface-soft);
+    color: var(--text-main);
+    border-radius: var(--radius-md);
+    padding: 5px 12px;
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.dynamic-page-btn:hover:not([disabled]) {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.dynamic-page-info {
+    font-size: 0.8rem;
+    color: var(--text-subtle);
+    font-variant-numeric: tabular-nums;
 }
 
 .dynamic-comment-empty {
+    padding: 12px 0;
     color: var(--text-soft);
-    font-size: 0.9rem;
+    font-size: 0.88rem;
 }
 
-.dynamic-detail-breadcrumb a {
-    display:inline-flex; align-items:center; gap:8px; min-height:44px;
-    color:var(--text-subtle); font:550 .85rem/1.4 var(--interface-font); text-decoration:none;
+@media (max-width: 560px) {
+    .dynamic-detail-pager {
+        grid-template-columns: 1fr;
+    }
+    .dynamic-pager-link--next {
+        text-align: left;
+        align-items: flex-start;
+    }
+    .dynamic-comment-text,
+    .dynamic-comment-actions,
+    .dynamic-reply-list {
+        margin-left: 0;
+    }
+    .dynamic-reply-item .dynamic-comment-text,
+    .dynamic-reply-item .dynamic-comment-actions {
+        margin-left: 0;
+    }
 }
-.dynamic-detail-breadcrumb a::before { content:""; width:7px; height:7px; border:solid currentColor; border-width:0 0 1.5px 1.5px; transform:rotate(45deg); }
-.dynamic-detail-breadcrumb a:hover { color:var(--text-main); }
-
-/* 扁平化：动态详情 */
-.dynamic-detail-container { max-width: 760px; }
-body { background: var(--page-bg); }
-.dynamic-detail-card {
-    margin: 0;
-    padding: 24px 0;
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    border-radius: 0;
-    box-shadow: none;
-}
-.dynamic-detail-card h1 { margin-top:0; color:var(--text-main); font:650 clamp(26px,4.5vw,40px)/1.25 var(--interface-font); }
-.dynamic-action-btn,
-.dynamic-submit-btn {
-    padding: 6px 10px;
-    color: var(--text-subtle);
-    background: transparent;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-xs);
-    font-size: 11.5px;
-}
-.dynamic-action-btn:hover,
-.dynamic-submit-btn:hover { background: var(--surface-soft); color: var(--text-main); }
-.dynamic-comments-panel {
-    padding: 24px 0;
-    background: transparent;
-    border: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-    box-shadow: none;
-}
-
-.dynamic-detail-container { width:100%; box-sizing:border-box; }
-.dynamic-entry-footer { flex-wrap:wrap; }
-.dynamic-comment-text { overflow-wrap:anywhere; }
-.dynamic-action-btn, .dynamic-submit-btn { min-height:40px; }
-.dynamic-detail-card .dynamic-action-btn {
-    display:inline-flex; align-items:center; gap:6px; min-height:44px; border:0; border-radius:8px;
-    font:550 .8rem/1.3 var(--interface-font); font-variant-numeric:tabular-nums;
-}
-.dynamic-detail-card .dynamic-action-btn[aria-pressed="true"] { color:var(--accent); background:var(--accent-soft); }
-.dynamic-detail-card .dynamic-action-btn svg { width:17px; height:17px; }
-
-.dynamic-detail-card .dynamic-title { font-size: clamp(24px, 4vw, 34px); margin-bottom: 8px; }
-.dynamic-comments-panel .dynamic-comment-item { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 12px 0; }

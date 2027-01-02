@@ -274,3 +274,45 @@ html { scroll-padding-top: 0; }
 }
 @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
 html[data-motion=reduce] *, html[data-motion=reduce] *::before, html[data-motion=reduce] *::after { scroll-behavior:auto !important; }
+
+/* Unified @mention pill styling across dynamics, home feed, and comments */
+.dynamic-mention {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 1px;
+    padding: 0.04em 0.44em 0.06em;
+    margin: 0 0.14em;
+    border-radius: var(--radius-sm, 4px);
+    background: var(--accent-soft);
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 560;
+    line-height: 1.38;
+    vertical-align: baseline;
+    transition: background-color var(--duration-fast, 150ms) ease, color var(--duration-fast, 150ms) ease;
+}
+.dynamic-mention-at {
+    opacity: 0.72;
+    font-weight: 600;
+    margin-right: 1px;
+}
+a.dynamic-mention:hover {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--accent);
+    text-decoration: none;
+}
+.dynamic-title .dynamic-mention {
+    font-size: 0.84em;
+    padding: 0.04em 0.36em;
+    border-radius: var(--radius-md, 6px);
+    vertical-align: 0.04em;
+}
+.dynamic-content a:not(.dynamic-mention) {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+    transition: border-color var(--duration-fast, 150ms) ease, color var(--duration-fast, 150ms) ease;
+}
+.dynamic-content a:not(.dynamic-mention):hover {
+    border-bottom-color: var(--accent);
+}

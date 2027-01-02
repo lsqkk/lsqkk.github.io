@@ -7,12 +7,23 @@
     const DB_ROOT = 'dynamic_posts';
     const DEVICE_ID_KEY = 'dynamic_device_id';
     const NICKNAME_KEY = 'dynamic_comment_nickname';
+    const BOOKMARKS_KEY = 'quark_dynamic_bookmarks';
+
+    const REACTION_LIST = [
+        { key: 'heart', emoji: '❤️', label: '喜欢' },
+        { key: 'haha', emoji: '😂', label: '乐了' },
+        { key: 'fire', emoji: '🔥', label: '震撼' },
+        { key: 'party', emoji: '🎉', label: '祝贺' }
+    ];
+
     /** @type {any} */
     let rootRef = null;
     let bootPromise = null;
     let latestStatsMap = {};
     /** @type {Map<string, () => void>} */
     const cardListenerCleanupMap = new Map();
+    /** @type {(() => void) | null} */
+    let activeDetailCleanup = null;
 
     function getFirebaseHelper() {
         if (!window.QuarkFirebaseReady) {
@@ -47,12 +58,6 @@
         return Promise.resolve();
     }
 
-    function sleep(ms) {
-        return new Promise((resolve) => {
-            window.setTimeout(resolve, ms);
-        });
-    }
-
     function getDeviceId() {
         let id = localStorage.getItem(DEVICE_ID_KEY);
         if (id) return id;
@@ -61,6 +66,49 @@
         return id;
     }
 
+    function readBookmarks() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || '[]');
+            return Array.isArray(raw) ? raw.map(String).filter(Boolean) : [];
+        } catch {
+            return [];
+        }
+    }
+
+    function writeBookmarks(list) {
+        try {
+            localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(list));
+        } catch {
+            // ignore storage errors
+        }
+        try {
+            window.dispatchEvent(new CustomEvent('quark-dynamic-bookmarks-changed', { detail: { ids: list } }));
+        } catch {
+            // ignore
+        }
+    }
+
+    function isBookmarked(id) {
+        if (!id) return false;
+        return readBookmarks().includes(String(id));
+    }
+
+    function toggleBookmark(id) {
+        const key = String(id || '');
+        if (!key) return false;
+        const list = readBookmarks();
+        const idx = list.indexOf(key);
+        let nextState = false;
+        if (idx >= 0) {
+            list.splice(idx, 1);
+            nextState = false;
+        } else {
+            list.unshift(key);
+            nextState = true;
+        }
+        writeBookmarks(list);
+        return nextState;
+    }
 
     function escapeHtml(text) {
         return String(text ?? '')
@@ -103,7 +151,7 @@
             : '';
         let avatarHtml = '';
         if (info.avatarType === 'image' && info.avatarUrl) {
-            avatarHtml = `<span class="dynamic-comment-avatar" style="background-image:url('${escapeHtml(info.avatarUrl)}')"></span>`;
+            avatarHtml = `<span class="dynamic-comment-avatar has-image" style="background-image:url('${escapeHtml(info.avatarUrl)}')"></span>`;
         } else {
             const color = info.avatarColor || '#4a6cf7';
             const letter = escapeHtml(name.slice(0, 1).toUpperCase());
@@ -149,13 +197,18 @@
                 }
             }
         }
+        const isLoggedUser = Boolean(login) && Boolean(localStorage.getItem('github_code') || localStorage.getItem('github_user') || localStorage.getItem('qb_user'));
         return {
             nickname: (profile && profile.nickname) ? profile.nickname : '',
             login,
             loginType,
+            isLoggedUser,
             avatarUrl: profile && profile.avatarUrl ? profile.avatarUrl : (localStorage.getItem('userAvatarUrl') || ''),
             avatarColor: profile && profile.avatarColor ? profile.avatarColor : (localStorage.getItem('userColor') || '#4a6cf7'),
-            avatarType: profile && profile.avatarType ? profile.avatarType : (localStorage.getItem('avatarType') || 'color')
+            avatarType: profile && profile.avatarType ? profile.avatarType : (localStorage.getItem('avatarType') || 'color'),
+            uid: window.QuarkUserProfile && typeof window.QuarkUserProfile.getUid === 'function'
+                ? window.QuarkUserProfile.getUid()
+                : ''
         };
     }
 
@@ -193,19 +246,6 @@
         return Object.keys(comments)
             .map((id) => ({ id, ...comments[id] }))
             .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-    }
-
-    function parseStatsMap(raw) {
-        const map = {};
-        const data = raw && typeof raw === 'object' ? raw : {};
-        Object.keys(data).forEach((id) => {
-            const item = data[id] || {};
-            map[id] = {
-                likes: getLikeCount(item.likesBy),
-                comments: getCommentCount(item.comments)
-            };
-        });
-        return map;
     }
 
     function getPreviewComments(comments) {
@@ -275,8 +315,40 @@
         });
     }
 
+    function syncBookmarkButtons() {
+        const saved = new Set(readBookmarks());
+        document.querySelectorAll('[data-dynamic-bookmark-btn]').forEach((btn) => {
+            if (!(btn instanceof HTMLButtonElement)) return;
+            const host = btn.closest('[data-dynamic-id]');
+            const id = btn.dataset.dynamicBookmarkId || (host instanceof HTMLElement ? host.dataset.dynamicId : '') || '';
+            if (!id) return;
+            const active = saved.has(id);
+            btn.setAttribute('aria-pressed', String(active));
+            const label = btn.querySelector('[data-bookmark-label]');
+            if (label) label.textContent = active ? '已收藏' : '收藏';
+        });
+    }
+
+    function bindBookmarkButtons() {
+        document.querySelectorAll('[data-dynamic-bookmark-btn]').forEach((btn) => {
+            if (!(btn instanceof HTMLButtonElement) || btn.dataset.bookmarkBound === '1') return;
+            btn.dataset.bookmarkBound = '1';
+            btn.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                const host = btn.closest('[data-dynamic-id]');
+                const id = btn.dataset.dynamicBookmarkId || (host instanceof HTMLElement ? host.dataset.dynamicId : '') || '';
+                if (!id) return;
+                toggleBookmark(id);
+                syncBookmarkButtons();
+            });
+        });
+        syncBookmarkButtons();
+    }
+
     function refreshCardStats() {
         bindCardNavigate();
+        bindBookmarkButtons();
         document.querySelectorAll('[data-dynamic-id]').forEach((card) => {
             if (!(card instanceof HTMLElement)) return;
             const id = card.dataset.dynamicId || '';
@@ -342,6 +414,7 @@
             if (!(btn instanceof HTMLButtonElement) || btn.dataset.likeBound === '1') return;
             const card = btn.closest('[data-dynamic-id]');
             if (!(card instanceof HTMLElement)) return;
+            if (card.classList.contains('dynamic-detail-card')) return;
             const dynamicId = card.dataset.dynamicId || '';
             if (!dynamicId) return;
 
@@ -362,7 +435,7 @@
                         return next;
                     });
                 } catch (error) {
-                    console.error('主页动态点赞失败:', error);
+                    console.error('动态点赞失败:', error);
                 }
             });
         });
@@ -401,7 +474,6 @@
             observer.observe(container, { childList: true });
         });
 
-
         window.addEventListener('firebase-config-loaded', () => {
             refreshCardStats();
             syncCardListeners();
@@ -410,10 +482,15 @@
     }
 
     function bindDetailInteractions() {
+        if (activeDetailCleanup) {
+            activeDetailCleanup();
+            activeDetailCleanup = null;
+        }
+
         const panel = document.querySelector('[data-dynamic-comments-panel]');
         if (!(panel instanceof HTMLElement)) return;
 
-        const host = document.querySelector('[data-dynamic-id]');
+        const host = document.querySelector('.dynamic-detail-card[data-dynamic-id]') || document.querySelector('[data-dynamic-id]');
         if (!(host instanceof HTMLElement)) return;
         const dynamicId = host.dataset.dynamicId || '';
         if (!dynamicId) return;
@@ -421,33 +498,172 @@
         const likeBtn = host.querySelector('[data-dynamic-like-btn]');
         const likeCountEl = host.querySelector('[data-dynamic-like-count]');
         const commentCountEl = host.querySelector('[data-dynamic-comment-count]');
+        const reactionsBar = host.querySelector('[data-dynamic-reactions]');
+        const shareBtn = host.querySelector('[data-dynamic-share-btn]');
         const nicknameInput = panel.querySelector('[data-dynamic-comment-nickname]');
+        const guestIdentityEl = panel.querySelector('[data-dynamic-guest-identity]');
+        const loggedIdentityEl = panel.querySelector('[data-dynamic-logged-identity]');
+        const guestAvatarEl = panel.querySelector('[data-dynamic-identity-avatar]');
         const textInput = panel.querySelector('[data-dynamic-comment-text]');
+        const charCountEl = panel.querySelector('[data-dynamic-char-count]');
+        const totalCommentsEl = panel.querySelector('[data-dynamic-comments-total]');
         const submitBtn = panel.querySelector('[data-dynamic-comment-submit]');
         const listEl = panel.querySelector('[data-dynamic-comment-list]');
         const replyStateEl = panel.querySelector('[data-dynamic-reply-state]');
         const paginationEl = panel.querySelector('[data-dynamic-comment-pagination]');
-        const uid = getDeviceId();
+
+        const deviceId = getDeviceId();
         const COMMENT_PAGE_SIZE = 8;
         const COMMENT_COOLDOWN_MS = 10000;
-        const ACTION_COOLDOWN_MS = 700;
+        const ACTION_COOLDOWN_MS = 500;
         let currentPage = 1;
         let replyToCommentId = '';
         let replyToNickname = '';
         let latestComments = [];
         let postRef = null;
+        let postOnValue = null;
 
-        const loginProfile = getLoginProfile();
-        const isLoggedUser = Boolean(loginProfile.login) && Boolean(localStorage.getItem('github_code') || localStorage.getItem('github_user') || localStorage.getItem('qb_user'));
-        if (nicknameInput instanceof HTMLInputElement) {
-            const preferred = loginProfile.nickname || loginProfile.login || (localStorage.getItem(NICKNAME_KEY) || '');
-            nicknameInput.value = preferred;
-            if (preferred) localStorage.setItem(NICKNAME_KEY, preferred);
-            if (isLoggedUser) {
-                nicknameInput.setAttribute('disabled', 'true');
-                nicknameInput.placeholder = '已登录';
+        bindBookmarkButtons();
+
+        // Share link button
+        if (shareBtn instanceof HTMLButtonElement && shareBtn.dataset.shareBound !== '1') {
+            shareBtn.dataset.shareBound = '1';
+            shareBtn.addEventListener('click', async () => {
+                const url = window.location.href;
+                const titleText = document.title || '夸克博客动态';
+                const labelEl = shareBtn.querySelector('[data-share-label]');
+                try {
+                    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                        await navigator.clipboard.writeText(url);
+                        if (labelEl) {
+                            const prev = labelEl.textContent;
+                            labelEl.textContent = '已复制链接';
+                            shareBtn.classList.add('is-copied');
+                            window.setTimeout(() => {
+                                labelEl.textContent = prev || '分享';
+                                shareBtn.classList.remove('is-copied');
+                            }, 1800);
+                        }
+                        return;
+                    }
+                } catch {
+                    // fallback below
+                }
+                if (navigator.share) {
+                    try {
+                        await navigator.share({ title: titleText, url });
+                    } catch {
+                        // user cancelled
+                    }
+                }
+            });
+        }
+
+        function getAccountState() {
+            const profile = getLoginProfile();
+            const isLogged = Boolean(profile.login) && Boolean(
+                localStorage.getItem('github_code') || localStorage.getItem('github_user') || localStorage.getItem('qb_user')
+            );
+            const currentUid = isLogged
+                ? (profile.uid || (window.QuarkUserProfile && typeof window.QuarkUserProfile.getUid === 'function' ? window.QuarkUserProfile.getUid() : ''))
+                : (window.CommentShared && typeof window.CommentShared.getGuestUid === 'function' ? window.CommentShared.getGuestUid() : '');
+            return { profile, isLogged, currentUid };
+        }
+
+        function updateGuestAvatarPreview() {
+            if (!(guestAvatarEl instanceof HTMLElement)) return;
+            const name = (nicknameInput instanceof HTMLInputElement ? nicknameInput.value.trim() : '') || '访';
+            const profile = getLoginProfile();
+            guestAvatarEl.style.background = profile.avatarColor || '#4a6cf7';
+            guestAvatarEl.textContent = name.slice(0, 1).toUpperCase();
+        }
+
+        function renderIdentityBar() {
+            const { profile, isLogged } = getAccountState();
+            if (isLogged && loggedIdentityEl instanceof HTMLElement && guestIdentityEl instanceof HTMLElement) {
+                guestIdentityEl.hidden = true;
+                loggedIdentityEl.hidden = false;
+                const shared = window.CommentShared;
+                const spaceUrl = shared && typeof shared.getUserSpaceUrl === 'function'
+                    ? shared.getUserSpaceUrl(profile.login, profile.loginType)
+                    : '';
+                const avatarHtml = renderAvatar(profile);
+                const displayNameHtml = renderDisplayName(profile.nickname || profile.login, profile.login, profile.loginType, profile.uid);
+                loggedIdentityEl.innerHTML = `
+                    <div class="dynamic-logged-user">
+                        ${avatarHtml}
+                        <div class="dynamic-logged-meta">
+                            <div class="dynamic-logged-name">${displayNameHtml}</div>
+                            <span class="dynamic-logged-tip">使用站内账号身份发表评论</span>
+                        </div>
+                    </div>
+                    <div class="dynamic-logged-links">
+                        ${spaceUrl ? `<a class="dynamic-identity-link" href="${escapeHtml(spaceUrl)}">个人空间</a>` : ''}
+                        <a class="dynamic-identity-link" href="/a/account/">账号设置</a>
+                    </div>
+                `;
+            } else if (guestIdentityEl instanceof HTMLElement && loggedIdentityEl instanceof HTMLElement) {
+                guestIdentityEl.hidden = false;
+                loggedIdentityEl.hidden = true;
+                if (nicknameInput instanceof HTMLInputElement) {
+                    nicknameInput.removeAttribute('disabled');
+                    if (!nicknameInput.value) {
+                        nicknameInput.value = profile.nickname || (localStorage.getItem(NICKNAME_KEY) || '');
+                    }
+                }
+                updateGuestAvatarPreview();
             }
         }
+
+        if (nicknameInput instanceof HTMLInputElement) {
+            nicknameInput.addEventListener('input', updateGuestAvatarPreview);
+        }
+
+        renderIdentityBar();
+        const onUserUpdated = () => {
+            renderIdentityBar();
+            if (latestComments.length) renderCommentList(latestComments);
+        };
+        window.addEventListener('quark-user-updated', onUserUpdated);
+
+        if (window.CommentShared && typeof window.CommentShared.loadBadges === 'function') {
+            void window.CommentShared.loadBadges().then(() => {
+                renderIdentityBar();
+                if (latestComments.length) renderCommentList(latestComments);
+            });
+        }
+
+        // Character counter & quick emoji insert
+        function updateCharCount() {
+            if (charCountEl instanceof HTMLElement && textInput instanceof HTMLTextAreaElement) {
+                const len = textInput.value.length;
+                charCountEl.textContent = `${len} / 600`;
+                charCountEl.classList.toggle('is-near-limit', len >= 540);
+            }
+        }
+        if (textInput instanceof HTMLTextAreaElement) {
+            textInput.addEventListener('input', updateCharCount);
+            updateCharCount();
+        }
+
+        panel.querySelectorAll('[data-insert-emoji]').forEach((btn) => {
+            if (!(btn instanceof HTMLButtonElement) || btn.dataset.emojiBound === '1') return;
+            btn.dataset.emojiBound = '1';
+            btn.addEventListener('click', () => {
+                if (!(textInput instanceof HTMLTextAreaElement)) return;
+                const emoji = btn.dataset.insertEmoji || '';
+                if (!emoji) return;
+                const start = textInput.selectionStart ?? textInput.value.length;
+                const end = textInput.selectionEnd ?? textInput.value.length;
+                const next = textInput.value.slice(0, start) + emoji + textInput.value.slice(end);
+                if (next.length > 600) return;
+                textInput.value = next;
+                const cursor = start + emoji.length;
+                textInput.focus();
+                textInput.setSelectionRange(cursor, cursor);
+                updateCharCount();
+            });
+        });
 
         const setCommentsLoading = (message, isError = false) => {
             if (listEl instanceof HTMLElement) {
@@ -472,7 +688,7 @@
         setCommentsLoading('评论服务连接中，请稍候...');
 
         function cooldownKey(suffix) {
-            return `dynamic_${suffix}_${dynamicId}_${uid}`;
+            return `dynamic_${suffix}_${dynamicId}_${deviceId}`;
         }
 
         function passCooldown(key, ms) {
@@ -489,18 +705,42 @@
             if (!(replyStateEl instanceof HTMLElement)) return;
             if (!replyToCommentId) {
                 replyStateEl.innerHTML = '';
+                replyStateEl.hidden = true;
                 return;
             }
-            replyStateEl.innerHTML = `回复 <strong>${escapeHtml(replyToNickname || '该评论')}</strong>`;
+            replyStateEl.hidden = false;
+            replyStateEl.innerHTML = `正在回复 <strong>${escapeHtml(replyToNickname || '该评论')}</strong>`;
             const cancel = document.createElement('button');
             cancel.type = 'button';
-            cancel.textContent = '取消';
+            cancel.textContent = '取消回复';
             cancel.addEventListener('click', () => {
                 replyToCommentId = '';
                 replyToNickname = '';
                 setReplyState();
             });
             replyStateEl.appendChild(cancel);
+        }
+        setReplyState();
+
+        function renderReactions(reactionsData) {
+            if (!(reactionsBar instanceof HTMLElement)) return;
+            const raw = reactionsData && typeof reactionsData === 'object' ? reactionsData : {};
+            reactionsBar.innerHTML = REACTION_LIST.map((item) => {
+                const bucket = raw[item.key] && typeof raw[item.key] === 'object' ? raw[item.key] : {};
+                const count = Object.keys(bucket).length;
+                const active = Boolean(bucket[deviceId]);
+                return `<button type="button" class="dynamic-reaction-btn${active ? ' is-active' : ''}" data-reaction-key="${item.key}" aria-pressed="${active}" title="${item.label}">
+                    <span class="dynamic-reaction-emoji" aria-hidden="true">${item.emoji}</span>
+                    ${count > 0 ? `<span class="dynamic-reaction-count">${count}</span>` : `<span class="dynamic-reaction-label">${item.label}</span>`}
+                </button>`;
+            }).join('');
+        }
+
+        function canDeleteEntry(entry) {
+            const { currentUid } = getAccountState();
+            if (entry.deviceId && entry.deviceId === deviceId) return true;
+            if (currentUid && entry.uid && entry.uid === currentUid) return true;
+            return false;
         }
 
         function getReplyLikeCount(reply) {
@@ -532,6 +772,9 @@
         function renderCommentList(comments) {
             if (!(listEl instanceof HTMLElement)) return;
             latestComments = comments;
+            if (totalCommentsEl instanceof HTMLElement) {
+                totalCommentsEl.textContent = comments.length ? `(${comments.length})` : '';
+            }
             renderPagination(comments.length);
 
             if (!comments.length) {
@@ -546,9 +789,10 @@
 
             listEl.innerHTML = pageItems.map((comment) => {
                 const commentLikeCount = getLikeCount(comment.likesBy);
-                const commentLiked = !!(comment.likesBy && comment.likesBy[uid]);
+                const commentLiked = !!(comment.likesBy && comment.likesBy[deviceId]);
                 const replies = getRepliesSorted(comment.replies);
                 const commentAvatar = renderAvatar(comment);
+                const deletable = canDeleteEntry(comment);
                 return `
                     <div class="dynamic-comment-item" data-comment-id="${escapeHtml(comment.id)}">
                         <div class="dynamic-comment-head">
@@ -563,16 +807,18 @@
                         <div class="dynamic-comment-text">${renderCommentText(comment.text || '')}</div>
                         <div class="dynamic-comment-actions">
                             <button type="button" class="dynamic-comment-btn" data-action="reply">回复</button>
-                            <button type="button" class="dynamic-comment-btn" data-action="like-comment">
-                                ${commentLiked ? '取消赞' : '点赞'} (${commentLikeCount})
+                            <button type="button" class="dynamic-comment-btn${commentLiked ? ' is-liked' : ''}" data-action="like-comment">
+                                ${commentLiked ? '已赞' : '点赞'}${commentLikeCount ? ` · ${commentLikeCount}` : ''}
                             </button>
+                            ${deletable ? '<button type="button" class="dynamic-comment-btn dynamic-comment-btn--danger" data-action="delete-comment">删除</button>' : ''}
                         </div>
                         ${replies.length ? `
                             <div class="dynamic-reply-list">
                                 ${replies.map((reply) => {
                                     const replyLikeCount = getReplyLikeCount(reply);
-                                    const replyLiked = !!(reply.likesBy && reply.likesBy[uid]);
+                                    const replyLiked = !!(reply.likesBy && reply.likesBy[deviceId]);
                                     const replyAvatar = renderAvatar(reply);
+                                    const replyDeletable = canDeleteEntry(reply);
                                     return `
                                         <div class="dynamic-reply-item" data-reply-id="${escapeHtml(reply.id)}">
                                             <div class="dynamic-comment-head">
@@ -586,9 +832,10 @@
                                             </div>
                                             <div class="dynamic-comment-text">${renderCommentText(reply.text || '')}</div>
                                             <div class="dynamic-comment-actions">
-                                                <button type="button" class="dynamic-comment-btn" data-action="like-reply">
-                                                    ${replyLiked ? '取消赞' : '点赞'} (${replyLikeCount})
+                                                <button type="button" class="dynamic-comment-btn${replyLiked ? ' is-liked' : ''}" data-action="like-reply">
+                                                    ${replyLiked ? '已赞' : '点赞'}${replyLikeCount ? ` · ${replyLikeCount}` : ''}
                                                 </button>
+                                                ${replyDeletable ? '<button type="button" class="dynamic-comment-btn dynamic-comment-btn--danger" data-action="delete-reply">删除</button>' : ''}
                                             </div>
                                         </div>
                                     `;
@@ -600,6 +847,51 @@
             }).join('');
         }
 
+        async function handleSubmitComment() {
+            if (!(textInput instanceof HTMLTextAreaElement) || !(submitBtn instanceof HTMLButtonElement) || !postRef) return;
+            if (!passCooldown(cooldownKey('comment_cd'), COMMENT_COOLDOWN_MS)) {
+                if (window.QuarkDialog) await window.QuarkDialog.alert('评论过于频繁，请稍后再试', submitBtn);
+                return;
+            }
+            const text = textInput.value.trim();
+            if (!text) {
+                if (window.QuarkDialog) await window.QuarkDialog.alert('评论内容不能为空', submitBtn);
+                return;
+            }
+            const { profile, isLogged, currentUid } = getAccountState();
+            const nickname = isLogged
+                ? (profile.nickname || profile.login || '访客')
+                : (nicknameInput instanceof HTMLInputElement ? (nicknameInput.value.trim() || '访客') : '访客');
+            if (!isLogged) localStorage.setItem(NICKNAME_KEY, nickname);
+
+            const payload = {
+                nickname,
+                login: isLogged ? (profile.login || '') : '',
+                loginType: isLogged ? (profile.loginType || '') : '',
+                uid: currentUid,
+                deviceId,
+                avatarType: profile.avatarType || 'color',
+                avatarColor: profile.avatarColor || '#4a6cf7',
+                avatarUrl: profile.avatarUrl || '',
+                text,
+                timestamp: Date.now(),
+                likesBy: {}
+            };
+
+            textInput.value = '';
+            updateCharCount();
+
+            if (replyToCommentId) {
+                const targetReplyId = replyToCommentId;
+                replyToCommentId = '';
+                replyToNickname = '';
+                setReplyState();
+                await postRef.child('comments').child(targetReplyId).child('replies').push(payload);
+            } else {
+                await postRef.child('comments').push(payload);
+            }
+        }
+
         void getRootRef().then((dbRef) => {
             postRef = dbRef.child(dynamicId);
             setCommentsReady();
@@ -607,96 +899,83 @@
                 const data = snapshot.val() || {};
                 const likesBy = data.likesBy || {};
                 const comments = getCommentsSorted(data.comments).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-                const liked = !!likesBy[uid];
+                const liked = !!likesBy[deviceId];
                 const likeCount = getLikeCount(likesBy);
 
                 if (likeCountEl) likeCountEl.textContent = String(likeCount);
                 if (commentCountEl) commentCountEl.textContent = String(comments.length);
-
                 if (likeBtn instanceof HTMLElement) {
                     likeBtn.setAttribute('aria-pressed', String(liked));
                 }
 
+                renderReactions(data.reactions);
                 renderCommentList(comments);
             };
-            postRef.on('value', (snapshot) => {
-                applySnapshot(snapshot);
-            });
 
-            if (likeBtn instanceof HTMLElement) {
+            postOnValue = applySnapshot;
+            postRef.on('value', postOnValue);
+
+            if (likeBtn instanceof HTMLElement && likeBtn.dataset.detailLikeBound !== '1') {
+                likeBtn.dataset.detailLikeBound = '1';
                 likeBtn.addEventListener('click', async () => {
                     if (!passCooldown(cooldownKey('post_like_cd'), ACTION_COOLDOWN_MS)) return;
                     await postRef.child('likesBy').transaction((likesBy) => {
                         const next = likesBy || {};
-                        if (next[uid]) {
-                            delete next[uid];
+                        if (next[deviceId]) {
+                            delete next[deviceId];
                         } else {
-                            next[uid] = true;
+                            next[deviceId] = true;
                         }
                         return next;
                     });
                 });
             }
 
-            if (submitBtn instanceof HTMLElement && textInput instanceof HTMLTextAreaElement) {
-                submitBtn.addEventListener('click', async () => {
-                    if (!passCooldown(cooldownKey('comment_cd'), COMMENT_COOLDOWN_MS)) {
-                        await window.QuarkDialog.alert('评论过于频繁，请稍后再试', submitBtn);
-                        return;
-                    }
-                    const text = textInput.value.trim();
-                    if (!text) {
-                        await window.QuarkDialog.alert('评论内容不能为空', submitBtn);
-                        return;
-                    }
-                    const nickname = isLoggedUser
-                        ? (loginProfile.nickname || loginProfile.login || '访客')
-                        : (nicknameInput instanceof HTMLInputElement ? (nicknameInput.value.trim() || '访客') : '访客');
-                    if (!isLoggedUser) localStorage.setItem(NICKNAME_KEY, nickname);
-                    const shared = window.CommentShared;
-                    const guestUid = isLoggedUser
-                        ? (window.QuarkUserProfile && typeof window.QuarkUserProfile.getUid === 'function'
-                            ? window.QuarkUserProfile.getUid()
-                            : '')
-                        : (shared && typeof shared.getGuestUid === 'function' ? shared.getGuestUid() : '');
-                    const payload = {
-                        nickname,
-                        login: isLoggedUser ? (loginProfile.login || '') : '',
-                        loginType: isLoggedUser ? (loginProfile.loginType || '') : '',
-                        uid: isLoggedUser ? (window.QuarkUserProfile && typeof window.QuarkUserProfile.getUid === 'function'
-                            ? window.QuarkUserProfile.getUid()
-                            : '') : guestUid,
-                        avatarType: loginProfile.avatarType || 'color',
-                        avatarColor: loginProfile.avatarColor || '#4a6cf7',
-                        avatarUrl: loginProfile.avatarUrl || '',
-                        text,
-                        timestamp: Date.now(),
-                        likesBy: {}
-                    };
-                    if (replyToCommentId) {
-                        await postRef.child('comments').child(replyToCommentId).child('replies').push(payload);
-                        replyToCommentId = '';
-                        replyToNickname = '';
-                        setReplyState();
-                    } else {
-                        await postRef.child('comments').push(payload);
-                    }
-                    textInput.value = '';
-                    try {
-                        const snap = await postRef.once('value');
-                        applySnapshot(snap);
-                    } catch {
-                        // ignore
+            if (reactionsBar instanceof HTMLElement && reactionsBar.dataset.reactionsBound !== '1') {
+                reactionsBar.dataset.reactionsBound = '1';
+                reactionsBar.addEventListener('click', async (event) => {
+                    const target = event.target;
+                    if (!(target instanceof Element)) return;
+                    const btn = target.closest('[data-reaction-key]');
+                    if (!(btn instanceof HTMLButtonElement)) return;
+                    const key = btn.dataset.reactionKey || '';
+                    if (!key || !passCooldown(cooldownKey(`react_${key}`), ACTION_COOLDOWN_MS)) return;
+                    await postRef.child('reactions').child(key).transaction((bucket) => {
+                        const next = bucket || {};
+                        if (next[deviceId]) {
+                            delete next[deviceId];
+                        } else {
+                            next[deviceId] = true;
+                        }
+                        return next;
+                    });
+                });
+            }
+
+            if (submitBtn instanceof HTMLElement && submitBtn.dataset.submitBound !== '1') {
+                submitBtn.dataset.submitBound = '1';
+                submitBtn.addEventListener('click', () => {
+                    void handleSubmitComment();
+                });
+            }
+
+            if (textInput instanceof HTMLTextAreaElement && textInput.dataset.hotkeyBound !== '1') {
+                textInput.dataset.hotkeyBound = '1';
+                textInput.addEventListener('keydown', (event) => {
+                    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+                        event.preventDefault();
+                        void handleSubmitComment();
                     }
                 });
             }
 
-            if (listEl instanceof HTMLElement) {
+            if (listEl instanceof HTMLElement && listEl.dataset.listBound !== '1') {
+                listEl.dataset.listBound = '1';
                 listEl.addEventListener('click', async (event) => {
                     const target = event.target;
                     if (!(target instanceof HTMLElement)) return;
                     const btn = target.closest('[data-action]');
-                    if (!(btn instanceof HTMLElement) || !(postRef)) return;
+                    if (!(btn instanceof HTMLElement) || !postRef) return;
                     const action = btn.dataset.action || '';
                     const commentEl = btn.closest('[data-comment-id]');
                     if (!(commentEl instanceof HTMLElement)) return;
@@ -714,15 +993,49 @@
                         return;
                     }
 
+                    if (action === 'delete-comment') {
+                        const ok = window.QuarkDialog
+                            ? await window.QuarkDialog.confirm({
+                                title: '删除评论',
+                                message: '确定要删除这条评论吗？删除后无法恢复。',
+                                confirmLabel: '确认删除',
+                                cancelLabel: '取消',
+                                danger: true
+                            }, btn)
+                            : window.confirm('确定要删除这条评论吗？');
+                        if (!ok) return;
+                        await postRef.child('comments').child(commentId).remove();
+                        return;
+                    }
+
+                    if (action === 'delete-reply') {
+                        const replyEl = btn.closest('[data-reply-id]');
+                        if (!(replyEl instanceof HTMLElement)) return;
+                        const replyId = replyEl.dataset.replyId || '';
+                        if (!replyId) return;
+                        const ok = window.QuarkDialog
+                            ? await window.QuarkDialog.confirm({
+                                title: '删除回复',
+                                message: '确定要删除这条回复吗？',
+                                confirmLabel: '确认删除',
+                                cancelLabel: '取消',
+                                danger: true
+                            }, btn)
+                            : window.confirm('确定要删除这条回复吗？');
+                        if (!ok) return;
+                        await postRef.child('comments').child(commentId).child('replies').child(replyId).remove();
+                        return;
+                    }
+
                     if (!passCooldown(cooldownKey('comment_like_cd'), ACTION_COOLDOWN_MS)) return;
 
                     if (action === 'like-comment') {
                         await postRef.child('comments').child(commentId).child('likesBy').transaction((likesBy) => {
                             const next = likesBy || {};
-                            if (next[uid]) {
-                                delete next[uid];
+                            if (next[deviceId]) {
+                                delete next[deviceId];
                             } else {
-                                next[uid] = true;
+                                next[deviceId] = true;
                             }
                             return next;
                         });
@@ -742,10 +1055,10 @@
                             .child('likesBy')
                             .transaction((likesBy) => {
                                 const next = likesBy || {};
-                                if (next[uid]) {
-                                    delete next[uid];
+                                if (next[deviceId]) {
+                                    delete next[deviceId];
                                 } else {
-                                    next[uid] = true;
+                                    next[deviceId] = true;
                                 }
                                 return next;
                             });
@@ -753,7 +1066,8 @@
                 });
             }
 
-            if (paginationEl instanceof HTMLElement) {
+            if (paginationEl instanceof HTMLElement && paginationEl.dataset.pageBound !== '1') {
+                paginationEl.dataset.pageBound = '1';
                 paginationEl.addEventListener('click', (event) => {
                     const target = event.target;
                     if (!(target instanceof HTMLElement)) return;
@@ -773,7 +1087,32 @@
             console.error('动态详情交互初始化失败:', error);
             setCommentsLoading('评论服务连接失败，请稍后刷新重试。', true);
         });
+
+        activeDetailCleanup = () => {
+            window.removeEventListener('quark-user-updated', onUserUpdated);
+            if (postRef && postOnValue) {
+                try {
+                    postRef.off('value', postOnValue);
+                } catch {
+                    // ignore
+                }
+            }
+        };
     }
+
+    window.QuarkDynamicInteractions = {
+        initDetail: bindDetailInteractions,
+        refreshList: () => {
+            refreshCardStats();
+            syncCardListeners();
+            bindListCardLikeButtons();
+        },
+        bookmarks: {
+            list: readBookmarks,
+            has: isBookmarked,
+            toggle: toggleBookmark
+        }
+    };
 
     document.addEventListener('DOMContentLoaded', () => {
         bindListAndHomeCounts();
