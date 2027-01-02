@@ -279,6 +279,11 @@
     min-width: 0;
 }
 
+.dynamic-guest-identity[hidden],
+.dynamic-logged-identity[hidden] {
+    display: none;
+}
+
 .dynamic-logged-identity {
     display: flex;
     flex-wrap: wrap;

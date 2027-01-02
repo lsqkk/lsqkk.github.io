@@ -269,7 +269,7 @@ function renderPhotoWall(photos) {
                         aria-label="预览图片：${escapeText(item.title)}"
                         ${galleryId ? `onclick="DynamicGallery.open('${galleryId}', ${idx}, this)"` : ''}
                     >
-                        <img src="${escapeText(item.src)}" alt="${escapeText(item.title)}" loading="lazy" />
+                        <img src="${escapeText(item.src)}" alt="${escapeText(item.title)}" loading="lazy" onload="this.closest('.dynamic-photo-tile')?.classList.add('is-loaded')" />
                     </button>
                     <figcaption class="dynamic-photo-caption">
                         <a class="dynamic-photo-link" href="${item.href}" title="${escapeText(item.title)}">
@@ -298,24 +298,45 @@ async function loadDynamic() {
             })
             .catch(() => []);
         const staticIds = new Set(staticList.map((x) => String(x?.id || '')));
-        const mergedMap = new Map();
-        const dedupeKey = (item) => {
-            const d = String(item.date || '').slice(0, 10);
-            const t = String(item.title || '').trim();
-            const c = String(item.content || '').trim();
-            return d ? `${d}|${t}|${c}` : String(item.id || '');
+        const normalizeText = (item) => {
+            const t = String(item?.title || '').trim();
+            const c = String(item?.content || '').trim();
+            const isGeneric = !t || t === '今日更新' || /^动态\s+\d{4}-\d{2}-\d{2}$/.test(t);
+            let full = '';
+            if (isGeneric) full = c;
+            else if (!c) full = t;
+            else if (c.startsWith(t.replace(/[…\.]+$/, ''))) full = c;
+            else full = `${t}\n${c}`;
+            return full.replace(/\s+/g, ' ').trim();
         };
-        for (const item of liveList) {
-            if (!item || typeof item !== 'object') continue;
-            const k = dedupeKey(item);
-            if (!mergedMap.has(k)) mergedMap.set(k, { ...item, __isLive: !staticIds.has(String(item.id || '')) });
-        }
-        for (const item of staticList) {
-            if (!item || typeof item !== 'object') continue;
-            const k = dedupeKey(item);
-            if (!mergedMap.has(k)) mergedMap.set(k, item);
-        }
-        const response = [...mergedMap.values()].sort((a, b) => {
+        const firstImgKey = (item) => {
+            if (!Array.isArray(item?.images) || !item.images.length) return '';
+            return String(item.images[0] || '').split('&phash=')[0].trim();
+        };
+        const mergedList = [];
+        const seenIds = new Set();
+        const seenTextKeys = new Set();
+        const seenImgKeys = new Set();
+        const tryAdd = (item, isLive) => {
+            if (!item || typeof item !== 'object') return;
+            const id = String(item.id || '');
+            const d = String(item.date || '').slice(0, 10);
+            const norm = normalizeText(item);
+            const img = firstImgKey(item);
+            const textKey = d && norm ? `${d}|${norm}` : '';
+            const imgKey = d && img ? `${d}|${img}` : '';
+            if (id && seenIds.has(id)) return;
+            if (textKey && seenTextKeys.has(textKey)) return;
+            if (imgKey && seenImgKeys.has(imgKey)) return;
+            if (id) seenIds.add(id);
+            if (textKey) seenTextKeys.add(textKey);
+            if (imgKey) seenImgKeys.add(imgKey);
+            mergedList.push(isLive ? { ...item, __isLive: !staticIds.has(id) } : item);
+        };
+        // 优先保留 staticList（含旧日期 ID，保护已有点赞与评论），再补充新增的 liveList
+        for (const item of staticList) tryAdd(item, false);
+        for (const item of liveList) tryAdd(item, true);
+        const response = mergedList.sort((a, b) => {
             const da = String(a.date || '');
             const db = String(b.date || '');
             if (da !== db) return db.localeCompare(da);

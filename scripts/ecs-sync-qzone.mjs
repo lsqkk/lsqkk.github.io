@@ -88,6 +88,23 @@ async function fetchRecentMoments(cookieObj) {
   return Array.isArray(data.msglist) ? data.msglist : [];
 }
 
+function normalizeDynamicText(item) {
+  const t = String(item?.title || '').trim();
+  const c = String(item?.content || '').trim();
+  const isGeneric = !t || t === '今日更新' || /^动态\s+\d{4}-\d{2}-\d{2}$/.test(t);
+  let full = '';
+  if (isGeneric) full = c;
+  else if (!c) full = t;
+  else if (c.startsWith(t.replace(/[…\.]+$/, ''))) full = c;
+  else full = `${t}\n${c}`;
+  return full.replace(/\s+/g, ' ').trim();
+}
+
+function firstImageKey(item) {
+  if (!Array.isArray(item?.images) || !item.images.length) return '';
+  return String(item.images[0] || '').split('&phash=')[0].trim();
+}
+
 async function pushDtJsonToGitHub(entries) {
   const token = String(process.env.GITHUB_API_KEY || '').trim();
   if (!token) throw new Error('缺少 GITHUB_API_KEY，无法自动推送');
@@ -104,13 +121,32 @@ async function pushDtJsonToGitHub(entries) {
   const meta = await getResp.json();
   const current = JSON.parse(Buffer.from(meta.content, 'base64').toString('utf8'));
   const list = Array.isArray(current) ? [...current] : [];
-  const existingKeys = new Set(list.map((x) => `${x.id}|${x.date}|${x.title || ''}`));
-  const existingContents = new Set(list.map((x) => `${x.date}|${(x.title || '').trim()}|${(x.content || '').trim()}`));
+  const existingIds = new Set(list.map((x) => String(x?.id || '')));
+  const existingTextKeys = new Set(
+    list
+      .map((x) => {
+        const d = String(x?.date || '').slice(0, 10);
+        const norm = normalizeDynamicText(x);
+        return d && norm ? `${d}|${norm}` : '';
+      })
+      .filter(Boolean)
+  );
+  const existingImgKeys = new Set(
+    list
+      .map((x) => {
+        const d = String(x?.date || '').slice(0, 10);
+        const img = firstImageKey(x);
+        return d && img ? `${d}|${img}` : '';
+      })
+      .filter(Boolean)
+  );
   let added = 0;
   for (const item of entries) {
-    const key1 = `${item.id}|${item.date}|${item.title || ''}`;
-    const key2 = `${item.date}|${(item.title || '').trim()}|${(item.content || '').trim()}`;
-    if (existingKeys.has(key1) || existingContents.has(key2)) continue;
+    const id = String(item?.id || '');
+    const d = String(item?.date || '').slice(0, 10);
+    const textKey = d && normalizeDynamicText(item) ? `${d}|${normalizeDynamicText(item)}` : '';
+    const imgKey = d && firstImageKey(item) ? `${d}|${firstImageKey(item)}` : '';
+    if (existingIds.has(id) || (textKey && existingTextKeys.has(textKey)) || (imgKey && existingImgKeys.has(imgKey))) continue;
     list.unshift({
       id: item.id,
       title: item.title,
@@ -118,8 +154,9 @@ async function pushDtJsonToGitHub(entries) {
       content: item.content,
       images: item.images || [],
     });
-    existingKeys.add(key1);
-    existingContents.add(key2);
+    existingIds.add(id);
+    if (textKey) existingTextKeys.add(textKey);
+    if (imgKey) existingImgKeys.add(imgKey);
     added += 1;
   }
   if (!added) {
