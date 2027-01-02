@@ -5,6 +5,11 @@
     "reason": "交大图寻改由独立 GitHub Pages 部署"
   },
   {
+    "path": "/tool/ti",
+    "to": "/question-helper/",
+    "reason": "思政题库抽测已合并至独立开源项目 Question Helper（GitHub Pages 部署）"
+  },
+  {
     "path": "/a/quarkchat",
     "to": "/a/quarkbot/",
     "reason": "数字人下线，站点助手与会话记录已移至 QuarkBot"

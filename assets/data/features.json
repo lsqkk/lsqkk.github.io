@@ -51,9 +51,9 @@
       }
     },
     "ti": {
-      "name": "思政题库抽测",
-      "href": "/tool/ti",
-      "description": "随机抽题练习，检验思政知识的掌握情况。",
+      "name": "题屿 · 题库自测助手",
+      "href": "https://lsqkk.github.io/question-helper/",
+      "description": "纯前端刷题与考点抽背工作台，内置思修、毛概 2023 版客观题与知识点提纲，支持自定义 Markdown/JSON 题库上传。",
       "icon": "list"
     },
     "qai": {

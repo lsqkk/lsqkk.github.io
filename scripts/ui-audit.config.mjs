@@ -64,7 +64,6 @@ export const ROUTE_GROUPS = {
     '/tool/spotdiff/',
     '/tool/test/',
     '/tool/typeflow/',
-    '/tool/ti/',
   ],
   apps: [
     '/a/qai/',
